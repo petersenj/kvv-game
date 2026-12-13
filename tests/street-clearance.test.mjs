@@ -1,0 +1,106 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {ShaderMaterial,DoubleSide,Raycaster} from 'three'
+import {Simulation,lines,route} from '../src/simulation.js'
+import {Details} from '../src/scenery-atlas.js'
+import {buildRoadTile} from '../src/roads.js'
+import {TrafficFlow,pointAt} from '../src/traffic-motion.js'
+import {roadPoint} from '../src/traffic-roads.js'
+import {reliefDrop,reliefTile} from '../src/relief.js'
+
+function streets(t,x0,x1,z0,z1){
+  // Only decorative atlas stamps require a browser canvas.
+  t.mock.method(Details.prototype,'finish',()=>{})
+  const mat={main:new ShaderMaterial({side:DoubleSide}),shared:new Set()}
+  const tiles=[]
+  t.after(()=>{
+    for(const root of tiles)root.traverse(o=>o.geometry?.dispose())
+    mat.main.dispose()
+    for(const m of mat.shared)m.dispose()
+  })
+  for(let ix=x0;ix<=x1;ix++)for(let iz=z0;iz<=z1;iz++){
+    const root=buildRoadTile(ix,iz,mat)
+    root.updateMatrixWorld()
+    tiles.push(root)
+  }
+  return tiles.flatMap(root=>root.children.filter(o=>o.material===mat.main))
+}
+
+test('Rappenwört traffic runs above the forest floor on both lanes of the embankment',t=>{
+  streets(t,-40,-33,1,2)
+  const index=lines.findIndex(l=>l.id==='3')
+  const sim=new Simulation(route(index,false,lines[index].stops.indexOf('k307')))
+  const flow=new TrafficFlow(),lanes=new Set()
+  for(;sim.s<=sim.service.end;sim.s+=25){
+    sim.time+=.1
+    flow.update(sim)
+    for(const {lane} of flow.streams.values())lanes.add(lane)
+  }
+  const metres=[0,0]
+  for(const lane of lanes)for(let s=1;s<lane.length-1;s+=.5){
+    const p=pointAt(lane,s)
+    if(p.x< -7488||p.x> -6336||p.z<220||p.z>540)continue
+    const a=pointAt(lane,s-.5),b=pointAt(lane,s+.5)
+    const length=Math.hypot(b.x-a.x,b.z-a.z)
+    const dx=(b.x-a.x)/length,dz=(b.z-a.z)/length
+    metres[dx>0?1:0]+=.5
+    for(const d of [-.9,0,.9]){
+      const x=p.x-d*dz,z=p.z+d*dx
+      const road=roadPoint(x,z,dx,dz)
+      assert.ok(road.mapped,`Missing pavement at ${x},${z}`)
+      // The ground shader lowers the 11.30 m tile datum by 12 mm.
+      const clearance=road.height-(11.288-reliefDrop(x,z))
+      assert.ok(clearance>0,`Road buried at ${x},${z} by ${-clearance} m`)
+    }
+  }
+  assert.ok(metres.every(n=>n>1100),`Distance tested by direction: ${metres}`)
+})
+
+test('Bad Wildbad streets and sidewalks leave both S6 approaches to Uhlandplatz clear',t=>{
+  const meshes=streets(t,56,56,145,147)
+  const ray=new Raycaster()
+  ray.ray.direction.set(0,1,0)
+  ray.far=4.2
+  for(const reverse of [false,true]){
+    const service=route(lines.findIndex(l=>l.id==='S6'),reverse)
+    const {track}=new Simulation(service)
+    let shared=0
+    for(let d=145;d<=490;d++){
+      const f=track.frame(reverse?d:service.end-d)
+      for(const lateral of [-1.4,-.755,0,.755,1.4]){
+        const x=f.x+f.c*lateral,z=f.z+f.b*lateral
+        const road=roadPoint(x,z,f.b,-f.c)
+        if(road.mapped){
+          assert.ok(road.height<f.y+.065,`Street above S6 at ${x},${z} by ${road.height-f.y} m`)
+          if(!lateral&&road.height>11.288-reliefDrop(x,z))shared++
+        }
+        if(d%3===0){
+          ray.ray.origin.set(x,f.y+.07,z)
+          assert.equal(ray.intersectObjects(meshes,false).length,0,`Street structure above rails at ${x},${z}`)
+        }
+      }
+    }
+    assert.ok(shared>270,`Missing shared roadway in Bad Wildbad: ${shared} m`)
+  }
+})
+
+test('Both Enz bridges stay above the river and connect to their approaches',t=>{
+  streets(t,56,56,145,147)
+  for(const [x,z,u,v] of [
+    [10872.9375,27957.25,10885,27968.0625],
+    [10888.75,28189.375,10901.0625,28186.125]
+  ]){
+    const length=Math.hypot(u-x,v-z),dx=(u-x)/length,dz=(v-z)/length
+    for(let i=1;i<40;i++)for(const d of [-1.7,0,1.7]){
+      const a=x+(u-x)*i/40-dz*d,b=z+(v-z)*i/40+dx*d
+      const deck=roadPoint(a,b,dx,dz)
+      assert.ok(deck.mapped)
+      const gap=deck.height-(11.288-reliefDrop(a,b))
+      assert.ok(gap>(i===20?1:0),`Enz deck clearance at ${a},${b}: ${gap}`)
+    }
+  }
+  for(const iz of [145,146]){
+    const a=reliefTile(56,iz),b=reliefTile(56,iz+1)
+    assert.deepEqual(a.slice(96*97,97*97),b.slice(0,97))
+  }
+})

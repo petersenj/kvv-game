@@ -1,0 +1,112 @@
+import {unzlibSync} from 'fflate'
+import packed from './gradients-data.json' with {type:'json'}
+import {getRailGraph} from './sidetracks-graph.js'
+import {railSegments} from './rail-segments.js'
+
+// Metres relative to the city tramway. A segment's endpoints share node
+// height with its continuation. At a crossing only the tangent distinguishes
+// the upper and lower railway. Distance to the nearest vertex cannot do so.
+const count=packed.count
+let values,starts,sizes
+function unpack(raw){
+  const packed=Uint8Array.fromBase64?Uint8Array.fromBase64(raw):Uint8Array.from(atob(raw),c=>c.charCodeAt(0))
+  return unzlibSync(packed)
+}
+
+function prepare(){
+  const {edges}=getRailGraph()
+  const ranges=unpack(packed.spans),src=unpack(packed.samples)
+  if(src.length!==count*3||ranges.length!==edges.length*2)throw Error('Gleisdaten und Höhenprofile passen nicht zusammen')
+  starts=new Uint32Array(edges.length)
+  sizes=new Uint16Array(edges.length)
+  values=new Int32Array(count)
+  let k=0
+  for(const edge of edges){
+    const i=edge.id,n=ranges[2*i]+256*ranges[2*i+1]
+    starts[i]=k
+    sizes[i]=n
+    for(let j=0,h=0;j<=n;j++,k++){
+      h+=((src[k]+256*src[k+count]+65536*src[k+count*2])<<8)>>8
+      values[k]=h
+    }
+  }
+  if(k!==count)throw Error('Unvollständiges Gleisprofil')
+}
+
+export function railElevation(edge,s){
+  if(!values)prepare()
+  const n=sizes[edge.id]
+  if(!n)return 0
+  const p=Math.min(n,Math.max(0,n*s/edge.length)),j=Math.min(n-1,Math.floor(p))
+  const k=starts[edge.id]+j
+  return (values[k]+(values[k+1]-values[k])*(p-j))*.01
+}
+
+// dx and dz are unit vectors in the running direction. Either sign is OK.
+// Use a distance fallback only for accessories placed off the centreline.
+export function elevationNear(x,z,dx=0,dz=0,radius=9,otherwise=0){
+  if(!values)prepare()
+  const list=railSegments().near(x,z)
+  if(!list)return otherwise
+  let best=radius*radius,match,s
+  for(const seg of list){
+    const u=x-seg.x,v=z-seg.z
+    const cross=dx*seg.dz-dz*seg.dx
+    if(Math.abs(cross)>.49)continue
+    const t=Math.max(0,Math.min(seg.len,u*seg.dx+v*seg.dz))
+    const dist=(u-t*seg.dx)**2+(v-t*seg.dz)**2+196*cross*cross
+    if(dist>=best)continue
+    best=dist
+    match=seg.edge
+    s=seg.s+t
+  }
+  return match?railElevation(match,s):otherwise
+}
+
+const step=4
+function sample(track,i){
+  const k=Math.max(0,Math.min(track.yaw.length-1,step*i))
+  const x=track.east[k],z=track.north[k]
+  const a=track.yaw[k],dx=Math.sin(a),dz=-Math.cos(a),r=.5*track.spacing[k]
+  return elevationNear(x-r*dz,z+r*dx,dx,dz,6,NaN)
+}
+
+// Profiles are sampled lazily in four-metre intervals. A short gap in the
+// map (such as a tramway under reconstruction) joins its surveyed ends.
+// This also extends the last level under the rear bogie at a terminal.
+function raw(track,i){
+  const a=track.rawAltitude
+  i=Math.max(0,Math.min(a.length-1,i))
+  if(!Number.isNaN(a[i]))return a[i]
+  let h=sample(track,i)
+  if(!Number.isFinite(h)){
+    let l=i,r=i,p=NaN,q=NaN
+    while(l>0&&i-l<230&&!Number.isFinite(p))p=sample(track,--l)
+    while(r<a.length-1&&r-i<230&&!Number.isFinite(q))q=sample(track,++r)
+    if(!Number.isFinite(p))p=Number.isFinite(q)?q:0
+    if(!Number.isFinite(q))q=p
+    for(let j=l;j<=r;j++)a[j]=p+(q-p)*(j-l)/Math.max(1,r-l)
+    return a[i]
+  }
+  a[i]=h
+  return h
+}
+
+function smooth(track,i){
+  const h=track.altitude
+  if(!Number.isNaN(h[i]))return h[i]
+  const a=raw(track,i-2),b=raw(track,i-1),c=raw(track,i),d=raw(track,i+1),e=raw(track,i+2)
+  return h[i]=(a+4*b+6*c+4*d+e)/16
+}
+
+export function trackElevation(track,s){
+  if(!track.altitude){
+    const n=Math.ceil((track.yaw.length-1)/step)+1
+    track.rawAltitude=new Float64Array(n).fill(NaN)
+    track.altitude=new Float64Array(n).fill(NaN)
+  }
+  const u=Math.max(0,Math.min(track.altitude.length-1,(s+600)/step))
+  const i=Math.min(track.altitude.length-2,Math.floor(u))
+  const a=smooth(track,i)
+  return a+(smooth(track,i+1)-a)*(u-i)
+}

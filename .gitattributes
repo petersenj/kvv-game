@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.woff2 binary
+
+# Packed map data is required at build time. Keep changes to the editable
+# network, code and importer scripts visible in reviews.
+src/*-data.json -diff linguist-generated=true
+src/network-data.json diff !linguist-generated
+src/street-grades.json -diff linguist-generated=true
+src/terrain-roofs.json -diff linguist-generated=true
+src/rail-furniture.json -diff linguist-generated=true

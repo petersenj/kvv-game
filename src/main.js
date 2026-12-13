@@ -1,0 +1,280 @@
+import {menus} from './menus.js'
+import {loadSurfaces} from './surfaces.js'
+import {walkSurface} from './walk-surface.js'
+import {bindJoystick,canWalk,walkCamera,walkingKeys} from './walk.js'
+import {Simulation,clamp} from './simulation.js'
+import {Sound} from './audio.js'
+import {initialRoute,route,lines,linePath,makeService} from './network.js'
+import {World,modes} from './world.js'
+import {$,icon,initUI,setupRoute,updateUI,write} from './ui.js'
+
+initUI()
+let sim,world,input={},paused=false,invalid=true,lastTime=0,noticeTimer
+let automaticView=true,rate=1,lastDraw=0
+const menu=$('menu'),sound=new Sound()
+const web=typeof __WEB__!=='undefined'&&__WEB__?globalThis.__railWeb:null
+let waiting=false,pendingWalk=false
+function notify(message,ms=2600){
+  clearTimeout(noticeTimer)
+  $('message').textContent=message;$('message').hidden=false
+  noticeTimer=setTimeout(()=>$('message').hidden=true,ms)
+}
+function release(){input={};world?.walk?.release();invalid=true}
+function resume() {
+  dialogs.clean()
+  menu.close();paused=false;sound.pause(false);lastTime=performance.now();invalid=true
+}
+function lock(){
+  paused=true;release();sound.pause(true);$('message').hidden=true
+}
+function start(service=initialRoute(),free=sim?.free??false,mode=0,sprint=sim?.service.sprint??false) {
+  release()
+  document.body.classList.remove('walking')
+  $('line').querySelector('small').textContent='Fahrtrichtung'
+  const before=sim
+  sim=new Simulation({...service,sprint:!!(free&&sprint)},free)
+  pendingWalk=false
+  web?.ready(sim,rate)
+  for(const key of ['rain','night','assist'])if(before)sim[key]=before[key]
+  world.reset(sim);setupRoute(sim);automaticView=mode===0||mode===5
+  world.setMode(mode===6?0:mode)
+  if(mode===6)enterWalk()
+  resume()
+}
+function time(value){
+  rate=clamp(value,1,8)
+  $('pace').hidden=rate===1;$('pace').textContent=rate+'×'
+}
+const dialogs=menus({get sim(){return sim},get world(){return world},get rate(){return rate},
+  sound,lock,resume,start,time,toggleFree,toggleSprint,auto:toggleAuto})
+const {pause,finish,points}=dialogs
+const routes=()=>dialogs.routes()
+function cruise(){
+  if(!sim.free)return notify('Für Dauerfahrt zuerst Freie Fahrt mit G aktivieren')
+  sim.auto=false;sim.cruise=!sim.cruise
+  if(sim.cruise && sim.doorMode==='open' && !sim.dwell)sim.toggleDoors()
+  notify(sim.cruise?'Dauerfahrt · S zum Bremsen':'Dauerfahrt aus')
+  invalid=true
+}
+function weather(key){
+  sim[key]=!sim[key];invalid=true
+  notify(key==='night'?(sim.night?'Nacht':'Tag'):(sim.rain?'Regen':'Klar'),1200)
+}
+function view(){camera(world.walk?world.walk.previous:(world.mode+1)%6)}
+function enterWalk(){
+  if(world.walk)return
+  if(!canWalk(sim))return notify('Zum Aussteigen am Bahnsteig halten und mit T die Türen öffnen')
+  if(web&&!web.ready(sim,rate)){pendingWalk=true;return}
+  if(!world.halls.has(sim.current))world.load(sim.s,sim)
+  const surface=walkSurface(world,sim)
+  if(!surface)return notify('Hier gibt es keine freie Fläche zum Aussteigen')
+  release()
+  sim.auto=sim.cruise=false
+  world.walk=walkCamera(surface,world.mode)
+  world.setMode(6)
+  automaticView=false
+  document.body.classList.add('walking')
+  const ref=sim.here.railRef||sim.here.platformCode
+  $('line').querySelector('small').textContent=ref?'Bahnsteig · Gleis '+ref:'Bahnsteig'
+  write('destination',sim.here.name)
+  $('message').hidden=true
+  invalid=true
+}
+function camera(index){
+  if(index===6)return enterWalk()
+  if(world.walk){
+    release()
+    document.body.classList.remove('walking')
+    $('line').querySelector('small').textContent='Fahrtrichtung'
+    setupRoute(sim)
+  }
+  world.setMode(index);automaticView=false;invalid=true
+}
+function toggleAuto(){
+  if(world.walk)camera(1)
+  sim.auto=!sim.auto;sim.cruise=false;release();resume()
+  notify(sim.auto?'Autopilot aktiv · A zum Übernehmen':'Manuelle Steuerung')
+}
+function doors(){
+  if(paused)return
+  sim.auto=false;sim.cruise=false
+  if(sim.missed)sim.recover()
+  else sim.toggleDoors()
+  invalid=true
+}
+function press(k){
+  if(paused)return
+  if(k==='power' && sim.free && sim.doorMode==='open' && sim.dwell===0)sim.toggleDoors()
+  else if(k==='power' && sim.doorMode==='open')notify('Zuerst die Türen schließen · T')
+  if(k!=='power')sim.cruise=false
+  input[k]=true;invalid=true
+}
+function toggleFree(){
+  if(world.walk)camera(world.walk.previous)
+  if(sim.service.rail)return dialogs.routes(false,true,true)
+  const sprint=sim.service.sprint
+  if(sprint&&(sim.v||!['open','closed'].includes(sim.doorMode)))return notify('Zum Fahrzeugwechsel anhalten und Türvorgang abwarten')
+  sim.setFree(!sim.free)
+  if(sprint)resetVehicle()
+  setupRoute(sim);invalid=true
+  notify(sim.free?'Freie Fahrt · Q und E stellen die Weiche':'Linienfahrt · Halte wieder aktiv')
+}
+function resetVehicle(){
+  const previous=world.mode
+  release()
+  world.reset(sim)
+  world.setMode(previous)
+  setupRoute(sim)
+  lastTime=performance.now()
+  invalid=true
+}
+function toggleSprint(){
+  if(world.walk)return notify('Mit 7 zum Zug zurückkehren')
+  if(sim.v||!['open','closed'].includes(sim.doorMode))return notify('Zum Fahrzeugwechsel anhalten und Türvorgang abwarten')
+  if(!sim.free)sim.setFree(true)
+  if(!sim.selectSprint(!sim.service.sprint))return
+  resetVehicle()
+  notify(sim.service.sprint?'Sprint 320 · 20 m · V für Dauerfahrt':world.train.model+' · Linienfahrzeug')
+}
+function bind(){
+  $('walk').onclick=enterWalk
+  $('leaveWalk').onclick=view
+  bindJoystick($('walkPad'),()=>world.walk)
+  $('mode').onclick=toggleFree
+  $('sprint').onclick=toggleSprint
+  $('pointsPrev').onclick=()=>sim.switch(-1)
+  $('pointsNext').onclick=()=>sim.switch(1)
+  $('pointsInfo').onclick=points
+  $('view').onclick=view;$('pause').onclick=pause;$('line').onclick=routes;$('next').onclick=routes
+  $('doors').onclick=doors
+  $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
+  window.addEventListener('pointerdown',()=>sound.init(),true)
+  window.addEventListener('keydown',()=>sound.init(),true)
+  $('sound').onclick=()=>{
+    sound.mute(sound.enabled);sound.init()
+    $('sound').innerHTML=icon(sound.enabled?'volume':'mute')
+    $('sound').setAttribute('aria-pressed',String(!sound.enabled))
+    notify(sound.enabled?'Ton an':'Ton aus',1200)
+  }
+  for(const k of ['power','brake']){
+    const el=$(k)
+    el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);press(k)}
+    el.onlostpointercapture=el.onpointercancel=el.onpointerup=()=>{input[k]=false;invalid=true}
+  }
+  const bindings={KeyW:'power',ArrowUp:'power',KeyS:'brake',ArrowDown:'brake',Space:'emergency'}
+  window.addEventListener('keydown',e=>{
+    if(paused || waiting || e.metaKey || e.ctrlKey || e.altKey)return
+    if(world.walk){
+      if(walkingKeys.has(e.code)){
+        e.preventDefault();world.walk.keys.add(e.code);return
+      }
+      if(['KeyT','Digit7','Escape'].includes(e.code)){
+        e.preventDefault()
+        if(!e.repeat)view()
+        return
+      }
+      if(['KeyV','KeyB','KeyX','KeyQ','KeyE','KeyR','Space'].includes(e.code)){e.preventDefault();return}
+    }else if(e.code==='Digit7'&&!e.repeat){enterWalk();return}
+    const action=bindings[e.code]
+    // Both shortcuts can move focus to the station search during keydown.
+    // Do not insert the same keystroke into the newly focused field.
+    // Escape opens a modal here. Avoid sending the browser's subsequent
+    // native cancel event to the very same modal in this keystroke.
+    if(action||e.code==='KeyO'||e.code==='KeyG'||e.code==='Escape')e.preventDefault()
+    if(['+','-','='].includes(e.key) && !e.repeat){time(rate*(e.key==='-'?.5:2));return}
+    if(e.repeat)return
+    if(e.code==='KeyZ')toggleSprint()
+    else if(action)press(action)
+    else ({Digit1:()=>camera(0),Digit2:()=>camera(1),Digit3:()=>camera(2),Digit4:()=>camera(3),Digit5:()=>camera(4),Digit6:()=>camera(5),KeyV:cruise,KeyH:()=>document.body.classList.toggle('hide-hud'),KeyN:()=>weather('night'),KeyJ:()=>weather('rain'),KeyG:toggleFree,KeyQ:()=>sim.switch(-1),KeyE:()=>sim.switch(1),KeyX:()=>sim.reverse(),KeyB:()=>sound.bell(),KeyT:doors,KeyR:()=>sim.recover(),KeyC:view,Escape:pause,KeyP:pause,KeyF:()=>$('full').click(),KeyA:toggleAuto,KeyL:routes,KeyO:()=>dialogs.routes(false,true),KeyM:()=>$('sound').click()})[e.code]?.()
+  })
+  window.addEventListener('keyup',e=>{
+    world.walk?.keys.delete(e.code)
+    if(bindings[e.code]){input[bindings[e.code]]=false;invalid=true}
+  })
+  window.addEventListener('blur',release)
+  window.addEventListener('resize',()=>{world.resize();invalid=true})
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden && !paused && (sim.v>0||sim.auto||sim.cruise))pause()
+  })
+  const canvas=$('scene')
+  let drag
+  canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,world.pan,world.tilt];canvas.setPointerCapture(e.pointerId)}
+  canvas.onpointermove=e=>{
+    if(!drag)return
+    world.pan=world.mode>=5?drag[2]+(e.clientX-drag[0])*.005:clamp(drag[2]+(e.clientX-drag[0])*.003,-1.45,1.45)
+    world.tilt=clamp(drag[3]+(e.clientY-drag[1])*.003,world.walk?-1.31:-.62,world.mode>=5?1.38:.62)
+    invalid=true
+  }
+  canvas.onlostpointercapture=()=>drag=null
+  canvas.ondblclick=()=>{world.walk?.reset();world.setMode(world.mode);invalid=true}
+  canvas.onwheel=e=>{world.zoom=clamp(world.zoom-e.deltaY*.001,world.mode===5?.49:.84,world.mode===5?3:1.8);invalid=true}
+}
+function frame(now){
+  const dt=clamp((now-lastTime)/1000,0,.2)
+  lastTime=now
+  if(!paused){
+    // Keep the train at the last complete scene while a new area loads.
+    // Never integrate elapsed download time as acceleration or travel.
+    if(web&&!web.ready(sim,rate)){
+      if(!waiting){waiting=true;release();sound.pause(true)}
+      requestAnimationFrame(frame)
+      return
+    }
+    if(waiting){waiting=false;sound.pause(false);invalid=true}
+    if(pendingWalk){pendingWalk=false;enterWalk()}
+    const moving=sim.dwell>0||sim.v>0||sim.doorMode==='closing'||sim.doorMode==='opening'||sim.auto||input.power||sim.cruise
+    const driving=sim.cruise?{...input,power:true}:input
+    if(world.walk){
+      sim.time+=dt
+      sim.dwell=Math.max(0,sim.dwell-dt)
+      if(world.walk.update(world,dt))invalid=true
+    }else for(let rest=dt*rate;rest>0;rest-=1/60)sim.step(Math.min(1/60,rest),driving)
+    if(automaticView&&sim.v>.1){world.setMode(1);automaticView=false;invalid=true}
+    for(const ev of sim.events.splice(0)){
+      sound.event(ev)
+      if(ev.type==='points'&&ev.detail)notify(ev.detail.kind?ev.detail.title+' · '+ev.detail.target:'Richtung '+sim.service.destination,1800)
+      if(ev.type==='route'){world.reroute(sim,ev.detail);setupRoute(sim)}
+      if(ev.type==='pass')notify(ev.detail+' · Durchfahrt',1300)
+      if(ev.type==='hint')notify(ev.detail)
+      if(ev.type==='ready'&&!sim.auto&&!driving.power)notify('Fahrbereit · W zum Fahren halten',2300)
+      if(ev.type==='announce')notify('Nächster Halt · '+ev.detail+(ev.exit?' · '+ev.exit:''))
+      if(ev.type==='arrival')notify(sim.here.name+' · '+ev.detail.score+' Punkte')
+      if(ev.type==='finish')finish()
+      invalid=true
+    }
+    if(invalid||moving||sim.dwell>0||now-lastDraw>125)updateUI(sim,input,world.mode)
+    if(invalid||moving||sim.rain||world.cab.group.userData.wipersActive||now-lastDraw>125){
+      if(web&&!web.ready(sim,rate)){requestAnimationFrame(frame);return}
+      world.draw(sim);sound.update(sim);invalid=false;lastDraw=now
+      if(web)web.drawn()
+    }
+  }
+  requestAnimationFrame(frame)
+}
+async function main(){
+  await Promise.all([loadSurfaces(),document.fonts.load('600 18px Inter'),document.fonts.load('600 18px Barlow')])
+  world=new World($('scene'))
+  const query=new URLSearchParams(location.hash.slice(1)||web?.route)
+  const index=lines.findIndex(line=>line.id===query.get('linie'))
+  let service=initialRoute()
+  if(index>=0){
+    const reverse=query.has('zurueck')
+    const ids=linePath(lines[index],reverse)
+    const first=ids.indexOf(query.get('start'))
+    service=route(index,reverse,first>=0&&first<ids.length-1?first:0)
+  }
+  start(service,query.has('frei')||query.has('sprint'),0,query.has('sprint'))
+  if(query.has('kamera'))camera(clamp(Math.trunc(Number(query.get('kamera'))||1)-1,0,modes.length-1))
+  bind()
+  if(typeof __INSPECT__!=='undefined'&&__INSPECT__){
+    window.inspectSimulation={get sim(){return sim},world,start,route,makeService,camera,lock,resume,time,walkSurface,
+      draw(){world.draw(sim);updateUI(sim,input,world.mode);invalid=false}}
+  }
+  frame(performance.now())
+  if(!web)$('loader').hidden=true
+}
+main().catch(e=>{
+  console.error(e)
+  if(web)web.fail('3D-Grafik konnte nicht starten. Bitte aktiviere WebGL 2 in deinem Browser.')
+  else $('loadText').textContent='3D-Grafik konnte nicht starten. Bitte öffne die Datei in Chrome oder Safari mit aktiviertem WebGL 2.'
+})

@@ -1,0 +1,60 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Simulation,lines,route} from '../src/simulation.js'
+import {railChoice,railDirections} from '../src/rail-drive.js'
+import {doorCentersFor,vehicleLength} from '../src/vehicle-layout.js'
+
+const s4=lines.findIndex(l=>l.id==='S4')
+const start='de:08215:1550:1:1'
+const initial=()=>route(s4,false,lines[s4].stops.indexOf(start))
+const drive=(sim,seconds,controls)=>{for(let j=0;j<seconds*60;j++)sim.step(1/60,controls)}
+
+test('The 20 m Sprint is optional and switches at standstill without resetting the route',()=>{
+  const base=initial(),sim=new Simulation(base)
+  assert.equal(sim.maxSpeed,80)
+  assert.equal(sim.selectSprint(true),false)
+  sim.setFree(true)
+  assert.equal(sim.maxSpeed,160)
+  const {s,time,track}=sim
+  assert.ok(sim.selectSprint(true))
+  assert.equal(sim.maxSpeed,320)
+  assert.equal(sim.s,s)
+  assert.equal(sim.time,time)
+  assert.equal(sim.track,track)
+  assert.equal(sim.track.route,sim.service)
+  assert.equal(vehicleLength(sim.service),20)
+  assert.deepEqual(doorCentersFor(sim.service),[5.2,14.8])
+  assert.equal(sim.doorMask,3)
+  assert(!base.sprint)
+  drive(sim,1,{power:true})
+  assert.equal(sim.speed,0)
+  sim.switch(1)
+  assert.equal(sim.service.sprint,true)
+  sim.toggleDoors()
+  assert(!sim.selectSprint(false))
+  drive(sim,57,{power:true})
+  assert.ok(Math.abs(sim.speed-320)<.01,sim.speed)
+  assert(!sim.selectSprint(false))
+  assert(sim.s>s+2000)
+  drive(sim,34,{brake:true})
+  assert.equal(sim.speed,0)
+  sim.setFree(false)
+  assert.ok(!sim.service.sprint)
+  assert.equal(sim.maxSpeed,80)
+  assert.equal(vehicleLength(sim.service),37)
+})
+
+test('Sprint cab reversal uses the rear coupler, including Bretten platforms 5 and 6',()=>{
+  const id='08215:1551'
+  for(const dir of railDirections(id))for(const ref of ['1','2','3','5','6']){
+    const sim=new Simulation(railChoice(dir,ref,'S4').service)
+    sim.selectSprint(true)
+    assert.equal(sim.doorMask,3)
+    const rear=sim.track.at(sim.s-20)
+    sim.reverse()
+    assert.equal(sim.service.sprint,true)
+    assert.equal(sim.doorMask,3)
+    const head=sim.track.at(sim.s)
+    assert.ok(Math.hypot(...head.map((x,j)=>x-rear[j]))<.12)
+  }
+})

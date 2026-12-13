@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11181f">
+<title>Stadtbahn Karlsruhe · 3D-Fahrsimulator</title>
+<style>/*styles*/</style>
+</head>
+<body>
+<canvas id="scene" aria-label="3D-Fahrstrecke" tabindex="-1"></canvas>
+<div id="shade"></div>
+<header>
+  <div id="service">
+    <button id="line" aria-label="Linie und Fahrtrichtung wählen" title="Netzplan und Linienwahl (L)">
+      <strong id="lineId">1</strong>
+      <span class="route-title"><small>Fahrtrichtung</small><b id="destination">Neureut-Heide</b></span>
+      <span data-icon="chevron"></span>
+    </button>
+    <div class="drive-options">
+      <button id="mode" aria-pressed="false" title="Freie Fahrt umschalten (G)">
+        <span class="toggle" aria-hidden="true"></span><span id="driveMode">Freie Fahrt</span><kbd>G</kbd>
+      </button>
+      <button id="sprint" aria-pressed="false" hidden>
+        <svg viewBox="0 0 32 19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 4h6M0 9h6m-5 5h4M10 3h7q3 0 7 3l6 5q2 3-2 3H7m5-7h13M5 18h25"/></svg>
+        Sprint 320<kbd>Z</kbd>
+      </button>
+      <span id="pace" hidden></span>
+    </div>
+  </div>
+  <div class="tools">
+    <span id="stationTime" title="Simulationszeit">
+      <svg viewBox="0 0 80 80" id="clock" aria-hidden="true"></svg>
+      <time id="displayTime">08:12</time>
+    </span>
+    <button id="walk" hidden title="Am Bahnsteig umsehen (7)" aria-label="Bahnsteig erkunden"><span data-icon="walk"></span></button>
+    <button id="view" title="Kamera wechseln (C)" aria-label="Kamera wechseln"><span data-icon="camera"></span><span id="viewName">Außenansicht</span></button>
+    <button id="sound" title="Ton umschalten (M)" aria-label="Ton umschalten"><span data-icon="volume"></span></button>
+    <button id="full" title="Vollbild (F)" aria-label="Vollbild umschalten"><span data-icon="expand"></span></button>
+    <button id="pause" title="Pause und Einstellungen (Esc)" aria-label="Pause und Einstellungen"><span data-icon="pause"></span></button>
+  </div>
+</header>
+<div id="walkBar">
+  <span class="walkKeys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
+  <span class="walkNote">Gehen · Zum Umsehen ziehen</span>
+  <button id="leaveWalk"><span data-icon="train"></span>Zum Zug<kbd>7</kbd></button>
+</div>
+<div id="walkPad" role="group" aria-label="Bewegen auf dem Bahnsteig"><span></span></div>
+<div id="junction" hidden>
+ <button id="pointsPrev" title="Vorheriger Zweig (Q)" aria-label="Vorheriger Zweig"><kbd>Q</kbd><span data-icon="left"></span></button>
+ <button id="pointsInfo" title="Weiche stellen">
+   <svg id="fork" viewBox="0 0 34 36" aria-hidden="true"></svg>
+   <span><span><small>Weiche</small><span id="pointsDistance"></span></span><b id="pointsTarget"></b></span>
+ </button>
+ <button id="pointsNext" title="Nächster Zweig (E)" aria-label="Nächster Zweig"><span data-icon="right"></span><kbd>E</kbd></button>
+</div>
+<div id="message" role="status" hidden></div>
+<div id="speed">
+  <div id="advance" hidden><strong id="advanceLimit"></strong><span id="advanceIn"></span></div>
+  <div id="digital"><strong id="kmh">0</strong><span>km/h</span><span id="limit" role="img" aria-label="Streckenlimit"></span></div>
+  <svg id="gauge" viewBox="0 0 220 21" aria-hidden="true"></svg>
+  <div id="status"><i></i><span id="state">Türen offen</span><span id="incline" title="Aktuelle Steigung"></span></div>
+</div>
+<div id="controls">
+  <button id="power" title="Beschleunigen · W oder Pfeil hoch halten"><kbd>W</kbd><span>Fahren</span></button>
+  <button id="brake" title="Bremsen · S oder Pfeil runter halten"><kbd>S</kbd><span>Bremsen</span></button>
+  <button id="doors" class="primary" title="Türen bedienen (T)"><kbd>T</kbd><span>Türen schließen</span></button>
+</div>
+<button id="next" title="Streckenübersicht und Linienwahl (L)" aria-label="Streckenübersicht öffnen">
+  <span class="interval"><small>Nächster Halt</small><b id="meters">480 m</b></span>
+  <span class="calling"><strong id="stop">Kronenplatz</strong><i id="platform" hidden></i></span>
+  <span id="trackline"><span id="strip"><span id="positionMark"></span></span>
+    <i class="here"></i><i class="future"></i><i class="later"></i>
+  </span>
+  <span class="otherStops">
+    <span id="fromStop"></span><span id="toStop"></span><span id="finalStop"></span>
+  </span>
+</button>
+<dialog id="menu" aria-labelledby="modalHeading"></dialog>
+<div id="loader"><span data-icon="train"></span><b>Stadtbahn Karlsruhe</b><span id="loadText">Strecke wird geladen …</span></div>
+<script>/*bundle*/</script>
+<!--licenses-->
+</body>
+</html>
+

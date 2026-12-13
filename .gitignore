@@ -1,0 +1,52 @@
+# Dependencies, generated game builds and local test output
+node_modules/
+/index.html
+/.index.html-*
+/dist/
+/coverage/
+/playwright-report/
+/test-results/
+/captures/
+*.log
+
+# Local originals and sharing materials. web/captures/*.jpg are build inputs.
+/produktbilder/
+/*.zip
+/Reddit-*.md
+
+# Optional geodata imports and caches. Keep prepared src/*.json in the project.
+/.local/
+/.cache/
+/raw-data/
+*.osm.pbf
+*.osm.bz2
+*.tif
+*.tiff
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Private configuration and manual release staging
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.npmrc
+*.pem
+*.key
+*.p12
+.wrangler/
+.cloudflare/
+/web/public/
+/public/
+
+# OS and editor files
+.DS_Store
+._*
+Thumbs.db
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,91 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { lines,makeService,shortestPath } from '../src/network.js'
+import { Simulation } from '../src/simulation.js'
+import { boardingChoice,departures } from '../src/visits.js'
+import turns from '../src/terminal-rails.json' with {type:'json'}
+
+function overrun(sim,metres){
+  const frame=(d)=>sim.track.frame(sim.s-d)
+  const offsets=[0,5,16,24,33,37]
+  sim.s=sim.service.end+metres
+  sim.doors=0;sim.doorMode='closed'
+  sim.v=15
+  const samples=offsets.map(frame)
+  sim.pass()
+  for(const [i,d] of offsets.entries()){
+    const a=frame(d),b=samples[i]
+    const jump=Math.hypot(a.x-b.x,a.z-b.z)
+    assert.ok(jump<.075,sim.here.id+' '+jump+' m at '+d)
+    assert.ok(Math.cos(a.a-b.a)>.999)
+  }
+  assert.equal(sim.v,15)
+  assert.equal(sim.skipped,1)
+  assert.ok(!sim.finished)
+}
+
+test('Rolling over a terminal follows its physical loop without moving the car to another road',()=>{
+  assert(turns.k605,'Europahalle has a separate turning loop north of the through platforms')
+  assert(Object.keys(turns).length>=14)
+  for(const [id,d] of Object.entries(turns)){
+    const line=lines.find(l=>[l.stops.at(-1),l.stops[0]].includes(id))
+    const sim=new Simulation(makeService([d.previous,id],line.id),true)
+    overrun(sim,7.13)
+    assert.equal(sim.here.id,id)
+    assert.equal(sim.next.id,d.next)
+    assert.ok(Math.abs(sim.s-(7.13-d.length))<.001)
+  }
+})
+
+test('Entenfang retains its one-way southeast call and the distinct return routes of 9 and 19',()=>{
+  const nine=lines.find(l=>l.id==='9'),nineteen=lines.find(l=>l.id==='19')
+  assert.deepEqual(nine.back.slice(0,6),['k603','k505','k504','k503','k51s','k51w'])
+  assert.deepEqual(nineteen.back.slice(0,8),['k603','k602','k40','k41','k44','k45','k51','k51w'])
+  assert.deepEqual(nineteen.stops.slice(3,5),['k51w','k503'])
+  const trips=departures('k51s')
+  assert.ok(trips.length)
+  for(const trip of trips){
+    const {service}=boardingChoice(trip)
+    assert.equal(service.stops[service.first].platformCode,'5')
+    assert.equal(trip.next,'k51w')
+  }
+})
+
+test('All Turmberg services use the correct side and serve Karl-Weysser-Straße only on departure',()=>{
+  const approach=['k16','k17','k18']
+  const departure=['k18','k19','k17','k16']
+  for(const [key,ref] of [['1','1'],['8','2'],['18','2']]){
+    const line=lines.find(l=>l.id===key)
+    const paths=[line.stops,line.back]
+    assert.deepEqual(paths.find(ids=>ids.at(-1)==='k18').slice(-3),approach)
+    assert.deepEqual(paths.find(ids=>ids[0]==='k18').slice(0,4),departure)
+    const trip=departures('k18',key)[0]
+    assert.equal(boardingChoice(trip).selected,ref)
+    for(const choice of ['1','2']){
+      const sim=new Simulation(boardingChoice(trip,choice).service)
+      assert.equal(sim.here.railRef,choice)
+      assert.equal(sim.platformSide,1)
+      assert.equal(sim.service.vehicle,key)
+    }
+  }
+  assert.deepEqual(shortestPath('k17','k19'),['k17','k18','k19'])
+})
+
+test('A manually selected loop track is retained when the destination or line number changes',()=>{
+  for(const [code,pattern] of [['1','1'],['8','8'],['1','8'],['18','1']]){
+    const sim=new Simulation(makeService(['k17','k18'],code,0,false,{},[code,pattern]),true)
+    const before=sim.next.railRef
+    sim.s=sim.switchInfo.pos-3
+    const a=sim.track.frame(sim.s)
+    sim.switch(1)
+    const b=sim.track.frame(sim.s)
+    assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.001)
+    assert.notEqual(sim.next.railRef,before)
+    const chosen=sim.next.railRef
+    overrun(sim,11.3)
+    assert.equal(sim.here.railRef,chosen)
+    assert.equal(sim.next.id,'k19')
+    assert.equal(sim.service.id,code)
+    assert.equal(sim.platformSide,1)
+  }
+})

@@ -1,0 +1,49 @@
+// Production HTML and the diagnostic build share their game, CSS and notices.
+import {build} from 'esbuild'
+import {readFile} from 'node:fs/promises'
+import {lines, route} from '../src/network.js'
+
+export const read = path => readFile(path, 'utf8')
+export const bundleOptions = {
+  bundle: true, format: 'iife', target: 'es2021', minify: true,
+  write: false, legalComments: 'none'
+}
+
+export async function buildGame({web = false, inspect = false, plugins = []} = {}) {
+  if (web && inspect) throw Error('Diagnosezugang in der Webfassung')
+  // Include platform approaches in the line lengths, once per build.
+  const define = {
+    __WEB__: String(web),
+    __INSPECT__: String(inspect),
+    __LINE_METRES__: JSON.stringify(lines.map((_, i) => route(i).end))
+  }
+  const result = await build({...bundleOptions, define, plugins, entryPoints: ['src/main.js']})
+  const js = result.outputFiles[0].text
+  if (!inspect && /inspectSimulation|\/Users\/|\/var\/tmp\//.test(js)) {
+    throw Error('Entwicklungsdaten in der Spielfassung')
+  }
+  return js
+}
+
+export async function styles(fontUrl) {
+  const fonts = {
+    inter: '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
+    barlow: '@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2'
+  }
+  let css = await read('src/styles.css')
+  for (const [name, path] of Object.entries(fonts)) {
+    const url = await fontUrl(name, await readFile('node_modules/' + path))
+    css = css.replace(name + '.woff2', () => url)
+  }
+  return css
+}
+
+export async function template() {
+  const modules = ['three', 'fflate', '@fontsource-variable/inter', '@fontsource/barlow-condensed']
+  const notices = await Promise.all(modules.map(m => read('node_modules/' + m + '/LICENSE')))
+  const html = await read('src/template.html')
+  for (const token of ['/*styles*/', '/*bundle*/', '<!--licenses-->']) {
+    if (html.split(token).length !== 2) throw Error('HTML-Vorlage prüfen · ' + token)
+  }
+  return html.replace('<!--licenses-->', () => '<!--\n' + notices.join('\n') + '\n-->')
+}

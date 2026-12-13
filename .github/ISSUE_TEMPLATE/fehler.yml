@@ -1,0 +1,29 @@
+name: Fehler melden
+description: Eine Fahrt, eine falsche Darstellung oder einen technischen Fehler beschreiben.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Was ist passiert?
+      description: Beschreibe auch, was du erwartet hast.
+      placeholder: Die Ansage nennt rechts, obwohl der Bahnsteig links liegt.
+    validations:
+      required: true
+  - type: input
+    id: journey
+    attributes:
+      label: Wo im Netz?
+      description: Bei Streckenfehlern helfen Linie, Fahrtrichtung, Halt und Gleis oder ein Startlink.
+      placeholder: S4 Richtung Öhringen, Bretten Bahnhof, Gleis 3
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Wie lässt es sich nachstellen?
+      description: Nenne den Startpunkt, den Fahrmodus und die nächsten Schritte. Ein Screenshot aus dem Spiel hilft bei Grafikfehlern.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Wo spielst du?
+      placeholder: Webfassung, Firefox unter Windows oder Offline-HTML, Safari auf dem Mac

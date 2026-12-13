@@ -1,0 +1,70 @@
+name: Simulator
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simulator-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Build und Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Quellen laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Python für die Kartenprüfungen einrichten
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+
+      - name: Geodaten und Imports ohne Rohdaten prüfen
+        run: |
+          python -m pip install --only-binary=:all: -r scripts/requirements.txt
+          python -m compileall -q scripts
+          python scripts/check-geodata.py
+
+      - name: Chromium und Systembibliotheken installieren
+        run: npx --no-install playwright install --with-deps chromium
+
+      - name: Simulation, Kartendaten und beide Spielfassungen prüfen
+        run: npm run check
+
+      - name: Offlinefassung bereitstellen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stadtbahn-offline
+          path: index.html
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Webfassung bereitstellen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stadtbahn-web
+          path: dist/web/
+          if-no-files-found: error
+          retention-days: 7

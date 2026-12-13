@@ -1,0 +1,13 @@
+# Optional geodata tools. The game and both builds only need Node.js.
+affine
+networkx
+numpy
+orjson
+osmium
+Pillow
+pypdf
+pyproj
+rasterio
+requests
+scipy
+shapely>=2.1

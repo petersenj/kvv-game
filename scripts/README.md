@@ -1,0 +1,63 @@
+# Karten und Fahrplandaten
+
+Für den [normalen Build](../README.md) genügt Node.js. Die JSON-Dateien in `src/` enthalten den aufbereiteten Datenstand. Beide Spielfassungen lesen dieselben Dateien. Der Web-Build teilt vier große Ebenen in Bezirke auf.
+
+## Daten ohne Rohmaterial prüfen
+
+Die folgenden Befehle laufen im Projektordner. Die Beispiele verwenden Python 3.12 und eine POSIX-Shell.
+
+1. Installiere mit `npm ci` die JavaScript-Abhängigkeiten. Mehrere Prüfungen verwenden den Decoder des Spiels.
+2. Erzeuge mit `python3.12 -m venv .venv` eine lokale Python-Umgebung.
+3. Aktiviere sie mit `source .venv/bin/activate`. Unter Windows mit PowerShell verwendest du `.venv\Scripts\Activate.ps1`.
+4. Installiere die Werkzeuge mit `python -m pip install --only-binary=:all: -r scripts/requirements.txt`.
+5. Prüfe mit `python -m compileall -q scripts` die Syntax aller Python-Dateien.
+6. Starte mit `python scripts/check-geodata.py` die zwölf Prüfungen der aufbereiteten Daten.
+7. Starte mit `npm run check` die Prüfungen im Simulator. Installiere dafür vorher Chromium wie in der [Entwicklungsanleitung](../CONTRIBUTING.md) beschrieben.
+
+Die Prüfungen lesen nach der Installation lokale Dateien. Die CI ruft keine Datenportale ab. Einzelne **Importe** benötigen dagegen Originaldaten und können große Downloads starten. Einige Werkzeuge schreiben die entsprechenden Dateien unter `src/` direkt neu.
+
+### Geometrie und Datenstand unterscheiden
+
+Die Gebäude in `src/region-data.json` und die entfernten Dächer in `src/terrain-roofs.json` wurden mit einer früheren Fassung von `src/rail-data.json` erzeugt. Deshalb zeigen die Prüfungen eine Warnung. Die gespeicherten Prüfsummen dokumentieren weiterhin die tatsächliche Importgrundlage.
+
+- `python scripts/build-region.py --check-geometry` prüft die Gebäudeumrisse, ihre Kachelzuordnung und den Abstand zu den aktuellen Strecken.
+- `npm run check:terrain` prüft die Geländeabdeckung entlang der heutigen Fahrwege. Es testet auch die 3D-Puffer und die Freigabe der Texturen.
+- `python scripts/build-region.py --check` und `python scripts/build-terrain.py --check` verlangen zusätzlich identische SHA-256-Prüfsummen der Gleisdatei. Beide melden beim aktuellen Stand die Abweichung. Führe sie nach einer Neuerzeugung der beiden Ebenen aus.
+
+Diese Unterscheidung ist wichtig, wenn du einen Gleisverlauf verschiebst. Ein freier Fahrweg belegt nur, dass die vorhandenen Gebäude die Trasse frei lassen. Ob am neuen Rand des Korridors Gebäude fehlen, lässt sich mit den ursprünglichen Kartendaten prüfen.
+
+## Daten aktualisieren
+
+Lege Rohdaten in `raw-data/` und Zwischenergebnisse in `.cache/` ab. Beide Ordner sind vom Repository ausgeschlossen. Führe die Skripte vom Projektordner aus. Verwende für einen neuen Quellenstand einen frischen Cache. Beschreibe im Pull Request die Quellen, den Stichtag, deine Befehle und die betroffenen Strecken. Prüfe die Änderungen anschließend in beiden Richtungen.
+
+| Bereich | Werkzeuge und Abhängigkeiten |
+| --- | --- |
+| Haltestellen und Linien | [extract-gtfs.py](extract-gtfs.py) liest das [KVV-GTFS-Archiv](https://www.kvv.de/fahrplan/fahrplaene/open-data.html). [network.py](network.py) ordnet die Linienvarianten zu. Die Auswahl ist auf den Feed `20261211` abgestimmt. Bei einem neuen Feed müssen die Fahrtmuster neu ausgewählt werden. |
+| Abfahrten und Gleisnummern | [build-platform-codes.py](build-platform-codes.py) und [build-timetable.py](build-timetable.py) verwenden den Netzstand und die Fahrplandaten. |
+| Gleisverläufe und Weichen | [rails.py](rails.py) erzeugt Verbindungen zwischen den Halten. [build-sidetracks.py](build-sidetracks.py) erstellt den Gleisgraphen. [build-speeds.py](build-speeds.py) ordnet ihm die Streckenlimits zu. |
+| Bahnsteige und Ausstattung | [build-platforms.py](build-platforms.py) verarbeitet die Umrisse. Die Kataloge für AVG und DB liegen in diesem Ordner. [build-rail-furniture.py](build-rail-furniture.py) ergänzt die Ausstattung. |
+| Gebäude | [build-city.py](build-city.py) verarbeitet das [Karlsruher 3D-Modell](https://transparenz.karlsruhe.de/dataset/3d-gebaudemodell-der-stadt-karlsruhe). [build-region.py](build-region.py) erfasst weitere Gebäude. [build-terrain.py](build-terrain.py) liefert unter anderem die entfernten Dächer. |
+| Straßen und Verkehr | [build-roads.py](build-roads.py) berücksichtigt die aktuelle Gleislage. Erzeuge die Fahrspuren mit [build-traffic.py](build-traffic.py) erst danach. |
+| Höhen und Gelände | [height_raster.py](height_raster.py) bereitet Höhenraster vor. [build-ground.py](build-ground.py) setzt die Daten aus [build-grades.py](build-grades.py), [build-relief.py](build-relief.py) und [build-roads.py](build-roads.py) voraus. |
+
+### Beispiel für eine Aktualisierung der Gebäudedaten
+
+Die regionalen Werkzeuge erwarten fünf [Geofabrik-Auszüge](https://download.geofabrik.de/europe/germany.html) desselben Stands mit den Namen `karlsruhe.osm.pbf`, `stuttgart.osm.pbf`, `freiburg.osm.pbf`, `tuebingen.osm.pbf` und `rheinland-pfalz.osm.pbf`. Für die Abgrenzung des Stadtmodells brauchst du zusätzlich `cityjson.zip`. Die folgenden Befehle schreiben neue Spieldaten. Nutze sie nur bei einem beabsichtigten Import.
+
+```sh
+python scripts/build-city.py raw-data/cityjson.zip raw-data/karlsruhe.osm.pbf --boundary raw-data/karlsruhe.geojson
+python scripts/build-region.py raw-data --city raw-data/karlsruhe.geojson
+python scripts/build-terrain.py --buildings raw-data
+python scripts/build-region.py raw-data --check --city raw-data/karlsruhe.geojson
+python scripts/build-terrain.py --check
+```
+
+Die genauen Eingaben und Formate stehen am Anfang der einzelnen Skripte. Die Roharchive und früheren Zwischenspeicher sind kein Bestandteil des Projekts. Das Erzeugen der Website und der Offline-HTML ist unabhängig von einem vollständigen Neuimport.
+
+## Abhängigkeiten pflegen
+
+Ändere direkte Python-Abhängigkeiten in [requirements.in](requirements.in). Mit `uv pip compile --python-version 3.12 --universal --no-header --no-annotate scripts/requirements.in -o scripts/requirements.txt` erzeugst du die festgelegten Paketversionen neu. Prüfe die Installation in einer frischen Umgebung. Die CI verwendet ausschließlich [requirements.txt](requirements.txt).
+
+## Quellenhinweise
+
+Die Daten basieren unter anderem auf KVV GTFS, © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright) über Geofabrik, dem Liegenschaftsamt der Stadt Karlsruhe, LGL Baden-Württemberg und GeoBasis-DE / LVermGeoRP. Beim Hinzufügen einer Datenquelle ergänze im Spiel die Herkunft und die Art der Bearbeitung. Die vorhandenen Nachweise stehen in [src/menus.js](../src/menus.js) unter `credits()`.
