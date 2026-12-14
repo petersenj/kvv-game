@@ -20,7 +20,7 @@ export function regionalVehicle(service){
 }
 export const shortVehicle=service=>!service.sprint&&['1','5','S2'].includes(codeOf(service))
 export const coupledVehicle=service=>!service.sprint&&['1','S1','S11','S2','S5'].includes(codeOf(service))
-export const shortLength=29.9+2*shortPitch
+export const shortLength=29.9
 export const unitLength=service=>service.sprint?20:shortVehicle(service)?shortLength:regionalVehicle(service)?37:37.2
 const unitDoors=service=>service.sprint?sprintDoors:shortVehicle(service)?shortDoors:regionalVehicle(service)?regionalDoors:doorCenters
 export const vehicleLength=service=>coupledVehicle(service)?2*unitLength(service)+couplerGap:unitLength(service)
