@@ -56,7 +56,8 @@ export const lines=Object.entries(data.lines).map(([id,path])=>{
       if(!neighbors.get(v).includes(id))neighbors.get(v).push(id)
     }
   }
-  return {id,ends:[stopName(path.at(-1)),stopName(path[0])],stops:path,back,color:linePaint(id).fill}
+  return {id,ends:[data.destinationNames?.[id]||stopName(path.at(-1)),stopName(path[0])],
+    stops:path,back,color:linePaint(id).fill}
 })
 export function bearing(a,b){
   const u=stations[a],v=stations[b]
@@ -194,9 +195,12 @@ export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[
   }
   branches.sort((a,b)=>a.pos-b.pos)
   const id=key.split(' ')[0]
+  const terminal=reverse?line?.back.at(-1):line?.stops.at(-1)
+  const isTerminal=!!line&&ids.at(-1)===terminal
   return {id,key,vehicle,patterns,reverse,first,stops,legs,branches,curves,ramps,end:pos,selected:{...selected},
     ids:[...ids],lineIndex:lines.indexOf(line),color:linePaint(id).fill,
-    destination:stopName(ids.at(-1)),opposite:stopName(ids[0])}
+    destination:isTerminal?line.ends[reverse?1:0]:stopName(ids.at(-1)),
+    opposite:isTerminal?line.ends[reverse?0:1]:stopName(ids[0])}
 }
 export function route(lineIndex=0,reverse=false,first=0){
   const line=lines[lineIndex]
