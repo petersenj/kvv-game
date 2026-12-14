@@ -9,12 +9,35 @@ import { regionalDoors, regionalLengths, regionalPitch, avgMark, regionalFront, 
 
 const yellow=0xffbd05, red=0xc21b24, black=0x080e15, rubber=0x0d1116, rim=0x707c85
 const side=1.285
-import { doorCenters, localLengths, localPitch, regionalVehicle, sprintDoors } from './vehicle-layout.js'
+import { doorCenters, localLengths, localPitch, regionalVehicle, shortVehicle, shortLengths, shortPitch, shortDoors, coupledVehicle, couplerGap, sideDisplay, doorCentersFor, sprintDoors } from './vehicle-layout.js'
 export { doorCenters,doorCentersFor } from './vehicle-layout.js'
-const localLayout={regional:false,lengths:localLengths,pitch:localPitch,length:37.2,centers:doorCenters}
-const regionalLayout={regional:true,lengths:regionalLengths,pitch:regionalPitch,length:37,centers:regionalDoors}
-const sprintLayout={lengths:[20],pitch:0,length:20,centers:sprintDoors}
-const layoutFor=service=>service.sprint?sprintLayout:regionalVehicle(service)?regionalLayout:localLayout
+const unitLayouts={
+  local:{regional:false,lengths:localLengths,pitch:localPitch,length:37.2,centers:doorCenters},
+  short:{regional:false,lengths:shortLengths,pitch:shortPitch,length:29.9,centers:shortDoors},
+  regional:{regional:true,lengths:regionalLengths,pitch:regionalPitch,length:37,centers:regionalDoors}
+}
+// A coupled consist repeats the three-section unit. `pitch` is the
+// articulation gap inside a unit, `gaps` also holds the coupler gap.
+function consist(unit,units,centers){
+  const lengths=[],gaps=[],starts=[]
+  let at=0
+  for(let u=0;u<units;u++)unit.lengths.forEach((len,i)=>{
+    const gap=i<unit.lengths.length-1?unit.pitch:couplerGap
+    starts.push(at);lengths.push(len);gaps.push(gap)
+    at+=len+gap
+  })
+  gaps.pop()
+  return {...unit,lengths,gaps,starts,units,centers,length:units*unit.length+(units-1)*couplerGap}
+}
+const sprintLayout={lengths:[20],pitch:0,gaps:[],starts:[0],length:20,units:1,centers:sprintDoors}
+const layouts=new Map()
+function layoutFor(service){
+  if(service.sprint)return sprintLayout
+  const kind=shortVehicle(service)?'short':regionalVehicle(service)?'regional':'local'
+  const units=coupledVehicle(service)?2:1,key=kind+units
+  if(!layouts.has(key))layouts.set(key,consist(unitLayouts[kind],units,doorCentersFor(service)))
+  return layouts.get(key)
+}
 export const getDoorOffsets=(track,s,side=1)=>doorOffsets(track,s,side,layoutFor(track.route))
 
 function drawSign(g,code,dest) {
@@ -471,10 +494,12 @@ function bodySide(b,glass,group,car,d,start,end,openings,sign,logos){
     b.box(d*1.309,2.976,z,.014,.149,.929,0x8e6716,S.body)
     for(let j=0;j<5;j++)b.box(d*1.321,2.917+j*.029,z,.013,.018,.914,0xf8b92e,S.paint)
   }
-  const display=car===1?mid-2.61:(openings[0]+openings[1])/2
-  b.box(d*1.328,2.399,display,.04,.312,1.528,0x0c1116,S.rubber)
-  decal(group,sign,[d*1.356,2.398,display],1.427,.244,d*Math.PI/2,0,false)
-  decal(group,logos.wordmark,[d*1.328,.918,display],.543,.244,d*Math.PI/2)
+  const display=sideDisplay(car,start,end,openings)
+  if(display!==null){
+    b.box(d*1.328,2.399,display,.04,.312,1.528,0x0c1116,S.rubber)
+    decal(group,sign,[d*1.356,2.398,display],1.427,.244,d*Math.PI/2,0,false)
+    decal(group,logos.wordmark,[d*1.328,.918,display],.543,.244,d*Math.PI/2)
+  }
   decal(group,logos.serial,[d*1.328,.94,openings[0]+1.039],.241,.108,d*Math.PI/2)
 }
 
@@ -527,14 +552,16 @@ function roof(b,start,end,car) {
   b.bar([-.41,3.733,6],[.41,3.733,6],.054,0x353b42,S.steel)
 }
 
-function carriage(mat,car,sign,logos,mechanisms,info,leaves,layout){
+function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
   const {doors,steps,opposite}=mechanisms
   const Body=info?Batch:TrafficBatch
   const group=new T.Group(),b=new Body(),glass=new Batch()
-  const {lengths,pitch,centers,regional}=layout
-  const len=lengths[car],cabEnd=regional?2.206:1.048
+  const {lengths,starts,centers,regional}=layout
+  // Each coupled unit is a complete three-section vehicle.
+  const car=index%3
+  const len=lengths[index],cabEnd=regional?2.206:1.048
   const z0=car===0?cabEnd:0,z1=car===2?len-cabEnd:len
-  const offset=lengths.slice(0,car).reduce((sum,length)=>sum+length+pitch,0)
+  const offset=starts[index]
   const openings=centers.filter(z=>z>offset&&z<offset+len).map(d=>d-offset)
   if(!info)trafficBody(group,b,glass,car,z0,z1,openings,regional,sign)
   else {
@@ -578,7 +605,7 @@ function carriage(mat,car,sign,logos,mechanisms,info,leaves,layout){
   }
   if(car===0){
     cab(b,glass,group,false)
-    if(info)mechanisms.driver=fitDriver(b,group,mat,regional?'regional':'tram')
+    if(info&&index===0)mechanisms.driver=fitDriver(b,group,mat,regional?'regional':'tram')
   }
   if(car===2){
     const rear=new T.Group(),rb=new Body(),rg=new Batch()
@@ -633,7 +660,7 @@ function bellows(mat,car,next,len,pitch,regional) {
 function buildVehicle(mat,service,traffic) {
   const group=new T.Group(),doors=[],steps=[],opposite=[]
   const mechanisms={doors,steps,opposite}
-  const layout=regionalVehicle(service)?regionalLayout:localLayout
+  const layout=layoutFor(service)
   const {lengths,pitch,regional}=layout
   const sign=canvas(1280,224,g=>drawSign(g,service.id,service.destination))
   let currentCode=service.id,currentDest=service.destination
@@ -682,9 +709,9 @@ function buildVehicle(mat,service,traffic) {
     elapsed=sim.rain?(elapsed+dt)%cycle:Math.max(0,Math.min(elapsed,cycle-elapsed)-dt)
     wipe(.5-.5*Math.cos(Math.PI*2*elapsed/cycle))
   }
-  const links=[0,1].map(i=>bellows(mat,cars[i],cars[i+1],lengths[i],pitch,regional))
+  const links=lengths.flatMap((len,i)=>i%3===2?[]:[bellows(mat,cars[i],cars[i+1],len,pitch,regional)])
   group.add(...cars)
-  const place=trainFollower(cars,lengths,pitch)
+  const place=trainFollower(cars,lengths,layout.gaps)
   const extend=steps.length?slidingSteps(steps):null
   function move(track,pos,openness=0,x=0,reverse=false,platformSide=1,mask=-1){
     place(track,pos,x,reverse)

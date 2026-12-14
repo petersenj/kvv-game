@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {lines,makeService,route} from '../src/network.js'
 import {Track} from '../src/simulation.js'
 import {boardingEdge,doorRelease} from '../src/regional-platforms-data.js'
-import {doorCentersFor} from '../src/vehicle-layout.js'
+import {unitDoorCentersFor as doorCentersFor} from '../src/vehicle-layout.js'
 import {scheduledDepartures} from '../src/timetable.js'
 
 const town=['1736','1735','1734','1714','1731','1723'].map(id=>'07334:'+id)

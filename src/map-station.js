@@ -13,7 +13,7 @@ import {plazaSections,plazaOutline,plazaRaised,plazaHalfPlate,plazaRamp} from '.
 import {tunnelPlan,half} from './station-tunnel-plan.js'
 import {marketRoutes,armPoint,gateDistance} from './market-layout.js'
 import {baySide,turnout,crossing} from './pyramid.js'
-import {regionalVehicle} from './vehicle-layout.js'
+import {regionalVehicle,vehicleLength} from './vehicle-layout.js'
 import {getRailGraph,railTileSize} from './sidetracks-graph.js'
 import {stationAccess} from './map-access.js'
 
@@ -228,7 +228,7 @@ export function stationDiagram(id,{service,selected,refs=[],onTrack}){
     }
     return pos
   }
-  const length=regionalVehicle(service)?37:37.2
+  const length=vehicleLength(service)
   plan.train=span(-length,0,along,1.5)
   plan.nose=along(0)
   const middle=along(-length*.5)

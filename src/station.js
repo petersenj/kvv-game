@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { crowd } from './passengers.js'
 import { doorCentersFor, getDoorOffsets } from './train.js'
+import { regionalVehicle } from './vehicle-layout.js'
 import { stationProfiles } from './station-profile.js'
 import { surfacePlatform,lawn } from './station-surface.js'
 import { polePlate } from './station-pole.js'
@@ -17,7 +18,7 @@ export function buildStation(track,stop,mat) {
   const root=place(new T.Group(),track,stop.pos)
   root.rotation.x=0
   const doors=doorCentersFor(track.route)
-  const profiles=stationProfiles(track,stop,doors.length===4)
+  const profiles=stationProfiles(track,stop,regionalVehicle(track.route))
   const {active,side,single,separation}=profiles
   root.userData.single=single
   root.userData.underground=!stop.surface
@@ -110,7 +111,7 @@ export function buildStation(track,stop,mat) {
   }
   tunnel?.finish(mat,root)
   glass.mesh(mat.glazing,root)
-  const layout={project:frame.project,floor:doors.length===4?.63:.43,doorOffsets,single}
+  const layout={project:frame.project,floor:regionalVehicle(track.route)?.63:.43,doorOffsets,single}
   if(tunnel)layout.bounds=tunnel.bounds
   if(surface){
     layout.at=(x,dir)=>side*profiles.at(x,side*dir)

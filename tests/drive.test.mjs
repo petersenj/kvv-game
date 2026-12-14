@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Simulation, Track, lines, route } from '../src/simulation.js'
 import { chooseBranch, initialRoute, makeService, shortestPath, stations } from '../src/network.js'
 import { doorRelease, hasRegionalPlatforms, platformSide } from '../src/regional-platforms-data.js'
-import { doorCentersFor } from '../src/vehicle-layout.js'
+import { unitDoorCentersFor } from '../src/vehicle-layout.js'
 
 const bretten='08215:1551',rinklingen='de:08215:1550:1:1'
 const findLine=name=>lines.findIndex(l=>l.id===name)
@@ -123,7 +123,7 @@ test('All mapped boarding positions release doors only on a platform and each se
   const visited=new Set(),restricted=new Set()
   function check(track,stop){
     if(!hasRegionalPlatforms(stop))return
-    const centers=doorCentersFor(track.route),side=platformSide(track,stop)
+    const centers=unitDoorCentersFor(track.route),side=platformSide(track,stop)
     const mask=doorRelease(track,stop,stop.pos,centers,side)
     const count=mask.toString(2).replaceAll('0','').length
     assert.equal(count,short.has(stop.id)?2:centers.length,track.route.id+' '+stop.name+' '+stop.railRef)

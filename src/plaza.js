@@ -6,6 +6,7 @@ import { crowd } from './passengers.js'
 import { buildPlazaPeople } from './plaza-people.js'
 import { buildPlazaKvv } from './plaza-kvv.js'
 import { makeTrain,getDoorOffsets,doorCentersFor } from './train.js'
+import { regionalVehicle } from './vehicle-layout.js'
 import { plazaOrigin,plazaSurvey,plazaYaw,localZ,toPlan } from './plaza-survey.js'
 import { plazaRail,plazaKerb,plazaLevel,plazaSurface } from './plaza-platforms.js'
 import { plazaPlatform } from './plaza-platform-geometry.js'
@@ -244,7 +245,7 @@ export function buildPlazaStop(track,stop,mat){
     })
     const doors=doorCentersFor(track.route)
     people=crowd(waiting,mat,stop,doors,[],{
-      minZ:-10,maxZ:43,project:frame.project,doorOffsets:getDoorOffsets,floor:doors.length===4?.63:.43,
+      minZ:-10,maxZ:43,project:frame.project,doorOffsets:getDoorOffsets,floor:regionalVehicle(track.route)?.63:.43,
       at:(x,dir)=>dir>0?2.12+(x-2.5)*.615:(ref===21||ref===24?-3.15:-6.18)+(x-3)*.51
     })
     root.updateMatrixWorld();root.attach(waiting)
