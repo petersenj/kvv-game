@@ -3,6 +3,7 @@ import { Batch } from './geometry.js'
 import { urbanLighting } from './lens-light.js'
 import { surfaceUniforms,assignSurfaces,groundColor } from './surfaces.js'
 import { reliefTile } from './relief.js'
+import { detailRange } from './scenery-atlas.js'
 import { drape } from './relief-mesh.js'
 
 // A field and a town can overlap their OSM parent land-use polygons. Their
@@ -14,7 +15,7 @@ function coverMaterial(mat,raised=false){
   const materials=raised?banks:regular
   if(materials.has(mat.main))return materials.get(mat.main)
   const material=new T.ShaderMaterial({
-    uniforms:{...mat.main.uniforms,...surfaceUniforms,uCover:{value:null}},side:T.DoubleSide,transparent:true,depthWrite:false,
+    uniforms:{...mat.main.uniforms,...surfaceUniforms,uGroundRange:detailRange(mat),uCover:{value:null}},side:T.DoubleSide,transparent:true,depthWrite:false,
     defines:raised?{BANKS:1}:{},
     depthFunc:T.LessDepth,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:1,
     vertexShader:`
@@ -80,7 +81,30 @@ function coverMaterial(mat,raised=false){
       uniform vec3 uSunDirection,uOrigin,uHead,uForward;
       uniform highp sampler2DShadow uShadowMap;
       uniform mat4 uShadowTransform;
-      uniform sampler2D uNoise,uStone;
+      uniform sampler2D uNoise,uStone,uGrass,uGravel,uConcrete;
+      uniform bool uPhoto;
+      uniform vec2 uGroundRange;
+      uniform sampler2D uRock,uWall;
+      // Use vertical projections on cuts. A top-down aerial photograph
+      // stretches across a steep slope and cannot show its exposed face.
+      vec3 bankFace(vec2 p,vec3 n,vec3 base,float range){
+        vec3 face=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
+        float slope=mix(abs(face.y),abs(n.y),.52);
+        float rock=1.-smoothstep(.59,.82,slope);
+        if(rock<=.001)return base;
+        vec3 stone=vec3(.368,.343,.315);
+        if(uPhoto){
+          float side=smoothstep(.35,.68,abs(n.x));
+          vec2 a=vec2(p.x,vWorld.y),b=vec2(p.y,vWorld.y);
+          vec3 cliff=mix(texture2D(uRock,a*.137).rgb,texture2D(uRock,b*.137).rgb,side);
+          cliff=cliff*vec3(.95,1.02,1.12)+vec3(.038,.049,.044);
+          vec3 blocks=mix(texture2D(uWall,a*.24).rgb,texture2D(uWall,b*.24).rgb,side);
+          blocks*=vec3(.874,.956,1.07);
+          float sheer=1.-smoothstep(.43,.64,slope);
+          stone=mix(cliff,blocks,sheer);
+        }
+        return mix(base,stone,rock*(1.-smoothstep(100.,230.,range)*.42));
+      }
       ${urbanLighting}
       ${groundColor}
       // Only soften a surveyed border. Neighbouring full tiles share the
@@ -137,8 +161,22 @@ function coverMaterial(mat,raised=false){
           color=mix(color,vTone.rgb*(.17+stones.r*1.51+grains*.341+tuft.b*.085),area.y);
         }
         color=surveyedGround(p,color,grains,area.w);
+        // Keep the aerial colour. Add detail after blending so the coarse
+        // survey cannot wash out close grass, ballast or station paving.
+        if(uPhoto){
+          vec2 uv=p;
+          #ifdef BANKS
+            if(abs(vSlope.y)<.72)uv=vec2(abs(vSlope.x)>abs(vSlope.z)?p.y:p.x,vWorld.y);
+          #endif
+          float turf=texture2D(uGrass,uv*.246).g-.514;
+          float grit=texture2D(uGravel,uv*.155).g-.646;
+          float stone=texture2D(uConcrete,uv*.54).g-.45;
+          float detail=mix(mix(.71*stone,1.42*turf,area.x),1.46*grit,area.y);
+          color*=clamp(1.+detail,.53,1.53);
+        }
         #ifdef BANKS
           vec3 n=normalize(vSlope);
+          color=bankFace(p,n,color,range);
           vec3 light=cityLight(vWorld,n);
         #else
           vec3 light=cityLight(vWorld,vec3(0.,1.,0.));
@@ -157,7 +195,8 @@ function coverMaterial(mat,raised=false){
         if(uMirror>.5)discard;
         vLocal=vPlan;
         float range=length(vWorld.xz-uHead.xz);
-        if(range>309.)discard;
+        float reach=uGroundRange.y;
+        if(range>reach)discard;
         #ifdef BANKS
           vec4 area=coverMix(vPlan.xz);
         #else
@@ -169,8 +208,8 @@ function coverMaterial(mat,raised=false){
         vec3 tuft=texture2D(uNoise,p/(256.*4.75)).rgb-.5;
         float jitter=field.g*19.+tuft.b*8.;
         float edge=vMissing>0.?boundary(vLocal.xz):192.;
-        float weight=smoothstep(0.,54.+jitter,edge)*(1.-smoothstep(185.+jitter,309.,range));
-        if(vLocal.y<.0001)weight*=1.-smoothstep(84.+jitter,180.,range);
+        float weight=smoothstep(0.,54.+jitter,edge)*(1.-smoothstep(uGroundRange.x+jitter,reach,range));
+        if(vLocal.y<.0001)weight*=1.-smoothstep(.39*reach+jitter,.92*reach,range);
         if(weight<.003)discard;
         vec3 color=area.z>=1.?water(p):ground(p,range,field,tuft,area);
         if(area.z>0.&&area.z<1.)color=mix(color,water(p),area.z);
@@ -215,5 +254,6 @@ export class LandCover extends Batch {
     mesh.geometry.setAttribute('missing',new T.BufferAttribute(mask,1))
     mesh.name='OSM Landnutzung'
     mesh.renderOrder=-2
+    return tex?.image.data
   }
 }

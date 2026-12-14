@@ -2,6 +2,8 @@ import { unzlibSync } from 'fflate'
 import packed from './traffic-data.json' with {type:'json'}
 import { random } from './geometry.js'
 import { vehicles } from './traffic-vehicles.js'
+import { counterFits,vehicleLength } from './vehicle-layout.js'
+import { counterOffset,counterPeriod,counterRange,counterSpeed,maxCounterLength } from './counter-traffic.js'
 
 // This file has no renderer state. Distances are in metres, time in simulated
 // seconds. Reversing the tram does not reverse or reset the road vehicles.
@@ -229,28 +231,32 @@ function streamRoads(previous,center,time,net){
 // parallel street continue even when a tram is stopped nearby.
 function trainPaths(sim){
   const paths=[]
-  const {track,s,time}=sim
+  const {track,s}=sim
   const start=track.route.stops[track.low].pos,end=track.route.stops[track.high].pos
   const add=(position,offset)=>{
     const f=track.frame(position)
     if((f.level??f.y)>8)paths.push({x:f.x+f.c*offset,z:f.z+f.b*offset})
   }
-  for(let t=s-42;t<=Math.min(end,s+29+Math.max(0,sim.v)*9);t+=8)add(t,0)
-  let counter=355-((sim.travel+time*10.4)%1040)
+  const service=track.route
+  const length=vehicleLength(service)
+  const opposing=sim.counterLength||maxCounterLength
+  for(let t=s-length-5;t<=Math.min(end,s+29+Math.max(0,sim.v)*9);t+=8)add(t,0)
+  let counter=counterOffset(sim)
   // The opposing service repeats every 1040 m of relative travel. At
   // mainline speeds the next train is relevant before the cycle restarts.
-  if(counter< -230)counter+=1040
-  if(sim.next&&counter<212+(10.4+sim.v)*9){
+  if(counter< -230)counter+=counterPeriod
+  if(sim.next&&counter<counterRange+(counterSpeed+sim.v)*9){
     const front=s+counter
     // Reserve the first crossing after a single-track section before the
     // opposing train appears. As in World.draw, the whole consist must fit
     // between the route ends and on the double-track section.
     let tail=true
-    for(let t=Math.min(front,end-38);t>=Math.max(start,front-123);t-=8){
-      if(track.singleAt(t)||track.singleAt(t+38)){tail=true;continue}
+    for(let t=Math.min(front,end-opposing);t>=Math.max(start,front-123);t-=8){
+      if(!counterFits(track,t,opposing)){tail=true;continue}
       add(t,-2*track.railOffset(t))
       if(tail){
-        for(let d=8;d<=38;d+=8)add(t+d,-2*track.railOffset(t+d))
+        for(let d=8;d<opposing;d+=8)add(t+d,-2*track.railOffset(t+d))
+        add(t+opposing,-2*track.railOffset(t+opposing))
         tail=false
       }
     }

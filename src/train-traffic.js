@@ -1,4 +1,5 @@
 import { Batch, S, decal } from './geometry.js'
+import { sideDisplay } from './vehicle-layout.js'
 
 // Passing and parked trains keep their full nose contours, glazing, number
 // and destination. Fixed door outlines and a common window belt replace
@@ -41,6 +42,8 @@ export function trafficBody(group,b,glass,car,a,c,openings,regional,sign){
   b.box(0,rail+.214,mid,2.528,.329,len,0xbbbdbb,S.cab)
   b.box(0,roof+.023,mid,2.217,.143,len,0x57616a,S.steel)
   b.box(0,roof+.156,mid,1.776,.186,len*.63,0x657077,S.steel)
+  // The short vehicle has no room in its 5 m section, so the sign sits between the doors of an end section (its end sections are shorter than the Citylink's).
+  const display=car===1?(len>8?mid:null):!regional&&len<11.5?sideDisplay(car,a,c,openings):null
   const segments=[a,...openings.flatMap(z=>[z-.721,z+.721]),c]
   for(const d of [-1,1]){
     const box=(x,y,z,w,dy,dz,color,m=S.paint)=>b.box(x*d,y,z,w,dy,dz,color,m)
@@ -76,9 +79,9 @@ export function trafficBody(group,b,glass,car,a,c,openings,regional,sign){
       box(1.31,rail-.061,z,.056,.117,1.449,rim,S.rubber)
       box(1.349,rail-.032,z,.013,.022,1.349,0xf6f5da,S.light)
     }
-    if(car===1){
-      box(1.294,rail-.203,mid,.042,.29,1.647,0x0e171c,S.rubber)
-      decal(group,sign,[d*1.319,rail-.201,mid],1.496,.254,d*Math.PI/2,0,false)
+    if(display!==null){
+      box(1.294,rail-.203,display,.042,.29,1.647,0x0e171c,S.rubber)
+      decal(group,sign,[d*1.319,rail-.201,display],1.496,.254,d*Math.PI/2,0,false)
     }
   }
   if(car!==(regional?1:0))return

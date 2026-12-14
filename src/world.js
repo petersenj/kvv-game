@@ -15,6 +15,7 @@ import { buildStation,platformHeight } from './station.js'
 import { buildOperatingPoint } from './operating-point.js'
 import { buildPlazaStop } from './plaza.js'
 import { fromPlan } from './plaza-survey.js'
+import { graphicsSettings, readGraphics, renderPlan, saveGraphics } from './graphics.js'
 import { createLens } from './lens.js'
 import { streamLandscape } from './landscape.js'
 import { streamStations } from './nearby-stations.js'
@@ -25,17 +26,19 @@ import { buildTerrain } from './terrain.js'
 import { buildSection } from './track.js'
 import { createCab } from './cab.js'
 import { makeTrain } from './train.js'
+import { coupledVehicle,regionalVehicle,shortVehicle } from './vehicle-layout.js'
 import { createSprint } from './sprint.js'
 import { createMaterials } from './materials.js'
 import { secondPlatform } from './terminal-rails.js'
+import { createCounterTraffic } from './counter-traffic.js'
 
 export const modes=['Außenansicht','Führerstand','Frontkamera','Verfolger','Fahrgastraum','Überblick','Bahnsteig']
 const vector=a=>new T.Vector3(...a)
 
 export class World {
-  constructor(canvas) {
+  constructor(canvas,updateTextures) {
     this.canvas=canvas
-    this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+    this.renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
     this.cam=new T.PerspectiveCamera(47,1,.04,460)
     this.scene=new T.Scene()
     this.mat=createMaterials()
@@ -45,18 +48,34 @@ export class World {
     this.scene.background=new T.Color(0x0b121e)
     this.mode=0; this.pan=0;this.tilt=0;this.zoom=1
     this.sections=new Map();this.halls=new Map();this.streets=new Map();this.nearby=new Map()
-    this.quality=1
+    const gl=this.renderer.getContext(),caps=this.renderer.capabilities
+    this.limits={
+      mobile:matchMedia('(pointer:coarse)').matches,
+      edge:Math.min(caps.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)),
+      samples:caps.maxSamples,filtering:caps.getMaxAnisotropy()||1
+    }
+    this.updateTextures=updateTextures
+    this.setGraphics(readGraphics(this.limits.mobile),false)
+  }
+  setGraphics(settings,persist=true){
+    this.graphics=graphicsSettings(settings)
     this.resize()
+    this.texturesReady=this.updateTextures?.(this.mat,this.plan)
+    if(persist)saveGraphics(this.graphics)
   }
   resize() {
-    const w=this.canvas.clientWidth,h=this.canvas.clientHeight
-    const ratio=Math.min(window.devicePixelRatio || 1,1.65,2260/w)*this.quality
-    this.renderer.setPixelRatio(ratio)
-    this.renderer.setSize(w,h,false)
+    const w=this.canvas.clientWidth||1,h=this.canvas.clientHeight||1
+    const plan=this.plan=renderPlan(this.graphics,w,h,window.devicePixelRatio||1,this.limits)
+    const {width,height,sceneWidth,sceneHeight}=plan
+    if(width!==this.canvas.width||height!==this.canvas.height)
+      this.renderer.setDrawingBufferSize(width,height,1)
     this.cam.aspect=w/h
+    this.cam.far=Math.max(460,plan.distance+95)
     this.cam.updateProjectionMatrix()
-    this.renderer.getDrawingBufferSize(this.mat.uniforms.uSize.value)
-    this.floor.setSize(Math.ceil(w*ratio*.5),Math.ceil(h*ratio*.5))
+    this.mat.uniforms.uSize.value.set(sceneWidth,sceneHeight)
+    this.mat.uniforms.uWind.value=plan.vegetation
+    const scale=plan.reflections===2?.5:.25
+    this.floor.setSize(Math.ceil(width*scale),Math.ceil(height*scale))
   }
   reset(sim){
     this.backgroundPlaza=null
@@ -80,9 +99,21 @@ export class World {
     this.scene.add(this.cab.group)
     this.train=sim.service.sprint?createSprint(this.mat,sim.service):makeTrain(this.mat,sim.service)
     this.scene.add(this.train.group)
-    this.counter=makeTrain(this.mat,{...sim.service,sprint:false,destination:sim.service.opposite},true)
-    this.scene.add(this.counter.group)
+    this.counterTrains=new Map()
+    this.counter=null
+    this.counterTraffic=createCounterTraffic()
     this.setMode(0)
+  }
+  counterFor(service){
+    const kind=shortVehicle(service)?'short':regionalVehicle(service)?'regional':'local'
+    const key=kind+(coupledVehicle(service)?2:1)
+    let train=this.counterTrains.get(key)
+    if(!train){
+      train=makeTrain(this.mat,{...service,sprint:false},true)
+      this.scene.add(train.group)
+      this.counterTrains.set(key,train)
+    }else train.setDestination(service.id,service.destination)
+    return train
   }
   setMode(mode){
     if(mode!==6)this.walk=null
@@ -91,7 +122,6 @@ export class World {
   reroute(sim,from) {
     this.track=sim.track
     this.train.setDestination(sim.service.id,sim.service.destination)
-    this.counter.setDestination(sim.service.id,sim.service.opposite)
     for (const [i,sec] of this.sections) if((i+1)*48>=from-12) {
       dispose(sec,this.mat.shared);this.sections.delete(i)
     }
@@ -248,8 +278,10 @@ export class World {
     this.train.group.visible=this.mode===0||this.mode>=3
   }
   draw(sim) {
-    const {track,train,counter,mat,scene,cam,renderer}=this
+    const {track,train,mat,scene,cam,renderer}=this
     const s=sim.s, route=sim.service
+    // Resolve the train before road traffic reserves crossings in load().
+    const service=this.counterTraffic(sim)
     this.load(s,sim)
     let nearest=route.stops[0]
     for(const stop of route.stops) if(Math.abs(stop.pos-s)<Math.abs(nearest.pos-s))nearest=stop
@@ -266,11 +298,12 @@ export class World {
     scene.background.set(0x0c1522).lerp(new T.Color(sim.night?0x4b5870:sim.rain?0xc3cbd3:0x9bc8e3),sun)
     train.move(track,s,sim.doors,0,false,sim.platformSide,sim.doorMask)
     train.updateDisplays?.(sim)
-    const counterS=sim.s+355-((sim.travel+sim.time*10.4)%1040)
-    sim.counterDistance=counterS-s
-    counter.group.visible=!!sim.next && counterS>=route.stops[track.low].pos && counterS+38<=route.stops[track.high].pos &&
-      Math.abs(counterS-s)<212 && [0,9,19,29,38].every(d=>!track.singleAt(counterS+d))
-    if(counter.group.visible)counter.move(track.opposite,counterS,0,0,true)
+    if(this.counter)this.counter.group.visible=false
+    if(service){
+      this.counter=this.counterFor(service)
+      this.counter.group.visible=true
+      this.counter.move(track.opposite,s+sim.counterDistance,0,0,true)
+    }
     this.camera(sim,inStation,nearest)
     // A camera-relative origin preserves sub-millimetre separation between
     // window glazing, decals, switches and signs even 100 km down the line.
@@ -280,7 +313,8 @@ export class World {
     u.uHead.value.add(scene.position)
     u.uOrigin.value.copy(scene.position)
     const level=hasRegionalPlatforms(nearest)?platformLevel(track,nearest):track.height(nearest.pos)+(this.halls.get(nearest.index)?.userData.platformY??platformHeight)
-    const mirror=hall>.01 && (!nearest.surface||sim.rain) && this.quality>.64 && cam.position.y>level
+    u.uRainTime.value=sim.time
+    const mirror=hall>.01 && (!nearest.surface||sim.rain) && this.plan.reflections>0 && cam.position.y>level
     u.uFade.value=0;u.uFloor.value=null
     this.cab.group.visible=false
     if(mirror){
@@ -297,7 +331,7 @@ export class World {
     }
     this.cab.group.visible=this.mode===1
     if(this.mode===1)this.cab.update(sim,cam)
-    this.lens.render(renderer,scene,cam,mat,this.quality,this.mode,sim.time,sim)
+    this.lens.render(renderer,scene,cam,mat,this.plan,this.mode,sim.time,sim)
     scene.position.set(0,0,0)
   }
 }

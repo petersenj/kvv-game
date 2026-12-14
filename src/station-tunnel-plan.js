@@ -78,6 +78,11 @@ const plans={
 
 export const hallStart=-65,hallEnd=41,axis=-1.875
 export const centre=-(hallStart+hallEnd)*.5,half=(hallEnd-hallStart)*.5
+export const bayStart=-38.2,bayNose=centre-18.5
+export function bayBounds(forward){
+  const ends=[bayStart+1.6,half].map(d=>centre+forward*d-bayNose)
+  return {minZ:Math.min(...ends),maxZ:Math.max(...ends)}
+}
 export const floor=.375
 export const ceilingAt=(plan,d)=>plan.underpass&&Math.abs(d)<15.2?6.05:plan.height
 

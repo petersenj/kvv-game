@@ -47,6 +47,7 @@ try{
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-210))})
   await page.goto(inspectUrl)
   await page.waitForFunction(()=>window.inspectSimulation)
+  await page.evaluate(()=>window.inspectSimulation.world.texturesReady)
   for(const [name,[id,stop,ds,mode,opts]] of Object.entries(shots)){
     if(args.length&&!args.some(a=>name.startsWith(a)))continue
     const ratio=proof?.5:1
@@ -68,7 +69,6 @@ try{
       sim.time=o.time??174
       a.camera(mode)
       w.pan=o.pan||0;w.tilt=o.tilt||0;w.zoom=o.zoom||1
-      w.quality=window.devicePixelRatio/Math.min(window.devicePixelRatio,1.65,2260/innerWidth)
       w.resize()
       a.lock()
       document.body.classList.toggle('hide-hud',!o.hud)

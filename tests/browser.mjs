@@ -169,12 +169,16 @@ try{
   await capture('gleiswahl')
   await click('depart')
   await wait(()=>document.querySelector('#driveMode').textContent==='Gleisfahrt')
+  // The mode label changes on click. The first frame supplies the actual
+  // eastbound switch at Bretten 5, so never save the old or empty label.
+  const expectTurn=target=>wait(label=>!document.querySelector('#junction').hidden &&
+    document.querySelector('#pointsTarget').textContent===label,target)
+  await expectTurn('Geradeaus')
   assert.equal(await value('kmh'),'0')
-  const railTurn=await value('pointsTarget')
   await press('e')
-  await wait(old=>document.querySelector('#pointsTarget').textContent!==old,railTurn)
+  await expectTurn('Links')
   await press('q')
-  await wait(old=>document.querySelector('#pointsTarget').textContent===old,railTurn)
+  await expectTurn('Geradeaus')
   await press('x')
   await press('7')
   await wait(()=>document.body.classList.contains('walking'))
@@ -249,8 +253,14 @@ try{
   await wait(()=>+document.querySelector('#kmh').textContent>=3)
   await page.keyboard.up('w')
   await page.keyboard.down('s')
-  await wait(()=>+document.querySelector('#kmh').textContent===0)
-  await page.keyboard.up('s')
+  try{
+    await page.waitForSelector('#brake.pressed',{state:'attached'})
+    console.log('Service brake engaged ·',await value('kmh'),'km/h')
+    await page.waitForFunction(()=>document.querySelector('#kmh').textContent==='0',null,
+      {timeout:process.env.CI?180_000:30_000})
+  }finally{
+    await page.keyboard.up('s')
+  }
   await press('a');await wait(()=>document.querySelector('#state').textContent==='Autopilot')
   await press('a')
   console.log('Bretten 1/2/3, drive, brake, emergency stop, direction, autopilot OK')
@@ -262,7 +272,23 @@ try{
   await capture('nacht')
   await press('j');await press('n')
   await click('pause');await click('guide');await click('credits');await click('back')
-  await click('back');await click('settings');await click('apply')
+  await click('back');await click('settings')
+  if(!live){
+    await page.locator('#settingPages button').last().click()
+    await page.locator('#graphics button').first().click()
+    assert.equal(await value('profileName'),'Sparsam')
+    await page.selectOption('#gfx-filtering','4')
+    assert.equal(await value('profileName'),'Individuell')
+    const canvas=await page.locator('#scene').evaluate(c=>c.width+' × '+c.height)
+    assert.equal(await value('pixels'),canvas)
+    await click('apply')
+    await click('pause');await click('settings')
+    await page.locator('#settingPages button').last().click()
+    assert.equal(await page.inputValue('#gfx-filtering'),'4')
+    await page.locator('#graphics button').nth(2).click()
+    assert.equal(await value('profileName'),'Hoch')
+  }
+  await click('apply')
   await openMenu()
   await page.locator('#from').fill('Brett')
   await press('ArrowDown');await press('Enter')

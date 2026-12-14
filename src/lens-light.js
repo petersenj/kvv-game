@@ -33,7 +33,7 @@ float distantShadow(vec3 n,float cosine){
   float edge=smoothstep(.367,.495,max(abs(p.x-.5),abs(p.y-.5)));
   if(edge>=1.)return 1.;
   p.z-=.000223;
-  vec3 d=vec3(.69,.31,0.)/1536.;
+  vec3 d=vec3(.69,.31,0.)/float(textureSize(uFarShadow,0).x);
   vec3 e=vec3(-d.y,d.x,0.);
   float k=texture(uFarShadow,p+d)+texture(uFarShadow,p-d)
         +texture(uFarShadow,p+e)+texture(uFarShadow,p-e);
@@ -45,7 +45,7 @@ float directSun(vec3 n,float cosine){
   float edge=smoothstep(.34,.489,max(abs(p.x-.5),abs(p.y-.5)));
   if(edge>=1.)return distantShadow(n,cosine);
   p.z-=.000135;
-  vec3 d=vec3(.96,.37,0.)/1536.;
+  vec3 d=vec3(.96,.37,0.)/float(textureSize(uShadowMap,0).x);
   vec3 e=vec3(-d.y,d.x,0.);
   float k=texture(uShadowMap,p+d)+texture(uShadowMap,p-d)
           +texture(uShadowMap,p+e)+texture(uShadowMap,p-e);

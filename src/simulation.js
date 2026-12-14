@@ -1,5 +1,7 @@
-import { platformSide,exitSide,boardingEdge,doorRelease } from './regional-platforms-data.js'
+import { platformSide,exitSide,boardingEdge } from './regional-platforms-data.js'
 import { doorCentersFor } from './vehicle-layout.js'
+import { atPlatform,releaseAt,stopZone } from './boarding.js'
+export { stopZone }
 import { corridor, rampLevel } from './alignment.js'
 import { cityProfile } from './tunnel-grade.js'
 import { trackElevation } from './gradients.js'
@@ -68,7 +70,6 @@ export class Track {
   }
 }
 
-export const stopZone = 7
 export const doorDuration = 1.15
 export const dwell = 3.5
 
@@ -93,7 +94,7 @@ export class Simulation {
     if(this.lastDoorTrack!==this.track||this.lastDoorS!==this.s||this.lastDoorStop!==this.here){
       this.lastDoorTrack=this.track;this.lastDoorS=this.s;this.lastDoorStop=this.here
       const centers=doorCentersFor(this.service)
-      this.released=doorRelease(this.track,this.here,this.s,centers,this.platformSide)
+      this.released=releaseAt(this.track,this.here,this.s,centers,this.platformSide)
     }
     return this.released
   }
@@ -169,7 +170,7 @@ export class Simulation {
     if(this.v && !roll)return this.emit('hint','Zum Führerstandswechsel anhalten')
     if(this.doorMode==='closing'||this.doorMode==='opening')return this.emit('hint','Türvorgang abwarten')
     const service=this.service
-    const near=service.stops.find(s=>Math.abs(this.s-s.pos)<=stopZone+.1)
+    const near=service.stops.find(s=>atPlatform(s,this.s,this.free))
     if(service.rail){
       const back=reverseRail(service,this.s,near)
       this.current=0;this.s=back.stops[0].pos
@@ -246,7 +247,7 @@ export class Simulation {
   get limit() { return this.track.speeds.at(this.s).limit }
   get limitEstimated() { return this.track.speeds.at(this.s).estimated }
   get nextLimit() { return this.track.speeds.nextChange(this.s,Math.max(350,this.v**2/1.7+60)) }
-  get inZone() { return !!this.next && !this.next.virtual && Math.abs(this.remaining) <= stopZone && this.v === 0 }
+  get inZone() { return this.v===0 && atPlatform(this.next,this.s,this.free) }
   get missed() { return !this.free && !!this.next && this.remaining < -stopZone }
   get targetTime() {
     const from=this.here.pos,to=this.next.pos
@@ -282,14 +283,17 @@ export class Simulation {
       if (this.inZone) {
         if (this.next.technical) return this.arrive()
         const error = Math.abs(this.remaining)
-        if(!doorRelease(this.track,this.next,this.s,doorCentersFor(this.service),this.platformSide)){
+        if(!releaseAt(this.track,this.next,this.s,doorCentersFor(this.service),this.platformSide)){
+          if(this.free)return this.emit('hint','Keine Tür am Bahnsteig · Näher ans H-Schild fahren')
           this.s=this.next.pos
           this.emit('hint','Halteposition am kurzen Bahnsteig ausgerichtet')
         }
         this.arrive(error)
-      } else if (Math.abs(this.s-this.here.pos) > stopZone) {
+      } else if (!atPlatform(this.here,this.s,this.free)) {
         return this.emit('hint', this.missed ? 'Haltepunkt verpasst · R zum Korrigieren' : 'Türen nur am Bahnsteig öffnen')
       } else if (this.here.technical) return this.emit('hint','Betriebshalt · Türen bleiben geschlossen')
+      else if(this.free&&!releaseAt(this.track,this.here,this.s,doorCentersFor(this.service),this.platformSide))
+        return this.emit('hint','Keine Tür am Bahnsteig')
       this.doorMode = 'opening'; this.emit('open')
     }
   }

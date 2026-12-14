@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {lines,makeService,plannedService,shortestPath,stations} from '../src/network.js'
+import {counterServices,lines,makeService,plannedService,shortestPath,stations} from '../src/network.js'
 import {boardingChoice,departures} from '../src/visits.js'
 import {Track,Simulation} from '../src/simulation.js'
 import {tripPlanner} from '../src/trip-plan.js'
@@ -25,6 +25,18 @@ test('All ordered origin and destination pairs use a continuous itinerary',()=>{
   assert.equal(pairs,keys.length*(keys.length-1))
   assert.deepEqual(shortestPath('du','missing'),[])
   assert.deepEqual(shortestPath('missing','du'),[])
+})
+
+test('Counter services only include lines running opposite on the current track segment',()=>{
+  const service={stops:[{id:'k10',pos:0},{id:'k11',pos:100}]}
+  const result=counterServices(service,50)
+  assert.equal(result.from,'k10')
+  assert.equal(result.to,'k11')
+  assert.ok(result.services.some(q=>q.id==='2'))
+  assert.ok(result.services.every(q=>lines.some(line=>line.id.split(' ')[0]===q.id&&
+    [[line.stops,line.ends[0]],[line.back,line.ends[1]]].some(([path,end])=>
+      end===q.destination&&path.some((id,i)=>id==='k11'&&path[i+1]==='k10')))))
+  assert.deepEqual(counterServices(service,100).services,[])
 })
 
 test('Arriving at Mühlburger Tor uses the continuation of the selected platform',()=>{

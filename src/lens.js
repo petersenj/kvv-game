@@ -201,7 +201,13 @@ void main(){
   #ifdef RAIN_ONLY
   c=sRGBTransferOETF(vec4(c,1.)).rgb;
   #else
-  vec2 d=texel*1.52;
+  // Enhance subtle texture detail, leaving high-contrast edges alone.
+  vec2 offset=vec2(texel.x,0.);
+  vec3 local=.25*(texture2D(frame,vUV+offset).rgb+texture2D(frame,vUV-offset).rgb+
+      texture2D(frame,vUV+offset.yx).rgb+texture2D(frame,vUV-offset.yx).rgb);
+  vec3 detail=c-local;
+  c=max(vec3(.0),c+detail*.29*(1.-smoothstep(.035,.18,length(detail))));
+  vec2 d=1.0/vec2(textureSize(ambientMap,0))*.76;
   float ao=texture2D(ambientMap,vUV).r*.44
      +.14*(texture2D(ambientMap,vUV+d).r+texture2D(ambientMap,vUV-d).r+
       texture2D(ambientMap,vUV+vec2(d.x,-d.y)).r+texture2D(ambientMap,vUV-vec2(d.x,-d.y)).r);
@@ -217,7 +223,7 @@ void main(){
   c+=max(0.,1.-c.g*2.7)*vec3(.007,.015,.021);
   vec2 lens=vUV*2.-1.;
   c*=1.-.058*smoothstep(.42,1.98,dot(lens,lens));
-  c+=(texture2D(noiseMap,gl_FragCoord.xy/256.).b-.5)*.011;
+  c+=(texture2D(noiseMap,gl_FragCoord.xy/256.).b-.5)*.006;
   #endif
   if(wipePhase>=0. || rain*exterior>.002) {
     float depth=texture2D(depthMap,vUV).r;
@@ -375,11 +381,12 @@ export function createLens(){
     uniforms.uViewSide.value=sideMap.texture
     uniforms.uViewBlend.value=-1
   }
-  function render(renderer,scene,camera,mat,quality=1,mode,time=performance.now()/1000,sim){
+  function render(renderer,scene,camera,mat,plan,mode,time=performance.now()/1000,sim){
     const uniforms=mat.uniforms
     uniforms.uOrigin.value.copy(scene.position)
     const {x:w,y:h}=uniforms.uSize.value
-    const full=quality>.74 && w*h<4900000
+    const full=!!plan.lighting,glass=plan.reflections===2
+    const effectScale=Math.min(1,Math.sqrt(4_000_000/(w*h)))
     const lensScale=camera.projectionMatrix.elements[5]
     u.nearPlane.value=camera.near;u.farPlane.value=camera.far
     u.scale.value=h*.5*lensScale
@@ -438,11 +445,11 @@ export function createLens(){
     const wet=u.rain.value*u.exterior.value>.002
     // On modest devices retain the windshield and moving rain in one pass.
     // Dry low-quality frames still go straight to the display.
-    const processed=full || (wet && w*h<4900000)
+    const processed=full || wet || glass || plan.samples>0 || w!==plan.width || h!==plan.height
     const skyPlane=processed?sky:simpleSky
     u.time.value=uniforms.uRainTime.value=time
     u.wipePhase.value=-1;u.cabReflection.value=0
-    if(processed && (wet || quality>.9) && (mode===1||mode===undefined)){
+    if(processed && (wet || glass) && (mode===1||mode===undefined)){
       const cab=scene.children.find(o=>o.visible && o.userData.wiperPhase!==undefined)
       if(cab){
         cab.updateWorldMatrix(true,false)
@@ -450,25 +457,25 @@ export function createLens(){
         u.toPane.value.setFromMatrix4(cameraToPane)
         u.paneEye.value.setFromMatrixPosition(cameraToPane)
         u.wipePhase.value=cab.userData.wiperPhase
-        if(full && quality>.9)reflectCab(renderer,camera,cab,w,h)
+        if(glass)reflectCab(renderer,camera,cab,w,h)
       }
     }
     const emptyDepth=uniforms.uShadowMap.value
     if(u.exterior.value>.001 && u.night.value>.001)lamps(scene,mat)
-    if(full && u.exterior.value>.1 && u.night.value<.92 && u.rain.value<.82)shadows(renderer,scene,camera,uniforms,quality)
-    if(full && quality>.9 && mode===0)reflectScenery(renderer,scene,camera,uniforms)
+    if(plan.shadows && u.exterior.value>.1 && u.night.value<.92 && u.rain.value<.82)shadows(renderer,scene,camera,uniforms,plan.shadows)
+    if(glass && mode===0)reflectScenery(renderer,scene,camera,uniforms)
     if(mode===4 && mat.passengerCar){
       const car=mat.passengerCar
       car.updateWorldMatrix(true,false)
       cameraToCar.copy(car.matrixWorld).invert().multiply(camera.matrixWorld)
       const m=cameraToCar.elements
       u.salonGate.value.set(m[0],m[4],m[8],m[12])
-      if(full && quality>.9)reflectSalon(renderer,camera,car,uniforms)
+      if(glass)reflectSalon(renderer,camera,car,uniforms)
     }else u.salonGate.value.set(0,0,0,mode===4?0:3)
     mat.passengerCar=null
     if(skyExposure>.005)scene.add(skyPlane)
     if(processed){
-      const samples=full?4:0
+      const samples=plan.samples
       if(frame.samples!==samples){frame.samples=samples;frame.dispose()}
       frame.setSize(w,h)
       u.frame.value=frame.texture;u.depthMap.value=frame.depthTexture
@@ -484,8 +491,8 @@ export function createLens(){
     if(processed){
       uniforms.uLinear.value=0
       if(full){
-        ao.setSize(Math.ceil(w/2),Math.ceil(h/2));u.ambientMap.value=ao.texture
-        light.setSize(Math.ceil(w/4),Math.ceil(h/4));u.scatter.value=light.texture
+        ao.setSize(Math.ceil(w*effectScale/2),Math.ceil(h*effectScale/2));u.ambientMap.value=ao.texture
+        light.setSize(Math.ceil(w*effectScale/4),Math.ceil(h*effectScale/4));u.scatter.value=light.texture
         renderer.setRenderTarget(ao);renderer.render(ambient,view)
         renderer.setRenderTarget(light);renderer.render(scatter,view)
       }

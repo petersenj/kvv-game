@@ -13,7 +13,11 @@ export function launchBrowser() {
 }
 
 export async function testPage(browser, options) {
-  const page = await browser.newPage(options)
+  // SwiftShader can spend seconds on a single desktop frame. The simulator
+  // caps elapsed time per frame, so expensive frames also slow down braking.
+  // Preserve CSS viewports, touch tests and full-resolution captures.
+  const lowDensity = process.env.CI && !process.env.CAPTURES && !options.hasTouch && engine === chromium
+  const page = await browser.newPage(lowDensity ? {deviceScaleFactor: 0.5, ...options} : options)
   // Rendering a new station in software can take longer than Playwright's
   // default timeout on a two-core runner. Keep the same viewports and checks.
   if (process.env.CI) page.setDefaultTimeout(90_000)

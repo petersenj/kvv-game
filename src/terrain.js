@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { localHeights } from './terrain-local.js'
 import { elevationMaps } from './terrain-dem.js'
 import { treeline } from './terrain-forest.js'
 import { woodlandMask } from './terrain-woods.js'
@@ -95,11 +96,21 @@ vec2 survey(vec2 p,float d){
 const vertexShader=/* glsl */ `
 ${forestSurvey}
 uniform sampler2D uRegional,uDetail,uNoise;
-uniform sampler2D uBedHeights;
+uniform sampler2D uBedHeights,uLocalGround;
+uniform float uStride;
+uniform vec2 uLocalOrigin,uTreeRange;
+float localSurface(vec2 p,float h){
+  float range=length(p-uTrack);
+  if(range>=592.)return h;
+  vec2 texel=(p-uLocalOrigin)/uStride;
+  vec2 sampleHeight=texelFetch(uLocalGround,ivec2(round(texel)),0).rg;
+  float weight=sampleHeight.y*smoothstep(75.,163.,range)*(1.-smoothstep(348.,592.,range));
+  return mix(h,sampleHeight.x,weight);
+}
 uniform vec2 uBedOrigin;
 attribute vec3 houseOrigin;
 uniform vec2 uRegionalOrigin,uDetailOrigin,uCity;
-uniform float uDatum,uStep,uReference,uSurface,uStride;
+uniform float uDatum,uStep,uReference,uSurface;
 varying vec3 vLand,vNormal,vWorld;
 varying float vRange;
 varying vec2 vTree;
@@ -122,7 +133,7 @@ void main(){
     vec2 offset=houseOrigin.xz-eye;
     float d=length(offset);
     float h=uSurface+smoothstep(220.,555.,d)*(houseOrigin.y-uReference);
-    float scale=smoothstep(230.,350.,d)*(1.-smoothstep(1280.,1460.,d));
+    float scale=smoothstep(uTreeRange.x,uTreeRange.y,length(houseOrigin.xz-uTrack))*(1.-smoothstep(1280.,1460.,d));
     vec3 ray=vec3(offset.x,h-cameraPosition.y,offset.y)+position*scale;
     vTree=vec2(fract(dot(houseOrigin.xz,vec2(.37597,.08833))),0.);
     vWorld=position;
@@ -165,7 +176,7 @@ void main(){
   // Keep the continuous surface of the Rhine below the approaches to
   // Maxau as the foreground mesh blends into the far elevation data.
   float rhine=(1.-smoothstep(610.,1170.,length(p-vec2(-6921.,-3748.))))*smoothstep(.42,.85,land.a);
-  h=mix(h,uSurface-11.26,rhine);
+  h=mix(localSurface(p,h),uSurface-11.26,rhine);
   ${railHeight}
   vTree=position.y<0.?vec2(fract(-position.y)-.5,1.):vec2(0.);
   float woods=smoothstep(.02,.36,land.g);
@@ -304,16 +315,17 @@ void main(){
 export function buildTerrain(mat){
   const group=new T.Group()
   layout??=rings()
+  const local=localHeights(stride)
   const maps=elevationMaps(),crown=treeline(),woods=woodlandMask(),rail=railProfile(stride)
   const terrain=hillsideGeometry(...layout,rail)
   const track=new T.Vector2()
   const material=new T.ShaderMaterial({
     vertexShader,fragmentShader,
-    uniforms:{...mat.uniforms,...maps.uniforms,...woods.uniforms,...rail.uniforms,
+    uniforms:{...mat.uniforms,...maps.uniforms,...local.uniforms,...woods.uniforms,...rail.uniforms,
       uWoodline:{value:crown},uStride:{value:stride},uTrack:{value:track},uTreeRange:detailRange(mat)},
     depthTest:true,depthWrite:false
   })
-  material.addEventListener('dispose',()=>{maps.dispose();crown.dispose();woods.dispose();rail.dispose()})
+  material.addEventListener('dispose',()=>{maps.dispose();local.dispose();crown.dispose();woods.dispose();rail.dispose()})
   const mesh=new T.Mesh(terrain.geometry,material)
   mesh.frustumCulled=false
   mesh.renderOrder=981
@@ -325,6 +337,7 @@ export function buildTerrain(mat){
     if(!group.visible)return
     track.set(x,z)
     maps.update(x,z,sim)
+    local.update(x,z)
     woods.update(x,z)
     terrain.update(x,z,rail.update(sim,x,z))
   }

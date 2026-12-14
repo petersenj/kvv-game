@@ -72,7 +72,7 @@ function raster(x,z,points,first,last){
 // Green is the actual woodland occupancy in the densely sampled strip.
 // Outside that strip the OSM tree grid is deliberately thinned for the
 // foreground. Return gradually to the full regional canopy there.
-function tileMask(ix,iz){
+export function tileMask(ix,iz){
   const name=ix+','+iz,encoded=roads[name]
   if(!encoded)return
   if(masks.has(name))return masks.get(name)

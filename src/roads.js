@@ -3,7 +3,9 @@ import { reader } from './roads-reader.js'
 import data from './roads-data.json' with {type:'json'}
 import { Batch, S, random } from './geometry.js'
 import { Details } from './scenery-atlas.js'
-import { roadsideObject, woodland, barrier } from './roads-objects.js'
+import { roadsideObject, woodland, barrier, verge } from './roads-objects.js'
+import { retainingWalls } from './retaining-walls.js'
+import { cutRoadBed } from './road-bed.js'
 import { LandCover } from './roads-cover.js'
 import { fitRoadProfile } from './roads-portals.js'
 import { applyStreetGrade } from './street-grades.js'
@@ -249,6 +251,15 @@ function road(ctx,kind,width,flags,points) {
     points=path
   }
   if(kind===ARROW)return turnArrow(b,points,flags)
+  if(ctx.ground&&kind<=DIRT){
+    // Leave the road, its kerbs and footpaths clear of verge plants.
+    const clear=ctx.clear??=new Uint8Array(97*97)
+    const margin=r+((flags&24)?4.2:2.4)
+    for(const p of points){
+      for(let z=Math.max(0,Math.ceil((p.y-margin)/2));z<=Math.min(96,(p.y+margin)/2);z++)
+        clear.fill(1,z*97+Math.max(0,Math.ceil((p.x-margin)/2)),z*97+Math.min(96,Math.floor((p.x+margin)/2))+1)
+    }
+  }
   const forestRoad=ctx.drop&&!elevated&&kind===LOCAL&&width===5.6&&
     ctx.ix>=-40&&ctx.ix<=-34&&ctx.iz>=1&&ctx.iz<=2
   const total=forestRoad
@@ -264,6 +275,10 @@ function road(ctx,kind,width,flags,points) {
     }
   }
   if(forestRoad)embankmentRoad(ctx,points,r)
+  if(kind<=ACCESS&&!forestRoad){
+    cutRoadBed(ctx,points,r,elevated)
+    if(ctx.ground&&kind<=LOCAL&&!elevated)retainingWalls(ctx,points,r,flags)
+  }
   if(kind<=ACCESS)registerRoad(ctx.root,ctx.ix,ctx.iz,kind,points,width,elevated)
   if(elevated)addRoadDeck(ctx,kind,width,flags,points,at)
   if(kind>STREAM){
@@ -345,7 +360,8 @@ export function buildRoadTile(ix,iz,mat) {
   const read=reader(encoded),b=new Batch(),d=new Details(),cover=new LandCover()
   const seed=(Math.imul(ix,73856093)^Math.imul(iz,19349663))>>>0
   const ctx={b,d,cover,ix,iz,root,r:random(seed%2147483646+1)}
-  if(reliefTile(ix,iz))ctx.drop=(x,z,road=false)=>reliefDrop(ix*size+x,iz*size+z,road)
+  ctx.ground=reliefTile(ix,iz)
+  if(ctx.ground)ctx.drop=(x,z,road=false)=>reliefDrop(ix*size+x,iz*size+z,road)
   // Portal squares have an explicit polygon with the ramp cut out of it.
   if(read.byte()!==255)cover.layer(0).quad([0,0,0],[0,0,size],[size,0,size],[size,0,0],land[0][1],S.lawn)
   while(read.more()){
@@ -361,7 +377,8 @@ export function buildRoadTile(ix,iz,mat) {
     else roadsideObject(ctx,kind,read.point(),read)
   }
   addRoadTunnels(ctx)
-  cover.finish(mat,root,ix,iz,hasRoadTile)
+  const cells=cover.finish(mat,root,ix,iz,hasRoadTile)
+  if(cells)verge(ctx,cells)
   const streets=b.mesh(mat.main,root)
   if(streets&&b.footways)streets.userData.footways=b.footways
   d.finish(mat,root)

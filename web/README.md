@@ -25,7 +25,7 @@ Die Daten sind in beiden Spielversionen enthalten. Nach Änderungen am Gleisnetz
 
 ## Webfassung bauen und lokal prüfen
 
-Führe alle Befehle im Projektordner aus. Installiere dort mit `npm ci` die Spielabhängigkeiten und mit `npx playwright install chromium` den Testbrowser. Das zweite npm-Projekt in `web/` enthält nur die Werkzeuge für eine manuelle Veröffentlichung.
+Führe alle Befehle im Projektordner aus. Installiere dort mit `npm ci` die Spielabhängigkeiten und mit `npx playwright install chromium` den Testbrowser. Das zweite npm-Projekt in `web/` enthält die Werkzeuge für die Veröffentlichung.
 
 1. Erzeuge mit `npm run build` die Offlinefassung und die Website.
 2. Prüfe mit `npm run check:build` die Dateien, Lizenztexte und Verweise.
@@ -36,6 +36,28 @@ Führe alle Befehle im Projektordner aus. Installiere dort mit `npm ci` die Spie
 Die Tests beantworten Anfragen aus `dist/web/`. Sie benötigen keinen Server. Für einen zusätzlichen WebKit-Durchlauf installiere `npx playwright install webkit`. Starte dann in einer POSIX-Shell `WEBKIT=1 npm run test:mobile`.
 
 Du kannst `npm run build:web` mehrmals ausführen. Das Skript ersetzt den lokalen Ausgabeordner erst nach erfolgreichem Build. Für einen separaten Export akzeptiert `node scripts/build-web.mjs /pfad/zur/ausgabe` einen leeren oder neuen Ordner.
+
+## Automatische Veröffentlichung
+
+1. GitHub Actions prüft das Spiel, beide Builds und das Cloudflare-Paket. Pull Requests, Forks, Pushes auf `master` und manuell gestartete Prüfungen enden hier.
+2. Bei einem Push auf `main` in `tinsever/kvv-game` prüft der Job in der GitHub-Umgebung `production`, ob der Commit noch aktuell ist. Er setzt den Branch `production` auf diesen Commit. Der Branch dient nur der Freigabe und wird ohne Force-Push aktualisiert.
+3. Cloudflare Workers Builds lädt diesen Commit und erstellt die Webfassung mit den beiden Lockfiles neu. Ein Probelauf vergleicht die Dateien mit dem Upload-Paket. Der Worker `kvv-tin-codes` veröffentlicht das geprüfte Paket.
+4. GitHub Actions wartet, bis [version.txt](https://kvv.tin.codes/version.txt) die freigegebene Commit-ID enthält. Dann vergleicht es die vier Einstiege, das Symbol und alle Assets mit dem GitHub-Artefakt. Bei Abweichungen prüft es nur die betroffenen Dateien erneut. Die Wartezeiten betragen 5, 15, 30 und 60 Sekunden. Bleibt ein Unterschied, schlägt der Job fehl. Ein automatisches Rollback erfolgt dabei nicht.
+
+Die GitHub-Umgebung erlaubt nur `main`. Cloudflare beobachtet ausschließlich `production`. Für diesen Branch lauten die Einstellungen in Workers Builds wie folgt.
+
+| Einstellung | Wert |
+| --- | --- |
+| Projektordner | `/web` |
+| Build | `npm run build:production` |
+| Deployment | `npm run deploy:production` |
+| Vorschauen | Aus |
+
+Der Zugang für den Upload liegt in Cloudflare. GitHub nutzt sein kurzlebiges Job-Token. Für die lokale Entwicklung brauchst du keinen dieser Zugänge.
+
+Die vier HTML-Seiten setzen in [`_headers`](_headers) die Direktive `no-transform`. So bleiben ihre Prüfsummen auch dann stabil, wenn Cloudflare für andere Seiten der Domain automatisch ein [Analyseskript einfügt](https://developers.cloudflare.com/web-analytics/get-started/). Für die Dateien mit Hash im Namen gilt weiterhin der lange Browser-Cache.
+
+Schlägt ein Cloudflare-Build fehl, prüfe unter **Workers & Pages → kvv-tin-codes → Builds** das Protokoll. Wiederhole dort den Build des aktuellen Commits. Starte anschließend in GitHub Actions den fehlgeschlagenen Job erneut. Falls bereits eine fehlerhafte Fassung online ist, aktiviere unter **Deployments** die letzte funktionierende Version und korrigiere den Fehler auf `main`.
 
 ## Manuell veröffentlichen
 

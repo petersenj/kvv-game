@@ -1,4 +1,5 @@
 import {menus} from './menus.js'
+import {groundTextures} from './ground-textures.js'
 import {loadSurfaces} from './surfaces.js'
 import {walkSurface} from './walk-surface.js'
 import {bindJoystick,canWalk,walkCamera,walkingKeys} from './walk.js'
@@ -253,7 +254,7 @@ function frame(now){
 }
 async function main(){
   await Promise.all([loadSurfaces(),document.fonts.load('600 18px Inter'),document.fonts.load('600 18px Barlow')])
-  world=new World($('scene'))
+  world=new World($('scene'),groundTextures())
   const query=new URLSearchParams(location.hash.slice(1)||web?.route)
   const index=lines.findIndex(line=>line.id===query.get('linie'))
   let service=initialRoute()

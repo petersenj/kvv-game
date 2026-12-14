@@ -1,0 +1,56 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {DoubleSide,Raycaster,ShaderMaterial} from 'three'
+import {buildRoadTile} from '../src/roads.js'
+import {reliefDrop,reliefTile} from '../src/relief.js'
+import {localHeights} from '../src/terrain-local.js'
+import {Details} from '../src/scenery-atlas.js'
+
+test('Die inneren Geländeringe behalten die Höhe an einem festen Ort im Murgtal',()=>{
+  const field=localHeights(32)
+  const {uLocalOrigin,uLocalGround}=field.uniforms
+  const x=-3008,z=36064
+  for(const dx of [-352,0,320]){
+    field.update(x+dx,z)
+    const {data,width}=uLocalGround.value.image
+    const origin=uLocalOrigin.value
+    const i=2*((x-origin.x)/32+width*(z-origin.y)/32)
+    assert.equal(data[i+1],1)
+    assert.ok(Math.abs(data[i]-(11.3-reliefDrop(x,z)))<.001)
+  }
+  field.dispose()
+})
+
+test('Gerenderte Straßen liegen in drei Regionen über dem Boden, ohne die Vermessung zu ändern',t=>{
+  t.mock.method(Details.prototype,'finish',()=>{})
+  const mat={main:new ShaderMaterial({side:DoubleSide}),shared:new Set()}
+  const roots=[]
+  t.after(()=>{
+    for(const root of roots)root.traverse(o=>o.geometry?.dispose())
+    for(const m of mat.shared)m.dispose()
+    mat.main.dispose()
+  })
+  const ray=new Raycaster()
+  ray.ray.direction.set(0,-1,0)
+  for(const [x,z] of [[-2976.58,36095.54],[10869.31,28260.38],[21342.90,-3672.69]]){
+    const ix=Math.floor(x/192),iz=Math.floor(z/192)
+    const survey=reliefTile(ix,iz),copy=survey.slice()
+    const root=buildRoadTile(ix,iz,mat)
+    roots.push(root)
+    root.updateMatrixWorld()
+    const ground=root.getObjectByName('OSM Landnutzung')
+    const street=root.children.find(c=>c.material===mat.main)
+    ray.ray.origin.set(x,1000,z)
+    const bank=ray.intersectObject(ground)[0].point.y-.012
+    const road=ray.intersectObject(street).find(h=>street.geometry.attributes.tone.getW(h.face.a)===13)
+    assert.ok(road)
+    assert.ok(11.288-reliefDrop(x,z)>road.point.y,'The uncorrected survey covers the street')
+    assert.ok(road.point.y>bank,`Pavement at ${x},${z} covered by ${bank-road.point.y} m`)
+    assert.deepEqual(survey,copy)
+  }
+  const adjacent=buildRoadTile(56,146,mat)
+  roots.push(adjacent)
+  const south=roots[1].getObjectByName('OSM Landnutzung').geometry.attributes.position
+  const north=adjacent.getObjectByName('OSM Landnutzung').geometry.attributes.position
+  for(let i=0;i<97;i++)assert.equal(north.getY(96*97+i),south.getY(i))
+})

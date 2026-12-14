@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch,S } from './geometry.js'
 import { crowd } from './passengers.js'
 import { doorCentersFor,getDoorOffsets } from './train.js'
+import { regionalVehicle } from './vehicle-layout.js'
 import { alignedSurvey,boardingEdge,sections,doorRelease } from './regional-platforms-data.js'
 import { boardCodes,planSide,stationLayout,stationName } from './regional-platforms-layout.js'
 import { Passages } from './regional-passages.js'
@@ -56,7 +57,7 @@ function outsideView(track,stop,station,pillars){
 function passengers(root,mat,track,stop,station,active,benches,pillars){
   const [ox,oz]=station.origin,{side}=active
   const primary=[],others=[]
-  for(let z=-49;z<=68;z++){
+  for(let z=-49;z<=76;z++){
     const f=track.frame(stop.pos-z)
     for(const q of sections(f,station)){
       const {edge,outer,platform}=q
@@ -138,9 +139,9 @@ function passengers(root,mat,track,stop,station,active,benches,pillars){
       yaw:(q.side<0?Math.PI-turn:turn)-f.a}
   }
   const layout={
-    project,at:(x,d)=>x*d, floor:centers.length===4?.63:.43,
+    project,filteredDoors:true,at:(x,d)=>x*d, floor:regionalVehicle(track.route)?.63:.43,
     shadowRise:({platform,x,z},dx,dz)=>slabHeight(platform,x+dx*.5,z+dz*.5)-slabHeight(platform,x-dx*.5,z-dz*.5),
-    minZ:Math.max(-36,home[0].z),maxZ:Math.min(58,home.at(-1).z),
+    minZ:Math.max(-36,home[0].z),maxZ:Math.min(76,home.at(-1).z),
     doorOffsets:(line,s)=>{
       const doors=getDoorOffsets(line,s,side)
       const available=doorRelease(line,stop,s,centers,side)
