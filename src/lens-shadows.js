@@ -56,8 +56,14 @@ export function createShadows(){
       for(const obj of hidden)obj.visible=true
     }
   }
-  return function shadows(renderer,scene,camera,uniforms,quality){
-    const high=quality>.9
+  return function shadows(renderer,scene,camera,uniforms,size){
+    const high=size>=2048
+    for(const target of [near,far]){
+      if(target.map.width===size)continue
+      target.map.setSize(size,size)
+      target.cell=2*target.camera.right/size
+      previous.x=Infinity
+    }
     if(high){
       const tile=scene.children.find(o=>o.userData.x!==undefined)?.id
       if(tile!==lastTile || previous.distanceToSquared(scene.position)>26*26){

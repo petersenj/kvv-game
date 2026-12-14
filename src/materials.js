@@ -7,6 +7,10 @@ attribute vec4 tone;
 #ifdef HALL_SURFACES
 attribute vec3 room;
 #endif
+#ifdef LEAF_SHEET
+uniform vec3 uOrigin;
+uniform float uRainTime,uWind,uRain;
+#endif
 #ifdef HALL_MOTION
 attribute vec4 motion;
 uniform float uRainTime;
@@ -30,6 +34,16 @@ void main(){
   vN=normal;
   vWorldNormal=mat3(modelMatrix)*normal;
   vec4 q=modelMatrix*vec4(vertex,1.);
+  #ifdef LEAF_SHEET
+  // Anchor the gust to the landscape so adjacent trees move together.
+  // The same displacement is used in the reflection and shadow passes.
+  if(tone.a==22. && uv.x<.625 && uv.y>.5 && uWind>0.){
+    vec2 root=q.xz-uOrigin.xz;
+    float phase=dot(root,vec2(.31,.18))+uRainTime*1.52;
+    float gust=sin(phase)+.36*sin(phase*2.7+q.y*1.9);
+    q.xz+=vec2(.046,.018)*gust*(1.+uRain*.82);
+  }
+  #endif
   vWorld=q.xyz;
   vEye=(cameraPosition-q.xyz)*mat3(modelMatrix);
   gl_Position=projectionMatrix*viewMatrix*q;
@@ -42,6 +56,8 @@ const fragmentShader = /* glsl */ `
 uniform float uSun,uHall,uMirror,uLevel,uFade,uOffset,uNight,uRain,uLinear,uShadows;
 uniform vec3 uHead,uForward,uSunDirection,uOrigin;
 uniform sampler2D uNoise,uFloor,uStone;
+uniform sampler2D uGravel,uGrass,uConcrete,uAsphalt;
+uniform bool uPhoto;
 uniform sampler2D uViewAhead,uViewSide;
 uniform mat4 uViewProjection,uSideProjection;
 uniform float uViewBlend,uUrban;
@@ -266,6 +282,7 @@ void main(){
     }
     col=base*mix(vec3(1.075,1.011,.955),vec3(1.046,1.018,.988),uSun)*luminance;
     col*=1.-.32*gap+.11*lip;
+    if(uPhoto)col*=1.+(texture2D(uConcrete,uv*.63).g-.45)*(pavers?.52:.23);
     #ifdef HALL_SURFACES
     gap=max(line(q.x,.0087),line(q.y,.0049));
     col=base*vec3(1.022,1.014,1.007)*luminance*(1.-.356*gap+.047*lip);
@@ -349,6 +366,8 @@ void main(){
       col*=.74+.26*up;
       col+=vec3(.214,.262,.312)*fres*up*(.44+.56*pool);
       col*=.79+.046*inside;
+      // Polished running surface catches a narrow strip of sky.
+      col+=vec3(.21,.233,.251)*up*up*fres*(.31+.69*exposure)*(1.-uNight);
       col*=1.-.67*trainAO;
     }
   } else if(m==5. || m==6. || m==16. || m==19. || m==20.){
@@ -409,8 +428,18 @@ void main(){
       col+=vec3(.49,.53,.545)*beam*(.62+noise*.42);
       col+=vec3(.185,.276,.323)*tubeLamp;
     } else if(m==10.) {
-      vec3 a=texture2D(uStone,p.xz*.423).rgb;
-      col=base*(a.r*1.51+.17+noise*.36)*(.917+a.g*.2);
+      vec2 ground=(vWorld-uOrigin).xz;
+      vec3 a;
+      if(uPhoto){
+        // Use the same world-space stone bed for running and adjacent rails.
+        a=texture2D(uGravel,ground*.155).rgb;
+        float grit=dot(a,vec3(.3,.55,.15))-.646;
+        col=base*clamp(vec3(.94+noise*.27)+grit*1.94+(a-a.g)*.62,.29,1.66);
+        a*=.82;
+      }else{
+        a=texture2D(uStone,p.xz*.423).rgb;
+        col=base*(a.r*1.51+.17+noise*.36)*(.917+a.g*.2);
+      }
       col*=.38+.68*daylight+.59*beam;
       col+=vec3(.218,.194,.154)*inside*(.34+a.r*1.34);
       col*=1.-.82*trainAO;
@@ -420,6 +449,10 @@ void main(){
       float field=texture2D(uNoise,q*.000129).g-.5;
       col=base*vec3(.926,.98,.997)*(.83+noise*.47+clumps.r*.219+field*.18);
       col+=vec3(.04,.023,-.024)*clumps.b;
+      if(uPhoto){
+        vec3 turf=texture2D(uGrass,q*.246).rgb;
+        col*=clamp(vec3(1.)+(turf-vec3(.575,.514,.355))*vec3(1.13,1.32,1.04),.56,1.64);
+      }
       col*=1.-.117*uRain;
     } else {
       col*=.904+noise*.262+worn(uv)*.138;
@@ -427,6 +460,12 @@ void main(){
       col*=.44+.56*daylight+.61*beam;
       if(m==12.)col+=inside*up*vec3(.212,.182,.153)*(1.+noise*.58);
       if(m==13.)col*=1.-uRain*up*.223;
+      if(uPhoto && m==12.)col*=1.+.84*(texture2D(uConcrete,uv*.54).g-.45);
+      if(uPhoto && m==13.){
+        vec2 street=(vWorld-uOrigin).xz;
+        float grit=texture2D(uAsphalt,street*.142).g-.342;
+        col*=1.+grit*1.29*up;
+      }
     }
   } else if(m==17.) {
     col=base*(.61+.28*up+.19*front);
@@ -567,6 +606,8 @@ export function createMaterials() {
   emptyDepth.compareFunction=T.LessEqualCompare
   emptyDepth.needsUpdate=true
   const uniforms={
+    uPhoto:{value:false},uWind:{value:0},
+    uRock:{value:null},uWall:{value:null},uGravel:{value:null},uGrass:{value:null},uConcrete:{value:null},uAsphalt:{value:null},
     uStone:{value:stone},uShadowMap:{value:emptyDepth},uShadows:{value:0},
     uFarShadow:{value:emptyDepth},uFarTransform:{value:new T.Matrix4()},
     uViewAhead:{value:null},uViewProjection:{value:new T.Matrix4()},uViewBlend:{value:0},uUrban:{value:0},

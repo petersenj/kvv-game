@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { tunnels } from './line-tunnels-path.js'
 import { tunnelGrade } from './line-tunnels-grade.js'
+import { shapeRoadBed } from './road-bed.js'
 import { roadTunnelCut } from './road-tunnels-cut.js'
 import { reliefTile } from './relief.js'
 
@@ -128,6 +129,7 @@ export function drape(batch,grid,mat,root){
   geometry.setAttribute('position',new T.BufferAttribute(vertices,3))
   geometry.setAttribute('normal',new T.BufferAttribute(normals,3,true))
   geometry.setIndex(indices)
+  shapeRoadBed(geometry,mat,root.position,batch.bed)
   const mesh=new T.Mesh(geometry,mat)
   root.add(mesh)
   geometry.addEventListener('dispose',()=>{

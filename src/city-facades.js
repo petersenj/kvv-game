@@ -386,6 +386,6 @@ export function cityMaterial(mat){
   })
   materials.set(mat,material)
   mat.shared.add(material)
-  if(atlas)mat.shared.add(atlas)
+  if(atlas){atlas.anisotropy=mat.filtering??4;mat.shared.add(atlas)}
   return material
 }

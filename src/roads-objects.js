@@ -1,6 +1,7 @@
 // Street furniture and vegetation share the same two opaque batches as roads.
 // Positions, bearings, clearances and densities come from build-roads.py.
 import { S, tint } from './geometry.js'
+import { tileMask } from './terrain-woods.js'
 import { groundElevation } from './terrain-dem.js'
 import { spray,shrub,roundCrown,bough } from './foliage.js'
 import { lower } from './relief.js'
@@ -36,6 +37,39 @@ function leaf(d,tile,x,z,y,w,h,a,lean,tone,flip=false) {
   const u=Math.cos(a),v=Math.sin(a),l=u*w*.5,k=v*w*.5
   const tx=x+v*lean,tz=z-u*lean
   d.stamp(tile,[x-l,y,z-k],[x+l,y,z+k],[tx+l,y+h,tz+k],[tx-l,y+h,tz-k],tone,foliage,flip)
+}
+
+// Break up broad grassy banks with small clumps along the contour. Use
+// the surveyed triangles for both ends so the blades meet sloping ground.
+export function verge(ctx,cells){
+  const {ix,iz,ground,clear,d,r}=ctx
+  let mask
+  for(let i=0;i<510;i++){
+    const x=3+r()*186,z=3+r()*186
+    const j=Math.round(z/2)*97+Math.round(x/2)
+    if(clear?.[j])continue
+    const dx=ground[j+1]-ground[j-1],dz=ground[j+97]-ground[j-97]
+    const rise=Math.hypot(dx,dz)
+    if(rise<9||rise>79)continue
+    const code=cells[4*(Math.floor(z*2)*384+Math.floor(x*2))+3]
+    if(code!==0&&code!==7&&code!==18)continue
+    mask??=tileMask(ix,iz)
+    if(!mask||mask[2*(Math.floor(z/8)*24+Math.floor(x/8))]<26)continue
+    if(roadTunnelPortalAt(ix*192+x,iz*192+z,2))continue
+    const angle=Math.atan2(-dx,dz),tone=pick(r,greens)
+    for(let k=0;k<3;k++){
+      const length=.56+r()*.61,a=angle+(r()-.5)*.81
+      const u=Math.cos(a),v=Math.sin(a)
+      const height=.24+r()*.39
+      const base=s=>{
+        const px=x+s*u+(k-1)*.43*v,pz=z+s*v-(k-1)*.43*u
+        return [px,-ctx.drop(px,pz)-.055,pz]
+      }
+      const left=base(-length),right=base(length)
+      const top=([px,y,pz])=>[px+.12*v,y+height,pz-.12*u]
+      d.stamp(i%11===0?'wild':'grass',left,right,top(right),top(left),tone,foliage,k===1)
+    }
+  }
 }
 
 function tree(ctx,x,z,h,w,pine,near,wood=false) {

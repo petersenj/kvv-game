@@ -378,8 +378,8 @@ export function detailRange(mat,radius){
     ranges.set(mat.main,range)
   }
   if(radius!==undefined){
-    const end=Math.min(350,radius-15)
-    range.value.set(Math.min(246,end-64),end)
+    const end=radius-15
+    range.value.set(end-Math.min(134,end*.30),end)
   }
   return range
 }
@@ -432,6 +432,7 @@ $&
     const {uSheet,uSheetDepth}=material.uniforms
     if(!uSheet.value){
       uSheet.value=makeSheet()
+      uSheet.value.anisotropy=mat.filtering??4
       mat.shared.add(uSheet.value)
     }
     uSheetDepth.value=!!scene.overrideMaterial?.isMeshDepthMaterial

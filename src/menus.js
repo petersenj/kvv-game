@@ -1,3 +1,4 @@
+import {graphicsMenu,bindGraphics} from './graphics-menu.js'
 import {switchPanel} from './switch-panel.js'
 import {lineCatalogue,mountLines} from './line-picker.js'
 import {paintStyle} from './line-colors.js'
@@ -231,13 +232,13 @@ export function menus(api){
   function settings(){
     const {sim,world,sound}=api
     const group=(id,names,choice)=>`<div class="segments" id="${id}">${names.map((n,i)=>`<button aria-pressed="${choice===i}" data-index="${i}">${n}</button>`).join('')}</div>`
-    show('Einstellungen',`<div class="settings"><small>Wetter</small>${group('light',[icon('sun')+' Tag',icon('moon')+' Nacht'],+sim.night)}
+    show('Einstellungen',`${group('settingPages',['Fahrbetrieb','Grafik'],0)}
+      <div class="settings" id="driveSettings"><small>Wetter</small>${group('light',[icon('sun')+' Tag',icon('moon')+' Nacht'],+sim.night)}
       ${group('weather',['Klar',icon('rain')+' Regen'],+sim.rain)}
-      <small>Grafik</small>${group('graphics',['Sparsam','Standard','Hoch'],[.64,.82,1].indexOf(world.quality))}
       <small>Zeitfaktor</small>${group('rate',['1×','2×','4×','8×'],Math.log2(api.rate))}
       <small>Bremsassistent bei Linienfahrt</small>${group('assist',['Aus','An'],+sim.assist)}
       <small>Lokale Haltestellenansagen</small>${group('speech',['Aus','An'],+sound.announcements)}
-      </div><button class="confirm" id="apply">Weiterfahren</button>`)
+      </div>${graphicsMenu()}<button class="confirm" id="apply">Weiterfahren</button>`)
     const bind=(id,change)=>$(id).querySelectorAll('button').forEach(button=>button.onclick=()=>{
       change(+button.dataset.index)
       $(id).querySelectorAll('button').forEach(n=>n.setAttribute('aria-pressed',String(n===button)))
@@ -245,7 +246,12 @@ export function menus(api){
     bind('light',i=>sim.night=!!i);bind('weather',i=>sim.rain=!!i)
     bind('assist',i=>sim.assist=!!i);bind('speech',i=>sound.announcements=!!i)
     bind('rate',i=>api.time(2**i))
-    bind('graphics',i=>{world.quality=[.64,.82,1][i];world.resize()})
+    const update=bindGraphics(world)
+    bind('settingPages',i=>{
+      $('driveSettings').hidden=i!==0
+      $('picture').hidden=i!==1
+      update()
+    })
     $('apply').onclick=api.resume
   }
   function help(){
@@ -264,6 +270,7 @@ export function menus(api){
     <p>Linienfolgen, Haltestellen und Abfahrtstafeln aus <a href="https://www.kvv.de/fahrplan/fahrplaene/open-data.html" target="_blank" rel="noopener">KVV GTFS</a> vom 11.12.2026 (CC0). Das Netz enthält ausgewählte Linienvarianten von VBK und AVG. Die S4 und S5 bedienen je nach Fahrt den Nahverkehrshalt Durlach Bahnhof oder den Bahnhof Karlsruhe-Durlach.</p>
     <p>Die Lichtsignale stehen an kartierten Orten. Ihre Anzeigen folgen vereinfacht dem gewählten Fahrweg. Alle Abfahrten und Fahrzeuge sind lokal simuliert. Es gibt keine Verbindung zu Echtzeitdaten.</p>
     <p>Als Vorlagen dienen der <a href="https://www.avg.info/fileadmin/user_upload/kvv/Dateien/Fahrplaene_Netzplaene/Umgebungsplaene/KVV-Umgebungsplan_Karlsruhe-Hauptbahnhof-Vorplatz.pdf" target="_blank" rel="noopener">KVV-Plan für den Bahnhofsvorplatz</a>, die <a href="https://www.vbk.info/service/die-kombiloesung/stadtbahntunnel.html" target="_blank" rel="noopener">VBK-Tunnelstationen</a> und der <a href="https://www.avg.info/index.php?id=1791" target="_blank" rel="noopener">AVG-Fahrzeugtyp ET 2010</a>.</p>
+    <p>Bodentexturen von <a href="https://polyhaven.com/en/license" target="_blank" rel="noopener">Poly Haven (CC0)</a> · Gravel Floor 02, Leafy Grass, Concrete Floor 01, Asphalt 02, Rock Face 04 und Old Stone Wall 02.</p>
     <p>Geodaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>, ODbL. Auszüge von <a href="https://download.geofabrik.de/europe/germany.html" target="_blank" rel="noopener">Geofabrik</a>. Für das Spiel gefiltert und vereinfacht.</p>
     <p>Die Streckenlimits stammen aus den Gleisdaten von OpenStreetMap vom 11.12.2026. Wie bei <a href="https://wiki.openstreetmap.org/wiki/DE:OpenRailwayMap/Tagging" target="_blank" rel="noopener">OpenRailwayMap</a> zählt die Fahrtrichtung. Bei Datenlücken schätzt das Spiel das Limit anhand benachbarter Werte, Kurven und Rampen. Signalabhängige und zeitweise Beschränkungen sind im Modell nicht enthalten.</p>
     <p>Datensatz „<a href="https://transparenz.karlsruhe.de/dataset/3d-gebaudemodell-der-stadt-karlsruhe" target="_blank" rel="noopener">3D Gebäudemodell der Stadt Karlsruhe</a>“, <a href="https://transparenz.karlsruhe.de/organization/47f81b28-f494-4bca-a36c-b636924ad0c3" target="_blank" rel="noopener">Stadt Karlsruhe</a>. Veröffentlicht unter <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Für die Darstellung entlang der Strecke ausgewählt, vereinfacht und mit simulierten Fassaden versehen.</p>

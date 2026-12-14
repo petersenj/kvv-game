@@ -17,7 +17,7 @@ export async function buildGame({web = false, inspect = false, plugins = []} = {
     __INSPECT__: String(inspect),
     __LINE_METRES__: JSON.stringify(lines.map((_, i) => route(i).end))
   }
-  const result = await build({...bundleOptions, define, plugins, entryPoints: ['src/main.js']})
+  const result = await build({...bundleOptions, loader: {'.jpg':'dataurl'}, define, plugins, entryPoints: ['src/main.js']})
   const js = result.outputFiles[0].text
   if (!inspect && /inspectSimulation|\/Users\/|\/var\/tmp\//.test(js)) {
     throw Error('Entwicklungsdaten in der Spielfassung')

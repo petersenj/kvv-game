@@ -119,7 +119,7 @@ export function streamLandscape(world,sim){
   const {x,y,z,level=y}=track.frame(sim.s)
   const nearPortal=track.route.ramps.some(r=>Math.abs(r.mouth-sim.s)<180)
   const visible=level>2.65||nearPortal
-  const radius=world.quality>.62?365:310
+  const radius=world.plan.distance
   const range=detailRange(mat,radius).value
   for(const [key,tile] of streets){
     const dx=Math.max(0,Math.abs(tile.userData.x-x)-size/2)

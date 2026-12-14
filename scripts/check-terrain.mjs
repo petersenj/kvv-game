@@ -106,7 +106,7 @@ assert.equal(mesh.frustumCulled,false)
 assert.equal(mesh.material.depthTest,true)
 assert.equal(mesh.material.depthWrite,false)
 let released=0
-const textures=['uDetail','uRegional','uWoodline','uWoodsMask','uBedHeights']
+const textures=['uDetail','uRegional','uWoodline','uWoodsMask','uBedHeights','uLocalGround']
 for(const k of textures){
   mesh.material.uniforms[k].value.addEventListener('dispose',()=>released++)
 }

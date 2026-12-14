@@ -15,6 +15,7 @@ import { buildStation,platformHeight } from './station.js'
 import { buildOperatingPoint } from './operating-point.js'
 import { buildPlazaStop } from './plaza.js'
 import { fromPlan } from './plaza-survey.js'
+import { graphicsSettings, readGraphics, renderPlan, saveGraphics } from './graphics.js'
 import { createLens } from './lens.js'
 import { streamLandscape } from './landscape.js'
 import { streamStations } from './nearby-stations.js'
@@ -33,9 +34,9 @@ export const modes=['Außenansicht','Führerstand','Frontkamera','Verfolger','Fa
 const vector=a=>new T.Vector3(...a)
 
 export class World {
-  constructor(canvas) {
+  constructor(canvas,updateTextures) {
     this.canvas=canvas
-    this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+    this.renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
     this.cam=new T.PerspectiveCamera(47,1,.04,460)
     this.scene=new T.Scene()
     this.mat=createMaterials()
@@ -45,18 +46,34 @@ export class World {
     this.scene.background=new T.Color(0x0b121e)
     this.mode=0; this.pan=0;this.tilt=0;this.zoom=1
     this.sections=new Map();this.halls=new Map();this.streets=new Map();this.nearby=new Map()
-    this.quality=1
+    const gl=this.renderer.getContext(),caps=this.renderer.capabilities
+    this.limits={
+      mobile:matchMedia('(pointer:coarse)').matches,
+      edge:Math.min(caps.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)),
+      samples:caps.maxSamples,filtering:caps.getMaxAnisotropy()||1
+    }
+    this.updateTextures=updateTextures
+    this.setGraphics(readGraphics(this.limits.mobile),false)
+  }
+  setGraphics(settings,persist=true){
+    this.graphics=graphicsSettings(settings)
     this.resize()
+    this.texturesReady=this.updateTextures?.(this.mat,this.plan)
+    if(persist)saveGraphics(this.graphics)
   }
   resize() {
-    const w=this.canvas.clientWidth,h=this.canvas.clientHeight
-    const ratio=Math.min(window.devicePixelRatio || 1,1.65,2260/w)*this.quality
-    this.renderer.setPixelRatio(ratio)
-    this.renderer.setSize(w,h,false)
+    const w=this.canvas.clientWidth||1,h=this.canvas.clientHeight||1
+    const plan=this.plan=renderPlan(this.graphics,w,h,window.devicePixelRatio||1,this.limits)
+    const {width,height,sceneWidth,sceneHeight}=plan
+    if(width!==this.canvas.width||height!==this.canvas.height)
+      this.renderer.setDrawingBufferSize(width,height,1)
     this.cam.aspect=w/h
+    this.cam.far=Math.max(460,plan.distance+95)
     this.cam.updateProjectionMatrix()
-    this.renderer.getDrawingBufferSize(this.mat.uniforms.uSize.value)
-    this.floor.setSize(Math.ceil(w*ratio*.5),Math.ceil(h*ratio*.5))
+    this.mat.uniforms.uSize.value.set(sceneWidth,sceneHeight)
+    this.mat.uniforms.uWind.value=plan.vegetation
+    const scale=plan.reflections===2?.5:.25
+    this.floor.setSize(Math.ceil(width*scale),Math.ceil(height*scale))
   }
   reset(sim){
     this.backgroundPlaza=null
@@ -280,7 +297,8 @@ export class World {
     u.uHead.value.add(scene.position)
     u.uOrigin.value.copy(scene.position)
     const level=hasRegionalPlatforms(nearest)?platformLevel(track,nearest):track.height(nearest.pos)+(this.halls.get(nearest.index)?.userData.platformY??platformHeight)
-    const mirror=hall>.01 && (!nearest.surface||sim.rain) && this.quality>.64 && cam.position.y>level
+    u.uRainTime.value=sim.time
+    const mirror=hall>.01 && (!nearest.surface||sim.rain) && this.plan.reflections>0 && cam.position.y>level
     u.uFade.value=0;u.uFloor.value=null
     this.cab.group.visible=false
     if(mirror){
@@ -297,7 +315,7 @@ export class World {
     }
     this.cab.group.visible=this.mode===1
     if(this.mode===1)this.cab.update(sim,cam)
-    this.lens.render(renderer,scene,cam,mat,this.quality,this.mode,sim.time,sim)
+    this.lens.render(renderer,scene,cam,mat,this.plan,this.mode,sim.time,sim)
     scene.position.set(0,0,0)
   }
 }

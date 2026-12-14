@@ -26,6 +26,14 @@ Die Datei enthält Spiel, Schriften und Karten. Du kannst sie einzeln kopieren u
 | **C** | Kamera wechseln |
 | **Esc** | Pausenmenü mit Hilfe und Datenquellen öffnen |
 
+## Grafik
+
+Öffne **Pause → Einstellungen → Grafik**. Auf dem Desktop ist „Hoch“ voreingestellt. Auf Touchgeräten startet „Normal“. Die Anzeige nennt die tatsächliche Auflösung. Der Browser speichert deine Auswahl lokal, wenn er das zulässt.
+
+„Sparsam“ und „Normal“ begrenzen die Pixelzahl auf Full HD und WQHD. „Hoch“ nutzt die Bildschirmauflösung bis zur Pixelzahl von 4K. „Ultra“ berechnet bei 16∶9 ein Bild mit 3840 × 2160 Pixeln. „Kino“ berechnet intern bis zu 4800 × 2700 Pixel und verkleinert das Bild anschließend auf 4K. Andere Formate behalten ihr Seitenverhältnis. Für Touchgeräte und schwächere Grafikchips gelten niedrigere Grenzen.
+
+Die Sichtweite steuert den Übergang von detaillierten Gebäuden, Bäumen und Böden zum Fernmodell. Steile Hänge, Böschungen und Stützmauern sind aus Höhen- und Straßendaten abgeleitet. Ihre Form und Materialien können vom Vorbild abweichen.
+
 ## Entwickeln
 
 Mit `npm run dev` erzeugst du die Diagnosefassung. Öffne `dist/inspect/index.html`. Sobald du eine Datei in `src/` speicherst, baut das Skript die Seite neu. Lade sie danach im Browser neu.
@@ -38,6 +46,9 @@ Mit `npm run dev` erzeugst du die Diagnosefassung. Öffne `dist/inspect/index.ht
 | `npm run build:inspect` | Einmaliger Build mit `window.inspectSimulation` in `dist/inspect/` |
 | `npm test` | Tests für Simulation, Darstellung, Strecken und Build-Skripte |
 | `npm run check` | Tests, beide Builds, Datenprüfungen und lokale Browserfahrten |
+| `node scripts/check-road-bed.mjs` | Optionale netzweite Höhenprüfung für Fahrbahnen und Gelände |
+
+Die Höhenprüfung vergleicht pro Fahrbahndreieck vier Punkte mit dem ursprünglichen Höhenraster und der sichtbaren Geländegeometrie. Sie prüft jede Kachel einzeln. Bei übereinanderliegenden Straßen und Bahntrassen können auch korrekte Unterführungen als Treffer erscheinen.
 
 Installiere vor dem ersten Browserdurchlauf mit `npx playwright install chromium` den zum Lockfile passenden Browser. Unter Linux kann `npx playwright install --with-deps chromium` zusätzlich die Systembibliotheken installieren. Die Browsertests lesen lokale Dateien. Du brauchst keinen Webserver.
 
@@ -52,5 +63,7 @@ Nach einem erfolgreichen Push auf `main` im Originalprojekt veröffentlicht Clou
 ## Daten und Rechte
 
 Das Spiel verwendet unter anderem KVV-Fahrplandaten, Geodaten © OpenStreetMap-Mitwirkende, das 3D-Gebäudemodell der Stadt Karlsruhe und Höhenmodelle der Landesvermessung. Die Quellen und Bearbeitungshinweise findest du im Spiel unter **Pause → Datenquellen** und in [`src/menus.js`](src/menus.js). Fahrzeiten, Fahrzeuge, Signale und Teile der Umgebung sind simuliert.
+
+Die komprimierten Bodentexturen stammen von [Poly Haven](https://polyhaven.com/en/license) unter CC0. Verwendet werden [Gravel Floor 02](https://polyhaven.com/a/gravel_floor_02), [Leafy Grass](https://polyhaven.com/a/leafy_grass), [Concrete Floor 01](https://polyhaven.com/a/concrete_floor_01), [Asphalt 02](https://polyhaven.com/a/asphalt_02), [Rock Face 04](https://polyhaven.com/a/rock_face_04) und [Old Stone Wall 02](https://polyhaven.com/a/old_stone_wall_02).
 
 Für den eigenen Programmcode ist noch keine Open-Source-Lizenz festgelegt. Die Hinweise zu den Kartendaten, Schriften und Bibliotheken bleiben in beiden Builds enthalten.

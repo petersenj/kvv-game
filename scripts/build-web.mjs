@@ -31,10 +31,15 @@ async function buildSurvey(asset) {
 }
 
 // The loader populates the same objects the offline game gets from local JSON.
-function webSurvey(core) {
+function webSurvey(core,asset) {
   return {
     name: 'web-survey',
     setup(b) {
+      b.onLoad({filter: /\.jpg$/}, async ({path}) => {
+        const name = 'boden-' + basename(path, '.jpg').replaceAll('_', '-')
+        const {url} = await asset(name, 'jpg', await readFile(path))
+        return {loader: 'js', contents: 'export default ' + JSON.stringify(url)}
+      })
       b.onLoad({filter: /\.json$/}, ({path}) => {
         const name = basename(path, '.json')
         if (Object.hasOwn(core, name)) {
@@ -58,7 +63,7 @@ async function generate(out) {
   }
 
   const {core, districts} = await buildSurvey(asset)
-  const js = await buildGame({web: true, plugins: [webSurvey(core)]})
+  const js = await buildGame({web: true, plugins: [webSurvey(core,asset)]})
   const game = await asset('spiel', 'js', js)
   const define = {__MANIFEST__: JSON.stringify({core, districts, game})}
   const loader = await build({...bundleOptions, entryPoints: ['web/boot.js'], define})
