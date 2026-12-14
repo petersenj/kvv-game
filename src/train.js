@@ -42,6 +42,11 @@ function layoutFor(service){
 }
 export const getDoorOffsets=(track,s,side=1)=>doorOffsets(track,s,side,layoutFor(track.route))
 
+export function vehicleNumber(service,traffic=false){
+  const route=String(service.id).split('').reduce((n,c)=>n+c.charCodeAt(0),traffic?17:0)
+  return String(service.number??(regionalVehicle(service)?923+route%42:shortVehicle(service)?200+route%100:traffic?326+route%39:({1:337,2:344})[service.id]||349))
+}
+
 function drawSign(g,code,dest) {
   const {width:w,height:h}=g.canvas
   const digits=String(code),split=168+Math.max(0,digits.length-1)*65
@@ -672,8 +677,7 @@ function buildVehicle(mat,service,traffic) {
     drawSign(sign.image.getContext('2d'),code,dest)
     sign.needsUpdate=true
   }
-  const route=String(service.id).split('').reduce((n,c)=>n+c.charCodeAt(0),traffic?17:0)
-  const id=String(service.number??(regional?923+route%42:traffic?326+route%39:({1:337,2:344})[service.id]||349))
+  const id=vehicleNumber(service,traffic)
   const logos={id}
   if(regional){
     logos.front=avgMark()
