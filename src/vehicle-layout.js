@@ -7,19 +7,21 @@ export const localPitch=.37
 export const doorCenters=[6.73,10.85,18.6,26.35,30.47]
 export const regionalDoors=[5.51,10.74,26.26,31.49]
 export const sprintDoors=[5.2,14.8]
-// Short vehicle of lines 1 and S2. The 29.9 m include the articulation gaps.
-export const shortLengths=[12.45,5,12.45]
-export const shortPitch=0
+// Short vehicle of lines 1, 5 and S2: 29.9 m of sections including the usual articulation gaps.
+export const shortLengths=[12.08,5,12.08]
+export const shortPitch=localPitch
 export const shortDoors=[5,9,20.9,24.9]
 // Free space between the noses of two coupled vehicles.
 export const couplerGap=.9
+const codeOf=service=>service.vehicle||service.id
 export function regionalVehicle(service){
   const code=service.vehicle||service.id
   return /^(?:S|FEX)/.test(code)&&!['S1','S11','S12','S2'].includes(code)
 }
-export const shortVehicle=service=>!service.sprint&&['1','S2'].includes(codeOf(service))
+export const shortVehicle=service=>!service.sprint&&['1','5','S2'].includes(codeOf(service))
 export const coupledVehicle=service=>!service.sprint&&['1','S1','S11','S2','S5'].includes(codeOf(service))
-export const unitLength=service=>service.sprint?20:shortVehicle(service)?29.9:regionalVehicle(service)?37:37.2
+export const shortLength=29.9+2*shortPitch
+export const unitLength=service=>service.sprint?20:shortVehicle(service)?shortLength:regionalVehicle(service)?37:37.2
 const unitDoors=service=>service.sprint?sprintDoors:shortVehicle(service)?shortDoors:regionalVehicle(service)?regionalDoors:doorCenters
 export const vehicleLength=service=>coupledVehicle(service)?2*unitLength(service)+couplerGap:unitLength(service)
 export const unitDoorCentersFor=unitDoors

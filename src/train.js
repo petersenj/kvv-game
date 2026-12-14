@@ -9,12 +9,14 @@ import { regionalDoors, regionalLengths, regionalPitch, avgMark, regionalFront, 
 
 const yellow=0xffbd05, red=0xc21b24, black=0x080e15, rubber=0x0d1116, rim=0x707c85
 const side=1.285
-import { doorCenters, localLengths, localPitch, regionalVehicle, shortVehicle, shortLengths, shortPitch, shortDoors, coupledVehicle, couplerGap, sideDisplay, doorCentersFor, sprintDoors } from './vehicle-layout.js'
+import { doorCenters, localLengths, localPitch, regionalVehicle, shortVehicle, shortLengths, shortPitch, shortLength, shortDoors, coupledVehicle, couplerGap, sideDisplay, doorCentersFor, sprintDoors } from './vehicle-layout.js'
 export { doorCenters,doorCentersFor } from './vehicle-layout.js'
+// Seat bays of the GT6-70D/N: pairs between the doors, a four-seat bay in the 5 m centre section.
+const shortBanks=[[[2.9,2],[7,2],[11.1,2]],[[2.5,4]],[[.98,2],[5.08,2],[9.18,2]]]
 const unitLayouts={
-  local:{regional:false,lengths:localLengths,pitch:localPitch,length:37.2,centers:doorCenters},
-  short:{regional:false,lengths:shortLengths,pitch:shortPitch,length:29.9,centers:shortDoors},
-  regional:{regional:true,lengths:regionalLengths,pitch:regionalPitch,length:37,centers:regionalDoors}
+  local:{regional:false,model:'NET 2012',lengths:localLengths,pitch:localPitch,length:37.2,centers:doorCenters},
+  short:{regional:false,model:'GT6-70D/N',banks:shortBanks,lengths:shortLengths,pitch:shortPitch,length:shortLength,centers:shortDoors},
+  regional:{regional:true,model:'ET 2010',lengths:regionalLengths,pitch:regionalPitch,length:37,centers:regionalDoors}
 }
 // A coupled consist repeats the three-section unit. `pitch` is the
 // articulation gap inside a unit, `gaps` also holds the coupler gap.
@@ -29,7 +31,7 @@ function consist(unit,units,centers){
   gaps.pop()
   return {...unit,lengths,gaps,starts,units,centers,length:units*unit.length+(units-1)*couplerGap}
 }
-const sprintLayout={lengths:[20],pitch:0,gaps:[],starts:[0],length:20,units:1,centers:sprintDoors}
+const sprintLayout={model:'Sprint 320',lengths:[20],pitch:0,gaps:[],starts:[0],length:20,units:1,centers:sprintDoors}
 const layouts=new Map()
 function layoutFor(service){
   if(service.sprint)return sprintLayout
@@ -571,7 +573,7 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
       roof(b,z0,z1,car)
     }
     const salon=regional?addRegionalSalon:addSalon
-    salon(group,b,info.panel,car,z0,z1,openings)
+    salon(group,b,info.panel,car,z0,z1,openings,layout.banks?.[car])
     for(const d of [-1,1]){
       if(regional)regionalSide(b,glass,group,car,d,z0,z1,openings,sign,logos,sidePane)
       else bodySide(b,glass,group,car,d,z0,z1,openings,sign,logos)
@@ -762,7 +764,7 @@ export function makeTrain(mat,service,traffic=false) {
   return {
     group,
     get cars(){return train.cars},
-    get model(){return train.layout.regional?'ET 2010':'NET 2012'},
+    get model(){return train.layout.model},
     get length(){return train.layout.length},
     get doorCenters(){return train.layout.centers},
     move(track,pos,openness,x,reverse,platformSide,mask){train.move(track,pos,openness,x,reverse,platformSide,mask)},
