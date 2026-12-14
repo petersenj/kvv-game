@@ -33,6 +33,7 @@ import { counterServices } from './network.js'
 
 export const modes=['Außenansicht','Führerstand','Frontkamera','Verfolger','Fahrgastraum','Überblick','Bahnsteig']
 const vector=a=>new T.Vector3(...a)
+const rare=new Set(['E','17','18','1E', '4E'])
 
 export class World {
   constructor(canvas) {
@@ -283,23 +284,29 @@ export class World {
     train.move(track,s,sim.doors,0,false,sim.platformSide,sim.doorMask)
     train.updateDisplays?.(sim)
     const counterS=sim.s+355-((sim.travel+sim.time*10.4)%1040)
-    sim.counterDistance=counterS-s
     const {services}=counterServices(route,counterS)
-    const options=services.length?services:[{
+    // Night lines (NL1, NL2) run only at night, all other services only by day.
+    const night=q=>/^NL/.test(q.id)
+    const options=(services.length?services:[{
       id:route.id,vehicle:route.vehicle||route.id,destination:route.opposite
-    }]
+    }]).filter(q=>night(q)===!!sim.night)
     const current=this.counterChoice
     const eligible=options.some(q=>q.id===current?.id&&q.destination===current?.destination)
-    if(!eligible||sim.time>=this.counterNext){
+    if(!options.length)this.counterChoice=null
+    else if(!eligible||sim.time>=this.counterNext){
       const alternatives=options.filter(q=>q.id!==current?.id||q.destination!==current?.destination)
       const pool=alternatives.length?alternatives:options
-      this.counterChoice=pool[Math.floor(Math.random()*pool.length)]
+      // Depot and special workings are rare compared with regular services.
+      const weight=q=>rare.has(q.id)?.12:1
+      let pick=Math.random()*pool.reduce((n,q)=>n+weight(q),0)
+      this.counterChoice=pool.find(q=>(pick-=weight(q))<0)||pool.at(-1)
       this.counterNext=sim.time+45+Math.random()*45
     }
-    this.counter=this.counterFor(this.counterChoice)
+    sim.counterDistance=this.counterChoice?counterS-s:Infinity
     for(const candidate of this.counterTrains.values())candidate.group.visible=false
+    if(this.counterChoice)this.counter=this.counterFor(this.counterChoice)
     const counter=this.counter
-    counter.group.visible=!!sim.next && counterS>=route.stops[track.low].pos && counterS+38<=route.stops[track.high].pos &&
+    counter.group.visible=!!this.counterChoice && !!sim.next && counterS>=route.stops[track.low].pos && counterS+38<=route.stops[track.high].pos &&
       Math.abs(counterS-s)<212 && [0,9,19,29,38].every(d=>!track.singleAt(counterS+d))
     if(counter.group.visible)counter.move(track.opposite,counterS,0,0,true)
     this.camera(sim,inStation,nearest)

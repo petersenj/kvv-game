@@ -33,11 +33,9 @@ test('Counter services only include lines running opposite on the current track 
   assert.equal(result.from,'k10')
   assert.equal(result.to,'k11')
   assert.ok(result.services.some(q=>q.id==='2'))
-  assert.ok(result.services.every(q=>{
-    const line=lines.find(item=>item.id===q.id)
-    return line&&[line.stops,line.back].some(path=>
-      path.some((id,i)=>id==='k11'&&path[i+1]==='k10'))
-  }))
+  assert.ok(result.services.every(q=>lines.some(line=>line.id.split(' ')[0]===q.id&&
+    [[line.stops,line.ends[0]],[line.back,line.ends[1]]].some(([path,end])=>
+      end===q.destination&&path.some((id,i)=>id==='k11'&&path[i+1]==='k10')))))
   assert.deepEqual(counterServices(service,100).services,[])
 })
 

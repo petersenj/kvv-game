@@ -213,17 +213,16 @@ export function counterServices(service,position){
     if(stops[mid].pos<=position)lo=mid
     else hi=mid
   }
-  const from=stops[lo].id,to=stops[lo+1].id,services=[]
+  const from=stops[lo].id,to=stops[lo+1].id,services=[],seen=new Set()
   for(const line of lines){
-    let found=false
+    const id=line.id.split(' ')[0]
     for(const path of [line.stops,line.back]){
-      for(let i=0;i<path.length-1;i++)if(path[i]===to&&path[i+1]===from){
-        const destination=path===line.stops?line.ends[0]:line.ends[1]
-        services.push({id:line.id,vehicle:line.id,destination})
-        found=true
-        break
-      }
-      if(found)break
+      // Only paths that run this segment against the player's direction.
+      if(!path.some((stop,i)=>stop===to&&path[i+1]===from))continue
+      const destination=path===line.stops?line.ends[0]:line.ends[1],key=id+'/'+destination
+      if(seen.has(key))continue
+      seen.add(key)
+      services.push({id,vehicle:id,destination})
     }
   }
   return {from,to,services}
