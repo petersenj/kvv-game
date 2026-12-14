@@ -34,8 +34,16 @@ async function verify(file){
   const raw=Buffer.concat(chunks)
   const type=headers['content-encoding']
   const data=type==='gzip'?gunzipSync(raw):type==='br'?brotliDecompressSync(raw):raw
-  assert.equal(hash(data),hash(expected))
-  if(file.endsWith('.html'))assert.match(headers['cache-control'],/no-cache/)
+  const actualHash=hash(data),expectedHash=hash(expected)
+  if(actualHash!==expectedHash){
+    let offset=0
+    while(offset<Math.min(data.length,expected.length)&&data[offset]===expected[offset])offset++
+    throw Error(`Ab Byte ${offset} abweichend · ${data.length}/${expected.length} Byte · SHA-256 ${actualHash.slice(0,16)}/${expectedHash.slice(0,16)}`)
+  }
+  if(file.endsWith('.html')){
+    assert.match(headers['cache-control'],/\bno-cache\b/)
+    assert.match(headers['cache-control'],/\bno-transform\b/)
+  }
   if(path.startsWith('/assets/'))assert.match(headers['cache-control'],/immutable/)
   if(file.endsWith('.json'))assert.match(headers['content-type'],/application\/json/)
   if(file.endsWith('.js'))assert.match(headers['content-type'],/javascript/)
