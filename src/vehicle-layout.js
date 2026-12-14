@@ -8,8 +8,10 @@ export const doorCenters=[6.73,10.85,18.6,26.35,30.47]
 export const regionalDoors=[5.51,10.74,26.26,31.49]
 export const sprintDoors=[5.2,14.8]
 export const vehicleLength=service=>service.sprint?20:regionalVehicle(service)?37:37.2
+const codeOf=service=>service.vehicle||service.id
 export function regionalVehicle(service){
-  const code=service.vehicle||service.id
-  return /^(?:S|FEX)/.test(code)&&!['S1','S11','S12','S2'].includes(code)
+  const code=codeOf(service)
+  return /^(?:S|FEX|6)/.test(code)&&!['S1','S11','S12','S2'].includes(code)
+}
 }
 export const doorCentersFor=service=>service.sprint?sprintDoors:regionalVehicle(service)?regionalDoors:doorCenters
