@@ -13,5 +13,4 @@ export function regionalVehicle(service){
   const code=codeOf(service)
   return /^(?:S|FEX|6)/.test(code)&&!['S1','S11','S12','S2'].includes(code)
 }
-}
 export const doorCentersFor=service=>service.sprint?sprintDoors:regionalVehicle(service)?regionalDoors:doorCenters
