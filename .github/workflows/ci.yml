@@ -51,7 +51,16 @@ jobs:
         run: npx --no-install playwright install --with-deps chromium
 
       - name: Simulation, Kartendaten und beide Spielfassungen prüfen
-        run: npm run check
+        run: npm run check:core
+
+      - name: Fahrten und Bedienung in der Offlinefassung prüfen
+        run: npm run test:browser
+
+      - name: Alle vier Web-Einstiege am Desktop prüfen
+        run: npm run test:web
+
+      - name: Mobile Ansicht und erneuten Kartenabruf prüfen
+        run: npm run test:mobile
 
       - name: Cloudflare-Paket ohne Zugangsdaten prüfen
         run: |

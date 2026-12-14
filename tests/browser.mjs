@@ -249,8 +249,14 @@ try{
   await wait(()=>+document.querySelector('#kmh').textContent>=3)
   await page.keyboard.up('w')
   await page.keyboard.down('s')
-  await wait(()=>+document.querySelector('#kmh').textContent===0)
-  await page.keyboard.up('s')
+  try{
+    await page.waitForSelector('#brake.pressed',{state:'attached'})
+    console.log('Service brake engaged ·',await value('kmh'),'km/h')
+    await page.waitForFunction(()=>document.querySelector('#kmh').textContent==='0',null,
+      {timeout:process.env.CI?180_000:30_000})
+  }finally{
+    await page.keyboard.up('s')
+  }
   await press('a');await wait(()=>document.querySelector('#state').textContent==='Autopilot')
   await press('a')
   console.log('Bretten 1/2/3, drive, brake, emergency stop, direction, autopilot OK')

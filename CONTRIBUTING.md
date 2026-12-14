@@ -42,6 +42,7 @@ Die Diagnosefassung stellt in der Browserkonsole `window.inspectSimulation` bere
 | Befehl | Was wird geprüft? |
 | --- | --- |
 | `npm test` | Alle Dateien nach dem Muster `tests/*.test.mjs` |
+| `npm run check:core` | Tests, beide Builds und Datenprüfungen vor den Browserfahrten |
 | `npm run check:speeds` | Limits und Datenabdeckung in beiden Richtungen |
 | `npm run check:terrain` | Geländehöhen, Streckenabdeckung, Dächer und Freigabe der 3D-Ressourcen |
 | `npm run check:build` | Lizenztexte, Dateiliste, Verweise und Prüfsummen beider Builds |
@@ -50,7 +51,9 @@ Die Diagnosefassung stellt in der Browserkonsole `window.inspectSimulation` bere
 | `npm run test:web` | Alle vier Web-Einstiege mit lokal abgefangenen Anfragen |
 | `npm run test:mobile` | Hochformat, abgebrochener Kartenabruf und Wiederholen |
 
-Erzeuge vor den einzelnen Build- und Browsertests die aktuellen Dateien mit `npm run build`. Für die Python-Prüfung in GitHub Actions gibt es eine [separate Anleitung](scripts/README.md). Sie ist vor allem bei Änderungen an Strecken und Importen relevant.
+Erzeuge vor den einzelnen Build- und Browsertests die aktuellen Dateien mit `npm run build`. Mit `CI=1 npm run test:browser` verwendest du in einer POSIX-Shell dieselbe Softwaregrafik wie GitHub Actions. Der Desktop-Test rendert mit halber Pixeldichte bei unveränderter Fenstergröße. Touch-Tests und Aufnahmen behalten ihre Auflösung.
+
+Für die Python-Prüfung in GitHub Actions gibt es eine [separate Anleitung](scripts/README.md). Sie ist vor allem bei Änderungen an Strecken und Importen relevant.
 
 ## Einen Ort im Spiel aufnehmen
 

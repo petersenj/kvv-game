@@ -21,7 +21,8 @@
     "check:districts": "node scripts/check-districts.mjs dist/web",
     "check:speeds": "node scripts/check-speeds.mjs",
     "check:terrain": "node scripts/check-terrain.mjs",
-    "check": "npm test && npm run build && npm run check:build && npm run check:districts && npm run check:speeds && npm run check:terrain && npm run test:browser && npm run test:web && npm run test:mobile"
+    "check:core": "npm test && npm run build && npm run check:build && npm run check:districts && npm run check:speeds && npm run check:terrain",
+    "check": "npm run check:core && npm run test:browser && npm run test:web && npm run test:mobile"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.2",
