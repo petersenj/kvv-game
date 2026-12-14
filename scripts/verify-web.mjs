@@ -1,26 +1,27 @@
-// Compare the release against the real custom domain over HTTPS. One
-// multiplexed session, up to four files at a time, no local HTTP server.
+// Compare the release against the custom domain with one HTTP/2 session per pass.
 import {connect} from 'node:http2'
 import {resolve4} from 'node:dns/promises'
 import {readFile,readdir} from 'node:fs/promises'
+import {setTimeout as delay} from 'node:timers/promises'
 import {join} from 'node:path'
 import {createHash} from 'node:crypto'
 import {gunzipSync,brotliDecompressSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 import {starts} from '../web/starts.js'
+import {verifyFiles} from './verify-files.mjs'
 const dir=process.argv[2]
 if(!dir)throw Error('Ausgabeverzeichnis angeben')
 const host='kvv.tin.codes'
 const queued=[...starts.map(s=>(s.path||'index')+'.html'),'icon.svg',...(await readdir(join(dir,'assets'))).map(f=>'assets/'+f)]
 const count=queued.length
 const hostIP=(await resolve4(host))[0]
-const client=connect('https://'+host,{servername:host,lookup:(_,opts,done)=>{
+const openSession=()=>connect('https://'+host,{servername:host,lookup:(_,opts,done)=>{
   if(opts.all)return done(null,[{address:hostIP,family:4}])
   done(null,hostIP,4)
 }})
 const hash=data=>createHash('sha256').update(data).digest('hex')
 let total=0,transferred=0,checked=0
-const errors=[]
+let client=openSession()
 async function verify(file){
   const expected=await readFile(join(dir,file))
   const path=file==='index.html'?'/':'/'+file.replace(/\.html$/,'')
@@ -51,15 +52,16 @@ async function verify(file){
   transferred+=raw.length
   if(++checked%100===0)console.log(checked,'/',count)
 }
-async function run(){
-  while(queued.length){
-    const file=queued.shift()
-    try{await verify(file)}catch(e){errors.push([file,e.message.slice(0,125)])}
-  }
+async function retry(seconds,remaining){
+  console.log(remaining,'Dateien nach',seconds,'Sekunden erneut prüfen')
+  client.close()
+  await delay(seconds*1000)
+  client=openSession()
 }
 try{
-  await Promise.all(Array.from({length:4},run))
+  const errors=await verifyFiles(queued,verify,process.argv.includes('--retry')?retry:undefined)
   console.log({checked,count,total,transferred,failed:errors.length})
+  assert.equal(checked+errors.length,count)
   if(errors.length){console.error(errors.slice(0,4));process.exitCode=1}
 }finally{
   client.close()
