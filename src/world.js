@@ -26,10 +26,11 @@ import { buildTerrain } from './terrain.js'
 import { buildSection } from './track.js'
 import { createCab } from './cab.js'
 import { makeTrain } from './train.js'
-import { counterFits } from './vehicle-layout.js'
+import { coupledVehicle,regionalVehicle,shortVehicle } from './vehicle-layout.js'
 import { createSprint } from './sprint.js'
 import { createMaterials } from './materials.js'
 import { secondPlatform } from './terminal-rails.js'
+import { createCounterTraffic } from './counter-traffic.js'
 
 export const modes=['Außenansicht','Führerstand','Frontkamera','Verfolger','Fahrgastraum','Überblick','Bahnsteig']
 const vector=a=>new T.Vector3(...a)
@@ -98,9 +99,21 @@ export class World {
     this.scene.add(this.cab.group)
     this.train=sim.service.sprint?createSprint(this.mat,sim.service):makeTrain(this.mat,sim.service)
     this.scene.add(this.train.group)
-    this.counter=makeTrain(this.mat,{...sim.service,sprint:false,destination:sim.service.opposite},true)
-    this.scene.add(this.counter.group)
+    this.counterTrains=new Map()
+    this.counter=null
+    this.counterTraffic=createCounterTraffic()
     this.setMode(0)
+  }
+  counterFor(service){
+    const kind=shortVehicle(service)?'short':regionalVehicle(service)?'regional':'local'
+    const key=kind+(coupledVehicle(service)?2:1)
+    let train=this.counterTrains.get(key)
+    if(!train){
+      train=makeTrain(this.mat,{...service,sprint:false},true)
+      this.scene.add(train.group)
+      this.counterTrains.set(key,train)
+    }else train.setDestination(service.id,service.destination)
+    return train
   }
   setMode(mode){
     if(mode!==6)this.walk=null
@@ -109,7 +122,6 @@ export class World {
   reroute(sim,from) {
     this.track=sim.track
     this.train.setDestination(sim.service.id,sim.service.destination)
-    this.counter.setDestination(sim.service.id,sim.service.opposite)
     for (const [i,sec] of this.sections) if((i+1)*48>=from-12) {
       dispose(sec,this.mat.shared);this.sections.delete(i)
     }
@@ -266,8 +278,10 @@ export class World {
     this.train.group.visible=this.mode===0||this.mode>=3
   }
   draw(sim) {
-    const {track,train,counter,mat,scene,cam,renderer}=this
+    const {track,train,mat,scene,cam,renderer}=this
     const s=sim.s, route=sim.service
+    // Resolve the train before road traffic reserves crossings in load().
+    const service=this.counterTraffic(sim)
     this.load(s,sim)
     let nearest=route.stops[0]
     for(const stop of route.stops) if(Math.abs(stop.pos-s)<Math.abs(nearest.pos-s))nearest=stop
@@ -284,10 +298,12 @@ export class World {
     scene.background.set(0x0c1522).lerp(new T.Color(sim.night?0x4b5870:sim.rain?0xc3cbd3:0x9bc8e3),sun)
     train.move(track,s,sim.doors,0,false,sim.platformSide,sim.doorMask)
     train.updateDisplays?.(sim)
-    const counterS=sim.s+355-((sim.travel+sim.time*10.4)%1040)
-    sim.counterDistance=counterS-s
-    counter.group.visible=!!sim.next && Math.abs(counterS-s)<212 && counterFits(track,counterS,counter.length)
-    if(counter.group.visible)counter.move(track.opposite,counterS,0,0,true)
+    if(this.counter)this.counter.group.visible=false
+    if(service){
+      this.counter=this.counterFor(service)
+      this.counter.group.visible=true
+      this.counter.move(track.opposite,s+sim.counterDistance,0,0,true)
+    }
     this.camera(sim,inStation,nearest)
     // A camera-relative origin preserves sub-millimetre separation between
     // window glazing, decals, switches and signs even 100 km down the line.

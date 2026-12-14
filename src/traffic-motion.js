@@ -3,6 +3,7 @@ import packed from './traffic-data.json' with {type:'json'}
 import { random } from './geometry.js'
 import { vehicles } from './traffic-vehicles.js'
 import { counterFits,vehicleLength } from './vehicle-layout.js'
+import { counterOffset,counterPeriod,counterRange,counterSpeed,maxCounterLength } from './counter-traffic.js'
 
 // This file has no renderer state. Distances are in metres, time in simulated
 // seconds. Reversing the tram does not reverse or reset the road vehicles.
@@ -230,7 +231,7 @@ function streamRoads(previous,center,time,net){
 // parallel street continue even when a tram is stopped nearby.
 function trainPaths(sim){
   const paths=[]
-  const {track,s,time}=sim
+  const {track,s}=sim
   const start=track.route.stops[track.low].pos,end=track.route.stops[track.high].pos
   const add=(position,offset)=>{
     const f=track.frame(position)
@@ -238,13 +239,13 @@ function trainPaths(sim){
   }
   const service=track.route
   const length=vehicleLength(service)
-  const opposing=service.sprint?vehicleLength({...service,sprint:false}):length
+  const opposing=sim.counterLength||maxCounterLength
   for(let t=s-length-5;t<=Math.min(end,s+29+Math.max(0,sim.v)*9);t+=8)add(t,0)
-  let counter=355-((sim.travel+time*10.4)%1040)
+  let counter=counterOffset(sim)
   // The opposing service repeats every 1040 m of relative travel. At
   // mainline speeds the next train is relevant before the cycle restarts.
-  if(counter< -230)counter+=1040
-  if(sim.next&&counter<212+(10.4+sim.v)*9){
+  if(counter< -230)counter+=counterPeriod
+  if(sim.next&&counter<counterRange+(counterSpeed+sim.v)*9){
     const front=s+counter
     // Reserve the first crossing after a single-track section before the
     // opposing train appears. As in World.draw, the whole consist must fit

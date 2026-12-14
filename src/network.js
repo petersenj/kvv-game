@@ -203,6 +203,35 @@ export function route(lineIndex=0,reverse=false,first=0){
   const ids=linePath(line,reverse)
   return makeService(ids,line.id,first,reverse)
 }
+// Index by the player's direction, so a lookup returns only services
+// running the other way. Several patterns can share a destination.
+const opposingByLeg=new Map()
+for(const line of lines){
+  const id=line.id.split(' ')[0]
+  for(const [path,destination] of [[line.stops,line.ends[0]],[line.back,line.ends[1]]]){
+    const service={id,vehicle:id,destination}
+    for(let i=1;i<path.length;i++){
+      const key=path[i]+'>'+path[i-1]
+      if(!opposingByLeg.has(key))opposingByLeg.set(key,[])
+      const services=opposingByLeg.get(key)
+      if(!services.some(q=>q.id===id&&q.destination===destination))services.push(service)
+    }
+  }
+}
+
+export function counterServices(service,position){
+  const stops=service.stops
+  if(stops.length<2||position<stops[0].pos||position>=stops.at(-1).pos)
+    return {from:null,to:null,services:[]}
+  let lo=0,hi=stops.length-1
+  while(lo+1<hi){
+    const mid=(lo+hi)>>1
+    if(stops[mid].pos<=position)lo=mid
+    else hi=mid
+  }
+  const from=stops[lo].id,to=stops[lo+1].id
+  return {from,to,services:opposingByLeg.get(from+'>'+to)??[]}
+}
 export function initialRoute(){
   return route(0,false,lines[0].stops.indexOf('du'))
 }
