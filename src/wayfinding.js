@@ -19,11 +19,11 @@ const door=(x,sprint)=>`<g transform="translate(${x},0)">
 const pantograph=x=>`<path d="M${x} 16l-22-9 13-5m-6 0h12m-5 4 15 9" stroke="#142331" stroke-linecap="round" fill="none" stroke-width="1.75"/>`
 
 export function vehicleDrawing(model){
-  const sprint=model==='Sprint 320',regional=model==='ET 2010'
+  const sprint=model==='Sprint 320',regional=model==='ET 2010',short=model==='GT6-70D/N'
   const outline=sprint?'M82 44 Q84 37 96 33 Q116 26 132 18 Q137 15 150 15 H338 Q351 15 356 18 Q371 26 392 33 Q407 38 406 44 L394 50 H94Z':
     'M10 48 Q5 43 7 34 L12 20 Q14 16 22 16 H466 Q474 16 476 20 L481 34 Q483 43 478 48 L470 50 H18Z'
-  const doors=sprint?[162,326]:regional?[57,185,304,432]:[54,133,244,355,434]
-  const segments=sprint?[]:regional?[148,342]:[158,330]
+  const doors=sprint?[162,326]:short?[86,150,338,402]:regional?[57,185,304,432]:[54,133,244,355,434]
+  const segments=sprint?[]:short?[201,287]:regional?[148,342]:[158,330]
   const fill=sprint?'#fdfdfa':'#ffd031'
   let panes=''
   for(let x=sprint?179:45;x<(sprint?321:460);x+=sprint?22:21.8){
@@ -36,7 +36,7 @@ export function vehicleDrawing(model){
     <path d="M-12 60H500" stroke="#445562" stroke-width="2" stroke-dasharray="4 5"/>
     ${pantograph(sprint?231:267)}
     <path d="M${sprint?'152 15h73m13 0h82':'42 16h52m12 0h39m45 0h47m44 0h29m42 0h87'}" stroke="#425465" stroke-width="7"/>
-    ${(sprint?[143,345]:[48,174,314,440]).map(bogie).join('')}
+    ${(sprint?[143,345]:short?[50,244,438]:[48,174,314,440]).map(bogie).join('')}
     <path d="${outline}" fill="${fill}" stroke="#111b24" stroke-width="1.3"/>
     <g clip-path="url(#bodyCut)">
       <path d="M-10 47H506" stroke="${sprint?'#253541':'#ae1d2a'}" stroke-width="5.6"/>

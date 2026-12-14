@@ -18,7 +18,7 @@ Die Datei enthält Spiel, Schriften und Karten. Du kannst sie einzeln kopieren u
 
 | Taste | Funktion |
 | --- | --- |
-| **T** | Türen schließen oder öffnen |
+| **T** | Türen schließen oder öffnen. In der freien Fahrt geht das im Stand bis zu 15 m vor dem Haltepunkt. Nur Türen am Bahnsteig öffnen sich. |
 | **W** / **S** | Beschleunigen oder bremsen |
 | **G** | Zwischen Linienfahrt und freier Fahrt wechseln |
 | **Q** / **E** | In der freien Fahrt die nächste Weiche stellen |

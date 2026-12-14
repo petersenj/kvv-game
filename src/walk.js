@@ -1,3 +1,4 @@
+import { atPlatform } from './boarding.js'
 import { clamp } from './simulation.js'
 
 // Input for a stationary visit. Forward follows the direction the visitor
@@ -5,7 +6,7 @@ import { clamp } from './simulation.js'
 export const walkingKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown',
   'ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'])
 export function canWalk(sim){
-  return !sim.finished&&!sim.here.technical&&!sim.v&&sim.doorMode==='open'&&Math.abs(sim.s-sim.here.pos)<=7.1
+  return !sim.finished&&!sim.here.technical&&!sim.v&&sim.doorMode==='open'&&atPlatform(sim.here,sim.s,sim.free)
 }
 
 export function walkCamera(surface,previous){

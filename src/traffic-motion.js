@@ -2,6 +2,7 @@ import { unzlibSync } from 'fflate'
 import packed from './traffic-data.json' with {type:'json'}
 import { random } from './geometry.js'
 import { vehicles } from './traffic-vehicles.js'
+import { counterFits,vehicleLength } from './vehicle-layout.js'
 
 // This file has no renderer state. Distances are in metres, time in simulated
 // seconds. Reversing the tram does not reverse or reset the road vehicles.
@@ -235,7 +236,10 @@ function trainPaths(sim){
     const f=track.frame(position)
     if((f.level??f.y)>8)paths.push({x:f.x+f.c*offset,z:f.z+f.b*offset})
   }
-  for(let t=s-42;t<=Math.min(end,s+29+Math.max(0,sim.v)*9);t+=8)add(t,0)
+  const service=track.route
+  const length=vehicleLength(service)
+  const opposing=service.sprint?vehicleLength({...service,sprint:false}):length
+  for(let t=s-length-5;t<=Math.min(end,s+29+Math.max(0,sim.v)*9);t+=8)add(t,0)
   let counter=355-((sim.travel+time*10.4)%1040)
   // The opposing service repeats every 1040 m of relative travel. At
   // mainline speeds the next train is relevant before the cycle restarts.
@@ -246,11 +250,12 @@ function trainPaths(sim){
     // opposing train appears. As in World.draw, the whole consist must fit
     // between the route ends and on the double-track section.
     let tail=true
-    for(let t=Math.min(front,end-38);t>=Math.max(start,front-123);t-=8){
-      if(track.singleAt(t)||track.singleAt(t+38)){tail=true;continue}
+    for(let t=Math.min(front,end-opposing);t>=Math.max(start,front-123);t-=8){
+      if(!counterFits(track,t,opposing)){tail=true;continue}
       add(t,-2*track.railOffset(t))
       if(tail){
-        for(let d=8;d<=38;d+=8)add(t+d,-2*track.railOffset(t+d))
+        for(let d=8;d<opposing;d+=8)add(t+d,-2*track.railOffset(t+d))
+        add(t+opposing,-2*track.railOffset(t+opposing))
         tail=false
       }
     }

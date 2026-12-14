@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { atPlatform } from './boarding.js'
 import { sweep } from './passenger-surface.js'
 import { legs, boardingSteps } from './passenger-legs.js'
 import { passengerFace } from './passenger-face.js'
@@ -316,7 +317,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     indices+=model.index.length
     distant+=model.distant.length
   }
-  let radius=57
+  let radius=Math.max(57,doorCenters.at(-1)||0)
   for(const dir of layout.single?[1]:[-1,1]){
     const at=x=>layout.at?layout.at(x,dir):dir===1?x:-3.75-x
     const forward=dir===1?0:Math.PI
@@ -377,7 +378,9 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     if(doors===5&&(n===2||n===4))continue
     // The last door at Tivoli 2 stops beside the curved return track.
     // Keep boarding passengers clear of this flush rail crossing.
-    if(stop.id==='k84'&&!layout.bounds(1).clear(distance,.8))continue
+    const face=layout.bounds?.(1)??layout
+    if(distance-.62<face.minZ||distance+.62>face.maxZ)continue
+    if(stop.id==='k84'&&!face.clear(distance,.8))continue
     const exiting=n===0||n===(doors===4?2:3)
     const x=exiting?-.35:2.79+rand()*.53
     const z=distance+(exiting?0:1.04)
@@ -476,7 +479,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
       }
     }
     if(Math.abs(distance)>18)return
-    if(!started&&sim.dwell>0&&(sim.doorMode==='opening'||sim.doorMode==='open')&&Math.abs(distance)<=7.1) {
+    if(!started&&sim.dwell>0&&(sim.doorMode==='opening'||sim.doorMode==='open')&&atPlatform(stop,sim.s,sim.free)) {
       started=true;alignment=distance;elapsed=0
       // The centre of a rigid carriage is a chord of the curved track.
       // Capture the real sill positions once, after the train has stopped.
@@ -488,7 +491,8 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     for(const [i,p] of people.entries()){
       if(!p.action)continue
       const {distance:d,exiting,delay,door}=p.action
-      if(door?.blocked)continue
+      // Regional platforms pass a filtered list with its own blocked bits.
+      if(door?.blocked||(!layout.filteredDoors&&sim.doorMask!=null&&!(sim.doorMask&(1<<p.action.index))))continue
       const t=clamp((elapsed-doorDuration*.72-delay)/(dwell*.89),0,1)
       const u=t<.14?t*t/.2408:t>.86?1-(1-t)*(1-t)/.2408:(t-.07)/.86
       const forward=exiting?u:1-u

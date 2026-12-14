@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { atPlatform } from './boarding.js'
 import { clamp } from './simulation.js'
 import { boardingEdge, alignedSurvey } from './regional-platforms-data.js'
 
@@ -119,7 +120,7 @@ export function slidingSteps(steps){
   return (track,pos,side,open,mask=-1)=>{
     if(open>0&&(track!==lastTrack||pos!==lastPos||side!==lastSide)){
       lastTrack=track;lastPos=pos;lastSide=side
-      const stop=track.route?.stops?.find(s=>Math.abs(s.pos-pos)<7.1)
+      const stop=track.route?.stops?.find(s=>atPlatform(s,pos,true))
       const station=stop&&alignedSurvey(track,stop)
       const edge=station&&boardingEdge(track,stop)
       steps.forEach((step,i)=>{

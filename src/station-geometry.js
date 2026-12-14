@@ -8,11 +8,11 @@ export function platformRecess(track,stop,edge,doorOffsets) {
   const radii=[]
   const angle=track.frame(stop.pos).a
   const offset=track.railOffset?.(stop.pos)??1.875
-  for(let d=-44;d<=8;d+=4){
+  for(let d=-88;d<=8;d+=4){
     // At a merge the track can move sideways even on a straight alignment.
     const shift=(track.railOffset?.(stop.pos+d)??1.875)-offset
     if(Math.abs(shift)<.035&&Math.cos(track.frame(stop.pos+d).a-angle)>.9998)continue
-    for(const delta of [-7,-4,0,4,7]){
+    for(const delta of [-15,-11,-7,-4,0,4,7]){
       for(const door of doorOffsets(track,stop.pos+delta)){
         const margin=1.285+door.x+.046-edge
         if(margin>.005)radii.push({z:door.z-delta,extra:Math.min(.62,margin)})

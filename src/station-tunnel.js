@@ -6,7 +6,7 @@ import { lightRig,bayRig } from './station-tunnel-light.js'
 import { staircase,lift } from './station-tunnel-access.js'
 import { stationMotion } from './station-tunnel-motion.js'
 import { platformDetails,wallLetters,directionPlate,display } from './station-tunnel-signs.js'
-import { tunnelPlan,centre,half,floor,stone,wallStone,acoustic } from './station-tunnel-plan.js'
+import { tunnelPlan,centre,half,floor,stone,wallStone,acoustic,bayStart,bayNose,bayBounds } from './station-tunnel-plan.js'
 export { hallStart,hallEnd } from './station-tunnel-plan.js'
 
 // Marktplatz (Pyramide). The eastern face of the island is 55 cm high.
@@ -21,7 +21,7 @@ function pyramidBay(scene,side){
   const screen=departureBoard(service,other,null,stop,'5')
   scene.update=sim=>departureBoard(sim.service,other,screen,stop,'5',sim)
   const edge=side.bayEdge,r=baySide,end=16.86
-  const x=at(r),threshold=at(edge),start=-38.2
+  const x=at(r),threshold=at(edge),start=bayStart
   const mid=z((start+half)*.5),len=half-start
   const y=bayDepth
   const tan=0xe6e4de
@@ -104,13 +104,12 @@ function pyramidBay(scene,side){
 // towards the island. Turning the train round therefore swaps the door side
 // without mirroring the building, the buffer or the other two platforms.
 function boardingBay(plan,bay){
-  const {x,y,r,edge,start,dir,at}=bay
-  const nose=centre-18.5,side=-dir
-  const ends=[plan.z(start+1.6)-nose,plan.z(half)-nose].sort((a,b)=>a-b)
+  const {x,y,r,edge,dir,at}=bay
+  const nose=bayNose,side=-dir
   const wall=bay.wall+.76,outer=r-wall
   const stair=plan.sides.find(s=>s.bay).flights.find(a=>a.inside>wall)
   const bounds={
-    edge:r-edge,outer,width:edge-wall,minZ:ends[0],maxZ:ends[1],
+    edge:r-edge,outer,width:edge-wall,...bayBounds(plan.forward),
     access:[],columns:[],obstacles:[],clear:()=>true
   }
   if(stair){

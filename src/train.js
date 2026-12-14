@@ -512,12 +512,15 @@ function bodySide(b,glass,group,car,d,start,end,openings,sign,logos){
     decal(group,sign,[d*1.356,2.398,display],1.427,.244,d*Math.PI/2,0,false)
     decal(group,logos.wordmark,[d*1.328,.918,display],.543,.244,d*Math.PI/2)
   }
-  decal(group,logos.serial,[d*1.328,.94,openings[0]+1.039],.241,.108,d*Math.PI/2)
+  if(openings.length)decal(group,logos.serial,[d*1.328,.94,openings[0]+1.039],.241,.108,d*Math.PI/2)
 }
 
-function bogies(b,len,car) {
-  // Four two-axle bogies. Wheelbase 1.90 m, new wheel diameter 680 mm.
-  for(const z of car===1?[2.36,len-2.36]:[car===0?4.08:len-4.08]) {
+function bogies(b,len,car,short) {
+  // The GT6 has one bogie under each section. Approximate the end pivots
+  // ahead of the first door and behind the last, clear of the low floor.
+  const inset=short?2.75:4.08
+  const pivots=car===1?(short?[len/2]:[2.36,len-2.36]):[car===0?inset:len-inset]
+  for(const z of pivots) {
     for(const d of [-1,1]) {
       b.box(d*.807,.538,z,.407,.238,2.68,0x535960,S.cab)
       b.box(d*.807,.661,z,.433,.016,2.71,0x676f77,S.cab)
@@ -543,6 +546,7 @@ function roof(b,start,end,car) {
     b.bar([d*.963,3.402,start+.315],[d*.963,3.402,end-.27],.034,0x191f26,S.rubber)
     for(let k=0;k<4;k++){
       const z=mid+d*(2.821+.413*k)
+      if(Math.abs(z-mid)+.16>len/2)break
       b.box(0,3.413,z,1.42,.143,.319,0x434a4e,S.steel)
       b.box(d*.612,3.511,z,.084,.093,.076,0x808988,S.steel)
     }
@@ -579,7 +583,7 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
   else {
     if(regional)regionalGear(b,car,z0,z1,len)
     else {
-      bogies(b,len,car)
+      bogies(b,len,car,layout.model==='GT6-70D/N')
       roof(b,z0,z1,car)
     }
     const salon=regional?addRegionalSalon:addSalon
@@ -669,6 +673,28 @@ function bellows(mat,car,next,len,pitch,regional) {
     pos.needsUpdate=true
   }
 }
+// Both noses move independently on curves and grades. Model the shaft
+// in unit coordinates and stretch it between the two mounting points.
+function coupling(mat,group,rear,length,front){
+  const b=new Batch()
+  b.bar([0,0,0],[0,0,1],.079,0x353c44,S.steel,10)
+  for(const dir of [-1,1]){
+    b.box(0,0,.5+dir*.083,.35,.245,.155,0x242a31,S.steel)
+    b.box(0,0,.5+dir*.021,.39,.273,.023,0x656963,S.steel)
+    b.bar([dir*.115,-.06,0],[dir*.115,-.16,.5],.024,rubber,S.rubber)
+    b.bar([dir*.115,-.16,.5],[dir*.115,-.06,1],.024,rubber,S.rubber)
+  }
+  const link=b.mesh(mat.main,group)
+  link.name='Kupplung'
+  const axis=new T.Vector3(0,0,1),delta=new T.Vector3()
+  return ()=>{
+    link.position.set(0,.63,length).applyMatrix4(rear.matrix)
+    delta.set(0,.63,0).applyMatrix4(front.matrix).sub(link.position)
+    link.scale.z=delta.length()
+    link.quaternion.setFromUnitVectors(axis,delta.normalize())
+  }
+}
+
 function buildVehicle(mat,service,traffic) {
   const group=new T.Group(),doors=[],steps=[],opposite=[]
   const mechanisms={doors,steps,opposite}
@@ -721,6 +747,7 @@ function buildVehicle(mat,service,traffic) {
     wipe(.5-.5*Math.cos(Math.PI*2*elapsed/cycle))
   }
   const links=lengths.flatMap((len,i)=>i%3===2?[]:[bellows(mat,cars[i],cars[i+1],len,pitch,regional)])
+  if(layout.units===2)links.push(coupling(mat,group,cars[2],lengths[2],cars[3]))
   group.add(...cars)
   const place=trainFollower(cars,lengths,layout.gaps)
   const extend=steps.length?slidingSteps(steps):null

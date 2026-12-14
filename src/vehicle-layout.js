@@ -22,12 +22,11 @@ export const shortVehicle=service=>!service.sprint&&['1','5','S2'].includes(code
 export const coupledVehicle=service=>!service.sprint&&['1','S1','S11','S2','S5'].includes(codeOf(service))
 export const shortLength=29.9
 export const unitLength=service=>service.sprint?20:shortVehicle(service)?shortLength:regionalVehicle(service)?37:37.2
-const unitDoors=service=>service.sprint?sprintDoors:shortVehicle(service)?shortDoors:regionalVehicle(service)?regionalDoors:doorCenters
+export const unitDoorCentersFor=service=>service.sprint?sprintDoors:shortVehicle(service)?shortDoors:regionalVehicle(service)?regionalDoors:doorCenters
 export const vehicleLength=service=>coupledVehicle(service)?2*unitLength(service)+couplerGap:unitLength(service)
-export const unitDoorCentersFor=unitDoors
 const coupledDoors=new Map()
 export function doorCentersFor(service){
-  const doors=unitDoors(service)
+  const doors=unitDoorCentersFor(service)
   if(!coupledVehicle(service))return doors
   const shift=unitLength(service)+couplerGap
   if(!coupledDoors.has(doors))coupledDoors.set(doors,new Map())
@@ -36,10 +35,19 @@ export function doorCentersFor(service){
   return byShift.get(shift)
 }
 
+// Use the full opposing train in both the renderer and road reservations.
+// The counter runs towards decreasing chainage, with its tail ahead in s.
+export function counterFits(track,s,length){
+  const {stops}=track.route
+  if(s<stops[track.low].pos||s+length>stops[track.high].pos)return false
+  for(let d=0;d<length;d+=4)if(track.singleAt(s+d))return false
+  return !track.singleAt(s+length)
+}
+
 // Centre of the outside destination display on a side wall, or null if there is no room.
-// The short vehicle has one door in each section, so its display sits between door and cab.
+// The GT6 has two doors per end section and none in the short centre section.
 export function sideDisplay(car,start,end,openings){
-  if(end-start<8)return null
+  if(!openings.length||end-start<8)return null
   if(openings.length>1)return (openings[0]+openings[1])/2
   if(car===1)return (start+end)/2-2.61
   return car===0?(start+openings[0]-.72)/2:(openings[0]+.72+end)/2

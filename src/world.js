@@ -26,6 +26,7 @@ import { buildTerrain } from './terrain.js'
 import { buildSection } from './track.js'
 import { createCab } from './cab.js'
 import { makeTrain } from './train.js'
+import { counterFits } from './vehicle-layout.js'
 import { createSprint } from './sprint.js'
 import { createMaterials } from './materials.js'
 import { secondPlatform } from './terminal-rails.js'
@@ -285,8 +286,7 @@ export class World {
     train.updateDisplays?.(sim)
     const counterS=sim.s+355-((sim.travel+sim.time*10.4)%1040)
     sim.counterDistance=counterS-s
-    counter.group.visible=!!sim.next && counterS>=route.stops[track.low].pos && counterS+38<=route.stops[track.high].pos &&
-      Math.abs(counterS-s)<212 && [0,9,19,29,38].every(d=>!track.singleAt(counterS+d))
+    counter.group.visible=!!sim.next && Math.abs(counterS-s)<212 && counterFits(track,counterS,counter.length)
     if(counter.group.visible)counter.move(track.opposite,counterS,0,0,true)
     this.camera(sim,inStation,nearest)
     // A camera-relative origin preserves sub-millimetre separation between

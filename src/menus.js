@@ -4,6 +4,7 @@ import {lineCatalogue,mountLines} from './line-picker.js'
 import {paintStyle} from './line-colors.js'
 import { $,icon,meters } from './ui.js'
 import { fanSign,vehicleDrawing } from './wayfinding.js'
+import { coupledVehicle } from './vehicle-layout.js'
 import { network, lines, linePath, makeService, plannedService, shortestPath, viaLine, route } from './network.js'
 import { returnPath } from './terminal-rails.js'
 import {passages} from './calls.js'
@@ -287,7 +288,7 @@ export function menus(api){
   function pause(){
     const {sim}=api
     show('Fahrt pausiert',`<div class="trainLegend">${vehicleDrawing(api.world.train.model)}
-      <span>${api.world.train.model}</span><span>${sim.here.name}</span></div>
+      <span>${coupledVehicle(sim.service)?'2 × ':''}${api.world.train.model}</span><span>${sim.here.name}</span></div>
       <div class="pauseSummary"><strong class="badge" style="${paintStyle(sim.service.id)}">${sim.service.id}</strong>
       <div><b>${sim.service.destination}</b><br><span>${sim.service.rail?'Gleisfahrt':sim.free?'Freie Fahrt':'Linienfahrt'} · ${meters(sim.travel)} · ${duration(sim.time)}</span></div></div>
       <button class="confirm" id="resume">${icon('play')} Weiterfahren</button>
