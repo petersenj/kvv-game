@@ -203,6 +203,31 @@ export function route(lineIndex=0,reverse=false,first=0){
   const ids=linePath(line,reverse)
   return makeService(ids,line.id,first,reverse)
 }
+export function counterServices(service,position){
+  const stops=service.stops
+  if(stops.length<2||position<stops[0].pos||position>=stops.at(-1).pos)
+    return {from:null,to:null,services:[]}
+  let lo=0,hi=stops.length-1
+  while(lo+1<hi){
+    const mid=(lo+hi)>>1
+    if(stops[mid].pos<=position)lo=mid
+    else hi=mid
+  }
+  const from=stops[lo].id,to=stops[lo+1].id,services=[]
+  for(const line of lines){
+    let found=false
+    for(const path of [line.stops,line.back]){
+      for(let i=0;i<path.length-1;i++)if(path[i]===to&&path[i+1]===from){
+        const destination=path===line.stops?line.ends[0]:line.ends[1]
+        services.push({id:line.id,vehicle:line.id,destination})
+        found=true
+        break
+      }
+      if(found)break
+    }
+  }
+  return {from,to,services}
+}
 export function initialRoute(){
   return route(0,false,lines[0].stops.indexOf('du'))
 }

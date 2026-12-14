@@ -25,9 +25,11 @@ import { buildTerrain } from './terrain.js'
 import { buildSection } from './track.js'
 import { createCab } from './cab.js'
 import { makeTrain } from './train.js'
+import { coupledVehicle,regionalVehicle,shortVehicle } from './vehicle-layout.js'
 import { createSprint } from './sprint.js'
 import { createMaterials } from './materials.js'
 import { secondPlatform } from './terminal-rails.js'
+import { counterServices } from './network.js'
 
 export const modes=['Außenansicht','Führerstand','Frontkamera','Verfolger','Fahrgastraum','Überblick','Bahnsteig']
 const vector=a=>new T.Vector3(...a)
@@ -80,9 +82,22 @@ export class World {
     this.scene.add(this.cab.group)
     this.train=sim.service.sprint?createSprint(this.mat,sim.service):makeTrain(this.mat,sim.service)
     this.scene.add(this.train.group)
-    this.counter=makeTrain(this.mat,{...sim.service,sprint:false,destination:sim.service.opposite},true)
-    this.scene.add(this.counter.group)
+    this.counterTrains=new Map()
+    this.counterChoice={id:sim.service.id,vehicle:sim.service.vehicle||sim.service.id,destination:sim.service.opposite}
+    this.counterNext=0
+    this.counter=this.counterFor(this.counterChoice)
     this.setMode(0)
+  }
+  counterFor(service){
+    const kind=shortVehicle(service)?'short':regionalVehicle(service)?'regional':'local'
+    const key=kind+(coupledVehicle(service)?2:1)
+    let train=this.counterTrains.get(key)
+    if(!train){
+      train=makeTrain(this.mat,{...service,sprint:false},true)
+      this.scene.add(train.group)
+      this.counterTrains.set(key,train)
+    }else train.setDestination(service.id,service.destination)
+    return train
   }
   setMode(mode){
     if(mode!==6)this.walk=null
@@ -91,7 +106,8 @@ export class World {
   reroute(sim,from) {
     this.track=sim.track
     this.train.setDestination(sim.service.id,sim.service.destination)
-    this.counter.setDestination(sim.service.id,sim.service.opposite)
+    this.counterChoice=null
+    this.counterNext=0
     for (const [i,sec] of this.sections) if((i+1)*48>=from-12) {
       dispose(sec,this.mat.shared);this.sections.delete(i)
     }
@@ -248,7 +264,7 @@ export class World {
     this.train.group.visible=this.mode===0||this.mode>=3
   }
   draw(sim) {
-    const {track,train,counter,mat,scene,cam,renderer}=this
+    const {track,train,mat,scene,cam,renderer}=this
     const s=sim.s, route=sim.service
     this.load(s,sim)
     let nearest=route.stops[0]
@@ -268,6 +284,21 @@ export class World {
     train.updateDisplays?.(sim)
     const counterS=sim.s+355-((sim.travel+sim.time*10.4)%1040)
     sim.counterDistance=counterS-s
+    const {services}=counterServices(route,counterS)
+    const options=services.length?services:[{
+      id:route.id,vehicle:route.vehicle||route.id,destination:route.opposite
+    }]
+    const current=this.counterChoice
+    const eligible=options.some(q=>q.id===current?.id&&q.destination===current?.destination)
+    if(!eligible||sim.time>=this.counterNext){
+      const alternatives=options.filter(q=>q.id!==current?.id||q.destination!==current?.destination)
+      const pool=alternatives.length?alternatives:options
+      this.counterChoice=pool[Math.floor(Math.random()*pool.length)]
+      this.counterNext=sim.time+45+Math.random()*45
+    }
+    this.counter=this.counterFor(this.counterChoice)
+    for(const candidate of this.counterTrains.values())candidate.group.visible=false
+    const counter=this.counter
     counter.group.visible=!!sim.next && counterS>=route.stops[track.low].pos && counterS+38<=route.stops[track.high].pos &&
       Math.abs(counterS-s)<212 && [0,9,19,29,38].every(d=>!track.singleAt(counterS+d))
     if(counter.group.visible)counter.move(track.opposite,counterS,0,0,true)
