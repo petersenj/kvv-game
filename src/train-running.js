@@ -5,6 +5,8 @@ import { boardingEdge, alignedSurvey } from './regional-platforms-data.js'
 // The line is measured along the centre between the two tracks. On a curve
 // neither rail path has exactly that length. Solve for the other end of a
 // rigid section by chord length rather than letting the bellows absorb drift.
+// pitch is either one gap or the gap behind each car.
+export const gapAfter=(pitch,i)=>Array.isArray(pitch)?pitch[i]??0:pitch
 export function trainFollower(cars,lengths,pitch){
   const front=new T.Vector3(),back=new T.Vector3(),mid=new T.Vector3()
   const tangent=new T.Vector3(),previous=new T.Vector3(),right=new T.Vector3()
@@ -34,15 +36,16 @@ export function trainFollower(cars,lengths,pitch){
       offsets[i].copy(right).multiplyScalar(offset)
       if(i){
         const cross=previous.x*tangent.z-previous.z*tangent.x
-        const extra=Math.max(0,Math.abs(cross)*1.21+.047-pitch)
+        const extra=Math.max(0,Math.abs(cross)*1.21+.047-gapAfter(pitch,i-1))
         front.addScaledVector(tangent,extra)
         step+=extra
       }
       car.position.copy(front)
       car.rotation.set(-Math.asin(clamp(tangent.y,-1,1)),Math.atan2(tangent.x,tangent.z),0,'YXZ')
       previous.copy(tangent)
-      front.addScaledVector(tangent,len+pitch)
-      s+=direction*(step+pitch)
+      const gap=gapAfter(pitch,i)
+      front.addScaledVector(tangent,len+gap)
+      s+=direction*(step+gap)
     }
     for(let i=0;i<cars.length;i++){
       const car=cars[i]
@@ -73,13 +76,13 @@ function projectSill(track,s,center,x,p) {
   return {x:dx,z}
 }
 export function doorOffsets(track,s,side,layout){
-  const {lengths,pitch,centers}=layout
+  const {lengths,centers}=layout,pitch=layout.gaps??layout.pitch
   const cars=lengths.map(()=>new T.Object3D())
   trainFollower(cars,lengths,pitch)(track,s,0,false)
   const p=new T.Vector3(),x=1.285*side
   return centers.map(center=>{
     let i=0,z=center
-    while(z>lengths[i])z-=lengths[i++]+pitch
+    while(z>lengths[i]&&i<lengths.length-1)z-=lengths[i]+gapAfter(pitch,i++)
     p.set(x,0,z).applyMatrix4(cars[i].matrix)
     return projectSill(track,s,center,x,p)
   })

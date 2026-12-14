@@ -126,12 +126,12 @@ function carriageMap() {
     }
   })
 }
-export function addSalon(group,b,sign,car,start,end,openings) {
+export function addSalon(group,b,sign,car,start,end,openings,bays) {
   // Keep the five entrances, including the middle car's single central
   // doorway, free of seats and vertical handrails. The front and rear
   // seating bays sit above their respective bogies.
-  const banks=car===0?[[4.08,4],[8.79,2]]:car===2?[[4.11,2],[8.82,4]]:
-    [[2.36,4],[end-2.36,4]]
+  const banks=bays||(car===0?[[4.08,4],[8.79,2]]:car===2?[[4.11,2],[8.82,4]]:
+    [[2.36,4],[end-2.36,4]])
   const mid=(start+end)/2,len=end-start
   const chart=car===0?carriageMap():null
   b.box(0,.363,mid,2.534,.134,len,0x595c5e,S.cab)

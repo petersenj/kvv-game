@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { stations } from '../src/network.js'
 import { alignedSurvey,boardingEdge,doorRelease,platformSide } from '../src/regional-platforms-data.js'
 import { doorCentersFor } from '../src/train.js'
+import { unitDoorCentersFor } from '../src/vehicle-layout.js'
 import { stationLayout,stationName,boardCodes,planSide } from '../src/regional-platforms-layout.js'
 import { timetableColumns } from '../src/regional-platforms-fixtures.js'
 import { wayfindingMap } from '../src/regional-wayfinding-map.js'
@@ -107,7 +108,7 @@ test('Shared bus kerbs and opposite faces of a single rail release the correct d
       }else{
         assert.equal(platform.osm,expected[s.id][s.platformCode],key)
         assert.equal(platformSide(track,s),side,key)
-        const doors=doorCentersFor(service)
+        const doors=unitDoorCentersFor(service)
         assert.equal(doorRelease(track,s,s.pos,doors,side),(1<<doors.length)-1,key)
         if(s.id==='08215:1132')assert.equal(side,1,key)
         if(s.id==='08215:1408'&&s.platformCode==='3')assert.equal(ref,'2',key)
