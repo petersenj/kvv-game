@@ -2,6 +2,7 @@ import { dispose } from './geometry.js'
 import { buildStation } from './station.js'
 import { buildRegionalPlatforms,hasRegionalPlatforms } from './regional-platforms.js'
 import { localSites,siteKey,canShow,sceneryService } from './vicinity.js'
+import { timetableTime } from './timetable.js'
 
 function backgroundStation(site,mat){
   const {track,stop,service}=sceneryService(site)
@@ -36,10 +37,11 @@ export function streamStations(world,sim,f){
     scene.add(item.group)
   }
   for(const item of nearby.values()){
-    const tick=Math.floor(sim.time)
+    const tick=Math.floor(timetableTime(sim))
     if(!item.group.visible||item.tick===tick)continue
     item.tick=tick
     item.state.time=sim.time
+    item.state.timetableTime=timetableTime(sim)
     item.group.userData.update?.(item.state)
   }
 }

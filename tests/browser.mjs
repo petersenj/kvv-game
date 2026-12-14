@@ -23,6 +23,14 @@ const audit=req=>{
 try{
   if(!live)await copyFile('index.html',main)
   const page=await testPage(browser,{viewport:{width:1366,height:810},offline:!live})
+  if(!live)await page.addInitScript(()=>{
+    const fillText=CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText=function(text,x,y,...args){
+      if(this.canvas.width===720&&this.canvas.height===288&&x===685&&y===38)
+        window.__driverClock=String(text)
+      return fillText.call(this,text,x,y,...args)
+    }
+  })
   page.on('pageerror',err=>{failures.push(err.message);console.error(err)})
   page.on('console',m=>{if(m.type()==='error'){console.error(m.text().slice(-800));failures.push(m.text().slice(-250))}})
   page.on('request',audit)
@@ -268,9 +276,15 @@ try{
     await press(String(index+1))
     await wait(v=>document.querySelector('#viewName').textContent===v,label)
   }
-  await press('2');await press('j');await press('n')
+  await press('2');await press('j')
+  const dayHour=(await value('displayTime')).slice(0,2)
+  await press('n')
+  if(!live)await wait(()=>document.querySelector('#displayTime').textContent==='02:00'&&
+    /^02:00:/.test(window.__driverClock))
   await capture('nacht')
   await press('j');await press('n')
+  if(!live)await wait(hour=>document.querySelector('#displayTime').textContent.startsWith(hour+':')&&
+    window.__driverClock?.startsWith(hour+':'),dayHour)
   await click('pause');await click('guide');await click('credits');await click('back')
   await click('back');await click('settings')
   if(!live){

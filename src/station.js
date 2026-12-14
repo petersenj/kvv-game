@@ -10,6 +10,7 @@ export { hallStart,hallEnd } from './station-tunnel.js'
 import { S,glow,place } from './geometry.js'
 import { StationBatch,stationFrame,platformRecess } from './station-geometry.js'
 import { stationBoard,stationClock,trackNumber,departureBoard,poster,lineMap,kiosk,makeSigns } from './signage.js'
+import { timetableTime } from './timetable.js'
 
 const steel=0x9ca8af, graphite=0x273342
 export const platformHeight=.375
@@ -131,7 +132,7 @@ export function buildStation(track,stop,mat) {
     passengers(sim)
     boarding?.(sim)
     if(tunnel)root.userData.cameraX=tunnel.cameraX(stop.pos-sim.s)
-    const tick=Math.floor(sim.time)
+    const tick=Math.floor(timetableTime(sim))
     if(clock&&tick!==second&&Math.abs(sim.s-stop.pos)<120){
       stationClock(tick,clock)
       second=tick

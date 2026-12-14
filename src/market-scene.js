@@ -6,6 +6,7 @@ import { buildStation } from './station.js'
 import { buildSection } from './track.js'
 import { marketSpans } from './market-layout.js'
 import { buildMarketChamber } from './market-chamber.js'
+import { timetableTime } from './timetable.js'
 
 // Two arms already belong to the player's route. Supply the third one
 // independently so it remains visible through the turnouts and crossovers.
@@ -54,11 +55,12 @@ export function streamMarket(world,sim,f){
     scene.add(root)
   }
   const data=world.market.userData
-  const tick=Math.floor(sim.time*4)
+  const tick=Math.floor(sim.time*4)+'/'+Math.floor(timetableTime(sim)/60)
   if(data.tick===tick)return
   data.tick=tick
   for(const {hall,state} of data.halls){
     state.time=sim.time
+    state.timetableTime=timetableTime(sim)
     hall.userData.update(state)
   }
 }

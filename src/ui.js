@@ -2,6 +2,7 @@ import {linePaint} from './line-colors.js'
 import {label} from './simulation.js'
 import {modes} from './world.js'
 import {canWalk} from './walk.js'
+import {timetableTime} from './timetable.js'
 const paths={
  walk:'M15 5a1.65 1.65 0 1 1 0-3.3A1.65 1.65 0 0 1 15 5ZM5 12l1.5-3 5.3-2.2 3.8 4.7L19 13M12 7l-2 7 4 3 1 5M10 14l-2 5-4 2',
  left:'M15 5l-7 7 7 7',
@@ -145,7 +146,7 @@ export function updateUI(sim,input,mode) {
   $('needle').setAttribute('transform','translate('+(2+216*ratioSpeed)+' 0)')
   $('fill').setAttribute('width',216*ratioSpeed+2)
   $('speed').classList.toggle('over',speed>limit+1)
-  clock(sim.time)
+  clock(timetableTime(sim))
   const grade=Math.round(sim.track.grade(sim.s)*1000)
   write('incline',grade?(grade>0?'↗ ':'↘ ')+Math.abs(grade)+' ‰':'')
   // Show 0 only when standstill actions (doors, cab change) are available.

@@ -1,4 +1,5 @@
 import { Batch, S } from './geometry.js'
+import { timetableTime } from './timetable.js'
 
 // North gable, seen from the tram platforms. All relief is in front of z.
 // Reference: commons.wikimedia.org/wiki/File:Karlsruhe_asv2022-10_img17_Hauptbahnhof.jpg
@@ -167,7 +168,7 @@ export function addHbfClock(batch,group,x,y,z,diameter,material){
   const mesh=face.mesh(material,group)
   mesh.name='Karlsruhe Hbf · Bahnhofsuhr'
   group.userData.updateClock=sim=>{
-    const next=start+Math.floor((sim.time??0)/60)
+    const next=start+Math.floor(timetableTime(sim)/60)
     if(minute===next&&night===!!sim.night)return
     minute=next
     night=!!sim.night

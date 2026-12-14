@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Batch,S,canvas } from './geometry.js'
 import { makeSigns,poster,kiosk,stationClock,departureBoard } from './signage.js'
-import { scheduledDepartures,lineColours } from './timetable.js'
+import { scheduledDepartures,timetableTime,lineColours } from './timetable.js'
 import { crowd } from './passengers.js'
 import { buildPlazaPeople } from './plaza-people.js'
 import { buildPlazaKvv } from './plaza-kvv.js'
@@ -269,7 +269,7 @@ export function buildPlazaStop(track,stop,mat){
   root.userData.update=sim=>{
     people?.(sim)
     pedestrians.userData.update(sim)
-    const seconds=Math.floor(sim.time)
+    const seconds=Math.floor(timetableTime(sim))
     if(seconds!==tick){tick=seconds;stationClock(tick,clock)}
     const passed=!!stop&&sim.s>stop.pos+8,now=Math.floor(seconds/60)
     if(now!==minute||service!==sim.service||passed!==departed){
@@ -279,10 +279,11 @@ export function buildPlazaStop(track,stop,mat){
     for(const [i,visit] of visits.entries()){
       const {vehicle,east,approach,r}=visit
       const elapsed=sim.time+(i?26:4),cycle=Math.floor(elapsed/87)
-      if(cycle!==visit.cycle){
-        const [row]=scheduledDepartures(forecourt.id,{ref:r,time:sim.time,limit:1})
+      const offset=sim.timetableOffset??0
+      if(cycle!==visit.cycle||offset!==visit.offset){
+        const [row]=scheduledDepartures(forecourt.id,{ref:r,time:timetableTime(sim),limit:1})
         if(row)vehicle.setDestination(row.line,row.target)
-        visit.cycle=cycle
+        visit.cycle=cycle;visit.offset=offset
       }
       const t=elapsed%87-19
       const origin=east?-21:63

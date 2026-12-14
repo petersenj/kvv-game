@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Batch, S, canvas } from './geometry.js'
 import { kiosk, makeSigns, stationClock } from './signage.js'
-import { departureRows,scheduledDepartures,timetableClock,timetableDate,lineColours } from './timetable.js'
+import { departureRows,scheduledDepartures,timetableClock,timetableDate,timetableTime,lineColours } from './timetable.js'
 import { roofProfile } from './regional-platforms-structures.js'
 import { hasProfile } from './platform-profile.js'
 import { slabHeight } from './regional-platform-grade.js'
@@ -204,7 +204,7 @@ function regionalBoard({name,ref='',blue,inactive,route,stop}){
     g.fillStyle=dim;g.fillRect(19,91,w-38,2)
     g.textAlign='left';g.font='590 32px Inter'
     g.fillText(track,20,132,180)
-    g.fillText('Plan '+timetableClock(sim.time),w-220,132,202)
+    g.fillText('Plan '+timetableClock(timetableTime(sim)),w-220,132,202)
     if(rows.length===1){
       const next=service?.stops?.[stop.index+1]
       const text=first.own&&next?'Nächster Halt   '+next.name:'Weitere Fahrten siehe Aushang'
@@ -704,7 +704,7 @@ export function makeFixtures(mat,station){
     b=glass=faces=shadows=signs=boards=null
   }
   function update(sim){
-    const tick=Math.floor(sim.time??0)
+    const tick=Math.floor(timetableTime(sim))
     if(clock && tick!==second){stationClock(tick,clock);second=tick}
     const passed=stop&&sim.s>stop.pos+8
     if(refresh && (sim.service!==service||minute!==Math.floor(tick/60)||passed!==departed)){

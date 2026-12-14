@@ -31,6 +31,7 @@ import { createSprint } from './sprint.js'
 import { createMaterials } from './materials.js'
 import { secondPlatform } from './terminal-rails.js'
 import { createCounterTraffic } from './counter-traffic.js'
+import { timetableTime } from './timetable.js'
 
 export const modes=['Außenansicht','Führerstand','Frontkamera','Verfolger','Fahrgastraum','Überblick','Bahnsteig']
 const vector=a=>new T.Vector3(...a)
@@ -170,7 +171,7 @@ export class World {
           const update=station.userData.update
           station.userData.update=sim=>{
             update(sim)
-            other.userData.update({s:sim.s,time:sim.time,service:sim.service,track,
+            other.userData.update({s:sim.s,time:sim.time,timetableTime:timetableTime(sim),service:sim.service,track,
               dwell:0,doors:0,doorMode:'closed'})
           }
         }
@@ -314,6 +315,7 @@ export class World {
     u.uOrigin.value.copy(scene.position)
     const level=hasRegionalPlatforms(nearest)?platformLevel(track,nearest):track.height(nearest.pos)+(this.halls.get(nearest.index)?.userData.platformY??platformHeight)
     u.uRainTime.value=sim.time
+    u.uTimetableTime.value=timetableTime(sim)
     const mirror=hall>.01 && (!nearest.surface||sim.rain) && this.plan.reflections>0 && cam.position.y>level
     u.uFade.value=0;u.uFloor.value=null
     this.cab.group.visible=false
