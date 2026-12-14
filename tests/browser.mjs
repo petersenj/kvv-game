@@ -169,12 +169,16 @@ try{
   await capture('gleiswahl')
   await click('depart')
   await wait(()=>document.querySelector('#driveMode').textContent==='Gleisfahrt')
+  // The mode label changes on click. The first frame supplies the actual
+  // eastbound switch at Bretten 5, so never save the old or empty label.
+  const expectTurn=target=>wait(label=>!document.querySelector('#junction').hidden &&
+    document.querySelector('#pointsTarget').textContent===label,target)
+  await expectTurn('Geradeaus')
   assert.equal(await value('kmh'),'0')
-  const railTurn=await value('pointsTarget')
   await press('e')
-  await wait(old=>document.querySelector('#pointsTarget').textContent!==old,railTurn)
+  await expectTurn('Links')
   await press('q')
-  await wait(old=>document.querySelector('#pointsTarget').textContent===old,railTurn)
+  await expectTurn('Geradeaus')
   await press('x')
   await press('7')
   await wait(()=>document.body.classList.contains('walking'))
