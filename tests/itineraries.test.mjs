@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {counterServices,lines,makeService,plannedService,shortestPath,stations} from '../src/network.js'
+import {counterServices,lines,makeService,plannedService,shortestPath,stations,stopName} from '../src/network.js'
 import {boardingChoice,departures} from '../src/visits.js'
 import {Track,Simulation} from '../src/simulation.js'
 import {tripPlanner} from '../src/trip-plan.js'
@@ -37,6 +37,23 @@ test('Counter services only include lines running opposite on the current track 
     [[line.stops,line.ends[0]],[line.back,line.ends[1]]].some(([path,end])=>
       end===q.destination&&path.some((id,i)=>id==='k11'&&path[i+1]==='k10')))))
   assert.deepEqual(counterServices(service,100).services,[])
+})
+
+test('Line 1 uses direction-specific destination labels without renaming stops',()=>{
+  const line=lines.find(l=>l.id==='1')
+  assert.deepEqual(line.ends,['Heide','Durlach'])
+  assert.equal(stopName(line.stops[0]),'Durlach Turmberg')
+  assert.equal(stopName(line.stops.at(-1)),'Neureut-Heide')
+  for(const [ids,reverse,destination,opposite] of [
+    [line.stops,false,'Heide','Durlach'],
+    [line.back,true,'Durlach','Heide']
+  ]){
+    const service=makeService(ids,line.id,0,reverse)
+    assert.equal(service.destination,destination)
+    assert.equal(service.opposite,opposite)
+    const stops=[{id:ids[2],pos:0},{id:ids[1],pos:100}]
+    assert.ok(counterServices({stops},50).services.some(q=>q.id==='1'&&q.destination===destination))
+  }
 })
 
 test('Arriving at Mühlburger Tor uses the continuation of the selected platform',()=>{

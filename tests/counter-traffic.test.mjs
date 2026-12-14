@@ -33,7 +33,7 @@ test('Day and night choices stay on the line and destination for an entire pass'
   const update=createCounterTraffic(()=>{draws++;return 0})
   const first=update(sim)
   assert.equal(first.id,'1')
-  assert.equal(first.destination,'Durlach Turmberg')
+  assert.equal(first.destination,'Durlach')
   assert.equal(sim.counterDistance,105)
   // Stop in front of the player and let a full vehicle pass.
   sim.time=16

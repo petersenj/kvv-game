@@ -56,7 +56,8 @@ export const lines=Object.entries(data.lines).map(([id,path])=>{
       if(!neighbors.get(v).includes(id))neighbors.get(v).push(id)
     }
   }
-  return {id,ends:[data.destinationNames?.[id]||stopName(path.at(-1)),stopName(path[0])],
+  const names=data.destinationNames?.[id]
+  return {id,ends:[names?.forward||stopName(path.at(-1)),names?.reverse||stopName(path[0])],
     stops:path,back,color:linePaint(id).fill}
 })
 export function bearing(a,b){

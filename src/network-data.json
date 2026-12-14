@@ -4448,8 +4448,46 @@
   ]
  },
  "destinationNames": {
-  "S2 Reitschulschlag - Rheinstrandsiedlung": "Rheinstrandsiedlung",
-  "S2 Blankenloch Nord - Rheinstrandsiedlung": "Rheinstrandsiedlung"
+  "1": {
+   "forward": "Heide",
+   "reverse": "Durlach"
+  },
+  "3": {
+   "forward": "Rappenwört"
+  },
+  "S1": {
+   "forward": "Bad Herrenalb"
+  },
+  "S1 Neureut - Bad Herrenalb": {
+   "forward": "Bad Herrenalb"
+  },
+  "FEX Menzingen": {
+   "forward": "Bad Herrenalb"
+  },
+  "FEX Odenheim": {
+   "forward": "Bad Herrenalb"
+  },
+  "S2": {
+   "forward": "Rheinstetten",
+   "reverse": "Spöck"
+  },
+  "S2 Rheinbergstraße": {
+   "reverse": "Spöck"
+  },
+  "S2 Reitschulschlag - Rheinstrandsiedlung": {
+   "forward": "Rheinstrandsiedlung",
+   "reverse": "Reitschulschlag"
+  },
+  "S2 Reitschulschlag - Mörsch Bach-West": {
+   "forward": "Rheinstetten",
+   "reverse": "Reitschulschlag"
+  },
+  "S2 Blankenloch Nord - Rheinstrandsiedlung": {
+   "forward": "Rheinstrandsiedlung"
+  },
+  "S2 Blankenloch Nord - Mörsch Bach-West": {
+   "forward": "Rheinstetten"
+  }
  },
  "returns": {
   "9": [
