@@ -95,6 +95,15 @@ test('Calendar changes, midnight and holiday departures use the feed service dat
   assert.deepEqual(scheduledDepartures('du',{ref:'1',time:365*86400}),[])
 })
 
+test('Night lines appear on the platform board at their scheduled time regardless of lighting',()=>{
+  const service=initialRoute(),stop=service.stops.find(s=>s.id==='du')
+  const time=(25*60+5-492)*60
+  for(const night of [false,true]){
+    const board=departureRows(service,false,stop,'1',{s:stop.pos,time,night},5)
+    assert.deepEqual(board.slice(1,3).map(q=>[q.line,q.wait]),[['NL2',3],['NL1',4]])
+  }
+})
+
 test('Every served stop shows the train first. Through platforms show only scheduled departures',()=>{
   for(let i=0;i<lines.length;i++)for(const back of [false,true]){
     const service=route(i,back)
