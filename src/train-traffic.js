@@ -42,8 +42,8 @@ export function trafficBody(group,b,glass,car,a,c,openings,regional,sign){
   b.box(0,rail+.214,mid,2.528,.329,len,0xbbbdbb,S.cab)
   b.box(0,roof+.023,mid,2.217,.143,len,0x57616a,S.steel)
   b.box(0,roof+.156,mid,1.776,.186,len*.63,0x657077,S.steel)
-  // The short vehicle has no room in its 5 m section, so the sign moves to an end section.
-  const display=car===1?(len>8?mid:null):!regional&&openings.length===1?sideDisplay(car,a,c,openings):null
+  // The short vehicle has no room in its 5 m section, so the sign sits between the doors of an end section (its end sections are shorter than the Citylink's).
+  const display=car===1?(len>8?mid:null):!regional&&len<11.5?sideDisplay(car,a,c,openings):null
   const segments=[a,...openings.flatMap(z=>[z-.721,z+.721]),c]
   for(const d of [-1,1]){
     const box=(x,y,z,w,dy,dz,color,m=S.paint)=>b.box(x*d,y,z,w,dy,dz,color,m)
