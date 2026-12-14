@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {counterServices,lines,makeService,plannedService,shortestPath,stations} from '../src/network.js'
+import {counterChance,counterDistance,counterDue,counterLines,counterOptions,counterTiming,counterWeight,cycleRoll,pickCounter} from '../src/counter-traffic.js'
 import {boardingChoice,departures} from '../src/visits.js'
 import {Track,Simulation} from '../src/simulation.js'
 import {tripPlanner} from '../src/trip-plan.js'
@@ -37,6 +38,75 @@ test('Counter services only include lines running opposite on the current track 
     [[line.stops,line.ends[0]],[line.back,line.ends[1]]].some(([path,end])=>
       end===q.destination&&path.some((id,i)=>id==='k11'&&path[i+1]==='k10')))))
   assert.deepEqual(counterServices(service,100).services,[])
+})
+
+test('Counter services use display codes, one entry per code and destination',()=>{
+  const {services}=counterServices({stops:[{id:'k10',pos:0},{id:'k11',pos:100}]},50)
+  assert.ok(services.every(q=>!q.id.includes(' ')&&q.vehicle===q.id))
+  assert.equal(new Set(services.map(q=>q.id+'/'+q.destination)).size,services.length)
+})
+
+test('Night shows night lines and S-Bahn, day excludes the night lines',()=>{
+  const all=[{id:'NL1',destination:'a'},{id:'NL2',destination:'b'},{id:'S5',destination:'c'},{id:'2',destination:'d'}]
+  assert.deepEqual(counterOptions(all,true).map(q=>q.id),['NL1','NL2','S5'])
+  assert.deepEqual(counterOptions(all,false).map(q=>q.id),['S5','2'])
+  assert.deepEqual(counterOptions([all[3]],true),[])
+})
+
+test('Depot and special workings are picked less often than regular services',()=>{
+  for(const id of ['E','17','18','1E','4E'])assert.ok(counterWeight({id})<counterWeight({id:'S5'}))
+  const options=[{id:'E',destination:'a'},{id:'S5',destination:'b'}]
+  // The weighted ranges are E [0,.12/1.12) and S5 after that.
+  assert.equal(pickCounter(options,null,()=>.05).id,'E')
+  assert.equal(pickCounter(options,null,()=>.2).id,'S5')
+  let rarePicks=0
+  for(let i=0;i<1000;i++)if(pickCounter(options,null,()=>i/1000).id==='E')rarePicks++
+  assert.ok(rarePicks>80&&rarePicks<140)
+})
+
+test('Counter traffic frequency grows with the number of line codes on the segment',()=>{
+  const one=[{id:'S5',destination:'a'},{id:'S5',destination:'b'},{id:'S5',destination:'c'}]
+  assert.equal(counterLines(one),1)
+  assert.equal(counterLines([...one,{id:'2',destination:'d'}]),2)
+  assert.ok(counterChance(1)<counterChance(2)&&counterChance(2)<counterChance(3))
+  assert.equal(counterChance(0),0)
+  assert.equal(counterChance(9),1)
+  const share=n=>{
+    let due=0
+    for(let cycle=0;cycle<4000;cycle++)if(counterDue(cycle,n))due++
+    return due/4000
+  }
+  assert.equal(share(0),0)
+  assert.equal(share(4),1)
+  assert.ok(Math.abs(share(1)-.25)<.04)
+  assert.ok(Math.abs(share(2)-.5)<.04)
+  assert.equal(cycleRoll(7),cycleRoll(7))
+})
+
+test('Counter spacing varies only on multi-line segments and remains stable within a cycle',()=>{
+  const single=counterTiming(0,1,null,()=>{throw Error('single line should not randomize')})
+  assert.equal(single.offset,0)
+  const early=counterTiming(1,2,single,()=>0)
+  assert.equal(early.offset,-208)
+  assert.equal(counterTiming(1,1,early,()=>{throw Error('cycle should not change')}),early)
+  const late=counterTiming(2,2,early,()=>1)
+  assert.equal(late.offset,208)
+  const passingPhase=timing=>timing.cycle*1040+counterDistance(timing.cycle*1040,timing)
+  assert.equal((passingPhase(late)-passingPhase(early))/10.4,140)
+  const next=counterTiming(3,2,late,()=>0)
+  assert.equal((passingPhase(next)-passingPhase(late))/10.4,60)
+  for(const timing of [early,late]){
+    assert.ok(counterDistance(timing.cycle*1040,timing)>212)
+    assert.ok(counterDistance((timing.cycle+1)*1040-.001,timing)<-212)
+  }
+  assert.equal(counterTiming(4,1,next,()=>.5).offset,0)
+})
+
+test('Counter selection varies from the current service when possible',()=>{
+  const options=[{id:'S5',destination:'a'},{id:'2',destination:'b'}]
+  assert.equal(pickCounter(options,options[0],()=>0).id,'2')
+  assert.equal(pickCounter(options,options[1],()=>.99).id,'S5')
+  assert.equal(pickCounter([options[0]],options[0]).id,'S5')
 })
 
 test('Arriving at Mühlburger Tor uses the continuation of the selected platform',()=>{
