@@ -3,6 +3,11 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "scripts": {
+    "build:production": "npm ci --prefix .. && npm --prefix .. run build:web -- web/public && npm run stage:production",
+    "stage:production": "node stage.mjs && cf deploy --dry-run && diff -qr public .cloudflare/output/v1/workers/default/assets",
+    "deploy:production": "test \"$WORKERS_CI_BRANCH\" = production && test -n \"$WORKERS_CI_COMMIT_SHA\" && test \"$WORKERS_CI_COMMIT_SHA\" = \"$(cat .cloudflare/output/v1/workers/default/assets/version.txt)\" && cf deploy --prebuilt"
+  },
   "devDependencies": {
     "cf": "1.1.0",
     "wrangler": "4.173.1"

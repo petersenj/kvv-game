@@ -43,9 +43,11 @@ Installiere vor dem ersten Browserdurchlauf mit `npx playwright install chromium
 
 ## Mitmachen
 
-Die [Anleitung für Mitwirkende](CONTRIBUTING.md) zeigt den Einstieg in den Code, eine reproduzierbare Testfahrt und die Prüfungen für Pull Requests. Die [Geodaten-Anleitung](scripts/README.md) beschreibt die optionalen Python-Werkzeuge. Informationen zu Ladebildern, Webtests und manueller Veröffentlichung stehen in der [Web-Dokumentation](web/README.md).
+Die [Anleitung für Mitwirkende](CONTRIBUTING.md) zeigt den Einstieg in den Code, eine reproduzierbare Testfahrt und die Prüfungen für Pull Requests. Die [Geodaten-Anleitung](scripts/README.md) beschreibt die optionalen Python-Werkzeuge. Informationen zu Ladebildern, Webtests und Veröffentlichung stehen in der [Web-Dokumentation](web/README.md).
 
-Der [GitHub-Actions-Workflow](.github/workflows/ci.yml) prüft Pull Requests und Pushes auf `main` und `master`. Er lässt sich auch manuell starten. Erfolgreiche Läufe stellen **stadtbahn-offline** und **stadtbahn-web** sieben Tage lang als separate Downloads bereit. Die Veröffentlichung bleibt ein eigener manueller Schritt.
+Der [GitHub-Actions-Workflow](.github/workflows/ci.yml) prüft Pull Requests und Pushes auf `main` und `master`. Er lässt sich auch manuell starten. Erfolgreiche Prüfungen stellen **stadtbahn-offline** und **stadtbahn-web** sieben Tage lang als separate Downloads bereit.
+
+Nach einem erfolgreichen Push auf `main` im Originalprojekt veröffentlicht Cloudflare die Webfassung automatisch auf [kvv.tin.codes](https://kvv.tin.codes/). GitHub Actions vergleicht anschließend die Website mit dem geprüften Build. [Aktuellen Lauf ansehen](https://github.com/tinsever/kvv-game/actions/workflows/ci.yml).
 
 ## Daten und Rechte
 

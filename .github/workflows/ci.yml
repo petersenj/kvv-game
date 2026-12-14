@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: simulator-${{ github.workflow }}-${{ github.ref }}
+  group: simulator-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -53,6 +53,12 @@ jobs:
       - name: Simulation, Kartendaten und beide Spielfassungen prüfen
         run: npm run check
 
+      - name: Cloudflare-Paket ohne Zugangsdaten prüfen
+        run: |
+          npm ci --prefix web
+          cp -R dist/web web/public
+          npm --prefix web run stage:production
+
       - name: Offlinefassung bereitstellen
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -68,3 +74,67 @@ jobs:
           path: dist/web/
           if-no-files-found: error
           retention-days: 7
+
+  deploy:
+    name: Auf kvv.tin.codes veröffentlichen
+    needs: check
+    if: github.repository == 'tinsever/kvv-game' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://kvv.tin.codes/
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Prüfskript laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/verify-web.mjs
+            web/starts.js
+            .nvmrc
+            package.json
+          sparse-checkout-cone-mode: false
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Geprüfte Webfassung herunterladen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name stadtbahn-web --dir dist/web
+
+      - name: Geprüften Commit für Cloudflare freigeben
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY/git"
+          if [[ "$(gh api "$api/ref/heads/main" --jq .object.sha)" != "$GITHUB_SHA" ]]; then
+            echo "::error::main hat sich seit dem Build geändert."
+            exit 1
+          fi
+          current=$(gh api "$api/matching-refs/heads/production" --jq '.[] | select(.ref == "refs/heads/production") | .object.sha')
+          if [[ -z "$current" ]]; then
+            gh api -X POST "$api/refs" -f ref=refs/heads/production -f sha="$GITHUB_SHA"
+          elif [[ "$current" != "$GITHUB_SHA" ]]; then
+            gh api -X PATCH "$api/refs/heads/production" -f sha="$GITHUB_SHA" -F force=false
+          fi
+
+      - name: Auf die neue Version warten
+        run: |
+          for attempt in {1..60}; do
+            live=$(curl -fsS --max-time 8 "https://kvv.tin.codes/version.txt?sha=$GITHUB_SHA&try=$attempt" || true)
+            if [[ "$live" == "$GITHUB_SHA" ]]; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::Version $GITHUB_SHA fehlt. Prüfe den Build von kvv-tin-codes in Cloudflare."
+          exit 1
+
+      - name: Alle ausgelieferten Dateien mit dem GitHub-Build vergleichen
+        run: node scripts/verify-web.mjs dist/web
