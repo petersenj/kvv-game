@@ -4550,22 +4550,10 @@
   "3": {
    "forward": "Rappenwört"
   },
-  "S4 Albtalbahnhof - Bretten": {
-   "forward": "Bretten"
-  },
-  "S4 Albtalbahnhof - Flehingen": {
-   "forward": "Flehingen"
-  },
   "S1": {
    "forward": "Bad Herrenalb"
   },
   "S1 Neureut - Bad Herrenalb": {
-   "forward": "Bad Herrenalb"
-  },
-  "FEX Menzingen": {
-   "forward": "Bad Herrenalb"
-  },
-  "FEX Odenheim": {
    "forward": "Bad Herrenalb"
   },
   "S2": {
@@ -4588,6 +4576,21 @@
   },
   "S2 Blankenloch Nord - Mörsch Bach-West": {
    "forward": "Rheinstetten"
+  },
+  "S4 Albtalbahnhof - Bretten": {
+   "forward": "Bretten"
+  },
+  "S4 Albtalbahnhof - Flehingen": {
+   "forward": "Flehingen"
+  },
+  "S7 Baden-Baden": {
+   "forward": "Baden-Baden"
+  },
+  "FEX Menzingen": {
+   "forward": "Bad Herrenalb"
+  },
+  "FEX Odenheim": {
+   "forward": "Bad Herrenalb"
   }
  },
  "returns": {
