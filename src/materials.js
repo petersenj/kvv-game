@@ -612,7 +612,7 @@ export function createMaterials() {
     uFarShadow:{value:emptyDepth},uFarTransform:{value:new T.Matrix4()},
     uViewAhead:{value:null},uViewProjection:{value:new T.Matrix4()},uViewBlend:{value:0},uUrban:{value:0},
     uViewSide:{value:null},uSideProjection:{value:new T.Matrix4()},
-    uSalonPlane:{value:new T.Vector4()},uSalonClip:{value:0},uRainTime:{value:0},
+    uSalonPlane:{value:new T.Vector4()},uSalonClip:{value:0},uRainTime:{value:0},uTimetableTime:{value:0},
     uDoorCount:{value:0},uDoors:{value:Array.from({length:6},()=>new T.Vector4())},uDoorOpen:{value:0},
     uLamps:{value:null},uLampFloor:{value:null},uLampGrid:{value:new T.Vector2()},uUrbanDatum:{value:0},
     uShadowTransform:{value:new T.Matrix4()},uSunDirection:{value:new T.Vector3(.614,.72,-.393).normalize()},

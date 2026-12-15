@@ -2,6 +2,7 @@ import {linePaint} from './line-colors.js'
 import * as T from 'three'
 import { canvas, decal } from './geometry.js'
 import { Parts, mount, ink, seal, trim, alloy, steel, rubber, enamel, powder, lit, doors, ready, braking } from './cab-parts.js'
+import { timetableTime } from './timetable.js'
 
 const white='#f3faff', blue='#afc9da', amber='#ffd257', green='#71ebbb', red='#ff7967'
 const constrain=(v,max)=>Math.max(0,Math.min(v,max))
@@ -42,7 +43,7 @@ function drawDriver(p,sim) {
   const speed=Math.round(sim.speed)
   const max=sim.maxSpeed>160 || sim.speed>160 || sim.limit>160 ? 320 : sim.free || sim.speed>80 || sim.limit>80 ? 160 : 80
   const over=speed>sim.limit+1
-  const time=new Date(8*3600000+12*60000+sim.time*1000)
+  const time=new Date(8*3600000+12*60000+timetableTime(sim)*1000)
   const face=p.createLinearGradient(0,0,150,300)
   face.addColorStop(0,'#1c303d');face.addColorStop(1,'#06101a')
   fill(p,0,0,720,288,face)
@@ -205,7 +206,7 @@ export function instruments(root,material){
   let lastTime=-1,previous,service,lastStatus,routeKey
   return sim=>{
     gauge(sim)
-    const state=[sim.doorMode,sim.emergency,sim.auto,sim.free,sim.cruise,sim.cue,sim.current,sim.limit,sim.limitEstimated].join('|')
+    const state=[sim.doorMode,sim.emergency,sim.auto,sim.free,sim.cruise,sim.cue,sim.current,sim.limit,sim.limitEstimated,sim.night].join('|')
     const change=sim!==previous||service!==sim.service
     if(change||state!==lastStatus||sim.time<lastTime||sim.time-lastTime>=.083){
       drawDriver(driver.image.getContext('2d'),sim)

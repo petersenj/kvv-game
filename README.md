@@ -16,6 +16,8 @@ Du brauchst Node.js und npm. Die getestete Node-Version steht in [`.nvmrc`](.nvm
 
 Die Datei enthält Spiel, Schriften und Karten. Du kannst sie einzeln kopieren und offline öffnen. Für den Build liegen die aufbereiteten Daten bereits im Projekt. Du brauchst weder GIS-Werkzeuge noch Zugangsdaten.
 
+Beim Umschalten auf Nacht springt die Fahrplanuhr auf 02:00 Uhr der nächsten Nacht und läuft danach weiter. Beim Umschalten auf Tag gilt wieder die ursprüngliche Fahrplanuhr.
+
 | Taste | Funktion |
 | --- | --- |
 | **T** | Türen schließen oder öffnen. In der freien Fahrt geht das im Stand bis zu 15 m vor dem Haltepunkt. Nur Türen am Bahnsteig öffnen sich. |

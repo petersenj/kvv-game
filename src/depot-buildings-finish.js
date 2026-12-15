@@ -20,7 +20,7 @@ const fragmentShader=/* glsl */`
 uniform highp sampler2DShadow uShadowMap;
 uniform mat4 uShadowTransform;
 uniform vec3 uSunDirection,uOrigin;
-uniform float uSun,uShadows,uMirror,uLevel,uRain,uNight,uLinear,uRainTime;
+uniform float uSun,uShadows,uMirror,uLevel,uRain,uNight,uLinear,uTimetableTime;
 uniform sampler2D uNoise;
 varying vec4 vT;
 varying vec3 vLocal,vWorld,vN,vPanel;
@@ -159,7 +159,7 @@ void main(){
     if(radius>1.)discard;
     float angle=atan(p.x,p.y);
     float mark=step(.73,radius)*step(.94,cos(angle*12.));
-    float minute=8.*60.+12.+floor(uRainTime/60.);
+    float minute=8.*60.+12.+floor(uTimetableTime/60.);
     float hour=minute*.00872664626;
     float hand=minute*.1047197551;
     float ink=max(mark,step(.969,cos(angle-hour))*step(radius,.52));

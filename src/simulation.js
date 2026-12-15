@@ -10,6 +10,7 @@ import { returnPath } from './terminal-rails.js'
 import { assignBay } from './pyramid.js'
 import { railGrid,switchRail,reverseRail,growRail } from './rail-drive.js'
 import { initialRoute, chooseBranch, makeService, stopName } from './network.js'
+import { nextNightTime } from './timetable.js'
 export { route, lines } from './network.js'
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 export const smooth = t => (t = clamp(t, 0, 1), t * t * (3 - 2 * t))
@@ -88,6 +89,14 @@ export class Simulation {
     this.legTime = 0; this.penalty = 0; this.autoWait = 1.5
     this.cue = ''; this.entered = false
   }
+  get night(){return !!this._night}
+  set night(value){
+    value=!!value
+    if(value===this._night)return
+    this._night=value
+    this.timetableOffset=value?nextNightTime(this.time)-this.time:0
+  }
+  get timetableTime(){return this.time+this.timetableOffset}
   get platformSide(){return platformSide(this.track,this.inZone?this.next:this.here)}
   get doorMask(){
     if(!this.doors)return -1

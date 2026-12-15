@@ -100,7 +100,7 @@ function streetDisplay(id,mat){
   const g=map.image.getContext('2d')
   let previous
   function redraw(){
-    const time=mat.uniforms.uRainTime.value,minute=Math.floor(time/60)
+    const time=mat.uniforms.uTimetableTime.value,minute=Math.floor(time/60)
     if(previous===minute)return
     previous=minute
     g.fillStyle='#575b5c';g.fillRect(0,0,864,284)

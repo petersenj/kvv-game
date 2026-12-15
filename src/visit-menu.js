@@ -4,6 +4,7 @@ import { railDirections,railChoice } from './rail-drive.js'
 import {stationName,departures,boardingChoice} from './visits.js'
 import {linePlate,mountStationField,stationField} from './station-search.js'
 import {stationBoard} from './station-board.js'
+import {timetableTime} from './timetable.js'
 
 export const visitFields=`<div class="visitSearch">
   <label for="visitQuery">Station suchen</label>
@@ -97,7 +98,7 @@ export function visitMenu(api,getMap,restore,free,chooseMode){
     hide()
     id=next
     query.value=stationName(id)
-    stationBoard($('stationBoard'),id,api.sim.time)
+    stationBoard($('stationBoard'),id,timetableTime(api.sim))
     directions=railDirections(id)
     $('railMode').hidden=!directions.length
     if(rail&&!directions.length){

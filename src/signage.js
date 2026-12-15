@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { canvas } from './geometry.js'
 import { lines } from './network.js'
-import { departureRows,timetableClock,timetableDate,lineColours } from './timetable.js'
+import { departureRows,timetableClock,timetableDate,timetableTime,lineColours } from './timetable.js'
 
 // One mesh per sign design, even when the sign repeats at both ends of a
 // platform. Each generated texture is owned and released with its station.
@@ -155,7 +155,7 @@ function tunnelMonitor(route,other,texture,stop,ref,sim){
     g.textAlign='left';g.font='600 50px Inter'
     g.fillText(title+(ref?'  Gleis '+ref:''),119,51,w-368)
     g.textAlign='right';g.font='620 52px Inter'
-    g.fillText(timetableClock(sim.time),w-27,51,196)
+    g.fillText(timetableClock(timetableTime(sim)),w-27,51,196)
     for(let i=0;i<rows.length;i++){
       const {line,target,when,own}=rows[i],y=157+i*110
       const [colour,text]=lineColours(line)
@@ -174,7 +174,7 @@ function tunnelMonitor(route,other,texture,stop,ref,sim){
       g.fillStyle='#23384b';g.textAlign='left';g.font='490 46px Inter'
       g.fillText('Weitere Informationen am Fahrplanaushang',39,rows.length?269:168,w-78)
     }
-    const day=timetableDate(sim.time).split('-').reverse().join('.')
+    const day=timetableDate(timetableTime(sim)).split('-').reverse().join('.')
     g.fillStyle='#911336';g.fillRect(0,h-59,w,59)
     g.fillStyle='#fffbfc';g.font='540 30px Inter';g.textAlign='left'
     g.fillText('Abfahrten laut Fahrplan',34,h-29)
@@ -189,7 +189,7 @@ export function departureBoard(route,other=false,texture,stop,ref='',sim={}){
     g.fillStyle='#0a0e14';g.fillRect(0,0,w,h)
     g.font='600 31px Inter';g.fillStyle='#c9d5df';g.textAlign='left'
     g.fillText('Linie',24,39);g.fillText('Ziel',136,39)
-    g.fillText('Plan '+timetableClock(sim.time),688,39,166)
+    g.fillText('Plan '+timetableClock(timetableTime(sim)),688,39,166)
     if(ref)g.fillText(numbers?'Gleis':'Gleis '+ref,508,39,162)
     g.fillStyle='#53616d';g.fillRect(24,53,828,2)
     g.fillStyle='#ffb020';g.font='600 62px Barlow'

@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { departureRows,scheduledDepartures,timetableClock,timetableDate,timetableVersion } from '../src/timetable.js'
 import { initialRoute,lines,network,route } from '../src/network.js'
+import { Simulation } from '../src/simulation.js'
 
 const row=q=>[q.line,q.target,q.ref,q.wait]
 
@@ -102,6 +103,25 @@ test('Night lines appear on the platform board at their scheduled time regardles
     const board=departureRows(service,false,stop,'1',{s:stop.pos,time,night},5)
     assert.deepEqual(board.slice(1,3).map(q=>[q.line,q.wait]),[['NL2',3],['NL1',4]])
   }
+})
+
+test('Night mode starts the timetable at 02:00 without changing simulation time',()=>{
+  const sim=new Simulation()
+  sim.time=123.5
+  const stop=sim.service.stops.find(s=>s.id==='du')
+  sim.night=true
+  assert.equal(sim.time,123.5)
+  assert.equal(timetableClock(sim.timetableTime),'02:00')
+  assert.equal(timetableDate(sim.timetableTime),'2026-12-12')
+  assert.deepEqual(departureRows(sim.service,false,stop,'1',sim,4).slice(1,3)
+    .map(q=>[q.line,q.wait]),[['NL2',8],['NL1',9]])
+  sim.time+=61
+  sim.night=true
+  assert.equal(timetableClock(sim.timetableTime),'02:01')
+  sim.night=false
+  assert.equal(sim.time,184.5)
+  assert.equal(timetableClock(sim.timetableTime),'08:15')
+  assert.equal(timetableDate(sim.timetableTime),'2026-12-11')
 })
 
 test('Every served stop shows the train first. Through platforms show only scheduled departures',()=>{

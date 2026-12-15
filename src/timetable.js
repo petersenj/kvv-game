@@ -8,6 +8,11 @@ import feed from './timetable-data.json' with {type:'json'}
 const origin=8*60+12
 const parent=id=>id?.replace(/^(k\d+)[wens]$/,'$1')
 const minutes=time=>origin+Math.floor(time/60)
+export const timetableTime=sim=>sim?.timetableTime??sim?.time??0
+export function nextNightTime(time){
+  const day=Math.ceil((origin*60+time-2*3600)/86400)
+  return day*86400+2*3600-origin*60
+}
 const base64=s=>typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(s):
   Uint8Array.from(atob(s),c=>c.charCodeAt(0))
 export const timetableVersion=feed.version
@@ -125,10 +130,11 @@ export function departureRows(route,other,stop,ref='',sim={},limit=3){
   const correct=!board||!active||platformMatch(board,active)
   const playerTrack=i>=0&&!other&&correct&&!stop.background&&(sim.free||!current.nonstop)
   const left=sim.s>current.pos+8
-  const plan=board||next||prev?scheduledDepartures(stop.id,{ref:board,next,prev,time:sim.time,limit:limit+1}):[]
+  const time=timetableTime(sim)
+  const plan=board||next||prev?scheduledDepartures(stop.id,{ref:board,next,prev,time,limit:limit+1}):[]
   // Keep the same-minute duplicate hidden after the train has left the
   // platform as well. legTime starts with the first movement out of a stop.
-  const sameMinute=(!sim.here||sim.here.id===stop.id)&&(sim.legTime||0)<=(sim.time||0)%60
+  const sameMinute=(!sim.here||sim.here.id===stop.id)&&(sim.legTime||0)<=time%60
   if(playerTrack&&(!left||sameMinute)){
     const duplicate=plan.findIndex(q=>q.line===route.id&&q.wait===0)
     if(duplicate>=0)plan.splice(duplicate,1)
