@@ -65,7 +65,14 @@ async function generate(out) {
   const {core, districts} = await buildSurvey(asset)
   const js = await buildGame({web: true, plugins: [webSurvey(core,asset)]})
   const game = await asset('spiel', 'js', js)
-  const define = {__MANIFEST__: JSON.stringify({core, districts, game})}
+  const analyticsSite = process.env.KVV_WEB_ANALYTICS_SITE || ''
+  if (analyticsSite && !/^[a-f0-9]{32}$/.test(analyticsSite)) {
+    throw Error('Ungültige Kennung in KVV_WEB_ANALYTICS_SITE')
+  }
+  const define = {
+    __MANIFEST__: JSON.stringify({core, districts, game}),
+    __ANALYTICS_SITE__: JSON.stringify(analyticsSite),
+  }
   const loader = await build({...bundleOptions, entryPoints: ['web/boot.js'], define})
   const boot = await asset('einstieg', 'js', loader.outputFiles[0].contents)
 

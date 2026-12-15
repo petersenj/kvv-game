@@ -89,4 +89,12 @@ async function boot(){
   script.onerror=()=>fail('Simulator konnte nicht geladen werden.')
   document.body.append(script)
 }
+if(__ANALYTICS_SITE__ && location.hostname==='kvv.tin.codes'){
+  const beacon=document.createElement('script')
+  beacon.type='module'
+  beacon.src='https://static.cloudflareinsights.com/beacon.min.js'
+  beacon.dataset.cfBeacon=JSON.stringify({token:__ANALYTICS_SITE__})
+  document.head.append(beacon)
+}
+
 boot().catch(()=>fail('Verbindung unterbrochen. Bitte versuche es erneut.'))

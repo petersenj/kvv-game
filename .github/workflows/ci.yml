@@ -51,6 +51,8 @@ jobs:
         run: npx --no-install playwright install --with-deps chromium
 
       - name: Simulation, Kartendaten und beide Spielfassungen prüfen
+        env:
+          KVV_WEB_ANALYTICS_SITE: ${{ github.repository == 'tinsever/kvv-game' && github.ref == 'refs/heads/main' && vars.KVV_WEB_ANALYTICS_SITE || '' }}
         run: npm run check:core
 
       - name: Fahrten und Bedienung in der Offlinefassung prüfen

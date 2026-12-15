@@ -57,6 +57,8 @@ Der Zugang für den Upload liegt in Cloudflare. GitHub nutzt sein kurzlebiges Jo
 
 Die vier HTML-Seiten setzen in [`_headers`](_headers) die Direktive `no-transform`. So bleiben ihre Prüfsummen auch dann stabil, wenn Cloudflare für andere Seiten der Domain automatisch ein [Analyseskript einfügt](https://developers.cloudflare.com/web-analytics/get-started/). Für die Dateien mit Hash im Namen gilt weiterhin der lange Browser-Cache.
 
+Web Analytics erfasst Seitenaufrufe der öffentlichen Webfassung. Der Web-Loader lädt den Cloudflare-Beacon nur auf `kvv.tin.codes`. Die Website-Kennung `KVV_WEB_ANALYTICS_SITE` muss in GitHub Actions und im Produktions-Build von Cloudflare übereinstimmen, damit beide denselben Web-Build erzeugen. Ohne Kennung lädt der Web-Loader kein Analyseskript.
+
 Schlägt ein Cloudflare-Build fehl, prüfe unter **Workers & Pages → kvv-tin-codes → Builds** das Protokoll. Wiederhole dort den Build des aktuellen Commits. Starte anschließend in GitHub Actions den fehlgeschlagenen Job erneut. Falls bereits eine fehlerhafte Fassung online ist, aktiviere unter **Deployments** die letzte funktionierende Version und korrigiere den Fehler auf `main`.
 
 ## Manuell veröffentlichen
