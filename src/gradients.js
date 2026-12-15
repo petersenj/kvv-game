@@ -8,6 +8,27 @@ import {railSegments} from './rail-segments.js'
 // the upper and lower railway. Distance to the nearest vertex cannot do so.
 const count=packed.count
 let values,starts,sizes
+
+// The terrain survey sees the road deck, not the tramway underneath it.
+// Estimate the Weinweg rail depth and approaches from the mapped portals.
+export const weinwegUnderpass={x:2827.08,z:-191.805,dx:.9605,dz:.2783,length:61.82,approach:205}
+function weinwegAdjustment(edge,s){
+  if(!(edge.flags&1))return 0
+  const first=edge.points[0],last=edge.points.at(-1)
+  if(Math.max(first[0],last[0])<2620||Math.min(first[0],last[0])>3090||
+     Math.max(first[1],last[1])< -260||Math.min(first[1],last[1])> -105)return 0
+  let i=1
+  while(i<edge.chain.length-1&&edge.chain[i]<s)i++
+  const a=edge.points[i-1],b=edge.points[i]
+  const t=Math.max(0,Math.min(1,(s-edge.chain[i-1])/(edge.chain[i]-edge.chain[i-1])))
+  const {x:ox,z:oz,dx,dz,length,approach}=weinwegUnderpass
+  const x=a[0]+t*(b[0]-a[0])-ox,z=a[1]+t*(b[1]-a[1])-oz
+  const along=x*dx+z*dz,cross=z*dx-x*dz
+  if(Math.abs(cross)>8)return 0
+  const fade=Math.max(0,Math.min(1,Math.min((along+approach)/approach,(length+approach-along)/approach)))
+  return -5.8*fade*fade*(3-2*fade)
+}
+
 function unpack(raw){
   const packed=Uint8Array.fromBase64?Uint8Array.fromBase64(raw):Uint8Array.from(atob(raw),c=>c.charCodeAt(0))
   return unzlibSync(packed)
@@ -39,7 +60,7 @@ export function railElevation(edge,s){
   if(!n)return 0
   const p=Math.min(n,Math.max(0,n*s/edge.length)),j=Math.min(n-1,Math.floor(p))
   const k=starts[edge.id]+j
-  return (values[k]+(values[k+1]-values[k])*(p-j))*.01
+  return (values[k]+(values[k+1]-values[k])*(p-j))*.01+weinwegAdjustment(edge,s)
 }
 
 // dx and dz are unit vectors in the running direction. Either sign is OK.

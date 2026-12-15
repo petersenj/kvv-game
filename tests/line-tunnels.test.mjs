@@ -4,7 +4,7 @@ import { Group,ShaderMaterial,Vector2 } from 'three'
 import { Track,lines,route } from '../src/simulation.js'
 import { tunnels,projection } from '../src/line-tunnels-path.js'
 import { tunnelEnvelope,tunnelGrade,lineTunnelRoadHeight } from '../src/line-tunnels-grade.js'
-import { reliefDrop,reliefTile } from '../src/relief.js'
+import { reliefDrop,reliefTile,roadDrop } from '../src/relief.js'
 import { drape } from '../src/relief-mesh.js'
 import { Batch } from '../src/geometry.js'
 import { fitRoadProfile } from '../src/roads-portals.js'
@@ -56,7 +56,7 @@ test('The Wörth paths clear the roof and the open cutting without moving their 
 test('Both mouths, approaches and the mapped underground tracks are aligned',()=>{
   assert.equal(tunnels.filter(t=>t.name).length,19)
   assert.equal(tunnels.filter(t=>t.ref==='4240').length,10)
-  assert.deepEqual(tunnels.filter(t=>t.underpass).map(label),['Ubstadt','Wörth'])
+  assert.deepEqual(tunnels.filter(t=>t.underpass).map(label),['Ubstadt','Weinweg','Wörth'])
   const ways=tunnels.flatMap(t=>t.ways)
   assert.equal(new Set(ways).size,ways.length)
   for(const tube of tunnels){
@@ -82,6 +82,71 @@ test('Both mouths, approaches and the mapped underground tracks are aligned',()=
     const ix=Math.floor(f.x/192),iz=Math.floor(f.z/192)
     const x=f.x-ix*192,z=f.z-iz*192
     assert(suppressTunnelFootprint(ix,iz,[x-9,z-2,x+9,z-2,x+9,z+2,x-9,z+2]),name)
+  }
+})
+
+test('Weinweg tram underpass clears the road with open, graded approaches',()=>{
+  const tube=tunnels.find(t=>t.underpass==='Weinweg')
+  assert(tube)
+  const mat=new ShaderMaterial({uniforms:{uCover:{value:null}}})
+  const meshes=new Map()
+  function ground(x,z){
+    const ix=Math.floor(x/192),iz=Math.floor(z/192),key=ix+','+iz
+    if(!meshes.has(key)){
+      const group=new Group()
+      group.position.set(ix*192,11.3,iz*192)
+      const result=drape({idx:[],p:[],attr:[]},reliefTile(ix,iz),mat,group)
+      meshes.set(key,result.mesh)
+    }
+    const i=Math.round((x-ix*192)/2),j=Math.round((z-iz*192)/2)
+    return 11.3+meshes.get(key).geometry.attributes.position.getY(j*97+i)
+  }
+  for(const key of ['1','S4'])for(const reverse of [false,true]){
+    const service=route(lines.findIndex(line=>line.id===key),reverse)
+    const index=service.ids.findIndex((id,i)=>id==='k7'&&service.ids[i+1]==='k9'||id==='k9'&&service.ids[i+1]==='k7')
+    assert(index>=0,key)
+    const track=new Track(service),a=service.stops[index].pos,b=service.stops[index+1].pos
+    let inside=0,approaches=0
+    for(let s=a+20;s<b-20;s+=2){
+      const f=track.frame(s),p=projection(tube,f.x,f.z)
+      assert(Math.abs(track.grade(s))<.055,`${key} gradient at ${s}`)
+      if(p.depth>5){
+        assert(lineTunnelDepth(track,s)>0)
+        assert(lineTunnelRoadHeight(f.x,f.z)>f.y+tube.height+.4)
+        inside++
+      }else if(p.depth< -20&&p.depth> -140&&Math.abs(p.cross)<4){
+        assert(ground(f.x,f.z)<f.y+.05,`${key} blocked approach at ${s}`)
+        approaches++
+      }
+    }
+    assert(inside>20&&approaches>40,key)
+  }
+  for(const [x,z] of [[2867.16,-182.11],[2855.02,-185.68]]){
+    const q=projection(tube,x,z)
+    assert(11.323-roadDrop(x,z)>11.5+tunnelGrade(tube)(q.s)+tube.height+.4)
+  }
+  for(const mesh of meshes.values())mesh.geometry.dispose()
+  mat.dispose()
+})
+
+test('The Weinweg shared path stays above the tunnel on both sides of the tile seam',()=>{
+  const tube=tunnels.find(t=>t.underpass==='Weinweg')
+  const a=new Vector2(2829.609,-183.006),b=new Vector2(2834.100,-197.859)
+  const seam=(a.y+192)/(a.y-b.y)
+  for(const [iz,from,to] of [[-1,0,seam],[-2,seam,1]]){
+    const ix=14,drop=(x,z)=>reliefDrop(ix*192+x,iz*192+z)
+    const path=Array.from({length:21},(_,i)=>{
+      const p=a.clone().lerp(b,from+(to-from)*i/20)
+      p.x-=ix*192;p.y-=iz*192;p.drop=drop(p.x,p.y)
+      return p
+    })
+    fitRoadProfile({ix,iz,b:new Batch(),drop},path,36,2.6,0,false)
+    assert(path.some(p=>p.fixedDrop))
+    for(const p of path){
+      const q=projection(tube,ix*192+p.x,iz*192+p.y)
+      if(q.depth>=0&&Math.abs(q.cross)<tube.half-.02)
+        assert(11.323-p.drop>11.5+tunnelGrade(tube)(q.s)+tube.height+.47)
+    }
   }
 })
 
