@@ -11,7 +11,8 @@ const bypass={
   S52:['k1700']
 }
 export function passesStation(key,id){
-  return !!bypass[key.split(' ')[0]]?.includes(id)
+  return key==='S6 Hauptbahnhof - Bad Wildbad Kurpark'&&id==='k1521'||
+    !!bypass[key.split(' ')[0]]?.includes(id)
 }
 export function passages(ids,key){
   return ids.filter((id,i)=>i>0&&i<ids.length-1&&passesStation(key,id))
