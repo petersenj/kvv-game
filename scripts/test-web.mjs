@@ -7,6 +7,7 @@ import {join,resolve,sep} from 'node:path'
 import assert from 'node:assert/strict'
 import {starts} from '../web/starts.js'
 const origin='https://kvv.tin.codes'
+const analyticsScript='https://static.cloudflareinsights.com/beacon.min.js'
 const live=process.argv[2]==='--live'
 if(!process.argv[2])throw Error('Ausgabeverzeichnis oder --live angeben')
 const root=live?null:resolve(process.argv[2])
@@ -32,7 +33,13 @@ try{
   })
   page.on('request',req=>{
     if(req.url().startsWith(origin+'/'))requested.push(req.url().slice(origin.length))
-    else if(!/^(blob:|data:)/.test(req.url()))errors.push('Fremdanfrage '+req.url().slice(0,100))
+    else {
+      const url=new URL(req.url())
+      if(req.url()===analyticsScript&&req.method()==='GET')return
+      if(url.origin==='https://cloudflareinsights.com'&&/^\/cdn-cgi\/rum\/?$/.test(url.pathname)
+         &&['POST','OPTIONS'].includes(req.method()))return
+      if(!['blob:','data:'].includes(url.protocol))errors.push('Fremdanfrage '+url.origin+url.pathname)
+    }
   })
   if(!live){
     const csp=(await readFile(join(root,'_headers'),'utf8')).match(/Content-Security-Policy: (.*)/)[1]
@@ -51,6 +58,7 @@ try{
       assert(path.startsWith(root+sep))
       await r.fulfill({path,headers:{'Content-Security-Policy':csp}}).catch(()=>{})
     })
+    await page.route(analyticsScript,r=>r.fulfill({contentType:'text/javascript',body:''}))
   }
   const etags=new Map()
   // GET revalidation uses weak comparison. The first compressed response
