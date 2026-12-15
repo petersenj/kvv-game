@@ -65,7 +65,8 @@ test('Untermühlstraße bridge roads follow the tram deck and clear the highway'
   for(const [x,z] of [[3797.2094,75.7232],[3812.9121,94.0993]]){
     const upper=roadPoint(x,z,.967,.255),lower=roadPoint(x,z,-.722,.692)
     assert.ok(upper.mapped&&lower.mapped&&upper.layer===2&&lower.layer===1)
-    assert.ok(upper.height-lower.height>5.5,`Highway clearance at ${x},${z}: ${upper.height-lower.height}`)
+    assert.ok(upper.height-lower.height>6.25,`Highway clearance at ${x},${z}: ${upper.height-lower.height}`)
+    assert.ok(lower.height<8.9,`Highway was not lowered at ${x},${z}`)
   }
   const walks=new Set(deckStreets(19,0).filter(s=>s.street.kind===52&&
     s.x>3700&&s.x<3850&&s.z>40&&s.z<120).map(s=>s.street))
@@ -78,6 +79,21 @@ test('Untermühlstraße bridge roads follow the tram deck and clear the highway'
       const rail=11.5+elevationNear(x,z,.967,.255,18,NaN)
       assert.ok(Math.abs(11.334-p.drop-rail)<.35,`Footpath/rail difference at ${x},${z}`)
     }
+  }
+})
+
+test('The Durlach highway cutting is smooth and joins across terrain tiles',()=>{
+  const height=(s,c)=>11.3-reliefDrop(3800+.722*s+.692*c,83-.692*s+.722*c)
+  for(let s=-28;s<=28;s+=2)for(let c=-18;c<=18;c+=2){
+    for(const [a,b] of [[2,0],[0,2]]){
+      assert.ok(Math.abs(height(s+a,c+b)-height(s,c))<.26,`Steep terrain at ${s},${c}`)
+      assert.ok(Math.abs(height(s+a,c+b)+height(s-a,c-b)-2*height(s,c))<.15,
+        `Uneven terrain at ${s},${c}`)
+    }
+  }
+  for(const iz of [-1,0]){
+    const a=reliefTile(19,iz),b=reliefTile(20,iz)
+    for(let i=0;i<97;i++)assert.equal(a[i*97+96],b[i*97])
   }
 })
 

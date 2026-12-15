@@ -1,6 +1,7 @@
 import {unzlibSync} from 'fflate'
 import {fitWildbadStreet} from './wildbad-streets.js'
 import {elevationNear} from './gradients.js'
+import {durlachRoadDrop} from './durlach-underpass.js'
 import survey from './street-grades.json' with {type:'json'}
 
 // Match the surveyed road by tile-relative endpoints, layer and length.
@@ -58,6 +59,9 @@ export function applyStreetGrade(ctx,points,kind,elevated){
     const s=p.start/total*(profile.length-1)
     const j=Math.min(profile.length-2,Math.floor(s))
     p.drop=-.01*(profile[j]+(s-j)*(profile[j+1]-profile[j]))
+  }
+  if(!elevated&&ctx.ix>=19&&ctx.ix<=20&&ctx.iz>=-1&&ctx.iz<=0){
+    for(const p of points)p.drop+=durlachRoadDrop(ctx.ix*192+p.x,ctx.iz*192+p.y,11.334-p.drop)
   }
   // The Durlach highway bridge shares a deck with the tramway. The fitted
   // road survey incorrectly puts its two carriageways above the rails.

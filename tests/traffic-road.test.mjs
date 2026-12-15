@@ -1,13 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Track,lines,route} from '../src/simulation.js'
-import {Group,Mesh,BufferGeometry,Matrix4,Vector3,MeshBasicMaterial} from 'three'
+import {Group,Mesh,BufferGeometry,Matrix4,Vector3,MeshBasicMaterial,ShaderMaterial,DoubleSide} from 'three'
 import {registerRoad,roadPoint,signalDrop} from '../src/traffic-roads.js'
 import {roadPose} from '../src/traffic-chassis.js'
 import {pavementPatch} from '../src/traffic-shadows.js'
 import {vehicles,wheelOffset} from '../src/traffic-vehicles.js'
 import {TrafficFlow} from '../src/traffic-motion.js'
 import {buildTraffic} from '../src/traffic.js'
+import {buildRoadTile} from '../src/roads.js'
+import {Details} from '../src/scenery-atlas.js'
 
 // A synthetic tile outside the active network isolates the triangle tests
 // from regional survey changes. +X is the road's forward direction.
@@ -167,6 +169,93 @@ test('Both trams stop traffic only at grade, in either vertical order',()=>{
       assert.ok(crossingRun(23.5,options)>=98,'road below train')
     }
   }finally{release()}
+})
+
+test('Road traffic reservations conflict only when the junction movements share a level',()=>{
+  function run(raise){
+    const release=add([point(0,0),point(180,0)])
+    const root=new Group()
+    registerRoad(root,tile,tile,32,[0,180].map(y=>({x:92,y,nx:-1,nz:0,drop:-raise,cross:0})),8,raise>0)
+    const mesh=new Mesh(new BufferGeometry())
+    root.add(mesh)
+    const node=(dx,dz,bit,mask)=>({id:42,bit,mask,x:X+92,z:X+92,dx,dz})
+    const lane=(vertical,n)=>({
+      id:vertical?2:1,points:vertical?[X+92,X,0,X+92,X+180,180]:[X,X+92,0,X+180,X+92,180],
+      limits:[{s:0,v:11}],bends:[],zones:[{lo:84,hi:100,nodes:[n],rails:[]}]
+    })
+    const a=lane(false,node(1,0,1,2)),b=lane(true,node(0,1,2,1))
+    const first={...car(vehicles[0],90),lane:a,v:0,zone:0,passes:new Set([a.zones[0]]),
+      half:2,pace:1,accel:2,factor:0}
+    const second={...car(vehicles[0],70),lane:b,v:10,zone:0,passes:new Set(),
+      half:2,pace:1,accel:2,factor:1}
+    const flow=new TrafficFlow()
+    for(const [l,c] of [[a,first],[b,second]])flow.streams.set(l,{
+      lane:l,cars:[c],start:{x:X,z:X},end:{x:X+180,z:X+180,dx:1,dz:0},
+      lo:0,hi:180,entry:0,wait:200,spacing:60
+    })
+    const track={route:{id:'1',stops:[{pos:-500},{pos:500}]},low:0,high:1,
+      frame:s=>({x:X-100,z:X-100+s,y:11.5,level:11.5,c:1,b:0}),singleAt:()=>false,railOffset:()=>1.8}
+    flow.center=track.frame(0)
+    flow.time=0
+    try{
+      for(let i=1;i<=60;i++)flow.update({s:0,track,v:0,travel:0,time:i/10})
+      return second.s
+    }finally{
+      release()
+      mesh.geometry.dispose()
+      mesh.material.dispose()
+    }
+  }
+  assert.ok(run(0)<84,'same-level traffic must yield')
+  assert.ok(run(6)>105,'traffic on separate decks must not yield')
+})
+
+test('Durlach bridge traffic does not reserve the highway beneath it',t=>{
+  t.mock.method(Details.prototype,'finish',()=>{})
+  const mat={main:new ShaderMaterial({side:DoubleSide}),shared:new Set()}
+  const tiles=[buildRoadTile(19,0,mat),buildRoadTile(20,0,mat)]
+  t.after(()=>{
+    for(const root of tiles)root.traverse(o=>o.geometry?.dispose())
+    mat.main.dispose()
+    for(const m of mat.shared)m.dispose()
+  })
+  const track=new Track(route(lines.findIndex(l=>l.id==='1'),true)),s=7825
+  function run(hold){
+    const flow=new TrafficFlow()
+    flow.update({s,track,time:0,travel:0,v:0})
+    const gates=[]
+    for(const stream of flow.streams.values())for(const zone of stream.lane.zones)for(const node of zone.nodes){
+      if(Math.hypot(node.x-3800,node.z-83)>32)continue
+      const road=roadPoint(node.x,node.z,node.dx,node.dz)
+      if(road.mapped)gates.push({stream,zone,node,height:road.height})
+    }
+    let upper,lower
+    for(const a of gates)for(const b of gates){
+      if(a.height-b.height>5&&a.node.id===b.node.id&&(b.node.mask&a.node.bit)){
+        upper=a;lower=b;break
+      }
+    }
+    assert.ok(upper&&lower,'Missing mapped bridge/highway conflict')
+    flow.streams.clear()
+    const holder={...car(vehicles[0],upper.zone.lo+5),lane:upper.stream.lane,v:0,
+      zone:upper.stream.lane.zones.indexOf(upper.zone),passes:new Set([upper.zone]),
+      half:2,pace:1,accel:2,factor:0}
+    const follower={...car(vehicles[0],lower.zone.lo-14),lane:lower.stream.lane,v:10,
+      zone:lower.stream.lane.zones.indexOf(lower.zone),passes:new Set(),
+      half:2,pace:1,accel:2,factor:1}
+    upper.stream.cars=hold?[holder]:[]
+    lower.stream.cars=[follower]
+    upper.stream.wait=lower.stream.wait=200
+    flow.streams.set(upper.stream.lane,upper.stream)
+    flow.streams.set(lower.stream.lane,lower.stream)
+    const distant={route:{id:'1',stops:[{pos:-500},{pos:500}]},low:0,high:1,
+      frame:p=>({x:3000,z:1000+p,y:11.5,level:11.5,c:1,b:0}),singleAt:()=>false,railOffset:()=>1.8}
+    flow.center=distant.frame(0)
+    flow.time=0
+    for(let i=1;i<=60;i++)flow.update({s:0,track:distant,v:0,travel:0,time:i/10})
+    return follower.s
+  }
+  assert.equal(run(true),run(false))
 })
 
 test('Traffic on the mapped Durlach underpass is independent of the tram above it',()=>{
