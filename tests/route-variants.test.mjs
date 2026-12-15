@@ -107,6 +107,27 @@ test('S5 short workings follow the regular route in both directions',()=>{
   }
 })
 
+test('S4 short workings use the regular stopping pattern and short destination labels',()=>{
+  const base=lines.find(line=>line.id==='S4').stops
+  for(const [key,terminus,destination] of [
+    ['S4 Albtalbahnhof - Bretten','08215:1551','Bretten'],
+    ['S4 Albtalbahnhof - Flehingen','08215:32092','Flehingen']
+  ]){
+    const line=lines.find(item=>item.id===key)
+    assert.deepEqual(line.stops,base.slice(0,base.indexOf(terminus)+1))
+    assert.deepEqual(line.back,[...line.stops].reverse())
+    assert.equal(stopName(terminus),destination+' Bahnhof')
+    for(const [ids,reverse] of [[line.stops,false],[line.back,true]]){
+      const service=makeService(ids,key,0,reverse)
+      assert.equal(service.destination,reverse?'Albtalbahnhof':destination)
+      assert.equal(service.opposite,reverse?destination:'Albtalbahnhof')
+      assert.deepEqual(service.stops.filter(s=>s.nonstop).map(s=>s.id),['k1510'])
+    }
+    const stops=[{id:line.stops[1],pos:0},{id:line.stops[0],pos:100}]
+    assert.ok(counterServices({stops},50).services.some(q=>q.id==='S4'&&q.destination===destination))
+  }
+})
+
 test('S6 services reach Bad Wildbad via Pforzheim with the requested calls',()=>{
   const base=lines.find(line=>line.id==='S5').stops
   const wildbad=lines.find(line=>line.id==='S6').stops
