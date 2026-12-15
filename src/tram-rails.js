@@ -44,12 +44,14 @@ function fitPair(x,z,gap,stop,survey,tail=0){
 // separated by a carriageway or a platform, up to 9.4 m apart. Expanding
 // the search elsewhere would pick up sidings and neighbouring DB routes.
 // [reach along each approach, minimum measured gap, maximum measured gap]
+// A stop-pair key limits the exception to the approach from its first stop.
 const localPairs={
   k505:[335,2.61,10.2],k1103:[167,2.61,7.5],
   k408:[86,2.12,5.16],k405:[80,2.31,5.16],k302:[94,2.27,5.16],
   k602:[72,2.29,5.16],k624:[83,2.21,5.16],k37w:[68,2.15,5.16],
   k4497:[76,2.33,5.16],'08215:1156':[78,2.32,5.16],
-  '08215:220':[77,2.05,5.16],'08215:214':[67,2.08,5.16]
+  '08215:220':[77,2.05,5.16],'08215:214':[67,2.08,5.16],
+  'k9/k10':[440,2.25,5.16]
 }
 function crossSection(x,z,c,b,limits){
   const graph=getRailGraph(),hits=[]
@@ -85,7 +87,8 @@ function crossSection(x,z,c,b,limits){
 function inspect(edge,x,z,start,from,to){
   if(cache.has(edge))return cache.get(edge)
   const n=Math.ceil(edge.metres/4),stations=[]
-  const near=localPairs[from],far=localPairs[to]
+  const near=localPairs[from+'/'+to]||localPairs[from]
+  const far=localPairs[to+'/'+from]||localPairs[to]
   for(let j=0;j<=n;j++){
     const d=Math.round(j*edge.metres/n)
     const left=start+Math.max(0,d-5),right=start+Math.min(edge.metres,d+5)
