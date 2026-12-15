@@ -1,6 +1,6 @@
 import { getRailGraph } from './sidetracks-graph.js'
 import { measure, sample } from './alignment.js'
-import { closest, runningPoint, stationTracks, normalizeRef } from './berths.js'
+import { closest, runningPoint, stationTracks, normalizeRef, rightHandTrack } from './berths.js'
 
 const cached = new Map(), fallback=new Map()
 const distance = (a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
@@ -110,16 +110,28 @@ export function runningLeg(leg,from,to,refA,refB){
 function anchors(g,id,origin,adjacent,inbound){
   const bearing=inbound?-1:1
   const dx=(adjacent[0]-origin[0])*bearing,dz=(adjacent[1]-origin[1])*bearing
-  const choices=[]
-  for(const [index,{ref,forward:edge}] of stationTracks(id).entries()){
+  const choices=[],tracks=stationTracks(id),right=rightHandTrack(id,dx,dz)
+  for(const [index,{ref,forward:edge}] of tracks.entries()){
     const {at,d}=closest(edge,origin)
     if(d>215||edge.metres<17)continue
     const t=Math.max(3,Math.min(edge.metres-3,at))
     const pos=sample(edge,t)
     const rails=locate(g,pos,dx,dz)
-    if(rails.length)choices.push({index,d:distance(origin,pos),ref:normalizeRef(id,ref),rails})
+    if(rails.length)choices.push({index,d:distance(origin,pos),ref:normalizeRef(id,ref),rails,
+      right:right&&tracks[index]===right})
   }
   return choices
+}
+// A pair of platforms can be a passing loop on a single-track line.
+// Prefer the right-hand rail only when there are two connected paths
+// running side by side for most of this leg.
+function paired(a,b){
+  let matches=0
+  for(const f of [.25,.5,.75]){
+    const gap=closest(b,sample(a,a.metres*f)).d
+    if(gap>2.6&&gap<12)matches++
+  }
+  return matches>=2
 }
 function pairOptions(leg,from,to){
   const a=leg.points[0],b=leg.points.at(-1)
@@ -138,11 +150,17 @@ function pairOptions(leg,from,to){
     const score=(start.d+end.d)*.39+deviation*20/path.metres+Math.abs(path.metres-leg.metres)*.045
     result.push({start,end,path,score})
   }
+  for(const side of ['start','end'])for(const choice of result){
+    const anchor=choice[side]
+    if(anchor.right===false&&result.some(o=>o[side].right&&paired(choice.path,o.path)))
+      anchor.wrongSide=true
+  }
   cached.set(key,result)
   return result
 }
 function mismatch(ref,choice){
-  return !ref||ref===choice.ref?0:choice.ref?385:178
+  if(!ref)return choice.wrongSide?32:0
+  return ref===choice.ref?0:choice.ref?385:178
 }
 export function connectRunningTracks(ids,regional,legs,scheduled){
   let pending=[]

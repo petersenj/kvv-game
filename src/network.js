@@ -178,7 +178,7 @@ export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[
   const branches=[],curves=[],ramps=[]
   for(let i=0;i<stops.length-1;i++){
     const a=stops[i],b=stops[i+1],prev=i?stops[i-1].id:null
-    const {options,point}=approachOptions(prev,a.id,b.id,choices(prev,a.id),key)
+    const {options,point}=approachOptions(prev,a.id,b.id,choices(prev,a.id),key,ids[i-2])
     const index=options.findIndex(o=>o.id===b.id)
     if(options.length>1 && index>=0 && (!prev?graph.get(a.id).size>2:true)){
       branches.push({stationIndex:i,pos:a.pos+point,title:a.id==='kr'&&point>300?'Marktplatz':stopName(a.id),target:options[index].name,options,index})

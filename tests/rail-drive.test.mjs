@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {railDirections,railChoice} from '../src/rail-drive.js'
-import {Simulation} from '../src/simulation.js'
+import {Simulation,Track,lines,route} from '../src/simulation.js'
 import {getRailGraph} from '../src/sidetracks-graph.js'
 import {stationDiagram} from '../src/map-station.js'
 import {railStarts} from '../src/rail-path.js'
@@ -97,4 +97,29 @@ test('Running beyond the initial rail section streams connected track without a 
   assert.ok(sim.s>limit+1000)
   assert.equal(sim.speed,160)
   assert.ok(sim.skipped>0)
+})
+
+test('The default track follows direction at paired platforms and manual selection wins',()=>{
+  for(const [id,refs] of [['08125:2032',['2','1']],['08125:31504',['1','2']],['08225:8222',['1','2']]]){
+    for(const [i,direction] of railDirections(id).entries()){
+      assert.equal(choice(direction).selected,refs[i],id+' '+direction.name)
+      assert.equal(choice(direction,refs[1-i]).selected,refs[1-i])
+    }
+  }
+})
+
+test('Scheduled trains with missing platform codes do not share the same directional track',()=>{
+  for(const [key,stop,refs] of [['S4','08125:2032',['2','1']],['S41','08125:31504',['1','2']],['S41','08225:8222',['1','2']]]){
+    const paths=refs.map((ref,i)=>{
+      const svc=route(lines.findIndex(l=>l.id===key),!!i)
+      const station=svc.stops.find(q=>q.id===stop)
+      assert.equal(station.railRef,ref,station.name)
+      return [new Track(svc),station.pos]
+    })
+    for(let d=-160;d<=160;d+=8){
+      const [a,b]=paths.map(([track,s],i)=>track.frame(s+(i?-d:d)))
+      const right=(a.x-b.x)*a.c+(a.z-b.z)*a.b
+      assert.ok(right>2.6&&right<7,stop+' separation '+right)
+    }
+  }
 })

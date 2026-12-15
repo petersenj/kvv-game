@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {railDirections,railChoice} from '../src/rail-drive.js'
 import {lines,makeService,route} from '../src/network.js'
-import {Track} from '../src/simulation.js'
+import {Track,Simulation} from '../src/simulation.js'
 import {boardingEdge,doorRelease} from '../src/regional-platforms-data.js'
 import {unitDoorCentersFor as doorCentersFor} from '../src/vehicle-layout.js'
 import {scheduledDepartures} from '../src/timetable.js'
@@ -61,6 +62,66 @@ test('Wörth platform choices also work on short trips starting or ending in tow
       const rows=scheduledDepartures(id,{ref,limit:10})
       assert.ok(rows.some(r=>r.line==='S5'),s.name+' track '+ref)
       assert.ok(rows.every(r=>r.next===town[i+(toPark?-1:1)]),s.name+' direction')
+    }
+  }
+})
+
+test('S51 uses track 4 towards Söllingen and track 2 towards Germersheim per the KVV station plan',()=>{
+  for(const reverse of [false,true]){
+    const service=route(lines.findIndex(l=>l.id==='S51'),reverse)
+    const stop=service.stops.find(s=>s.id===bahnhof)
+    assert.equal(stop.railRef,reverse?'2':'4')
+    assert.equal(stop.platformCode,stop.railRef)
+  }
+})
+
+test('Choosing the other destination at Wörth takes the actual fork before the platforms',()=>{
+  for(const key of ['S5','S51']){
+    const service=route(lines.findIndex(l=>l.id===key),true)
+    const sim=new Simulation(service,true)
+    const b=service.branches.find(b=>!b.kind&&service.ids[b.stationIndex]===bahnhof)
+    sim.current=b.stationIndex-1
+    sim.s=b.pos-3
+    assert.equal(sim.switchInfo.pos,b.pos)
+    const before=sim.track.frame(sim.s)
+    sim.switch(1)
+    const after=sim.track.frame(sim.s)
+    assert.ok(Math.hypot(before.x-after.x,before.z-after.z)<.01)
+    const direct=new Track(sim.service)
+    for(let d=0;d<80;d++){
+      const a=sim.track.frame(b.pos+d),p=direct.frame(b.pos+d)
+      assert.ok(Math.hypot(a.x-p.x,a.z-p.z)<.1,key+' deviated at '+d)
+    }
+  }
+})
+
+test('Wörth settles the destination before any optional track choice',()=>{
+  const service=route(lines.findIndex(l=>l.id==='S51'),true)
+  const stop=service.stops.find(s=>s.id===bahnhof)
+  const [destination,platform]=service.branches.filter(b=>b.stationIndex===stop.index)
+  assert.equal(destination.kind,undefined)
+  assert.equal(platform.kind,'platform')
+  for(const [i,option] of platform.options.entries()){
+    const sim=new Simulation(service,true)
+    sim.current=stop.index-1
+    sim.s=platform.pos-10
+    assert.equal(sim.switchInfo.kind,'platform')
+    sim.switch(i-platform.index)
+    assert.equal(sim.next.railRef,option.id)
+    sim.s=platform.pos+10
+    assert.notEqual(sim.switchInfo?.stationIndex,stop.index)
+  }
+})
+
+test('Free rail departures in Wörth default to through tracks without locking the manual choice',()=>{
+  for(const direction of railDirections(bahnhof)){
+    const east=direction.name==='Südosten'
+    for(const [key,ref,next] of [['S5',east?'5':'3',east?west:meisterei],
+      ['S51',east?'4':'2',east?west:'07334:1741']]){
+      const trip=railChoice(direction,undefined,key)
+      assert.equal(trip.selected,ref,key+' '+direction.name)
+      assert.equal(trip.service.stops[1].id,next)
+      assert.equal(railChoice(direction,'1',key).selected,'1')
     }
   }
 })

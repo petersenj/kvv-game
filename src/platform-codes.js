@@ -20,6 +20,11 @@ export function platformCode(id,prev,next,key){
   if(id==='07334:1731'){
     if(prev==='07334:1714')return '5'
     if(next==='07334:1714')return '3'
+    // KVV station plan 12/25. The two Germersheim services have
+    // different eastbound platforms, even on the same pair of legs.
+    if(/^S51(?: |$)/.test(key))
+      return prev==='07334:1741'||!prev&&next==='07334:1723'?'4':'2'
+    if(/^S52(?: |$)/.test(key))return '2'
     if(/^S5(?:3)?(?: |$)/.test(key)){
       if(!prev&&next==='07334:1723')return '5'
       if(!next&&prev==='07334:1723')return '3'

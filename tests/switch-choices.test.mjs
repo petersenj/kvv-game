@@ -1,9 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Simulation,lines,route} from '../src/simulation.js'
+import {chooseBranch} from '../src/network.js'
+import {Simulation,Track,lines,route} from '../src/simulation.js'
 import {railChoice,railDirections} from '../src/rail-drive.js'
 import {previewSwitch} from '../src/switch-choices.js'
-import {platformSide} from '../src/regional-platforms-data.js'
+import {hasRegionalPlatforms,platformSide} from '../src/regional-platforms-data.js'
 
 const s4=lines.findIndex(l=>l.id==='S4')
 const start='de:08215:1550:1:1'
@@ -51,4 +52,30 @@ test('Rail mode distinguishes the siding buffer from the through route to Brette
   const next=b.options.map((_,i)=>previewSwitch(sim,b,i).description)
   assert.ok(next.includes('Bretten Bahnhof'))
   assert.ok(next.includes('Prellbock'))
+})
+
+test('regional destination switches remain on the common rail until the decision point',()=>{
+  const seen=new Set()
+  for(const [i,line] of lines.entries())for(const reverse of [false,true]){
+    const service=route(i,reverse)
+    for(const b of service.branches){
+      const stop=service.stops[b.stationIndex],prev=service.stops[b.stationIndex-1]
+      if(b.kind||!prev||!hasRegionalPlatforms(stop))continue
+      const key=[prev.id,stop.id,b.target].join('/')
+      if(seen.has(key))continue
+      seen.add(key)
+      const before=new Track(service)
+      for(const [j,option] of b.options.entries()){
+        if(j===b.index)continue
+        const after=new Track(chooseBranch(service,b,j-b.index))
+        // Include the nose of a train that changes route at the last moment.
+        for(let d=-10;d<=5;d++){
+          const a=before.frame(b.pos+d),c=after.frame(b.pos+d)
+          const shift=Math.hypot(a.x-c.x,a.z-c.z)
+          assert.ok(shift<.6,`${line.id} ${stop.name} → ${option.name}: ${shift} m`)
+        }
+      }
+    }
+  }
+  assert.ok(seen.size>0)
 })

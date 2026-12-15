@@ -17,14 +17,18 @@ function sharesTrack(a,b) {
   }
   return true
 }
-function course(prev,id,to,key){
+function course(prev,id,to,key,prior){
   const ids=prev?[prev,id,to]:[id,to]
-  const edges=routeEdges(ids,key)
   const regional=hasRegionalPlatforms({id})
-  if(regional&&prev)routePlatforms(ids,key,edges,{})
-  const before=prev?edges[0]:null,after=edges.at(-1)
+  // Include the previous approach to resolve the actual departure rail
+  // at staggered platforms such as Grötzingen Oberausstraße.
+  if(regional&&prior)ids.unshift(prior)
+  const edges=routeEdges(ids,key)
+  const platform=regional&&prev?routePlatforms(ids,key,edges,{}).get(ids.length-2):null
+  const before=prev?edges.at(-2):null,after=edges.at(-1)
   const lead=before?.metres||0
-  return {before,after,lead,end:lead+after.metres,regional,
+  const entry=platform?.refs.length>1?lead-platform.entry:Infinity
+  return {before,after,lead,end:lead+after.metres,regional,entry,
     at:d=>d<lead?sample(before,d):sample(after,d-lead)}
 }
 function sharedPoint(paths,selected){
@@ -34,23 +38,33 @@ function sharedPoint(paths,selected){
   const lead=Math.min(...paths.map(p=>p.lead))
   const end=Math.min(...paths.map(p=>p.end),lead+480)
   let common=Math.max(0,lead-(selected.regional?1750:325))
+  // Two platform tracks may stay less than 5 m apart for hundreds of
+  // metres. On a shared surveyed approach, lock the route before the
+  // first split, including the 40 m blend in corridor().
+  const sharedRail=selected.regional&&lead>100&&paths.every(p=>
+    distance(p.at(0),selected.at(0))<.35)
+  if(sharedRail)common=0
+  const tolerance=sharedRail?.55:5.3
   for(let d=common;d<end;d+=3){
     const points=paths.map(p=>p.at(d))
-    if(points.some((p,i)=>points.some((q,j)=>i<j&&distance(p,q)>5.3)))break
+    if(points.some((p,i)=>points.some((q,j)=>i<j&&distance(p,q)>tolerance)))break
     common=d
   }
-  return Math.round(common-selected.lead-20)
+  // Choose the destination before a platform choice can commit the
+  // train to an incompatible approach (e.g. Wörth tracks 4 and 5).
+  if(common<lead)common=Math.min(common,...paths.map(p=>p.entry))
+  return Math.round(common-selected.lead-(sharedRail?50:20))
 }
-export function approachOptions(prev,id,to,choices,key){
+export function approachOptions(prev,id,to,choices,key,prior){
   if(choices.length<2)return {options:choices,point:0}
   // Both platforms already lie beyond the switch when a trip starts here.
   if(id==='k41'&&!prev&&(to==='k44'||to==='k1101'))
     return {options:choices.filter(o=>o.id===to),point:0}
   // The two halves of a combined high/low platform have different
   // distances to the same switch. Cache by pattern at these locations.
-  const cacheKey=[prev,id,to,[prev,id,to].some(v=>['k89','k7','mu','k101','k105','k58'].includes(v))?key:''].join('/')
+  const cacheKey=[hasRegionalPlatforms({id})?prior:null,prev,id,to,[prev,id,to].some(v=>['k89','k7','mu','k101','k105','k58','07334:1731'].includes(v))?key:''].join('/')
   if(cache.has(cacheKey))return cache.get(cacheKey)
-  const chosen=course(prev,id,to,key)
+  const chosen=course(prev,id,to,key,prior)
   const paths=[chosen],options=[]
   for(const opt of choices){
     if(opt.id===to){options.push(opt);continue}
@@ -63,7 +77,7 @@ export function approachOptions(prev,id,to,choices,key){
     // number can move its stopping mark by 72 m without creating a fork.
     // Keep only paths that continue through the platform in this direction.
     if(id==='k7'&&prev&&['go','k624','k7n'].includes(prev)===['go','k624','k7n'].includes(opt.id))continue
-    const way=course(prev,id,opt.id,opt.services[0])
+    const way=course(prev,id,opt.id,opt.services[0],prior)
     if(turnsBack(way.before,way.after))continue
     if(prev){
       const d=Math.min(110,way.lead,way.after.metres)

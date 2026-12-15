@@ -1,4 +1,6 @@
-import { stations } from './network.js'
+import { lines,stations } from './network.js'
+import { platformCode } from './platform-codes.js'
+import { rightHandTrack } from './berths.js'
 import { railStarts, starter, surveyRun, extend, turnRuns, flipRuns, trainLength } from './rail-path.js'
 
 const unnumbered='–'
@@ -64,8 +66,34 @@ function assemble(base,runs,origin,reverse){
     destination:dest,opposite:origin.name}
 }
 
+function departureTrack({id,reverse,options},key){
+  if(options.length===2){
+    const {entry}=options[0],dir=reverse!==entry.back?-1:1
+    return rightHandTrack(id,dir*entry.dx,dir*entry.dz)?.ref
+  }
+  // A low-numbered track in a yard may terminate at a buffer. Prefer
+  // the scheduled platform if its straight route reaches the next stop.
+  if(options.length<3)return
+  const line=lines.find(l=>l.id===key)
+  let through
+  for(const path of line?[line.stops,line.back]:[]){
+    const i=path.indexOf(id)
+    if(i<0||!path[i+1])continue
+    const ref=platformCode(id,path[i-1],path[i+1],key)
+    for(const o of options){
+      const {runs,start}=o.start
+      o.nextStop??=surveyRun(runs,start).stops.sort((a,b)=>a.pos-b.pos).find(s=>s.id!==id)?.id||''
+      if(o.nextStop!==path[i+1])continue
+      if(o.entry.ref===ref)return ref
+      through??=o.entry.ref
+    }
+  }
+  return through
+}
+
 export function railChoice(direction,ref,key){
   const {id,reverse,options}=direction
+  if(!ref)ref=departureTrack(direction,key)
   const {entry,start}=options.find(o=>o.entry.ref===ref)||options[0]
   const origin=boarding(id,start.start,entry.ref)
   const service=assemble({id,key,ref:entry.ref,reverse},start.runs,origin,reverse)

@@ -16,6 +16,26 @@ export function stationTracks(id) {
   }))
   return curves.get(id)
 }
+
+// Missing timetable track numbers must not give both directions the
+// first platform in the file. Compare the rails abreast, since opposing
+// platforms can be staggered or digitised in opposite directions.
+export function rightHandTrack(id,dx,dz){
+  const rows=stationTracks(id)
+  if(rows.length!==2)return
+  const [a,b]=rows.map(r=>r.forward)
+  const mid=a.metres*.5,origin=sample(a,mid),near=closest(b,origin)
+  const p=sample(b,near.at)
+  const tangent=(rail,s)=>{
+    const u=sample(rail,Math.max(0,s-6)),v=sample(rail,Math.min(rail.metres,s+6))
+    return heading(u,v)
+  }
+  const angle=tangent(a,mid),along=Math.cos(angle-Math.atan2(dx,-dz))
+  if(Math.abs(along)<.8||Math.abs(Math.cos(angle-tangent(b,near.at)))<.97)return
+  const side=(p[0]-origin[0])*Math.cos(angle)+(p[1]-origin[1])*Math.sin(angle)
+  if(Math.abs(side)<2.6||Math.abs(side)>12||near.d>Math.abs(side)+8)return
+  return rows[side*along>0?1:0]
+}
 export function runningRef(id,code){
   const index=labels[id]?.[code]
   return normalizeRef(id,index===undefined?code:stationTracks(id)[index].ref)
