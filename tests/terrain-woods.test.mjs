@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { woodlandMask } from '../src/terrain-woods.js'
 import { Track,route } from '../src/simulation.js'
+import { lines } from '../src/network.js'
 
 // Sample the same texel centres and linear interpolation as the shader.
 function sample(field,x,z){
@@ -59,8 +60,8 @@ test('Coverage is stable across a window shift, a journey elsewhere and a revers
 
 test('Tramway gaps in the secondary rail graph and high forest curves both follow the service axis',()=>{
   const field=woodlandMask()
-  for(const [n,a,b] of [[1,11720,12150],[4,6310,6600],[17,54100,57300]]){
-    const track=new Track(route(n,false))
+  for(const [n,a,b] of [['1',11720,12150],['4',6310,6600],['S8',54100,57300]]){
+    const track=new Track(route(lines.findIndex(l=>l.id===n),false))
     for(let s=a;s<=b;s+=5){
       const {x,z}=track.frame(s)
       field.update(x,z)

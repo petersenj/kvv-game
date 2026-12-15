@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { railProfile } from '../src/terrain-rails.js'
 import { lineTunnelAt } from '../src/line-tunnels-path.js'
 import { Track,route } from '../src/simulation.js'
+import { lines } from '../src/network.js'
 
 function ribbons(field,sim){
   const {x,z}=sim.track.frame(sim.s)
@@ -44,7 +45,7 @@ test('A remote rail ribbon uses the actual elevation, the opposite offset and th
 })
 
 test('The distant rendering leaves the inside of a regional tunnel to the actual bore',()=>{
-  const track=new Track(route(17,false))
+  const track=new Track(route(lines.findIndex(l=>l.id==='S8'),false))
   const field=railProfile(32)
   const pieces=ribbons(field,{track,s:56500})
   assert(pieces.length>200)

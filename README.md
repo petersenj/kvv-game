@@ -1,6 +1,6 @@
 # Stadtbahn Karlsruhe
 
-Fahre mit der S4 über die Brücke nach Bretten, wechsle am Hauptbahnhof den Führerstand oder erkunde den Karlsruher Stadtbahntunnel. Der private 3D-Simulator läuft im Browser und enthält 76 Linienvarianten von VBK und AVG.
+Fahre mit der S4 über die Brücke nach Bretten, wechsle am Hauptbahnhof den Führerstand oder erkunde den Karlsruher Stadtbahntunnel. Der private 3D-Simulator läuft im Browser und enthält 84 Linienvarianten von VBK und AVG.
 
 [Linienfahrt starten](https://kvv.tin.codes/) · [Bretten Bahnhof](https://kvv.tin.codes/bretten) · [Bahnhofsvorplatz](https://kvv.tin.codes/hbf) · [Sprint 320](https://kvv.tin.codes/sprint)
 

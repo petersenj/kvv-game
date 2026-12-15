@@ -12,7 +12,7 @@ const variants=lines.map((l,i)=>{
   if(!byCode.has(code))byCode.set(code,[])
   const row={...l,i,code,name:tail.join(' '),
     length:meters(typeof __LINE_METRES__==='undefined'?route(i).end:__LINE_METRES__[i]),
-    search:[l.id,...new Set([...l.stops,...l.back].map(stopName))].map(norm)}
+    search:[l.id,...l.ends,...new Set([...l.stops,...l.back].map(stopName))].map(norm)}
   byCode.get(code).push(row)
   return row
 })

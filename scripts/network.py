@@ -148,6 +148,48 @@ extra('E Südweststadt',65,k7='k7n',k62='k62w')
 extra('E Betriebsfahrt',155,k7='k7n')
 extra('S42 Hauptbahnhof Lauffen',32)
 extra('S2 Rheinbergstraße',6,k402='k402s',k7='k7n',k51='k51 k51w')
+# These short workings follow contiguous sections of the existing routes.
+# Preserve their order so the line picker and precomputed distances agree.
+def short_workings(lines):
+    variants={
+        'S1':[
+            ('Hochstetten - Ettlingen Albgaubad','08215:1157','08215:1235'),
+            ('Neureut - Ettlingen Albgaubad','k1115','08215:1235'),
+            ('Neureut - Bad Herrenalb','k1115','08235:9558')],
+        'S11':[('Neureut - Ittersbach','k1115','08215:1410')],
+        'S2':[
+            ('Reitschulschlag - Rheinstrandsiedlung','k3013','k206'),
+            ('Reitschulschlag - Mörsch Bach-West','k3013','08215:1501'),
+            ('Blankenloch Nord - Rheinstrandsiedlung','08215:32033','k206'),
+            ('Blankenloch Nord - Mörsch Bach-West','08215:32033','08215:1501')]
+    }
+    out={}
+    for key,path in lines.items():
+        out[key]=path
+        base='S2' if key=='S2 Rheinbergstraße' else key
+        if key=='S2':continue
+        for label,start,end in variants.get(base,[]):
+            route=lines[base]
+            start_index=route.index(start)
+            out[base+' '+label]=route[start_index:route.index(end,start_index+1)+1]
+    return out
+
+lines=short_workings(lines)
+# Direction signs can differ from the physical name at the last stop.
+destination_names={
+    '1':{'forward': 'Heide', 'reverse': 'Durlach'},
+    '3':{'forward': 'Rappenwört'},
+    'S1':{'forward': 'Bad Herrenalb'},
+    'S1 Neureut - Bad Herrenalb':{'forward': 'Bad Herrenalb'},
+    'FEX Menzingen':{'forward': 'Bad Herrenalb'},
+    'FEX Odenheim':{'forward': 'Bad Herrenalb'},
+    'S2':{'forward': 'Rheinstetten', 'reverse': 'Spöck'},
+    'S2 Rheinbergstraße':{'reverse': 'Spöck'},
+    'S2 Reitschulschlag - Rheinstrandsiedlung':{'forward': 'Rheinstrandsiedlung', 'reverse': 'Reitschulschlag'},
+    'S2 Reitschulschlag - Mörsch Bach-West':{'forward': 'Rheinstetten', 'reverse': 'Reitschulschlag'},
+    'S2 Blankenloch Nord - Rheinstrandsiedlung':{'forward': 'Rheinstrandsiedlung'},
+    'S2 Blankenloch Nord - Mörsch Bach-West':{'forward': 'Rheinstetten'},
+}
 stops.update(groups)
 stops['k6017'][0]='Karlsruhe West'
 # The feed lists a dot in place of a name for this non-public depot point.
@@ -176,4 +218,4 @@ for a,l in graph.items():
         if a>b: continue
         d=math.hypot((stops[a][1]-stops[b][1])*111000,(stops[a][2]-stops[b][2])*73000)
         if d<125 or d>7500:print('distance',a,b,stops[a][0],stops[b][0],round(d))
-with open('src/network-data.json','w') as f:json.dump(dict(version=data['version'],stops=stops,lines=lines,returns=returns,technical=technical),f,ensure_ascii=False,indent=1)
+with open('src/network-data.json','w') as f:json.dump(dict(version=data['version'],stops=stops,lines=lines,destinationNames=destination_names,returns=returns,technical=technical),f,ensure_ascii=False,indent=1)
