@@ -3,6 +3,13 @@ import assert from 'node:assert/strict'
 import { woodlandMask } from '../src/terrain-woods.js'
 import { Track,route } from '../src/simulation.js'
 import { lines } from '../src/network.js'
+import {durlachParkTrees} from '../src/roads-objects.js'
+import {deckStreets} from '../src/road-decks-layout.js'
+import {getRailGraph} from '../src/sidetracks-graph.js'
+import {buildCityTile} from '../src/city.js'
+import {Raycaster} from 'three'
+import {reader} from '../src/roads-reader.js'
+import roads from '../src/roads-data.json' with {type:'json'}
 
 // Sample the same texel centres and linear interpolation as the shader.
 function sample(field,x,z){
@@ -17,6 +24,52 @@ function sample(field,x,z){
   }
   return [channel(0),channel(1)]
 }
+
+test('Durlach park trees stay inside the mapped park and clear of roads, rails and buildings',()=>{
+  const read=reader(roads['24,1']),parks=[]
+  read.byte()
+  while(read.more()){
+    const kind=read.byte()
+    if(kind<32){
+      const n=read.count(),outline=read.path()
+      const holes=Array.from({length:n},()=>read.path())
+      if(kind===6)parks.push({outline,holes})
+    }else if(kind<64){read.skip(2);read.path()}
+    else if(kind===80)read.skip(144)
+    else read.skip(kind===71||kind===72||kind===75?4:5)
+  }
+  const inside=(x,z,path)=>{
+    let result=false
+    for(let i=0,j=path.length-1;i<path.length;j=i++){
+      const a=path[i],b=path[j]
+      if((a.y>z)!==(b.y>z)&&x<(b.x-a.x)*(z-a.y)/(b.y-a.y)+a.x)result=!result
+    }
+    return result
+  }
+  const streets=[]
+  for(let ix=23;ix<=25;ix++)for(let iz=0;iz<=2;iz++)streets.push(...deckStreets(ix,iz))
+  const graph=getRailGraph(),mat={uniforms:{},shared:new Set()},city=buildCityTile(24,1,mat)
+  city.updateMatrixWorld()
+  const ray=new Raycaster()
+  ray.ray.direction.set(0,-1,0)
+  for(const [x,z,,width] of durlachParkTrees){
+    assert.ok(parks.some(p=>inside(x-24*192,z-192,p.outline)&&
+      !p.holes.some(h=>inside(x-24*192,z-192,h))),`Tree outside park at ${x},${z}`)
+    for(const s of streets){
+      const along=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
+      const dist=Math.hypot(x-s.x-along*s.dx,z-s.z-along*s.dz)
+      assert.ok(dist>s.street.width/2+width/2,`Tree over road at ${x},${z}`)
+    }
+    for(const edge of graph.nearby(x,z,24))
+      assert.ok(graph.project(edge,x,z).distance>6.3+width/2,`Tree over rail at ${x},${z}`)
+    for(const [u,v] of [[0,0],[width/2,0],[-width/2,0],[0,width/2],[0,-width/2]]){
+      ray.ray.origin.set(x+u,200,z+v)
+      assert.equal(ray.intersectObject(city,true).length,0,`Tree over building at ${x},${z}`)
+    }
+  }
+  city.traverse(o=>o.geometry?.dispose())
+  for(const material of mat.shared)material.dispose()
+})
 
 test('The Rappenwört woodland leaves the approaching track and road open and retains both forest edges',()=>{
   const field=woodlandMask()
