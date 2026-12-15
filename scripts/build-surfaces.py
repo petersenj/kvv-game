@@ -43,7 +43,9 @@ def locations():
     survey = json.loads((SRC / 'regional-platforms-data.json').read_text())['stops']
     transform = Transformer.from_crs(4326, 25832, always_xy=True)
     for key, (name, lat, lon, *_) in sorted(data['stops'].items()):
-        if key in data['technical']:
+        # Retain the ground imagery around Durlacher Stachus even though
+        # its Pfinztalstraße operating point has no passenger platform.
+        if key in data['technical'] and key != 'k798':
             continue
         x, y = transform.transform(lon, lat)
         if key in survey:

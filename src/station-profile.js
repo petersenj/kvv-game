@@ -365,11 +365,6 @@ export function stationProfiles(track,stop,regional) {
       const edges=ranked.filter(p=>p.flags&512).sort((a,b)=>b.lateral-a.lateral)
       return {...row,ref:edges[0]?.ref||'',farRef:edges.at(-1)?.ref||''}
     }
-    if(stop.id==='k798'){
-      // GTFS locates both makeshift stop signs along the same alignment.
-      // Use the sign nearest the departure end of each directed platform.
-      return ranked.slice().sort((a,b)=>dir*(a.along-b.along))[0]
-    }
     if(stop.id==='k991')return ranked.find(p=>p.lateral*dir>0)
     if(stop.id==='k107'){
       const code=dir===side?stop.platformCode:stop.oppositeCode

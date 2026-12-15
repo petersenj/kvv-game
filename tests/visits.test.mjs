@@ -58,8 +58,9 @@ test('The search distinguishes the mainline station, tram platforms, tunnel and 
 
 test('Every passenger location has an addressable embedded ground survey, on both sides of tile seams',()=>{
   const ids=stationList.filter(id=>!network.technical.includes(id))
-  assert.deepEqual(Object.keys(atlas.index).sort(),ids.sort())
-  assert.equal(ids.length,455)
+  // The Durlacher Stachus junction keeps its survey without a passenger stop.
+  assert.equal(ids.length,454)
+  assert.deepEqual(Object.keys(atlas.index).sort(),[...ids,'k798'].sort())
   const bytes=Buffer.from(atlas.webp,'base64')
   assert.equal(bytes.subarray(8,12).toString(),'WEBP')
   assert.ok(atlas.cols*atlas.edge<=4096&&atlas.rows*atlas.edge<=4096)

@@ -196,7 +196,9 @@ stops['k6017'][0]='Karlsruhe West'
 stops['k9009'][0]='Betriebspunkt 9009'
 stops['k38'][0]='Europaplatz (Wende)'
 stops['08121:24'][0]='Harmonie / Hafenmarktpassage'
-technical=[k for k in stops if k in ('k38','k9009','k990','de:k799:3:3') or k.startswith('de:k90')]
+# KVV 20261211 lists Pfinztalstraße only as a last or no-pickup point.
+# It is distinct from the Pforzheimer Straße siding (de:k799:3:3).
+technical=[k for k in stops if k in ('k38','k798','k9009','k990','de:k799:3:3') or k.startswith('de:k90')]
 itineraries=[*lines.values(),*returns.values()]
 stops={k:stops[k] for k in sorted({i for line in itineraries for i in line})}
 graph=defaultdict(set)
