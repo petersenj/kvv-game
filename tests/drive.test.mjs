@@ -65,6 +65,7 @@ test('Line mode starts with open doors and cannot depart, switch points or rever
 test('Both directions stop automatically on every selected line without recovery',()=>{
   for(const [i,line] of lines.entries())for(const reverse of [false,true]){
     const sim=new Simulation(route(i,reverse))
+    const initial=sim.service
     const id=line.id+' '+(reverse?'back':'out')
     sim.auto=true
     const limit=sim.service.end/4+sim.service.stops.length*50
@@ -73,7 +74,8 @@ test('Both directions stop automatically on every selected line without recovery
       if(sim.speed>sim.limit+.5)assert.fail(id+' overspeed at '+sim.s+' m')
     }
     assert.ok(sim.finished,id+' stuck at '+sim.here.name+' '+sim.remaining+' m')
-    assert.equal(sim.results.length,sim.service.stops.filter(s=>!s.nonstop).length-1,id)
+    const calls=service=>service.stops.filter(s=>!s.nonstop).length-1
+    assert.equal(sim.results.length,calls(sim.service)+(initial.turnaround?calls(initial):0),id)
     assert.equal(sim.here.id,sim.service.ids.at(-1))
     assert.ok(!sim.events.some(e=>e.type==='hint'&&e.detail.includes('korrigiert')),id)
     assert.ok(sim.results.every(q=>q.error<.8),id)

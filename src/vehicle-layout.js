@@ -16,10 +16,10 @@ export const couplerGap=.9
 const codeOf=service=>service.vehicle||service.id
 export function regionalVehicle(service){
   const code=service.vehicle||service.id
-  return code==='6'||(/^(?:S|FEX)/.test(code)&&!['S1','S11','S12','S2'].includes(code))
+  return code==='6'||code==='ET2010'||(/^(?:S|FEX)/.test(code)&&!['S1','S11','S12','S2'].includes(code))
 }
 export const shortVehicle=service=>!service.sprint&&['1','5','S2'].includes(codeOf(service))
-export const coupledVehicle=service=>!service.sprint&&['1','S1','S11','S2','S5'].includes(codeOf(service))
+export const coupledVehicle=service=>!service.sprint&&['1','S1','S11','S2','S5','ET2010'].includes(codeOf(service))
 export const shortLength=29.9
 export const unitLength=service=>service.sprint?20:shortVehicle(service)?shortLength:regionalVehicle(service)?37:37.2
 export const unitDoorCentersFor=service=>service.sprint?sprintDoors:shortVehicle(service)?shortDoors:regionalVehicle(service)?regionalDoors:doorCenters

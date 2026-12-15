@@ -56,6 +56,7 @@ export function platformCode(id,prev,next,key){
   if(id==='k62')return prev==='k63'||!prev&&next!=='k63'?'3':'4'
   if(id==='k62w')return next==='k508'||!next&&prev!=='k508'?'1':'2'
   if(id==='08215:1153')return prev==='08215:1154'||next==='08215:1152'?'12':'11'
+  if(id==='08215:212'&&prev==='special:hallenbad-turn')return '2'
   if(id==='k7n'){
     const south=k=>['k7','go','k624'].includes(k)
     return south(next)||!next&&!south(prev)?'3':'4'

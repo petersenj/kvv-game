@@ -120,6 +120,7 @@ test('Every scheduled announcement agrees with the doors after arrival in both d
   for(const [i,line] of lines.entries())for(const reverse of [false,true]){
     const sim=new Simulation(route(i,reverse))
     while(sim.next){
+      const service=sim.service
       const stop=sim.next
       const where=line.id+' '+stop.name+(reverse?' (return)':'')
       sim.doorMode='closed'
@@ -128,7 +129,8 @@ test('Every scheduled announcement agrees with the doors after arrival in both d
       sim.s=stop.pos
       sim.v=0
       sim.toggleDoors()
-      assert.equal(sim.here,stop,where)
+      if(sim.service!==service)assert.equal(sim.here.id,stop.id,where)
+      else assert.equal(sim.here,stop,where)
       assert.equal(sim.doorMode,stop.technical?'closed':'opening',where)
       const exit=sim.doorMode==='closed'?'':sim.platformSide<0?'Ausstieg links':'Ausstieg rechts'
       assert.equal(ev.exit,exit,where)

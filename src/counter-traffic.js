@@ -6,10 +6,10 @@ export const counterOffset=(sim,next=false)=>425-((sim.travel+sim.time*counterSp
   (next?counterPeriod+(sim.counterOffsets?.next??0):(sim.counterOffsets?.current??0))
 // Before a train comes into view, reserve enough road clearance for the
 // longest possible service, independently of the player's vehicle.
-export const maxCounterLength=Math.max(...lines.map(line=>vehicleLength({id:line.id.split(' ')[0]})))
+export const maxCounterLength=Math.max(...lines.map(line=>vehicleLength({id:line.id.split(' ')[0],vehicle:line.vehicle})))
 
 const rare=new Set(['E','17','18','1E','4E'])
-const weight=q=>rare.has(q.id)?.12:1
+const weight=q=>q.weight??(rare.has(q.id)?.12:1)
 const matches=(list,service)=>list.some(q=>q.id===service.id&&q.destination===service.destination)
 const allowed=(service,night)=>night?/^(NL|S)/.test(service.id):!/^NL/.test(service.id)
 const lineCount=services=>new Set(services.map(q=>q.id)).size

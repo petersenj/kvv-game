@@ -1,5 +1,5 @@
 import { platformSide,exitSide,boardingEdge } from './regional-platforms-data.js'
-import { doorCentersFor } from './vehicle-layout.js'
+import { doorCentersFor,vehicleLength } from './vehicle-layout.js'
 import { atPlatform,releaseAt,stopZone } from './boarding.js'
 export { stopZone }
 import { corridor, rampLevel } from './alignment.js'
@@ -175,11 +175,12 @@ export class Simulation {
 
   reverse(roll=false,overrun=0) {
     if(this.finished)return
-    if(!this.free)return this.emit('hint','Zum Wenden Freie Fahrt mit G aktivieren')
+    const near=this.service.stops.find(s=>atPlatform(s,this.s,this.free))
+    const turnaround=this.service.turnaround&&near?.index===this.service.stops.length-1
+    if(!this.free&&!turnaround)return this.emit('hint','Zum Wenden Freie Fahrt mit G aktivieren')
     if(this.v && !roll)return this.emit('hint','Zum Führerstandswechsel anhalten')
     if(this.doorMode==='closing'||this.doorMode==='opening')return this.emit('hint','Türvorgang abwarten')
     const service=this.service
-    const near=service.stops.find(s=>atPlatform(s,this.s,this.free))
     if(service.rail){
       const back=reverseRail(service,this.s,near)
       this.current=0;this.s=back.stops[0].pos
@@ -192,7 +193,7 @@ export class Simulation {
     const ids=near?.index===service.stops.length-1?returnPath(service.ids,service.key):service.ids.slice().reverse()
     if(near?.index===0)return this.emit('hint','Streckenanfang · Anderes Ziel im Netzplan wählen')
     const first=near?near.index===service.stops.length-1?0:ids.length-1-near.index:ids.length-2-this.current
-    if(!roll)this.setFree(true)
+    if(!roll&&!turnaround)this.setFree(true)
     const selected={}
     for(const stop of service.stops){
       if(stop.railRef&&stop.id!=='k89'&&(near===stop||service.selected[stop.index])&&stop.index!==near?.index+1){
@@ -206,8 +207,10 @@ export class Simulation {
     const patterns=near?.loop&&first===0?[near.pattern]:[]
     const back=makeService(ids,service.key,first,!service.reverse,selected,patterns,service.vehicle)
     const progress=near?0:clamp(this.remaining/(this.next.pos-this.here.pos),0,1)
+    const turnOffset=near?near.pos-this.s:0
     this.current=first
     this.s=back.stops[first].pos+progress*back.legs[first].metres
+    if(turnaround)this.s+=vehicleLength(service)+turnOffset-overrun
     // At a turning loop the front stays at the same physical point. Some
     // termini have a separate boarding stop beyond the arrival platform.
     if(near?.loop&&first===0&&back.stops[0].loop===near.loop)
@@ -276,7 +279,7 @@ export class Simulation {
     this.emit('arrival', this.results.at(-1))
     this.changeEnds()
     if (this.here.technical && !this.next) {
-      if (this.free) this.reverse(true)
+      if (this.free||this.service.turnaround) this.reverse(true)
       else this.finish()
     }
   }

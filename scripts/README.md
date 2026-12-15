@@ -40,6 +40,9 @@ Lege Rohdaten in `raw-data/` und Zwischenergebnisse in `.cache/` ab. Beide Ordne
 | Straßen und Verkehr | [build-roads.py](build-roads.py) berücksichtigt die aktuelle Gleislage. Erzeuge die Fahrspuren mit [build-traffic.py](build-traffic.py) erst danach. |
 | Höhen und Gelände | [height_raster.py](height_raster.py) bereitet Höhenraster vor. [build-ground.py](build-ground.py) setzt die Daten aus [build-grades.py](build-grades.py), [build-relief.py](build-relief.py) und [build-roads.py](build-roads.py) voraus. |
 
+Die S2-Sonderfahrt zur Messe ist in `network.py` ergänzt. Sie fährt ohne Halt durch Hallenbad. Ihre Wendefahrt hinter Hallenbad und die Rückfahrt über das Leichtsandstraße-Abstellgleis verwenden die gesonderten Gleisverläufe in [alignment.js](../src/alignment.js); im Gegenverkehr erscheint sie nur während derselben Sonderfahrt und wird bei der Zugauswahl doppelt gewichtet.
+Auch die Kurzfahrten der Linie 1 zur Auer Straße und Pfinztalstraße sind vom Gegenverkehr ausgeschlossen.
+
 ### Beispiel für eine Aktualisierung der Gebäudedaten
 
 Die regionalen Werkzeuge erwarten fünf [Geofabrik-Auszüge](https://download.geofabrik.de/europe/germany.html) desselben Stands mit den Namen `karlsruhe.osm.pbf`, `stuttgart.osm.pbf`, `freiburg.osm.pbf`, `tuebingen.osm.pbf` und `rheinland-pfalz.osm.pbf`. Für die Abgrenzung des Stadtmodells brauchst du zusätzlich `cityjson.zip`. Die folgenden Befehle schreiben neue Spieldaten. Nutze sie nur bei einem beabsichtigten Import.

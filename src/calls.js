@@ -8,10 +8,11 @@ const bypass={
   '18':['k9','k10'],
   S4:['k1510'],
   S12:['k1206','k1207','k1208','k1209','k1210','08215:1220','08215:1237'],
-  S52:['k1700']
+  S52:['k1700'],
+  'S2 Hauptbahnhof - Messe':['08215:212']
 }
 export function passesStation(key,id){
-  return !!bypass[key.split(' ')[0]]?.includes(id)
+  return !!bypass[key]?.includes(id)||!!bypass[key.split(' ')[0]]?.includes(id)
 }
 export function passages(ids,key){
   return ids.filter((id,i)=>i>0&&i<ids.length-1&&passesStation(key,id))

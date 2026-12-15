@@ -175,6 +175,22 @@ def short_workings(lines):
     return out
 
 lines=short_workings(lines)
+# Event service: return from the Hallenbad crossover via the mapped siding.
+event='S2 Hauptbahnhof - Messe'
+outbound=list(reversed(lines['S1']))
+s2=lines['S2']
+back=list(reversed(s2))
+line3=list(reversed(lines['3']))
+lines[event]=(outbound[outbound.index('k89'):outbound.index('mu')+1]+
+              s2[s2.index('k41'):s2.index('08215:212')+1]+['special:hallenbad-turn'])
+returns[event]=(['special:hallenbad-turn','08215:212','special:leichtsand-siding']+
+                back[back.index('08215:210'):back.index('mu')+1]+
+                line3[line3.index('k37w'):line3.index('k89')+1])
+service_options={
+    event:{'vehicle':'ET2010','counter':'same-service','counterWeight':2,'turnaround':True},
+    '1 Pfinztalstraße':{'counter':False},
+    '1 Auer Straße':{'counter':False},
+}
 # Direction signs can differ from the physical name at the last stop.
 destination_names={
     '1':{'forward': 'Heide', 'reverse': 'Durlach'},
@@ -189,8 +205,13 @@ destination_names={
     'S2 Reitschulschlag - Mörsch Bach-West':{'forward': 'Rheinstetten', 'reverse': 'Reitschulschlag'},
     'S2 Blankenloch Nord - Rheinstrandsiedlung':{'forward': 'Rheinstrandsiedlung'},
     'S2 Blankenloch Nord - Mörsch Bach-West':{'forward': 'Rheinstetten'},
+    event:{'forward':'Messe/Leichtsandstraße','reverse':'Hauptbahnhof'},
 }
 stops.update(groups)
+stops.update({
+    'special:hallenbad-turn':['Forchheim Hallenbad Wende',48.9771,8.3149],
+    'special:leichtsand-siding':['Forchheim Leichtsandstraße Abstellgleis',48.9809,8.3216],
+})
 stops['k6017'][0]='Karlsruhe West'
 # The feed lists a dot in place of a name for this non-public depot point.
 stops['k9009'][0]='Betriebspunkt 9009'
@@ -198,7 +219,7 @@ stops['k38'][0]='Europaplatz (Wende)'
 stops['08121:24'][0]='Harmonie / Hafenmarktpassage'
 # KVV 20261211 lists Pfinztalstraße only as a last or no-pickup point.
 # It is distinct from the Pforzheimer Straße siding (de:k799:3:3).
-technical=[k for k in stops if k in ('k38','k798','k9009','k990','de:k799:3:3') or k.startswith('de:k90')]
+technical=[k for k in stops if k in ('k38','k798','k9009','k990','de:k799:3:3') or k.startswith(('de:k90','special:'))]
 itineraries=[*lines.values(),*returns.values()]
 stops={k:stops[k] for k in sorted({i for line in itineraries for i in line})}
 graph=defaultdict(set)
@@ -220,4 +241,4 @@ for a,l in graph.items():
         if a>b: continue
         d=math.hypot((stops[a][1]-stops[b][1])*111000,(stops[a][2]-stops[b][2])*73000)
         if d<125 or d>7500:print('distance',a,b,stops[a][0],stops[b][0],round(d))
-with open('src/network-data.json','w') as f:json.dump(dict(version=data['version'],stops=stops,lines=lines,destinationNames=destination_names,returns=returns,technical=technical),f,ensure_ascii=False,indent=1)
+with open('src/network-data.json','w') as f:json.dump(dict(version=data['version'],stops=stops,lines=lines,serviceOptions=service_options,destinationNames=destination_names,returns=returns,technical=technical),f,ensure_ascii=False,indent=1)
