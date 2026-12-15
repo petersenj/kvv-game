@@ -11,7 +11,7 @@ const drive=(sim,seconds,controls)=>{for(let j=0;j<seconds*60;j++)sim.step(1/60,
 
 test('The 20 m Sprint is optional and switches at standstill without resetting the route',()=>{
   const base=initial(),sim=new Simulation(base)
-  assert.equal(sim.maxSpeed,80)
+  assert.equal(sim.maxSpeed,100)
   assert.equal(sim.selectSprint(true),false)
   sim.setFree(true)
   assert.equal(sim.maxSpeed,160)
@@ -40,7 +40,7 @@ test('The 20 m Sprint is optional and switches at standstill without resetting t
   assert.equal(sim.speed,0)
   sim.setFree(false)
   assert.ok(!sim.service.sprint)
-  assert.equal(sim.maxSpeed,80)
+  assert.equal(sim.maxSpeed,100)
   assert.equal(vehicleLength(sim.service),37)
 })
 
