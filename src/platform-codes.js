@@ -14,6 +14,11 @@ export function grashofPlatform(prev,next,key){
 // Use a line-specific majority when a location has more than one code.
 // An explicit choice in the simulator always takes precedence.
 export function platformCode(id,prev,next,key){
+  if(key==='S7 Baden-Baden'){
+    // Track 2 connects to the southbound running rail towards Haueneberstein.
+    if(id==='08216:1844'&&next==='08211:35110')return '2'
+    if(id==='08211:1847')return '1'
+  }
   // The KVV Wörth (Rhein) station plan assigns 5 towards Karlsruhe
   // and 3 towards Badepark. The feed uses the same quay for both.
   // Maximiliansau West is also served by the separate Germersheim arm.

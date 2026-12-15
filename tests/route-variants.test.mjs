@@ -2,6 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {counterServices,lines,makeService,stopName} from '../src/network.js'
 import {departures} from '../src/visits.js'
+import {closest} from '../src/berths.js'
+import {Simulation} from '../src/simulation.js'
 
 test('A shortened route only uses aliases for the termini it actually reaches',()=>{
   const full=lines.find(l=>l.id==='1').stops
@@ -181,8 +183,53 @@ test('S7 short working serves Baden-Baden station in both directions',()=>{
   assert.deepEqual(line.back,[...line.stops].reverse())
   for(const [ids,reverse] of [[line.stops,false],[line.back,true]]){
     const service=makeService(ids,line.id,0,reverse)
-    assert.equal(service.destination,stopName(ids.at(-1)))
+    assert.equal(service.destination,line.ends[reverse?1:0])
     assert.equal(service.stops.filter(s=>s.nonstop).length,0)
     assert.ok(service.stops.find(s=>s.id===terminus).railRef)
   }
+})
+
+test('S7 Baden-Baden switches near the terminus and uses the requested platforms',()=>{
+  const line=lines.find(item=>item.id==='S7 Baden-Baden')
+  const service=makeService(line.stops,line.id)
+  for(const [from,to,points] of [
+    ['08216:1844','08211:35110',[[-13639.26,17353.04],[-13643.74,18455.17],[-13657.53,19562.87],[-13728.41,20111.88]]],
+    ['08211:35110','08211:1847',[[-14458.77,21888.47],[-14716.03,22372.68],[-15092.35,23041.33],[-15204.27,23229.8]]]
+  ]){
+    const index=service.ids.indexOf(from)
+    assert.equal(service.ids[index+1],to)
+    for(const point of points)assert.ok(closest(service.legs[index],point).d<1,`${from} to ${to} at ${point}`)
+  }
+  assert.equal(service.stops.find(s=>s.id==='08211:35110').railRef,'2')
+  assert.equal(service.stops.at(-1).railRef,'1')
+  const back=makeService(line.back,line.id,0,true)
+  assert.equal(back.stops[0].railRef,'1')
+  assert.equal(back.stops.find(s=>s.id==='08211:35110').railRef,'1')
+  assert.ok(closest(back.legs[0],[-14712.43,22374.63]).d<1)
+  const returnLeg=back.legs[back.ids.indexOf('08211:35110')]
+  assert.ok(closest(returnLeg,[-13724.42,20112.67]).d<1)
+  assert.ok(closest(returnLeg,[-13728.41,20111.88]).d>3)
+
+  const index=service.ids.indexOf('08216:1844')
+  const sim=new Simulation(service,true)
+  sim.s=service.stops[index].pos+closest(service.legs[index],[-13728.41,20111.88]).at
+  assert.equal(sim.limit,160)
+  assert.equal(sim.limitEstimated,false)
+  assert.ok(Number.isFinite(sim.track.frame(sim.s).y))
+})
+
+test('S7 changes direction at Baden-Baden track 1 without jumping tracks',()=>{
+  const line=lines.find(item=>item.id==='S7 Baden-Baden')
+  const service=makeService(line.stops,line.id)
+  const sim=new Simulation(service,true)
+  sim.current=service.stops.length-2
+  sim.s=service.end
+  const before=sim.track.frame(sim.s)
+  sim.reverse()
+  const after=sim.track.frame(sim.s)
+  assert.equal(sim.here.id,'08211:1847')
+  assert.equal(sim.here.platformCode,'1')
+  assert.equal(sim.here.railRef,'1')
+  assert.ok(Math.hypot(after.x-before.x,after.z-before.z)<.1)
+  assert.ok(Math.cos(after.a-before.a)<-.999)
 })
