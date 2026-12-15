@@ -8,7 +8,7 @@ export const counterOffset=(sim,next=false)=>425-((sim.travel+sim.time*counterSp
 // longest possible service, independently of the player's vehicle.
 export const maxCounterLength=Math.max(...lines.map(line=>vehicleLength({id:line.id.split(' ')[0]})))
 
-const rare=new Set(['E','17','18','1E','4E'])
+const rare=new Set(['8','17','18','E','1E','4E','S12'])
 const weight=q=>rare.has(q.id)?.12:1
 const matches=(list,service)=>list.some(q=>q.id===service.id&&q.destination===service.destination)
 const allowed=(service,night)=>night?/^(NL|S)/.test(service.id):!/^NL/.test(service.id)
