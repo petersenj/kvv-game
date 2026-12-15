@@ -2,6 +2,7 @@ import { unzlibSync } from 'fflate'
 import packed from './traffic-data.json' with {type:'json'}
 import { random } from './geometry.js'
 import { vehicles } from './traffic-vehicles.js'
+import { roadPoint } from './traffic-roads.js'
 import { counterFits,vehicleLength } from './vehicle-layout.js'
 import { counterOffset,counterRange,counterSpeed,maxCounterLength } from './counter-traffic.js'
 
@@ -58,7 +59,7 @@ function roadNetwork(){
     for(let i=0;i<nSpeed;i++)limits.push({s:uint()*.25,v:byte()/3.6})
     for(let i=0;i<nZones;i++){
       const lo=uint()*.25,hi=uint()*.25,id=uint(),code=byte(),mask=uint()
-      const center=pointAt(lane,(lo+hi)*.5)
+      const center=crossingPoint(lane,(lo+hi)*.5)
       const gate={lo,hi,id,bit:1<<(code&15),phase:(code>>4)&1,light:!!(code&32),mask,...center}
       // One stop line serves the whole crossing, including any immediately
       // adjacent signal. There is no waiting space between the running
@@ -93,6 +94,21 @@ export function pointAt(lane,s){
   }
   const i=lo*3,k=(s-q[i+2])/(q[i+5]-q[i+2])
   return {x:q[i]+k*(q[i+3]-q[i]),z:q[i+1]+k*(q[i+4]-q[i+1])}
+}
+
+// A road crossing can sit on either deck. Retain the lane tangent so
+// roadPoint selects the same pavement as the wheels, even at a junction.
+function crossingPoint(lane,s){
+  const p=pointAt(lane,s),a=pointAt(lane,s-1),b=pointAt(lane,s+1)
+  const length=Math.hypot(b.x-a.x,b.z-a.z)||1
+  return {...p,dx:(b.x-a.x)/length,dz:(b.z-a.z)/length}
+}
+
+function sameLevel(road,train){
+  // Sample the loaded road mesh at decision time. An earlier fallback
+  // terrain height may be stale once a bridge has streamed in.
+  const pavement=roadPoint(road.x,road.z,road.dx,road.dz)
+  return Math.abs(train.y-pavement.height)<3
 }
 
 function curves(lane){
@@ -219,8 +235,8 @@ function streamRoads(previous,center,time,net){
       stream.lo=lo;stream.hi=hi
     }
     stream.entry=entryAt(lane,lo)
-    stream.start=pointAt(lane,stream.entry)
-    stream.end=pointAt(lane,hi)
+    stream.start=crossingPoint(lane,stream.entry)
+    stream.end=crossingPoint(lane,hi)
     streams.set(lane,stream)
   }
   return streams
@@ -235,7 +251,7 @@ function trainPaths(sim){
   const start=track.route.stops[track.low].pos,end=track.route.stops[track.high].pos
   const add=(position,offset)=>{
     const f=track.frame(position)
-    if((f.level??f.y)>8)paths.push({x:f.x+f.c*offset,z:f.z+f.b*offset})
+    if((f.level??f.y)>8)paths.push({x:f.x+f.c*offset,z:f.z+f.b*offset,y:f.y})
   }
   const service=track.route
   const length=vehicleLength(service)
@@ -284,7 +300,7 @@ function limitCar(car,leader,busy,trains,sim,time,dt,terminal){
     const light=q.signal?signalState(q.signal.id,q.signal.phase,time):2
     const blocked=light!==2&&!(light===1&&v*v>7.5*d)
       ||q.nodes.some(node=>busy[node.id]&node.mask)
-      ||q.rails.some(rail=>trains.some(p=>sq(p.x-rail.x)+sq(p.z-rail.z)<18*18))
+      ||q.rails.some(rail=>trains.some(p=>sq(p.x-rail.x)+sq(p.z-rail.z)<18*18&&sameLevel(rail,p)))
     const exit=q.hi+2*half+4
     const queued=leader&&(q.rails.length||leader.v<3)&&leader.s-leader.half<exit
       ||q.rails.length&&terminal<exit
@@ -319,7 +335,7 @@ function advance(streams,busy,head,trains,sim,time,dt){
   }
   for(const stream of streams.values()){
     const {cars,lane,entry,hi,spacing,r}=stream
-    const hold=distance(head,stream.end)<24
+    const hold=distance(head,stream.end)<24&&sameLevel(stream.end,head)
     const terminal=hold?hi-1:Infinity
     let leader
     for(const car of cars){
@@ -328,7 +344,7 @@ function advance(streams,busy,head,trains,sim,time,dt){
     }
     while(cars.length&&cars[0].s+cars[0].half>=hi)cars.shift()
     stream.wait-=dt
-    if(stream.wait>0||distance(head,stream.start)<23||entry+21>hi)continue
+    if(stream.wait>0||entry+21>hi||distance(head,stream.start)<23&&sameLevel(stream.start,head))continue
     if(hold&&cars.length>=2||cars.length>Math.ceil((hi-entry)/23))continue
     const back=cars.at(-1)
     if(back&&back.s-entry<Math.max(19,back.v*1.72+6))continue

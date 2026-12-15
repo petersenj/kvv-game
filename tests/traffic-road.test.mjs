@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {Track,lines,route} from '../src/simulation.js'
 import {Group,Mesh,BufferGeometry,Matrix4,Vector3,MeshBasicMaterial} from 'three'
 import {registerRoad,roadPoint,signalDrop} from '../src/traffic-roads.js'
 import {roadPose} from '../src/traffic-chassis.js'
@@ -133,4 +134,76 @@ test('Running lights, tyres and traffic signals share the mounted height after a
     for(const m of root.children){m.geometry.dispose();m.material.dispose();m.dispose()}
     release()
   }
+})
+
+// Drive an isolated lane through the real traffic update. The tracks cross
+// its centre in plan, while either the train or the road can be elevated.
+function crossingRun(railY,{terminal=false,opposing=false}={}){
+  const flow=new TrafficFlow()
+  const lane={id:1,points:[X,X+92,0,X+180,X+92,180],limits:[{s:0,v:11}],bends:[],zones:[]}
+  if(!terminal)lane.zones.push({lo:84,hi:100,nodes:[],rails:[{x:X+92,z:X+92,dx:1,dz:0}]})
+  const c={...car(vehicles[0],52),lane,v:10,zone:0,passes:new Set(),half:2,pace:1,accel:2,factor:1}
+  const hi=terminal?98:180
+  const stream={lane,cars:[c],start:{x:X,z:X+92},end:{x:X+hi,z:X+92,dx:1,dz:0},lo:0,hi,wait:200}
+  flow.streams.set(lane,stream)
+  const track={route:{id:'1',stops:[{pos:-500},{pos:500}]},low:0,high:1,
+    frame:s=>({x:X+92,z:X+92+s,y:railY,level:11.5,c:1,b:0}),singleAt:()=>false,railOffset:()=>1.8}
+  const s=opposing?-100:0
+  flow.center=track.frame(s)
+  flow.time=0
+  for(let i=1;i<=80;i++){
+    const time=i/10
+    flow.update({s,track,v:0,travel:325,time,next:opposing})
+  }
+  return stream.cars.length?c.s:Infinity
+}
+
+test('Both trams stop traffic only at grade, in either vertical order',()=>{
+  const release=add([point(0,-6),point(180,-6)],32,true)
+  try{
+    for(const options of [{},{opposing:true},{terminal:true}]){
+      assert.ok(crossingRun(17.5,options)<96,'same level')
+      assert.ok(crossingRun(11.5,options)>=98,'road above train')
+      assert.ok(crossingRun(23.5,options)>=98,'road below train')
+    }
+  }finally{release()}
+})
+
+test('Traffic on the mapped Durlach underpass is independent of the tram above it',()=>{
+  const track=new Track(route(lines.findIndex(l=>l.id==='1')))
+  // Locate the crossing from its map coordinates rather than a lane ID.
+  let s=0,best=Infinity
+  for(let i=0;i<track.route.end;i+=3){
+    const f=track.frame(i),d=Math.hypot(f.x-3798,f.z-81)
+    if(d<best){best=d;s=i}
+  }
+  assert.ok(best<3)
+  function speeds(shift){
+    const flow=new TrafficFlow(),probe=Object.create(track),values=[]
+    probe.frame=pos=>{
+      const f=track.frame(pos)
+      f.y+=shift
+      return f
+    }
+    flow.update({s,track:probe,time:0,travel:0,v:0})
+    // Keep only the motorway lanes. Adjacent exit ramps can respond to
+    // different grade crossings and queue into the shared area.
+    for(const [lane] of flow.streams){
+      const under=lane.zones.some(zone=>zone.rails.some(r=>
+        Math.hypot(3798-r.x,81-r.z)<18&&track.height(s)-roadPoint(r.x,r.z,r.dx,r.dz).height>5.5))
+      if(!under)flow.streams.delete(lane)
+    }
+    for(let i=1;i<100;i++){
+      flow.update({s,track:probe,time:i/4,travel:0,v:0})
+      for(const {lane,cars} of flow.streams.values())for(const zone of lane.zones){
+        if(!zone.rails.some(r=>Math.hypot(3798-r.x,81-r.z)<18))continue
+        for(const c of cars)if(c.s>zone.lo-10&&c.s<zone.hi)values.push(c.v)
+      }
+    }
+    return values
+  }
+  const actual=speeds(0)
+  assert.ok(actual.some(v=>v>4))
+  assert.deepEqual(actual,speeds(30))
+  assert.notDeepEqual(actual,speeds(-6))
 })
