@@ -67,6 +67,10 @@ function endpoint(g,edge,start,mask,parallel){
   if(!next)return {}
   const points=g.edges[next.id].points
   const end={neighbor:next.reverse?points.at(-2):points[1]}
+  if(!parallel){
+    end.blade=mask.turnout(g,edge,start)
+    return end
+  }
   if(!(edge.flags&(start?SWITCH_A:SWITCH_B)))return end
   const arms=g.options(next.id,!next.reverse).sort((a,b)=>Math.abs(a.yaw)-Math.abs(b.yaw))
 
@@ -75,13 +79,7 @@ function endpoint(g,edge,start,mask,parallel){
   if(arms.length<2||Math.abs(next.yaw)>.42||edge.length<7)return end
   const [x,z]=start?edge.points[0]:edge.points.at(-1)
   const snap=mask.closest(x,z,true)
-  if(!snap||snap.distance>(parallel?1.18:.68))return end
-  const run=Math.min(edge.length,26),s=start?run:edge.length-run
-  const i=Math.max(1,edge.chain.findIndex(v=>v>=s))
-  const p=edge.points[i-1],q=edge.points[i],t=(s-edge.chain[i-1])/(edge.chain[i]-edge.chain[i-1])
-  const away=mask.closest(mix(p[0],q[0],t),mix(p[1],q[1],t),true)
-  if(parallel)end.blade={side:edge.ref==='1'?1:-1,run}
-  else if(away?.distance>1.65)end.blade={dx:snap.x-x,dz:snap.z-z,run}
+  if(snap&&snap.distance<=1.18)end.blade={side:edge.ref==='1'?1:-1,run:Math.min(edge.length,26)}
   return end
 }
 
@@ -106,8 +104,10 @@ function frame(g,mask,edge,i,start,end){
       v.nx=mix(sign*nx,v.nx,k);v.nz=mix(sign*nz,v.nz,k)
       continue
     }
-    const w=1-d/lead.run
-    v.x+=lead.dx*w*w;v.z+=lead.dz*w*w
+    const t=Math.max(0,1-(d+lead.offset)/12),w=t*t*(3-2*t)
+    const sign=v.nx*lead.nx+v.nz*lead.nz<0?-1:1
+    v.x+=lead.dx*w;v.z+=lead.dz*w;v.y+=lead.dy*w
+    v.nx=mix(v.nx,sign*lead.nx,w);v.nz=mix(v.nz,sign*lead.nz,w)
   }
   yardWidth(g,mask,edge,v)
   return v

@@ -7,7 +7,7 @@ import { getRailGraph,platformPaths } from '../src/sidetracks-graph.js'
 import { buildRailMask } from '../src/sidetracks-mask.js'
 import { buildSidetracks } from '../src/sidetracks.js'
 import { makeService } from '../src/network.js'
-import { Track } from '../src/simulation.js'
+import { Track,Simulation } from '../src/simulation.js'
 import { railElevation } from '../src/gradients.js'
 
 const bretten='08215:1551',rinklingen='de:08215:1550:1:1',stadtmitte='08215:1553'
@@ -103,4 +103,48 @@ test('changing the driven track removes its OSM duplicate but keeps both rails o
   assert.equal(released,loaded)
   assert.equal(group.children.length,0)
   main.dispose()
+})
+
+test('Durlach keeps the unused crossover and both approach curves through the double-track mask',()=>{
+  const service=makeService(['k17','k16','k11','k10'],'1')
+  const sim=new Simulation(service,true)
+  const mat=new MeshBasicMaterial({side:DoubleSide})
+  const sides=buildSidetracks({main:mat})
+  const ray=new Raycaster()
+  ray.ray.direction.set(0,-1,0)
+  sim.current=1
+  sim.s=service.stops[1].pos+200
+  function check(x,z){
+    const edge=g.nearby(x,z,.1)[0]
+    const point=g.project(edge,x,z)
+    const j=edge.chain.findIndex(s=>s>=point.s-.01)
+    const [a,b]=edge.points[j-1],[u,v]=edge.points[j]
+    const l=Math.hypot(u-a,v-b),height=11.57+railElevation(edge,point.s)
+    for(const dir of [-1,1]){
+      let hit=false
+      for(let d=.47;d<=1.05;d+=.045){
+        ray.ray.origin.set(x-dir*d*(v-b)/l,height+1,z+dir*d*(u-a)/l)
+        if(ray.intersectObject(sides).some(p=>Math.abs(p.point.y-height)<.04)){hit=true;break}
+      }
+      assert.ok(hit,'Missing branch rail at '+[x,z,dir])
+    }
+  }
+  for(const turn of [0,1,-1]){
+    if(turn)sim.switch(turn)
+    for(let i=0;i<32;i++)sides.userData.update(sim)
+    sides.updateMatrixWorld()
+    if(turn===1){
+      assert.equal(sim.next.id,'k4499')
+      check(4861.13,397.82)
+      check(4838.07,417.63)
+    }else{
+      assert.equal(sim.next.id,'k11')
+      check(4696.355,336.045)
+      check(4883.57,411.87)
+      check(4872.26,408.62)
+      check(4831.47,382.72)
+    }
+  }
+  for(const m of sides.children)m.geometry.dispose()
+  mat.dispose()
 })

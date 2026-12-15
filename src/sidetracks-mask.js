@@ -2,6 +2,7 @@ import { alignment,rampFor,sample } from './alignment.js'
 import { railTileSize as size } from './sidetracks-graph.js'
 import { tramPlatformSpans } from './station-profile.js'
 import { fromPlan } from './plaza-survey.js'
+import { turnoutLookup } from './sidetracks-turnouts.js'
 import { secondPlatform } from './terminal-rails.js'
 
 // Keep the *near edge of the rail* outside the requested 3.8 m corridor.
@@ -68,7 +69,7 @@ function intersection(a,ux,uz,length,c){
   if(hi>0&&lo<length)return [Math.max(0,lo),Math.min(length,hi)]
 }
 
-function tileMask(parts){
+function tileMask(parts,turnout){
   function occupied(x,z){
     for(const c of parts){
       if(x<c.minX||x>c.maxX||z<c.minZ||z>c.maxZ)continue
@@ -100,7 +101,7 @@ function tileMask(parts){
     const maxX=Math.max(a.x,b.x),maxZ=Math.max(a.z,b.z)
     let intervals
     for(const c of parts){
-      if((blade&&c.single)||maxX<c.minX||minX>c.maxX||maxZ<c.minZ||minZ>c.maxZ)continue
+      if((blade&&c.elevation!=null)||maxX<c.minX||minX>c.maxX||maxZ<c.minZ||minZ>c.maxZ)continue
       const cut=intersection(a,dx/length,dz/length,length,c)
       if(!cut)continue
       // The active line hides its underlying OSM rails. Keep the second
@@ -121,7 +122,7 @@ function tileMask(parts){
     }
     if(length>from+.02)emit(from/length,1)
   }
-  return {visible,closest,occupied}
+  return {visible,closest,occupied,turnout}
 }
 
 // Coarse lookup for the complete service handles loops and a change of
@@ -159,6 +160,7 @@ export function buildRailMask(track){
       bins.get(k).push(s)
     }
   }
+  const turnout=turnoutLookup(track,(x,z)=>bins.get(key(tile(x),tile(z)))||[],stride)
   return (ix,iz)=>{
     const x=ix*size,z=iz*size
     const near=c=>c.minX<x+size+20&&c.maxX>x-20&&c.minZ<z+size+20&&c.maxZ>z-20
@@ -176,6 +178,6 @@ export function buildRailMask(track){
         parts.push(cut)
       }
     }
-    return tileMask(parts)
+    return tileMask(parts,turnout)
   }
 }
