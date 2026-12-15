@@ -54,6 +54,8 @@ python scripts/build-terrain.py --check
 
 Die genauen Eingaben und Formate stehen am Anfang der einzelnen Skripte. Die Roharchive und früheren Zwischenspeicher sind kein Bestandteil des Projekts. Das Erzeugen der Website und der Offline-HTML ist unabhängig von einem vollständigen Neuimport.
 
+Das aktive OSM-Gleis 1230923510 zwischen Rastatt und Haueneberstein trägt noch ein veraltetes `construction:railway`-Tag. Die Gleis- und Geschwindigkeitsimporte berücksichtigen es trotzdem. Sein Höhenprofil im aktuellen Datenstand ist vom parallelen Gleis abgeleitet; ein vollständiger Höhenimport ersetzt diese Schätzung.
+
 ## Abhängigkeiten pflegen
 
 Ändere direkte Python-Abhängigkeiten in [requirements.in](requirements.in). Mit `uv pip compile --python-version 3.12 --universal --no-header --no-annotate scripts/requirements.in -o scripts/requirements.txt` erzeugst du die festgelegten Paketversionen neu. Prüfe die Installation in einer frischen Umgebung. Die CI verwendet ausschließlich [requirements.txt](requirements.txt).

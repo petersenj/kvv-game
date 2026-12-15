@@ -11,6 +11,7 @@ import { assignBay } from './pyramid.js'
 import { railGrid,switchRail,reverseRail,growRail } from './rail-drive.js'
 import { initialRoute, chooseBranch, makeService, stopName } from './network.js'
 import { nextNightTime } from './timetable.js'
+import { regionalVehicle,shortVehicle } from './vehicle-layout.js'
 export { route, lines } from './network.js'
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 export const smooth = t => (t = clamp(t, 0, 1), t * t * (3 - 2 * t))
@@ -148,7 +149,15 @@ export class Simulation {
     this.cruise=this.auto=false
     return true
   }
-  get maxSpeed(){return this.free?(this.service.sprint?320:160):80}
+  get maxSpeed(){
+    if(!this.free){
+      if(regionalVehicle(this.service))return 100
+      if(shortVehicle(this.service))return 70
+      return 80
+    }
+    if(this.service.sprint)return 320
+    return 160
+  }
 
   switch(turn) {
     if(this.finished)return

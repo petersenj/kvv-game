@@ -13,6 +13,21 @@ import { railElevation } from '../src/gradients.js'
 const bretten='08215:1551',rinklingen='de:08215:1550:1:1',stadtmitte='08215:1553'
 const g=getRailGraph()
 
+test('the restored Rastatt track connects with continuous elevations',()=>{
+  const start=g.nodes.get(3368),end=g.nodes.get(7289)
+  const edge=g.edges.find(e=>e.from===start.id&&e.to===end.id)
+  assert.ok(edge)
+  assert.equal(start.edges.length,2)
+  assert.equal(end.edges.length,3)
+  for(const node of [start,end]){
+    const height=railElevation(edge,node===start?0:edge.length)
+    for(const id of node.edges){
+      const other=g.edges[id]
+      assert.equal(railElevation(other,other.from===node.id?0:other.length),height)
+    }
+  }
+})
+
 test('Bretten yard includes through tracks, sidings, switches and real ends',()=>{
   const x=21582.08,z=-3634.01
   const nodes=[...g.nodes.values()].filter(n=>Math.hypot(n.x-x,n.z-z)<=1000)
