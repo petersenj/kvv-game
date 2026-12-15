@@ -2,7 +2,8 @@ import { counterServices,lines } from './network.js'
 import { counterFits,vehicleLength } from './vehicle-layout.js'
 
 export const counterSpeed=10.4,counterPeriod=1040,counterRange=212
-export const counterOffset=sim=>355-((sim.travel+sim.time*counterSpeed)%counterPeriod)
+export const counterOffset=(sim,next=false)=>425-((sim.travel+sim.time*counterSpeed)%counterPeriod)+
+  (next?counterPeriod+(sim.counterOffsets?.next??0):(sim.counterOffsets?.current??0))
 // Before a train comes into view, reserve enough road clearance for the
 // longest possible service, independently of the player's vehicle.
 export const maxCounterLength=Math.max(...lines.map(line=>vehicleLength({id:line.id.split(' ')[0]})))
@@ -10,6 +11,12 @@ export const maxCounterLength=Math.max(...lines.map(line=>vehicleLength({id:line
 const rare=new Set(['E','17','18','1E','4E'])
 const weight=q=>rare.has(q.id)?.12:1
 const matches=(list,service)=>list.some(q=>q.id===service.id&&q.destination===service.destination)
+const allowed=(service,night)=>night?/^(NL|S)/.test(service.id):!/^NL/.test(service.id)
+const lineCount=services=>new Set(services.map(q=>q.id)).size
+const due=(cycle,count)=>{
+  const value=Math.sin(cycle*12.9898+78.233)*43758.5453
+  return value-Math.floor(value)<Math.min(1,count/4)
+}
 
 function pick(services,previous,random){
   // Avoid repeating a regular service when alternatives exist, without
@@ -22,11 +29,19 @@ function pick(services,previous,random){
 
 // One identity per pass. A new section can end a run but must never
 // repaint a visible train or replace it with a different-length consist.
-export function createCounterTraffic(random=Math.random){
-  let track,night,cycle,choice,previous
+export function createCounterTraffic(random=Math.random,timingRandom=Math.random){
+  let track,night,cycle,choice,previous,schedule
   return sim=>{
-    const distance=counterOffset(sim),front=sim.s+distance
     const pass=Math.floor((sim.travel+sim.time*counterSpeed)/counterPeriod)
+    if(schedule?.cycle!==pass){
+      const {services}=counterServices(sim.track.route,sim.s)
+      const count=lineCount(services.filter(q=>allowed(q,sim.night)))
+      const offset=()=>count>1?(timingRandom()*2-1)*208:0
+      const current=schedule?.cycle===pass-1?schedule.next:offset()
+      schedule={cycle:pass,current,next:offset()}
+    }
+    sim.counterOffsets=schedule
+    const distance=counterOffset(sim),front=sim.s+distance
     if(track!==sim.track||night!==sim.night||cycle!==pass){
       track=sim.track
       night=sim.night
@@ -38,8 +53,13 @@ export function createCounterTraffic(random=Math.random){
     if(!sim.next||Math.abs(distance)>=counterRange||choice===null)return null
     const {services}=counterServices(track.route,front)
     if(!choice){
-      const options=services.filter(q=>/^NL/.test(q.id)===!!night&&counterFits(track,front,vehicleLength(q)))
+      const eligible=services.filter(q=>allowed(q,night))
+      const options=eligible.filter(q=>counterFits(track,front,vehicleLength(q)))
       if(!options.length)return null
+      if(!due(pass,lineCount(eligible))){
+        choice=null
+        return null
+      }
       // Prefer a line that also reaches the player across a junction.
       const here=counterServices(track.route,sim.s).services
       const through=options.filter(q=>matches(here,q))

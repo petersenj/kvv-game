@@ -3,7 +3,7 @@ import packed from './traffic-data.json' with {type:'json'}
 import { random } from './geometry.js'
 import { vehicles } from './traffic-vehicles.js'
 import { counterFits,vehicleLength } from './vehicle-layout.js'
-import { counterOffset,counterPeriod,counterRange,counterSpeed,maxCounterLength } from './counter-traffic.js'
+import { counterOffset,counterRange,counterSpeed,maxCounterLength } from './counter-traffic.js'
 
 // This file has no renderer state. Distances are in metres, time in simulated
 // seconds. Reversing the tram does not reverse or reset the road vehicles.
@@ -242,9 +242,8 @@ function trainPaths(sim){
   const opposing=sim.counterLength||maxCounterLength
   for(let t=s-length-5;t<=Math.min(end,s+29+Math.max(0,sim.v)*9);t+=8)add(t,0)
   let counter=counterOffset(sim)
-  // The opposing service repeats every 1040 m of relative travel. At
-  // mainline speeds the next train is relevant before the cycle restarts.
-  if(counter< -230)counter+=counterPeriod
+  // At mainline speeds the next randomized pass matters before it starts.
+  if(counter< -230)counter=counterOffset(sim,true)
   if(sim.next&&counter<counterRange+(counterSpeed+sim.v)*9){
     const front=s+counter
     // Reserve the first crossing after a single-track section before the
