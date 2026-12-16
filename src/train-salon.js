@@ -71,7 +71,7 @@ function indicators(group,b,sign,z,enabled) {
 }
 // The interior display follows stop changes even if the driver skips a station.
 export function passengerDisplayText(service,stop){
-  const terminal=stop&&!stop.technical&&stop.index===service.stops.length-1
+  const terminal=service?.stops&&stop&&!stop.technical&&stop.index===service.stops.length-1
   return terminal?'Endstation. Bitte aussteigen':stop?label(stop):'Endstation'
 }
 
