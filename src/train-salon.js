@@ -1,6 +1,7 @@
 import { S, canvas, decal } from './geometry.js'
 import { seatedRider } from './passengers.js'
 import { label } from './simulation.js'
+import { linePaint } from './line-colors.js'
 
 const rail=0xf4bc2d, dark=0x323941, aluminium=0x84949b, light=0xf7eed9
 const trim=0xbbbdbb, fabric=0xb52630, fabricEdge=0x691522
@@ -77,33 +78,35 @@ export function passengerDisplay(service,regional=false) {
     if(previous===stop && previousCode===code && doors===doorState && destination===lastDestination && platformSide===lastSide)return
     previous=stop;previousCode=code;doorState=doors
     lastDestination=destination;lastSide=platformSide
+    const lineCode=String(code).split(' ')[0]
+    const paint=linePaint(lineCode)
     const heading=doors?(platformSide===-1?'Ausstieg links':'Ausstieg rechts'):'Nächster Halt'
     if(regional){
       g.fillStyle='#061728';g.fillRect(0,0,1280,360)
       g.textBaseline='middle'
-      g.fillStyle='#ffbf27';g.fillRect(12,9,175,89)
-      g.fillStyle='#19222d';g.textAlign='center';g.font='800 79px Inter'
-      g.fillText(code,99,51,162)
+      g.fillStyle=paint.fill;g.fillRect(12,9,175,89)
+      g.fillStyle=paint.ink;g.textAlign='center';g.font='800 79px Inter'
+      g.fillText(lineCode,99,51,162)
       g.textAlign='left';g.fillStyle='#efefe7';g.font='600 74px Inter'
       g.fillText(destination||'Stadtbahn',211,52,1034)
       g.fillStyle='#f0ecdd';g.fillRect(12,108,1256,240)
       g.fillStyle='#405568';g.font='650 54px Inter'
       g.fillText(heading,45,156)
       g.fillStyle='#101e2c';g.font='600 147px Barlow'
-      g.fillText(stop?label(stop):'Endstation',42,257,1194)
+      g.fillText(stop?label(stop,service):'Endstation',42,257,1194)
       panel.needsUpdate=true
       return
     }
     g.fillStyle='#061318';g.fillRect(0,0,1280,224)
     g.textBaseline='middle'
-    g.fillStyle='#ffcb32';g.fillRect(16,14,174,196)
-    g.fillStyle='#07151e';g.textAlign='center';g.font='800 115px Inter'
-    g.fillText(code,103,103,151)
+    g.fillStyle=paint.fill;g.fillRect(16,14,174,196)
+    g.fillStyle=paint.ink;g.textAlign='center';g.font='800 115px Inter'
+    g.fillText(lineCode,103,103,151)
     g.textAlign='left';g.fillStyle=doors?'#8fdfbd':'#d9e3ed'
     g.font='640 53px Inter'
     g.fillText(heading,225,44)
     g.fillStyle='#fff3c9';g.font='600 135px Barlow'
-    g.fillText(stop?label(stop):'Endstation',221,135,1028)
+    g.fillText(stop?label(stop,service):'Endstation',221,135,1028)
     panel.needsUpdate=true
   }
   update(service.stops?.[service.first??0],service.id,true)
