@@ -11,7 +11,7 @@ const drive=(sim,seconds,controls)=>{for(let j=0;j<seconds*60;j++)sim.step(1/60,
 
 test('The 20 m Sprint is optional and switches at standstill without resetting the route',()=>{
   const base=initial(),sim=new Simulation(base)
-  assert.equal(sim.maxSpeed,80)
+  assert.equal(sim.maxSpeed,100)
   assert.equal(sim.selectSprint(true),false)
   sim.setFree(true)
   assert.equal(sim.maxSpeed,160)
@@ -40,7 +40,7 @@ test('The 20 m Sprint is optional and switches at standstill without resetting t
   assert.equal(sim.speed,0)
   sim.setFree(false)
   assert.ok(!sim.service.sprint)
-  assert.equal(sim.maxSpeed,80)
+  assert.equal(sim.maxSpeed,100)
   assert.equal(vehicleLength(sim.service),37)
 })
 
@@ -56,5 +56,20 @@ test('Sprint cab reversal uses the rear coupler, including Bretten platforms 5 a
     assert.equal(sim.doorMask,3)
     const head=sim.track.at(sim.s)
     assert.ok(Math.hypot(...head.map((x,j)=>x-rear[j]))<.12)
+  }
+})
+
+test('Line driving respects the vehicle top speed independently of the local speed limit',()=>{
+  for(const [id,max] of [['1',70],['2',80],['S4',100]]){
+    const sim=new Simulation(route(lines.findIndex(l=>l.id===id)))
+    assert.equal(sim.maxSpeed,max)
+    sim.assist=false
+    sim.toggleDoors()
+    // Isolate the vehicle from the route and keep the test on a long open leg.
+    Object.defineProperty(sim,'remaining',{get:()=>2000})
+    drive(sim,50,{power:true})
+    assert.ok(Math.abs(sim.speed-max)<.01,id+' reached '+sim.speed)
+    sim.setFree(true)
+    assert.equal(sim.maxSpeed,160)
   }
 })
