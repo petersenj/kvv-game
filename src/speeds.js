@@ -128,8 +128,19 @@ export class SpeedProfile {
       }
     }else sampleBlock(this.track,start-gap,raw)
     for(let i=gap;i<gap+blockLength;i++){
-      const s=start+i-gap,estimated=raw[i]===0
+      const s=start+i-gap
       let limit=raw[i]
+      let estimated=raw[i]===0
+      const route=this.track.route
+      if(route.key==='S7 Baden-Baden'){
+        const leg=route.stops.findIndex(stop=>stop.pos<=s&&route.stops[stop.index+1]?.pos>s)
+        const from=route.stops[leg]?.id
+        const to=route.stops[leg+1]?.id
+        if(from==='08216:1844'&&to==='08211:35110'||from==='08211:35110'&&to==='08211:1847'){
+          limit=160
+          estimated=false
+        }
+      }
       if(estimated){
         let l=i,r=i
         while(i-l<gap&&!raw[l])l--
