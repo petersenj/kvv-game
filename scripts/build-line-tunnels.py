@@ -20,9 +20,10 @@ SRC = Path(__file__).resolve().parents[1] / 'src'
 OUTPUT = SRC / 'line-tunnels-data.json'
 DISTRICTS = ('karlsruhe', 'stuttgart', 'freiburg', 'tuebingen', 'rheinland-pfalz')
 PROJECT = Transformer.from_crs(4326, 25832, always_xy=True).transform
-# The two short regional underpasses carry no tunnel:name. At Ubstadt the
+# These short underpasses carry no tunnel:name. At Ubstadt the
 # adjacent non-electrified yard track forks just inside the western mouth.
-UNDERPASSES = {'30695009':'Wörth', '188736669':'Ubstadt'}
+UNDERPASSES = {'30695009':'Wörth', '188736669':'Ubstadt',
+               '98241445':'Weinweg', '98241447':'Weinweg'}
 YARD_AXIS = ('228464294','188736671')  # track 124 through to track 126
 YARD_SWITCH = '426169647'             # diverging track 125
 

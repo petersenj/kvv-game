@@ -4,6 +4,7 @@ import { tunnelGrade } from './line-tunnels-grade.js'
 import { shapeRoadBed } from './road-bed.js'
 import { roadTunnelCut } from './road-tunnels-cut.js'
 import { reliefTile } from './relief.js'
+import { elevationNear,weinwegUnderpass } from './gradients.js'
 
 // A long triangle in the OSM map can span an entire valley. Rasterise
 // land use onto one half-metre mask per tile and drape it on the DGM.
@@ -67,6 +68,26 @@ for(const tube of tunnels)for(let i=1;i<tube.frames.length;i++){
   }
 }
 
+// Carve the open approaches without changing the independent road survey.
+const approachTiles=new WeakMap()
+function approachGrid(grid,ix,iz){
+  if(!grid||ix<13||ix>16||iz< -2||iz> -1)return grid
+  if(approachTiles.has(grid))return approachTiles.get(grid)
+  const result=grid.slice(),{x:ox,z:oz,dx,dz,length,approach}=weinwegUnderpass
+  for(let j=0;j<97;j++)for(let i=0;i<97;i++){
+    const x=ix*192+2*i-ox,z=iz*192+2*j-oz
+    const along=x*dx+z*dz,cross=z*dx-x*dz
+    if(along< -approach||along>length+approach||along>=0&&along<=length||Math.abs(cross)>17)continue
+    const h=elevationNear(ox+along*dx,oz+along*dz,dx,dz,9,NaN)
+    if(!Number.isFinite(h))continue
+    const floor=11.5+h-.23+Math.max(0,Math.abs(cross)-5.8)*.8
+    const k=j*97+i
+    result[k]=Math.max(result[k],Math.ceil((11.3-floor)/.05))
+  }
+  approachTiles.set(grid,result)
+  return result
+}
+
 function boreCut(grid,origin,n){
   const list=bores.get(origin.x/192*65536+origin.z/192)
   if(!list)return null
@@ -106,8 +127,9 @@ export function drape(batch,grid,mat,root){
   // Share the slope on both sides of each 192 m border. A central
   // difference covers 4 m horizontally, one grid unit equals 5 cm.
   const ix=root.position.x/192,iz=root.position.z/192
-  const west=reliefTile(ix-1,iz),east=reliefTile(ix+1,iz)
-  const north=reliefTile(ix,iz-1),south=reliefTile(ix,iz+1)
+  grid=approachGrid(grid,ix,iz)
+  const west=approachGrid(reliefTile(ix-1,iz),ix-1,iz),east=approachGrid(reliefTile(ix+1,iz),ix+1,iz)
+  const north=approachGrid(reliefTile(ix,iz-1),ix,iz-1),south=approachGrid(reliefTile(ix,iz+1),ix,iz+1)
   const normals=new Int8Array(vertices.length)
   const cut=roadTunnelCut(grid,root.position,n,boreCut(grid,root.position,n))
   for(let z=0,i=0;z<n;z++)for(let x=0;x<n;x++,i++){

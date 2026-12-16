@@ -6,12 +6,27 @@ import { alignment } from '../src/alignment.js'
 import { getRailGraph,platformPaths } from '../src/sidetracks-graph.js'
 import { buildRailMask } from '../src/sidetracks-mask.js'
 import { buildSidetracks } from '../src/sidetracks.js'
-import { makeService } from '../src/network.js'
+import { lines,makeService } from '../src/network.js'
 import { Track,Simulation } from '../src/simulation.js'
 import { railElevation } from '../src/gradients.js'
 
 const bretten='08215:1551',rinklingen='de:08215:1550:1:1',stadtmitte='08215:1553'
 const g=getRailGraph()
+
+test('Weinweg to Untermühlstraße remains double-track through the narrow section',()=>{
+  const line=lines.find(item=>item.id==='1')
+  for(const [ids,reverse] of [[line.stops,false],[line.back,true]]){
+    const service=makeService(ids,line.id,0,reverse)
+    const index=service.ids.indexOf(reverse?'k9':'k10')
+    assert.equal(service.ids[index+1],reverse?'k10':'k9')
+    const track=new Track(service)
+    const weinweg=service.stops[reverse?index:index+1].pos
+    for(let d=280;d<=440;d++){
+      const s=weinweg+(reverse?d:-d)
+      assert.ok(!track.singleAt(s),`single track ${d} m from Weinweg, reverse=${reverse}`)
+    }
+  }
+})
 
 test('Bretten yard includes through tracks, sidings, switches and real ends',()=>{
   const x=21582.08,z=-3634.01

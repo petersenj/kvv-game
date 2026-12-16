@@ -168,6 +168,36 @@ function tree(ctx,x,z,h,w,pine,near,wood=false) {
   }
 }
 
+// Additional trees in the mapped park between Auer Straße and Durlach station.
+export const durlachStachusTrees=[
+  [4652,300,10.8,6.6],[4674,300,12.4,7.2],[4685,289,11.3,6.8],
+  [4696,311,13.2,7.4],[4707,289,12,7],[4718,278,10.6,6.4],
+  [4718,300,13.4,7.6],[4729,278,11.4,6.8],[4751,300,12.7,7.2],
+  [4751,322,11.9,7],[4762,311,10.9,6.6],[4762,333,12.2,7.2],
+  [4773,322,13,7.4],[4784,333,11.5,6.8],
+  [4630,293,10.7,6.2],[4642,297,11.6,6.4],[4678,309,12.3,6.6],
+  [4706,317,10.9,6.4],[4710,257,11.8,6.6],[4774,337,12.1,6.8]
+]
+// Trees on the green space south of Durlacher Allee.
+export const durlachPestalozzischuleTrees=[
+  [4546,341,11.4,6.6],[4567,341,12.3,7],[4588,348,10.9,6.4],
+  [4546,355,11.8,6.6],[4574,355,12.7,7.2],[4602,355,10.8,6.4],
+  [4539,369,12.1,7],[4567,369,11.6,6.8],[4595,369,13,7.2],
+  [4546,383,11.2,6.6],[4574,383,12.2,7],[4588,383,10.7,6.4],
+  [4532,397,11.6,6.6],[4560,397,12.4,7],[4588,397,11,6.6],
+  [4546,411,12,6.8],[4574,411,10.8,6.4],[4588,418,12.6,7.2]
+]
+export function parkTrees(ctx){
+  let trees
+  if(ctx.ix===24&&ctx.iz===1)trees=durlachStachusTrees
+  else if(ctx.ix===23&&(ctx.iz===1||ctx.iz===2))trees=durlachPestalozzischuleTrees
+  else return
+  for(const [x,z,h,w] of trees){
+    if(Math.floor(x/192)===ctx.ix&&Math.floor(z/192)===ctx.iz)
+      tree(ctx,x-ctx.ix*192,z-ctx.iz*192,h,w,false,true)
+  }
+}
+
 // A modelled flight of stairs takes the place of its flat road polygon.
 // Leave its footprint clear of inferred trees as well as the road itself.
 const stepTiles=new Map()

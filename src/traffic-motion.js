@@ -111,6 +111,20 @@ function sameLevel(road,train){
   return Math.abs(train.y-pavement.height)<3
 }
 
+function reserve(node,busy,held){
+  busy[node.id]|=node.bit
+  let list=held.get(node.id)
+  if(!list)held.set(node.id,list=[])
+  list.push(node)
+}
+
+function occupied(node,busy,held){
+  if(!(busy[node.id]&node.mask))return false
+  const height=roadPoint(node.x,node.z,node.dx,node.dz).height
+  return held.get(node.id).some(other=>(node.mask&other.bit)&&
+    Math.abs(height-roadPoint(other.x,other.z,other.dx,other.dz).height)<3)
+}
+
 function curves(lane){
   if(lane.bends)return
   const bends=[],q=lane.points
@@ -279,7 +293,7 @@ function trainPaths(sim){
   return paths
 }
 
-function limitCar(car,leader,busy,trains,sim,time,dt,terminal){
+function limitCar(car,leader,busy,held,trains,sim,time,dt,terminal){
   const {lane,half,pace}=car
   const v=car.v,front=car.s+half
   let wanted=speedAt(lane,car.s,car.factor)*(sim.rain?.885:1)
@@ -299,7 +313,7 @@ function limitCar(car,leader,busy,trains,sim,time,dt,terminal){
     if(car.s-half>q.hi||car.passes.has(q))continue
     const light=q.signal?signalState(q.signal.id,q.signal.phase,time):2
     const blocked=light!==2&&!(light===1&&v*v>7.5*d)
-      ||q.nodes.some(node=>busy[node.id]&node.mask)
+      ||q.nodes.some(node=>occupied(node,busy,held))
       ||q.rails.some(rail=>trains.some(p=>sq(p.x-rail.x)+sq(p.z-rail.z)<18*18&&sameLevel(rail,p)))
     const exit=q.hi+2*half+4
     const queued=leader&&(q.rails.length||leader.v<3)&&leader.s-leader.half<exit
@@ -310,7 +324,7 @@ function limitCar(car,leader,busy,trains,sim,time,dt,terminal){
     }
     if(d<Math.max(1.7,v*.88)){
       car.passes.add(q)
-      for(const node of q.nodes)busy[node.id]|=node.bit
+      for(const node of q.nodes)reserve(node,busy,held)
     }
   }
   // Begin braking before a queue. The final bound leaves the bumper clear
@@ -326,11 +340,12 @@ function limitCar(car,leader,busy,trains,sim,time,dt,terminal){
 
 function advance(streams,busy,head,trains,sim,time,dt){
   busy.fill(0)
+  const held=new Map()
   for(const {lane,cars} of streams.values())for(const car of cars){
     while(car.zone<lane.zones.length&&lane.zones[car.zone].hi<car.s-car.half)car.zone++
     for(const q of car.passes){
       if(car.s-car.half>q.hi)car.passes.delete(q)
-      else for(const node of q.nodes)busy[node.id]|=node.bit
+      else for(const node of q.nodes)reserve(node,busy,held)
     }
   }
   for(const stream of streams.values()){
@@ -339,7 +354,7 @@ function advance(streams,busy,head,trains,sim,time,dt){
     const terminal=hold?hi-1:Infinity
     let leader
     for(const car of cars){
-      limitCar(car,leader,busy,trains,sim,time,dt,terminal)
+      limitCar(car,leader,busy,held,trains,sim,time,dt,terminal)
       leader=car
     }
     while(cars.length&&cars[0].s+cars[0].half>=hi)cars.shift()
