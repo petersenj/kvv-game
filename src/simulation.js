@@ -148,7 +148,7 @@ export class Simulation {
     this.cruise=this.auto=false
     return true
   }
-  get maxSpeed(){return this.free?(this.service.sprint?320:160):80}
+  get maxSpeed(){return this.free?(this.service.sprint?320:160):100}
 
   switch(turn) {
     if(this.finished)return
