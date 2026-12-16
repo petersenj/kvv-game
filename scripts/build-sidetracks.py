@@ -184,7 +184,10 @@ def extract(source, legs, sites):
             t = dict(obj.tags)
             road = t.get('highway') and t.get('embedded_rails')
             bore = obj.id in BORE_WAYS
-            if (kind not in RAIL and not road) or not (bore or above_ground(t)):
+            # This active Rheintalbahn way retains a stale construction:railway tag.
+            active_tags = {k: v for k, v in t.items() if k != 'construction:railway'} \
+                if obj.id == 1230923510 and kind == 'rail' else t
+            if (kind not in RAIL and not road) or not (bore or above_ground(active_tags)):
                 continue
             # Never jump across a missing reference or join on rounded coordinates.
             if any(not n.location.valid() for n in obj.nodes):

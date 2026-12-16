@@ -28,6 +28,22 @@ test('Weinweg to Untermühlstraße remains double-track through the narrow secti
   }
 })
 
+test('the restored Rastatt track connects with continuous elevations',()=>{
+  const x=-13716.93,z=20051.46
+  const edge=g.nearby(x,z,1).find(e=>g.project(e,x,z).distance<.1)
+  assert.ok(edge)
+  const start=g.nodes.get(edge.from),end=g.nodes.get(edge.to)
+  assert.equal(start.edges.length,2)
+  assert.equal(end.edges.length,3)
+  for(const node of [start,end]){
+    const height=railElevation(edge,node===start?0:edge.length)
+    for(const id of node.edges){
+      const other=g.edges[id]
+      assert.equal(railElevation(other,other.from===node.id?0:other.length),height)
+    }
+  }
+})
+
 test('Bretten yard includes through tracks, sidings, switches and real ends',()=>{
   const x=21582.08,z=-3634.01
   const nodes=[...g.nodes.values()].filter(n=>Math.hypot(n.x-x,n.z-z)<=1000)

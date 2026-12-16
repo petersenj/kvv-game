@@ -57,7 +57,10 @@ def read_rails(folder, bounds):
             tags = dict(w.tags)
             if any(tags.get(k, 'no') != 'no' for k in (
                     'area', 'construction', 'disused', 'abandoned', 'disused:railway',
-                    'abandoned:railway', 'construction:railway')):
+                    'abandoned:railway')):
+                continue
+            # Active Rheintalbahn way with a stale construction:railway tag.
+            if w.id != 1230923510 and tags.get('construction:railway', 'no') != 'no':
                 continue
             if any(not n.location.valid() for n in w.nodes):
                 continue
