@@ -11,7 +11,7 @@ function windowFrame(b,point,cx,cy,w,h,r,outer) {
   b.loft([ring(.014,.019),ring(.017,.018),ring(.018,.022),ring(.022,.022)],0x59666c,enamel)
   b.loft([ring(.022,.022),ring(.035,.025),ring(.043,.023),ring(.046,.016)],ink,rubber)
   b.loft([ring(.046,.016),ring(.058,.045),ring(.07,.058),ring(.079,.060),
-    outline(...outer,10).map(([x,y])=>point(x,y,.06))],0x526069,powder)
+    outline(...outer,10).map(([x,y])=>point(x,y,.06))],0x9ca8af,powder)
 }
 
 function sidePanel(b,d) {
@@ -189,12 +189,13 @@ export function buildShell(group,material){
   return sim=>{
     const dt=Math.max(0,sim.time-(lastTime??sim.time))
     lastTime=sim.time
-    if(sim.rain)elapsed=(elapsed+(wet?dt:0))%cycle
+    const on=sim.wiper?sim.wiper>0:sim.rain
+    if(on)elapsed=(elapsed+(wet?dt:0))%cycle
     else elapsed=Math.max(0,Math.min(elapsed,cycle-elapsed)-dt)
-    wet=!!sim.rain
+    wet=!!on
     const sweep=.5-.5*Math.cos(2*Math.PI*elapsed/cycle)
     for(const setAngle of wipers)setAngle(.542+1.368*sweep)
     group.userData.wiperPhase=elapsed/cycle
-    return elapsed>0
+    return !!on||elapsed>0
   }
 }

@@ -10,6 +10,7 @@
 <body>
 <canvas id="scene" aria-label="3D-Fahrstrecke" tabindex="-1"></canvas>
 <div id="shade"></div>
+<div id="cabTip" hidden></div>
 <header>
   <div id="service">
     <button id="line" aria-label="Linie und Fahrtrichtung wählen" title="Netzplan und Linienwahl (L)">
@@ -25,6 +26,7 @@
         <svg viewBox="0 0 32 19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 4h6M0 9h6m-5 5h4M10 3h7q3 0 7 3l6 5q2 3-2 3H7m5-7h13M5 18h25"/></svg>
         Sprint 320<kbd>Z</kbd>
       </button>
+      <button id="desk" hidden title="Fahrpult näher ansehen oder zurück zur Strecke (D)"><span data-icon="gear"></span><span id="deskLabel">Fahrpult</span><kbd>D</kbd></button>
       <span id="pace" hidden></span>
     </div>
   </div>

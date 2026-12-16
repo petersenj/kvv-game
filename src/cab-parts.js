@@ -12,7 +12,7 @@ export function cabMaterial(mat,group) {
   const uniforms={
     uNoise,uHall,uSun,uLinear,uNight,
     uToCab:{value:new T.Matrix3()}, uEye:{value:new T.Vector3()},
-    uState:{value:new T.Vector4()}, uBrake:{value:0}
+    uState:{value:new T.Vector4()}, uBrake:{value:0},uDeskLamp:{value:0}
   }
   const material=new T.ShaderMaterial({
     side:T.DoubleSide, uniforms,
@@ -32,7 +32,7 @@ export function cabMaterial(mat,group) {
         gl_Position=projectionMatrix*(modelViewMatrix*vec4(position,1.));
       }`,
     fragmentShader:/* glsl */`
-      uniform float uSun,uHall,uLinear,uNight,uBrake;
+      uniform float uSun,uHall,uLinear,uNight,uBrake,uDeskLamp;
       uniform vec4 uState;
       uniform sampler2D uNoise;
       varying vec3 vP,vN,vEye;
@@ -67,6 +67,7 @@ export function cabMaterial(mat,group) {
         vec3 result=(base*wrap*falloff*occlusion+spec*vec3(.90,.95,1.)+.04*rim)*ambient;
         result+=grain*(m==2.?.046:.022)*(.6+.4*light);
         result+=vec3(.011,.026,.034)*smoothstep(.0,.38,-p.y)*(1.-light);
+        result+=uDeskLamp*vec3(.48,.391,.29)*base*(1.-smoothstep(.35,1.08,length(p.xz-vec2(0.,-.83))));
         if(m>=5.){
           float on=m==5.?1.:m==6.?uState.x:m==7.?1.-uState.x:
                    m==8.?uState.y:m==9.?uState.z:m==10.?uState.w:uBrake;
@@ -81,7 +82,8 @@ export function cabMaterial(mat,group) {
     group.getWorldPosition(uniforms.uEye.value)
     rotation.makeRotationFromQuaternion(group.quaternion)
     uniforms.uToCab.value.setFromMatrix4(rotation).transpose()
-    uniforms.uState.value.set(+(sim.doors>0), +!!sim.auto,+!!sim.emergency,+!!sim.rain)
+    uniforms.uState.value.set(+(sim.doors>0), +!!sim.auto,+!!sim.emergency,+(sim.wiper?sim.wiper>0:!!sim.rain))
+    uniforms.uDeskLamp.value=+!!sim.deskLamp
     uniforms.uBrake.value=+(sim.acc<-.22 || !sim.speed)
   }
   return {material,update}

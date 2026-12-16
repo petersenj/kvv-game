@@ -53,7 +53,7 @@ void main(){
 // Colours are authored directly in display space. Analytic light pools and
 // reflections keep the frame cost independent of the number of ceiling lamps.
 const fragmentShader = /* glsl */ `
-uniform float uSun,uHall,uMirror,uLevel,uFade,uOffset,uNight,uRain,uLinear,uShadows;
+uniform float uHighBeam,uSun,uHall,uMirror,uLevel,uFade,uOffset,uNight,uRain,uLinear,uShadows;
 uniform vec3 uHead,uForward,uSunDirection,uOrigin;
 uniform sampler2D uNoise,uFloor,uStone;
 uniform sampler2D uGravel,uGrass,uConcrete,uAsphalt;
@@ -228,7 +228,7 @@ void main(){
   vec3 r=vec3(dot(worldRay,right),worldRay.y,-dot(worldRay,forward));
   float beamWidth=max(0.,ahead);
   float beamProfile=length(vec2((abs(across)-.77)/(.92+.135*beamWidth),(height-1.02)/(.64+.077*beamWidth)));
-  float beam=(1.-smoothstep(.48,1.58,beamProfile))*smoothstep(-.01,2.1,ahead)*(1.-smoothstep(20.,72.,ahead));
+  float beam=(1.-smoothstep(.48,1.58,beamProfile))*smoothstep(-.01,2.1,ahead)*(1.+.48*uHighBeam)*(1.-smoothstep(20.+32.*uHighBeam,72.+62.*uHighBeam,ahead));
   float pool=.5+.5*cos(p.z*1.0472);
   float crossPool=.5+.5*cos((p.x-.55)*2.);
   float sideDistance=abs(p.x+1.875);
@@ -617,7 +617,7 @@ export function createMaterials() {
     uLamps:{value:null},uLampFloor:{value:null},uLampGrid:{value:new T.Vector2()},uUrbanDatum:{value:0},
     uShadowTransform:{value:new T.Matrix4()},uSunDirection:{value:new T.Vector3(.614,.72,-.393).normalize()},
     uNoise:{value:noise},uSize:{value:new T.Vector2()},uFloor:{value:null},
-    uMirror:{value:0},uLevel:{value:.365},uFade:{value:0},uHall:{value:1},uSun:{value:0},
+    uHighBeam:{value:0},uMirror:{value:0},uLevel:{value:.365},uFade:{value:0},uHall:{value:1},uSun:{value:0},
     uHead:{value:new T.Vector3()},uForward:{value:new T.Vector3()},uOrigin:{value:new T.Vector3()},uMouth:{value:new T.Vector4()},
     uOppositeMouth:{value:new T.Vector4()},
     uBoreAxis:{value:new T.Vector4()},uBoreStep:{value:0},uBoreProfile:{value:new Float32Array(17*4)},

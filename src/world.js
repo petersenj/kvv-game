@@ -96,10 +96,9 @@ export class World {
     this.overpasses=buildOverpasses(this.mat)
     this.scene.add(this.overpasses)
     this.scene.add(this.terrain,this.traffic,this.adjacent,this.yardTrains,this.railSignals,this.catenary,this.lineTunnels,this.riverBridges)
-    this.cab=createCab(this.mat)
-    this.scene.add(this.cab.group)
     this.train=sim.service.sprint?createSprint(this.mat,sim.service):makeTrain(this.mat,sim.service)
-    this.scene.add(this.train.group)
+    this.cab=createCab(this.mat,this.train.model)
+    this.scene.add(this.cab.group,this.train.group)
     this.counterTrains=new Map()
     this.counter=null
     this.counterTraffic=createCounterTraffic()
@@ -118,7 +117,8 @@ export class World {
   }
   setMode(mode){
     if(mode!==6)this.walk=null
-    this.mode=mode; this.pan=0; this.tilt=0; this.zoom=1; this.sight=null
+    this.deskView=false
+    this.mode=mode; this.pan=0; this.tilt=mode===1?-.144:0; this.zoom=1; this.sight=null
   }
   reroute(sim,from) {
     this.track=sim.track
@@ -292,6 +292,7 @@ export class World {
     const hall=smooth((local+76)/18)*(1-smooth((local-32)/16))
     const u=mat.uniforms
     u.uHall.value=hall;u.uSun.value=sun;u.uOffset.value=local
+    u.uHighBeam.value=+!!sim.highBeam
     u.uNight.value=sim.night?1:0;u.uRain.value=sim.rain?1:0
     u.uHead.value.set(...track.at(s,0,1))
     u.uUrbanDatum.value=track.level(s)===11.5?u.uHead.value.y-12.5:0

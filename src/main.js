@@ -1,3 +1,4 @@
+import {cabInput} from './cab-input.js'
 import {menus} from './menus.js'
 import {groundTextures} from './ground-textures.js'
 import {loadSurfaces} from './surfaces.js'
@@ -14,13 +15,13 @@ let sim,world,input={},paused=false,invalid=true,lastTime=0,noticeTimer
 let automaticView=true,rate=1,lastDraw=0
 const menu=$('menu'),sound=new Sound()
 const web=typeof __WEB__!=='undefined'&&__WEB__?globalThis.__railWeb:null
-let waiting=false,pendingWalk=false
+let waiting=false,pendingWalk=false,panel,drag
 function notify(message,ms=2600){
   clearTimeout(noticeTimer)
   $('message').textContent=message;$('message').hidden=false
   noticeTimer=setTimeout(()=>$('message').hidden=true,ms)
 }
-function release(){input={};world?.walk?.release();invalid=true}
+function release(){drag=null;panel?.cancel();input={};world?.walk?.release();invalid=true}
 function resume() {
   dialogs.clean()
   menu.close();paused=false;sound.pause(false);lastTime=performance.now();invalid=true
@@ -82,6 +83,7 @@ function enterWalk(){
   invalid=true
 }
 function camera(index){
+  panel?.cancel();drag=null
   if(index===6)return enterWalk()
   if(world.walk){
     release()
@@ -137,7 +139,71 @@ function toggleSprint(){
   resetVehicle()
   notify(sim.service.sprint?'Sprint 320 · 20 m · V für Dauerfahrt':world.train.model+' · Linienfahrzeug')
 }
+function focusDesk(){
+  if(world.mode!==1)return
+  const close=!world.deskView
+  world.setMode(1)
+  world.deskView=close
+  if(close){
+    world.tilt=-.416
+    world.zoom=clamp(world.cam.aspect*1.04,.95,1.83)
+  }
+  invalid=true
+}
+function cabAction(id){
+  if(paused||waiting||world.mode!==1)return
+  invalid=true
+  const toggle=(key,name)=>{
+    sim[key]=!sim[key]
+    notify(name+(sim[key]?' ein':' aus'),1300)
+  }
+  switch(id){
+    case 'open':case 'close':
+      if(sim.doorMode===(id==='open'?'closed':'open'))doors()
+      else notify(sim.doorMode==='closed'?'Türen bereits geschlossen':sim.doorMode==='open'?'Türen bereits offen':'Türvorgang läuft',1200)
+      break
+    case 'emergency':
+      sim.cruise=sim.auto=false
+      if(sim.v>0){
+        sim.activateEmergency()
+        notify('Notbremsung')
+      }else notify('Zug steht',1200)
+      break
+    case 'left':case 'right':sim.switch(id==='left'?-1:1);break
+    case 'points':
+      if(sim.free&&sim.switchInfo)points()
+      else sim.switch(1)
+      break
+    case 'wiper':
+      sim.wiper=sim.wiper===1?-1:sim.wiper===-1?0:1
+      notify('Scheibenwischer · '+['Aus','Automatik','Ein'][sim.wiper+1],1300)
+      break
+    case 'assist':
+      if(sim.free)notify('Bremsassistent nur im Linienbetrieb')
+      else toggle('assist','Bremsassistent')
+      break
+    case 'recover':
+      if(sim.missed)sim.recover()
+      else notify('Kein verpasster Halt',1300)
+      break
+    case 'mute':$('sound').click();break
+    case 'high':toggle('highBeam','Fernlicht');break
+    case 'lamp':toggle('deskLamp','Pultbeleuchtung');break
+    case 'light':weather('night');break
+    case 'rain':weather('rain');break
+    case 'bell':sound.bell();notify('Glocke',600);break
+    case 'auto':toggleAuto();break
+    case 'reverse':sim.reverse();break
+    case 'focus':focusDesk();break
+    case 'map':routes();break
+    case 'free':toggleFree();break
+    case 'walk':enterWalk();break
+    case 'cruise':cruise();break
+    case 'settings':dialogs.settings();break
+  }
+}
 function bind(){
+  $('desk').onclick=focusDesk
   $('walk').onclick=enterWalk
   $('leaveWalk').onclick=view
   bindJoystick($('walkPad'),()=>world.walk)
@@ -184,7 +250,8 @@ function bind(){
     if(action||e.code==='KeyO'||e.code==='KeyG'||e.code==='Escape')e.preventDefault()
     if(['+','-','='].includes(e.key) && !e.repeat){time(rate*(e.key==='-'?.5:2));return}
     if(e.repeat)return
-    if(e.code==='KeyZ')toggleSprint()
+    if(e.code==='KeyD'&&!world.walk)focusDesk()
+    else if(e.code==='KeyZ')toggleSprint()
     else if(action)press(action)
     else ({Digit1:()=>camera(0),Digit2:()=>camera(1),Digit3:()=>camera(2),Digit4:()=>camera(3),Digit5:()=>camera(4),Digit6:()=>camera(5),KeyV:cruise,KeyH:()=>document.body.classList.toggle('hide-hud'),KeyN:()=>weather('night'),KeyJ:()=>weather('rain'),KeyG:toggleFree,KeyQ:()=>sim.switch(-1),KeyE:()=>sim.switch(1),KeyX:()=>sim.reverse(),KeyB:()=>sound.bell(),KeyT:doors,KeyR:()=>sim.recover(),KeyC:view,Escape:pause,KeyP:pause,KeyF:()=>$('full').click(),KeyA:toggleAuto,KeyL:routes,KeyO:()=>dialogs.routes(false,true),KeyM:()=>$('sound').click()})[e.code]?.()
   })
@@ -198,17 +265,31 @@ function bind(){
     if(document.hidden && !paused && (sim.v>0||sim.auto||sim.cruise))pause()
   })
   const canvas=$('scene')
-  let drag
-  canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,world.pan,world.tilt];canvas.setPointerCapture(e.pointerId)}
+  panel=cabInput(canvas,$('cabTip'),{
+    world,enabled:()=>!paused&&!waiting,run:cabAction,
+    effort(value){
+      if(value!=null){
+        sim.auto=sim.cruise=false
+        if(value>0&&!(sim.cabEffort>0)&&sim.doorMode==='open')notify('Zuerst die Türen schließen',1200)
+      }
+      sim.cabEffort=value
+      invalid=true
+    }
+  })
+  canvas.onpointerdown=e=>{
+    if(paused||waiting||drag||panel.down(e))return
+    drag=[e.clientX,e.clientY,world.pan,world.tilt,e.pointerId];canvas.setPointerCapture(e.pointerId)
+  }
   canvas.onpointermove=e=>{
-    if(!drag)return
+    if(!drag){panel.move(e);return}
+    if(e.pointerId!==drag[4])return
     world.pan=world.mode>=5?drag[2]+(e.clientX-drag[0])*.005:clamp(drag[2]+(e.clientX-drag[0])*.003,-1.45,1.45)
-    world.tilt=clamp(drag[3]+(e.clientY-drag[1])*.003,world.walk?-1.31:-.62,world.mode>=5?1.38:.62)
+    world.tilt=clamp(drag[3]+(e.clientY-drag[1])*.003,world.walk?-1.31:world.mode===1?-1.05:-.62,world.mode>=5?1.38:.62)
     invalid=true
   }
-  canvas.onlostpointercapture=()=>drag=null
-  canvas.ondblclick=()=>{world.walk?.reset();world.setMode(world.mode);invalid=true}
-  canvas.onwheel=e=>{world.zoom=clamp(world.zoom-e.deltaY*.001,world.mode===5?.49:.84,world.mode===5?3:1.8);invalid=true}
+  canvas.onlostpointercapture=e=>{if(drag?.[4]===e.pointerId)drag=null}
+  canvas.ondblclick=e=>{if(panel.pick(e))return;world.walk?.reset();world.setMode(world.mode);invalid=true}
+  canvas.onwheel=e=>{world.zoom=clamp(world.zoom-e.deltaY*.001,world.mode===5?.49:.84,world.mode===5||world.mode===1?3:1.8);invalid=true}
 }
 function frame(now){
   const dt=clamp((now-lastTime)/1000,0,.2)
@@ -223,8 +304,10 @@ function frame(now){
     }
     if(waiting){waiting=false;sound.pause(false);invalid=true}
     if(pendingWalk){pendingWalk=false;enterWalk()}
-    const moving=sim.dwell>0||sim.v>0||sim.doorMode==='closing'||sim.doorMode==='opening'||sim.auto||input.power||sim.cruise
-    const driving=sim.cruise?{...input,power:true}:input
+    const moving=!!sim.cabEffort||sim.dwell>0||sim.v>0||sim.doorMode==='closing'||sim.doorMode==='opening'||sim.auto||input.power||sim.cruise
+    const lever=sim.cabEffort
+    const driving=lever?{...input,power:input.power||Math.max(0,lever),brake:input.brake||Math.max(0,-lever)}
+      :sim.cruise?{...input,power:true}:input
     if(world.walk){
       sim.time+=dt
       sim.dwell=Math.max(0,sim.dwell-dt)
@@ -243,7 +326,14 @@ function frame(now){
       if(ev.type==='finish')finish()
       invalid=true
     }
-    if(invalid||moving||sim.dwell>0||now-lastDraw>125)updateUI(sim,input,world.mode)
+    if(invalid||moving||sim.dwell>0||now-lastDraw>125){
+      $('desk').hidden=world.mode!==1
+      $('desk').setAttribute('aria-pressed',String(world.deskView))
+      write('deskLabel',world.deskView?'Strecke':'Fahrpult')
+      document.body.classList.toggle('in-cab',world.mode===1)
+      document.body.classList.toggle('desk-view',world.deskView)
+      updateUI(sim,driving,world.mode)
+    }
     if(invalid||moving||sim.rain||world.cab.group.userData.wipersActive||now-lastDraw>125){
       if(web&&!web.ready(sim,rate)){requestAnimationFrame(frame);return}
       world.draw(sim);sound.update(sim);invalid=false;lastDraw=now

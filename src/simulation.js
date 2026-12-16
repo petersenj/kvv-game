@@ -327,6 +327,15 @@ export class Simulation {
     this.finished = true; this.auto = false; this.emit('finish')
   }
 
+  activateEmergency(){
+    this.auto=this.cruise=false
+    if(this.v>0&&!this.emergency){
+      this.emergency=true
+      this.penalty+=8
+      this.emit('emergency')
+    }
+  }
+
   step(dt, input = {}) {
     if (this.finished) return
     this.time += dt
@@ -374,8 +383,10 @@ export class Simulation {
     const safeSpeed = Math.sqrt(1.86*Math.max(0,rem-.08))
     const sprint=this.free&&this.service.sprint
     const drag = .035 + this.v*this.v*(sprint?.000077:.00018) + this.track.grade(this.s)*9.81
-    let demand = input.power || this.auto ? Math.max(.58,1.35 - this.v*.03) - drag : -drag
-    if (this.free && input.power) demand=(sprint?3.18-this.v*.018:1.94-this.v*.0135)-drag
+    // A held key requests full effort. A dragged controller supplies 0…1.
+    const traction=this.free&&input.power?(sprint?3.18-this.v*.018:1.94-this.v*.0135)
+      :Math.max(.58,1.35-this.v*.03)
+    let demand=traction*(input.power||this.auto||0)-drag
     if (!this.v && !input.power && !this.auto) demand = 0
     this.cue = ''
     if (assisted) {
@@ -391,16 +402,17 @@ export class Simulation {
       if (kmh > this.limit + 1) this.penalty = Math.min(30,this.penalty + dt * 1.5)
       if (rem < this.v * this.v / 2.15 + this.v * 1.5 && this.v > .5) this.cue = 'Jetzt bremsen'
     }
-    if (input.brake) { demand = sprint?-3.2:this.free?-2.25:-1.32; this.cue = '' }
+    if (input.brake) {
+      const brake=(sprint?-3.2:this.free?-2.25:-1.32)*input.brake
+      if(brake<=demand){demand=brake;this.cue=''}
+    }
     const railEnd=this.service.rail&&!this.service.rail.open?this.service.end-this.s:Infinity
     if(railEnd<this.v*this.v/3.5+this.v*1.6+3){
       const target=Math.sqrt(3.2*Math.max(0,railEnd-.22))
       demand=Math.min(demand,(target-this.v)*2.7)
       this.cue=railEnd<.6?'Gleisende · X zum Wenden':'Gleisende'
     }
-    if (input.emergency && this.v > 0 && !this.emergency) {
-      this.emergency = true; this.penalty += 8; this.emit('emergency')
-    }
+    if (input.emergency) this.activateEmergency()
     if (this.emergency || input.emergency || this.missed) demand = this.free?-4.6:-2.35
     const jerk = (this.emergency || this.missed ? 8 : 2.6) * dt
     this.acc = clamp(this.acc + clamp(demand - this.acc, -jerk, jerk), this.free?-4.6:-2.35, sprint?3.22:this.free?2.45:1.45)

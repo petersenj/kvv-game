@@ -75,3 +75,26 @@ test('Line driving respects the vehicle top speed independently of the local spe
     assert.equal(sim.maxSpeed,160)
   }
 })
+
+test('Analog effort respects the door lock, proportional traction and latched emergency stop',()=>{
+  const sim=new Simulation(initial(),true)
+  drive(sim,1,{power:.5})
+  assert.equal(sim.speed,0)
+  sim.toggleDoors()
+  drive(sim,3,{})
+  drive(sim,1,{power:.5})
+  const partial=sim.acc
+  assert.ok(partial>.5&&partial<1.1)
+  drive(sim,1,{power:1})
+  assert.ok(sim.acc>partial*1.7)
+  drive(sim,1,{brake:.5})
+  assert.ok(sim.acc<0&&sim.acc>-1.2)
+  sim.cruise=true
+  sim.activateEmergency()
+  sim.activateEmergency()
+  assert.equal(sim.cruise,false)
+  assert.equal(sim.events.filter(event=>event.type==='emergency').length,1)
+  drive(sim,3,{})
+  assert.equal(sim.speed,0)
+  assert.equal(sim.emergency,false)
+})

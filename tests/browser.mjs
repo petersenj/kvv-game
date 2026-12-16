@@ -279,7 +279,22 @@ try{
     await press(String(index+1))
     await wait(v=>document.querySelector('#viewName').textContent===v,label)
   }
-  await press('2');await press('j')
+  await press('2')
+  await wait(()=>document.body.classList.contains('in-cab'))
+  // Hit the rendered controls in the standard 1366 × 810 driving view.
+  // This also catches HUD elements intercepting the controller.
+  await page.mouse.move(858,570)
+  await wait(()=>document.getElementById('cabTip').textContent.startsWith('Scheibenwischer'))
+  await page.mouse.click(858,570)
+  await wait(()=>document.getElementById('message').textContent==='Scheibenwischer · Ein')
+  await page.mouse.click(858,570)
+  await page.mouse.click(858,570)
+  await wait(()=>document.getElementById('message').textContent==='Scheibenwischer · Automatik')
+  await click('desk')
+  await wait(()=>document.body.classList.contains('desk-view'))
+  await press('d')
+  await wait(()=>!document.body.classList.contains('desk-view'))
+  await press('j')
   const dayHour=(await value('displayTime')).slice(0,2)
   await press('n')
   if(!live)await wait(()=>document.querySelector('#displayTime').textContent==='02:00'&&

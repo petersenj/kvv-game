@@ -1,7 +1,8 @@
+import {doorCentersFor,vehicleLength,coupledVehicle} from './vehicle-layout.js'
 import {linePaint} from './line-colors.js'
 import * as T from 'three'
 import { canvas, decal } from './geometry.js'
-import { Parts, mount, ink, seal, trim, alloy, steel, rubber, enamel, powder, lit, doors, ready, braking } from './cab-parts.js'
+import { Parts, mount, ink, seal, alloy, steel, rubber, enamel, powder, lit, doors, ready, braking } from './cab-parts.js'
 import { timetableTime } from './timetable.js'
 
 const white='#f3faff', blue='#afc9da', amber='#ffd257', green='#71ebbb', red='#ff7967'
@@ -41,41 +42,21 @@ function status(sim) {
 
 function drawDriver(p,sim) {
   const speed=Math.round(sim.speed)
-  const max=sim.maxSpeed>160 || sim.speed>160 || sim.limit>160 ? 320 : sim.free || sim.speed>80 || sim.limit>80 ? 160 : 80
-  const over=speed>sim.limit+1
   const time=new Date(8*3600000+12*60000+timetableTime(sim)*1000)
-  const face=p.createLinearGradient(0,0,150,300)
-  face.addColorStop(0,'#1c303d');face.addColorStop(1,'#06101a')
-  fill(p,0,0,720,288,face)
-  // The target marker is independent of the current speed and of the scale.
-  const a=v=>Math.PI*(.773+1.454*constrain(v/max,1))
-  const arc=(end,color)=>{
-    p.beginPath();p.arc(142,150,124,a(0),a(end))
-    p.strokeStyle=color;p.lineWidth=9;p.stroke()
-  }
-  arc(max,'#395262');arc(sim.speed,over?amber:'#68dfc4')
-  for(let i=0;i<=40;i++) {
-    const t=a(max*i/40),c=Math.cos(t),s=Math.sin(t)
-    const major=i%5===0, r=major?96:105
-    line(p,142+c*r,150+s*r,142+c*114,150+s*114,major?4:2.6,major?white:blue)
-    if(i%10===0)text(p,i/40*max,142+c*83,151+s*83,19,blue,40,'center')
-  }
-  for(const [v,col] of [[sim.limit,amber],[sim.speed,white]]){
-    const c=Math.cos(a(v)),s=Math.sin(a(v))
-    line(p,142+c*101,150+s*101,142+c*137,150+s*137,7,col)
-  }
-  text(p,speed,142,146,speed>=100?64:77,over?amber:white,127,'center',760)
-  text(p,'km/h',142,202,25,blue,100,'center')
-  // An effort bar with a fixed centre detent. Left is braking.
-  fill(p,65,257,154,10,'#314450')
-  fill(p,142,257,Math.sign(sim.acc)*constrain(Math.abs(sim.acc)/1.4,1)*77,10,sim.acc<0?amber:green)
-  fill(p,140,251,4,22,white)
+  fill(p,0,0,720,288,'#0b1c2a')
+  fill(p,0,0,288,288,'#152e40')
+  text(p,'km/h',144,39,29,blue,260,'center')
+  text(p,speed,144,132,108,speed>sim.limit?amber:white,255,'center')
+  text(p,sim.partialRelease?'Teilfreigabe':sim.doorMode==='closed'?'Türen zu':sim.platformSide<0?'Tür links':'Tür rechts',144,224,29,sim.doors?amber:green,268,'center')
+  fill(p,24,263,240,10,'#486479')
+  fill(p,144,263,Math.sign(sim.acc)*constrain(Math.abs(sim.acc)/1.4,1)*118,10,sim.acc<0?amber:green)
+  fill(p,142,258,4,19,white)
   line(p,296,16,296,271,2,'#36515f')
   fill(p,315,14,385,47,'#253f51')
   text(p,'LIMIT',329,38,23,blue)
   text(p,(sim.limitEstimated?'≈':'')+sim.limit,412,38,34,amber,100)
   text(p,time.toISOString().slice(11,19),685,38,27,white,167,'right')
-  text(p,sim.next?'NÄCHSTER HALT':'ENDSTATION',320,89,22,blue)
+  text(p,sim.next?'NÄCHSTER HALT'+(sim.platformRef?'   Gl. '+sim.platformRef:''):'ENDSTATION',320,89,22,blue)
   text(p,(sim.next||sim.here).name,319,128,40,white,384)
   const change=sim.nextLimit
   text(p,sim.next?meters(sim.remaining):'Ziel erreicht',319,179,35,amber,change?172:370)
@@ -130,87 +111,121 @@ function drawRoute(p,sim,branch) {
   }
 }
 
-// The display is recessed into a rubber gasket. Each key has a distinct cap,
-// an inset base and a narrow printed bar on the crown.
-function display(root,material,x,y,z,yaw,w,h,texture){
-  const g=mount(root,x,y,z,-.237,yaw), b=new Parts()
-  b.bezel(0,-.013,-.118,w+.093,h+.086,.102,.03,trim,powder,.015)
-  b.bezel(0,0,-.027,w+.083,h+.067,.028,.022,seal,rubber)
-  b.bezel(0,0,-.013,w+.075,h+.059,.024,.016,0x29343b,powder)
-  b.bezel(0,0,.009,w+.024,h+.023,.006,.009,seal,rubber)
-  b.studs(0,0,.011,w+.047,h+.032,.0038)
-  for(const d of [-1,1]){
-    for(let i=0;i<5;i++){
-      const cx=d*(w*.5+.024),cy=h*(i-2)/4.92
-      b.bezel(cx,cy,.011,.021,.027,.005,.004,seal,rubber)
-      b.bezel(cx,cy,.014,.017,.024,.006,.003,0x59666e,powder)
-      b.box(cx,cy,.0204,.0076,.002,.001,0xafbbc2,enamel)
-    }
-  }
-  b.box(-w*.5+.016,-h*.5-.02,.012,.014,.004,.003,0x70ebb5,lit)
-  b.box(-w*.5+.04,-h*.5-.02,.012,.011,.004,.003,0xffcd48,doors)
+function display(g,material,x,y,w,h,texture){
+  const b=new Parts()
+  b.bezel(x,y,-.014,w+.055,h+.061,.024,.009,seal,rubber)
+  b.bezel(x,y,.007,w+.045,h+.052,.009,.006,0x293039,powder)
+  b.studs(x,y,.016,w+.023,h+.03,.003)
+  b.bezel(x,y,.015,w+.008,h+.008,.004,.003,seal,rubber)
+  b.box(x-w*.5+.018,y-h*.5-.014,.017,.008,.003,.001,0x72ffa9,lit)
   b.mesh(material,g)
   texture.minFilter=T.LinearMipmapNearestFilter
-  decal(g,texture,[0,0,.0158],w,h,0,0,false)
+  decal(g,texture,[x,y,.0195],w,h,0,0,false)
 }
 
-function pressureGauge(root,material){
-  const g=mount(root,-.494,-.33,-1.194,-.235,.262),b=new Parts()
-  b.bezel(0,-.011,-.11,.255,.296,.1,.036,trim,powder,.015)
-  b.bezel(0,0,-.023,.238,.263,.03,.021,ink,rubber)
-  b.bezel(0,0,.003,.224,.254,.01,.017,0x374349,powder)
-  b.studs(0,0,.013,.199,.225)
-  b.turn(0,.009,.012,[[0,.106],[.009,.105],[.016,.098]],seal,rubber,56)
-  b.turn(0,.009,.026,[[0,.101],[.004,.1],[.006,.095]],alloy,steel,56)
-  b.turn(0,.009,.031,[[0,.096],[.004,.096],[.008,.089]],ink,rubber,56)
-  const face=canvas(320,320,p=>{
-    const col=p.createLinearGradient(120,0,200,320)
-    col.addColorStop(0,'#243443');col.addColorStop(1,'#090f14')
-    disk(p,160,160,159,col)
-    for(let i=0;i<=50;i++){
-      const a=Math.PI*(.75+1.5*i/50),c=Math.cos(a),s=Math.sin(a)
-      const r=i%5?132:122
-      line(p,160+c*r,160+s*r,160+c*144,160+s*144,i%5?2.4:5,i>45?red:white)
-      if(i%5===0)text(p,i/5,160+c*101,161+s*101,26,white,42,'center')
-    }
-    text(p,'bar',160,93,22,blue,90,'center')
-    text(p,'DRUCK',160,237,19,blue,130,'center')
-    const highlight=p.createLinearGradient(90,60,158,168)
-    highlight.addColorStop(0,'#8facc119');highlight.addColorStop(1,'#7eb0c500')
-    disk(p,160,160,154,highlight)
-  })
-  decal(g,face,[0,.009,.0398],.176,.176,0)
-  // Fixed supply pointer and a simulated brake line linked to deceleration.
-  b.bar([-.009,0,.041],[.064,.043,.041],.0032,0xff6952,lit,8,.0012)
-  b.turn(0,.009,.043,[[0,.012],[.004,.012],[.006,.009]],alloy,steel,18)
-  b.turn(0,.009,.048,[[0,.007],[.003,.006]],ink,enamel,16)
-  for(const [x,color,source] of [[-.057,0x55efba,ready],[0,0xffbd3b,doors],[.057,0xff6642,braking]]){
-    b.bezel(x,-.107,.013,.045,.02,.005,.004,seal,rubber)
-    b.bezel(x,-.107,.017,.035,.01,.003,.003,color,source)
+function speedometer(root,material){
+  const g=mount(root,-.065,.032,0),b=new Parts()
+  b.turn(0,0,0,[[0,.079],[.005,.081],[.012,.079]],ink,rubber,56)
+  b.turn(0,0,.011,[[0,.078],[.005,.076],[.006,.074]],alloy,steel,56)
+  b.turn(0,0,.016,[[0,.075],[.005,.073],[.006,.071]],seal,rubber,56)
+  const dial=canvas(512,512,()=>{})
+  decal(g,dial,[0,0,.0224],.14,.14,0)
+  const n=new Parts(),needle=mount(g,0,0,.0235)
+  n.bar([-.014,0,0],[.062,0,0],.0032,0xfbf3de,lit,8,.001)
+  n.mesh(material,needle)
+  b.turn(0,0,.025,[[0,.01],[.004,.009],[.005,.006]],ink,enamel,24)
+  for(const [x,c,m] of [[-.055,0x55efba,ready],[0,0xffbd3b,doors],[.055,0xff6642,braking]]){
+    b.bezel(x,-.073,.003,.028,.011,.005,.004,seal,rubber)
+    b.bezel(x,-.073,.008,.021,.006,.003,.002,c,m)
   }
   b.mesh(material,g)
-  const needle=mount(g,0,.009,.044),n=new Parts()
-  n.bar([-.017,0,0],[.078,0,0],.0033,0xf5f8ee,lit,8,.0014)
-  n.mesh(material,needle)
+  let last
   return sim=>{
-    const pressure=sim.speed<.2?2.9:constrain(-sim.acc*2.35,5.6)
-    needle.rotation.z=Math.PI*(1.25-.15*pressure)
+    const max=sim.maxSpeed>160?320:sim.maxSpeed>120?160:sim.maxSpeed>80?120:100
+    const a=v=>Math.PI*(.75+1.5*constrain(v/max,1))
+    if(max!==last){
+      const p=dial.image.getContext('2d')
+      p.clearRect(0,0,512,512)
+      const glass=p.createLinearGradient(0,0,190,490)
+      glass.addColorStop(0,'#444a4f');glass.addColorStop(.52,'#1d2024');glass.addColorStop(1,'#0f1216')
+      disk(p,256,256,256,glass)
+      const step=max===320?40:max===160?20:10
+      for(let i=0;i<=max/step*5;i++){
+        const v=i*step/5,c=Math.cos(a(v)),s=Math.sin(a(v)),r=i%5?218:198
+        line(p,256+c*r,256+s*r,256+c*238,256+s*238,i%5?3:6,white)
+        if(i%5===0)text(p,v,256+c*165,256+s*165,35,white,72,'center')
+      }
+      text(p,'km/h',256,331,28,white,120,'center')
+      text(p,'V',256,182,23,blue,45,'center')
+      dial.needsUpdate=true
+      last=max
+    }
+    needle.rotation.z=-a(sim.speed)
   }
 }
 
-export function instruments(root,material){
+function diagnostics(p,sim,model){
+  fill(p,0,0,640,420,'#11262d')
+  fill(p,0,0,640,70,'#294c58')
+  text(p,model,26,34,32,white,226)
+  text(p,'Fahrzeugstatus',614,34,28,white,315,'right')
+  text(p,'Türen',26,115,29,blue)
+  text(p,status(sim)[0],615,115,30,status(sim)[1],380,'right')
+  const side=sim.platformSide<0?-1:1
+  const n=coupledVehicle(sim.service)?2:1
+  for(let i=0;i<n;i++){
+    const x=28+i*585/n,w=585/n-8
+    fill(p,x,172,w,70,'#59747b')
+    fill(p,x+5,177,w-10,60,'#193d45')
+  }
+  const carLength=vehicleLength(sim.service)
+  for(const [i,s] of doorCentersFor(sim.service).entries()){
+    const x=28+577*s/carLength,w=20/n
+    for(const d of [-1,1]){
+      const open=sim.doors&&side===d&&(sim.doorMask&(1<<i))
+      fill(p,x-w,d===-1?163:233,w*2,18,open?amber:green)
+    }
+  }
+  for(const [i,name,value] of [[0,'Bremsdruck',(sim.speed<.2?2.9:constrain(-sim.acc*2.35,5.6)).toFixed(1)+' bar'],
+    [1,'Antrieb',sim.acc>0?'Zugkraft':sim.acc<-.22?'Bremsen':'Bereit'],
+    [2,'Wischer',sim.wiper===1?'Ein':sim.wiper===-1?'Aus':'Auto']]){
+    text(p,name,26+i*205,315,25,blue,188)
+    text(p,value,26+i*205,367,32,white,182)
+  }
+}
+
+export function instruments(root,material,desk,add,model){
   const driver=canvas(720,288,()=>{}),route=canvas(472,270,()=>{})
-  display(root,material,-.048,-.325,-1.226,0,.546,.218,driver)
-  display(root,material,.49,-.328,-1.197,-.282,.349,.2,route)
-  const gauge=pressureGauge(root,material)
+  display(desk,material,-.445,0,.226,.121,driver)
+  display(desk,material,.443,.026,.222,.133,route)
+  add(desk,'focus','Pultansicht wechseln · D',-.445,0,.02,.225,.124)
+  add(desk,'map','Fahrplan und Netz · L',.443,.026,.02,.223,.134)
+  const plate=canvas(560,70,p=>{
+    p.fillStyle='#24282c';p.fillRect(0,0,560,70)
+    text(p,model,18,36,39,white,239)
+    text(p,'FÜHRERSTAND  1',542,36,28,blue,260,'right')
+  })
+  decal(desk,plate,[-.445,-.113,-.012],.224,.028,0,0,false)
+  const side=mount(root,.722,-.465,-.735,-.61,-.87)
+  const aux=canvas(640,420,()=>{})
+  const b=new Parts()
+  b.bezel(0,-.17,-.144,.424,.67,.124,.012,0x677579,powder)
+  b.bezel(0,0,-.025,.429,.299,.009,.007,0x12161a,powder)
+  b.bezel(0,.15,-.151,.45,.016,.224,.005,0x929fa4,powder)
+  b.mesh(material,side)
+  display(side,material,0,0,.344,.224,aux)
+  add(side,'settings','Einstellungen',0,0,.02,.345,.224)
+  const gauge=speedometer(desk,material)
+  add(desk,'focus','Pultansicht wechseln · D',-.065,.032,.025,.146,.146)
   let lastTime=-1,previous,service,lastStatus,routeKey
   return sim=>{
     gauge(sim)
-    const state=[sim.doorMode,sim.emergency,sim.auto,sim.free,sim.cruise,sim.cue,sim.current,sim.limit,sim.limitEstimated,sim.night].join('|')
+    const state=[sim.doorMode,sim.emergency,sim.auto,sim.free,sim.cruise,sim.cue,sim.current,sim.wiper,sim.limit,sim.limitEstimated,sim.night].join('|')
     const change=sim!==previous||service!==sim.service
     if(change||state!==lastStatus||sim.time<lastTime||sim.time-lastTime>=.083){
       drawDriver(driver.image.getContext('2d'),sim)
-      driver.needsUpdate=true
+      diagnostics(aux.image.getContext('2d'),sim,model)
+      aux.needsUpdate=driver.needsUpdate=true
       lastTime=sim.time;previous=sim;service=sim.service;lastStatus=state
     }
     // On a scheduled run, show the stops until the branch is on this leg.
