@@ -60,14 +60,16 @@ test('Sprint cab reversal uses the rear coupler, including Bretten platforms 5 a
 })
 
 test('Line driving respects the vehicle top speed independently of the local speed limit',()=>{
-  for(const [id,max] of [['1',70],['2',80],['S4',100]]){
-    const sim=new Simulation(route(lines.findIndex(l=>l.id===id)))
+  for(const [id,max] of [['1',80],['2',80],['S4',100],['S2 Hauptbahnhof - Messe',100]]){
+    const line=lines.findIndex(l=>l.id===id)
+    const {legs}=route(line)
+    const first=legs.reduce((a,l,j)=>l.metres>legs[a].metres?j:a,0)
+    const sim=new Simulation(route(line,false,first))
     assert.equal(sim.maxSpeed,max)
     sim.assist=false
     sim.toggleDoors()
-    // Isolate the vehicle from the route and keep the test on a long open leg.
-    Object.defineProperty(sim,'remaining',{get:()=>2000})
-    drive(sim,50,{power:true})
+    drive(sim,40,{power:true})
+    assert.ok(sim.remaining>0)
     assert.ok(Math.abs(sim.speed-max)<.01,id+' reached '+sim.speed)
     sim.setFree(true)
     assert.equal(sim.maxSpeed,160)

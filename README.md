@@ -1,6 +1,6 @@
 # Stadtbahn Karlsruhe
 
-Fahre mit der S4 über die Brücke nach Bretten, wechsle am Hauptbahnhof den Führerstand oder erkunde den Karlsruher Stadtbahntunnel. Der private 3D-Simulator läuft im Browser und enthält 84 Linienvarianten von VBK und AVG.
+Fahre mit der S4 über die Brücke nach Bretten, wechsle am Hauptbahnhof den Führerstand oder erkunde den Karlsruher Stadtbahntunnel. Der private 3D-Simulator läuft im Browser und enthält 98 Linienvarianten von VBK und AVG.
 
 [Linienfahrt starten](https://kvv.tin.codes/) · [Bretten Bahnhof](https://kvv.tin.codes/bretten) · [Bahnhofsvorplatz](https://kvv.tin.codes/hbf) · [Sprint 320](https://kvv.tin.codes/sprint)
 
@@ -15,6 +15,8 @@ Du brauchst Node.js und npm. Die getestete Node-Version steht in [`.nvmrc`](.nvm
 3. Öffne die erzeugte `index.html` im Projektordner in einem Browser mit WebGL 2.
 
 Die Datei enthält Spiel, Schriften und Karten. Du kannst sie einzeln kopieren und offline öffnen. Für den Build liegen die aufbereiteten Daten bereits im Projekt. Du brauchst weder GIS-Werkzeuge noch Zugangsdaten.
+
+Im Linienbetrieb fahren GT6-70D/N und NET 2012 bis zu 80 km/h ([KIT, Tabelle 3.1](https://publikationen.bibliothek.kit.edu/1000150604/149343471#page=43)). Beim [ET 2010](https://www.avg.info/index.php?id=1791) liegt die Fahrzeuggrenze bei 100 km/h. Der Bremsassistent berücksichtigt zusätzlich die Streckenlimits. In der freien Fahrt sind mit den Linienfahrzeugen 160 km/h möglich.
 
 Beim Umschalten auf Nacht springt die Fahrplanuhr auf 02:00 Uhr der nächsten Nacht und läuft danach weiter. Beim Umschalten auf Tag gilt wieder die ursprüngliche Fahrplanuhr.
 
