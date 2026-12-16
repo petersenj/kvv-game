@@ -42,6 +42,9 @@ export function stopName(id) {
   const stop=stations[id]
   return stop.name+(['py','ka'].includes(id)||data.stops[id][0].includes(' / ')?' · '+stop.sub:'')
 }
+export function serviceStopLabel(service,stop) {
+  return service?.stops&&stop?.index===service.stops.length-1?service.destination:stopName(stop.id)
+}
 export function lineName(key) {
   return lines.find(l=>l.id===key)
 }

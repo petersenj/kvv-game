@@ -70,6 +70,11 @@ function indicators(group,b,sign,z,enabled) {
   }
 }
 // The interior display follows stop changes even if the driver skips a station.
+export function passengerDisplayText(service,stop){
+  const terminal=stop&&!stop.technical&&stop.index===service.stops.length-1
+  return terminal?'Endstation. Bitte aussteigen':stop?label(stop,service):'Endstation'
+}
+
 export function passengerDisplay(service,regional=false) {
   const panel=canvas(1280,regional?360:224,()=>{})
   const g=panel.image.getContext('2d')
@@ -93,7 +98,7 @@ export function passengerDisplay(service,regional=false) {
       g.fillStyle='#405568';g.font='650 54px Inter'
       g.fillText(heading,45,156)
       g.fillStyle='#101e2c';g.font='600 147px Barlow'
-      g.fillText(stop?label(stop,service):'Endstation',42,257,1194)
+      g.fillText(passengerDisplayText(service,stop),42,257,1194)
       panel.needsUpdate=true
       return
     }
@@ -106,7 +111,7 @@ export function passengerDisplay(service,regional=false) {
     g.font='640 53px Inter'
     g.fillText(heading,225,44)
     g.fillStyle='#fff3c9';g.font='600 135px Barlow'
-    g.fillText(stop?label(stop,service):'Endstation',221,135,1028)
+    g.fillText(passengerDisplayText(service,stop),221,135,1028)
     panel.needsUpdate=true
   }
   update(service.stops?.[service.first??0],service.id,true)

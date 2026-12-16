@@ -9,12 +9,13 @@ import { SpeedProfile } from './speeds.js'
 import { returnPath } from './terminal-rails.js'
 import { assignBay } from './pyramid.js'
 import { railGrid,switchRail,reverseRail,growRail } from './rail-drive.js'
-import { initialRoute, chooseBranch, makeService, stopName } from './network.js'
+import { initialRoute, chooseBranch, makeService, stopName, serviceStopLabel } from './network.js'
+import { insideKarlsruhe } from './karlsruhe-boundary.js'
 import { nextNightTime } from './timetable.js'
 export { route, lines } from './network.js'
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 export const smooth = t => (t = clamp(t, 0, 1), t * t * (3 - 2 * t))
-export const label = s => s.virtual?s.name:stopName(s.id)
+export const label = (s,service) => service?serviceStopLabel(service,s):s.virtual?s.name:stopName(s.id)
 
 // Trains and structures use the same metre-indexed projected alignment.
 export class Track {
@@ -441,10 +442,12 @@ export class Simulation {
     if (rem < 180 && !this.entered) {
       const stop=this.next
       if(!stop||stop.virtual)return
+      const terminal=!stop.technical&&stop.index===this.service.stops.length-1
       // While moving, this.platformSide still belongs to the previous stop.
-      const exit=stop.technical?'':exitSide(this.track,stop)<0?'Ausstieg links':'Ausstieg rechts'
+      const side=stop.technical?0:exitSide(this.track,stop)
+      const exit=side<0?'Ausstieg links':''
       this.entered=true
-      this.emit('announce',label(stop),{exit})
+      this.emit('announce',label(stop,this.service),{exit,terminal,next:!insideKarlsruhe(stop)})
     }
   }
 }
