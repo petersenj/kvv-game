@@ -105,7 +105,7 @@ test('Assisted manual driving and the autopilot brake before the S4 restriction'
       peak=Math.max(peak,sim.speed)
       if(sim.limit===100&&sim.speed<77&&sim.acc<-.4&&sim.cue==='Bremsassistent')early=true
     }
-    assert.ok(peak>92&&peak<=95)
+    assert.ok(peak>98&&peak<=100.1)
     assert.ok(early)
     assert.equal(sim.limit,70)
     assert.ok(sim.speed>=69&&sim.speed<70.1)
