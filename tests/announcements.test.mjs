@@ -187,9 +187,9 @@ test('Terminal stops announce the official stop name and exit instruction',t=>{
   assert.deepEqual(hear(ev),['Daxlanden Rappenwört. Endstation. Fahrgäste bitte aussteigen.'])
 })
 
-test('Terminal stop text uses the official name on interior displays',()=>{
+test('Terminal stop text replaces the name on interior displays',()=>{
   const sim=from('3','k307')
-  assert.equal(passengerDisplayText(sim.service,sim.next),'Daxlanden Rappenwört')
+  assert.equal(passengerDisplayText(sim.service,sim.next),'Endstation. Bitte aussteigen')
   const city=from('3','k37w')
   assert.equal(passengerDisplayText(city.service,city.next),'Mühlburger Tor')
 })

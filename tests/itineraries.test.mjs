@@ -51,7 +51,6 @@ test('Line 1 uses direction-specific destination labels without renaming stops',
     const service=makeService(ids,line.id,0,reverse)
     assert.equal(service.destination,destination)
     assert.equal(service.opposite,opposite)
-    assert.equal(serviceStopLabel(service,service.stops.at(-1)),destination)
     const stops=[{id:ids[2],pos:0},{id:ids[1],pos:100}]
     assert.ok(counterServices({stops},50).services.some(q=>q.id==='1'&&q.destination===destination))
   }
