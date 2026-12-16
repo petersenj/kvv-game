@@ -163,6 +163,7 @@ export function lineProfiles(service,x,z){
   const gap=new Float32Array(x.length),bed=new Uint16Array(x.length)
   for(let l=0;l<legs.length;l++){
     const a=stops[l],b=stops[l+1],start=a.pos+600
+    if(a.id.startsWith('special:')||b.id.startsWith('special:'))continue
     const urban=a.surface&&b.surface&&a.id!=='k89'&&b.id!=='k89'&&
       !a.technical&&!b.technical&&!hasRegionalPlatforms(a)&&!hasRegionalPlatforms(b)
     if(!urban){

@@ -1,6 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {counterServices,lines,makeService,stopName} from '../src/network.js'
+import {counterServices,lines,makeService,route,stopName} from '../src/network.js'
+import {Simulation,Track} from '../src/simulation.js'
+import {getRailGraph} from '../src/sidetracks-graph.js'
+import {coupledVehicle,regionalVehicle,vehicleLength} from '../src/vehicle-layout.js'
+import {passages} from '../src/calls.js'
 
 test('A shortened route only uses aliases for the termini it actually reaches',()=>{
   const full=lines.find(l=>l.id==='1').stops
@@ -57,6 +61,65 @@ test('S2 destination aliases apply to every affected service without renaming st
   assert.equal(stopName('08215:32296'),'Spöck Richard-Hecht-Schule')
   assert.equal(stopName('k3013'),'Hagsfeld Reitschulschlag')
   assert.equal(stopName('08215:1501'),'Mörsch Bach-West')
+})
+
+test('The S2 event service reverses beyond Hallenbad and returns through the Leichtsand siding',()=>{
+  const index=lines.findIndex(line=>line.id==='S2 Hauptbahnhof - Messe')
+  assert.ok(index>=0)
+  const out=route(index),back=route(index,true)
+  assert.deepEqual(out.ids.slice(0,8),['k89','k98','au','ko','et','py','ka','eu'])
+  assert.deepEqual(out.ids.slice(-3),['08215:210','08215:212','special:hallenbad-turn'])
+  assert.deepEqual(back.ids.slice(0,4),['special:hallenbad-turn','08215:212','special:leichtsand-siding','08215:210'])
+  assert.deepEqual(back.ids.slice(-8),['mu','k37w','k37','k61','k62','k63','k91','k89'])
+  assert.equal(out.destination,'Messe/Leichtsandstraße')
+  assert.equal(back.destination,'Hauptbahnhof')
+  for(const service of [out,back]){
+    assert.ok(regionalVehicle(service)&&coupledVehicle(service))
+    assert.equal(vehicleLength(service),74.9)
+    assert.ok(service.stops.find(stop=>stop.id==='08215:212').nonstop)
+    assert.ok(passages(service.ids,service.key).includes('08215:212'))
+  }
+  for(const reverse of [false,true]){
+    const regular=route(lines.findIndex(line=>line.id==='S2'),reverse)
+    assert.equal(regular.stops.find(stop=>stop.id==='08215:212').nonstop,false)
+  }
+  const outboundSim=new Simulation(out,false)
+  outboundSim.current=out.stops.findIndex(stop=>stop.id==='08215:210')
+  assert.equal(outboundSim.next.id,'special:hallenbad-turn')
+  const graph=getRailGraph(),returnTrack=new Track(back)
+  const siding=back.stops.find(stop=>stop.id==='special:leichtsand-siding')
+  assert.ok(siding.technical)
+  for(const d of [0,37,74.9]){
+    const f=returnTrack.frame(siding.pos-d)
+    assert.ok(graph.nearby(f.x,f.z,2).some(edge=>(edge.flags&4)&&graph.project(edge,f.x,f.z).distance<.7))
+  }
+  const regular=route(lines.findIndex(line=>line.id==='S2'),true)
+  const hall=back.stops.find(stop=>stop.id==='08215:212')
+  const regularHall=regular.stops.find(stop=>stop.id==='08215:212')
+  const a=returnTrack.frame(hall.pos),b=new Track(regular).frame(regularHall.pos)
+  assert.equal(hall.platformCode,'2')
+  assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.5)
+  for(const free of [false,true]){
+    const sim=new Simulation(out,free)
+    sim.current=out.stops.length-2
+    sim.s=out.end
+    sim.doors=0;sim.doorMode='closed'
+    const before=[0,37,74.9].map(d=>sim.track.frame(sim.s-d))
+    sim.arrive()
+    assert.equal(sim.finished,false)
+    assert.equal(sim.service.reverse,true)
+    assert.equal(sim.free,free)
+    assert.equal(sim.next.id,free?'08215:212':'special:leichtsand-siding')
+    for(const [i,d] of [74.9,37.9,0].entries()){
+      const after=sim.track.frame(sim.s-d)
+      assert.ok(Math.hypot(after.x-before[i].x,after.z-before[i].z)<.35)
+      assert.ok(Math.cos(after.a-before[i].a)<-.999)
+    }
+  }
+  for(const [from,to] of [['k98','k89'],['k89','k98'],['k37w','mu'],['mu','k37w']]){
+    const services=counterServices({stops:[{id:from,pos:0},{id:to,pos:100}]},50).services
+    assert.ok(!services.some(q=>q.id==='S2'&&['Messe/Leichtsandstraße','Hauptbahnhof'].includes(q.destination)))
+  }
 })
 
 test('Services terminating at Bad Herrenalb use its destination alias',()=>{

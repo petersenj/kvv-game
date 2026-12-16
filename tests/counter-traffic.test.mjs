@@ -12,7 +12,7 @@ function encounter(ids=['du','kr']){
 
 test('Opposing destinations match each directed leg, including loops without return service',()=>{
   const expected=new Map()
-  for(const line of lines)for(const [path,end] of [[line.stops,line.ends[0]],[line.back,line.ends[1]]]){
+  for(const line of lines.filter(line=>line.counter!==false&&line.counter!=='same-service'))for(const [path,end] of [[line.stops,line.ends[0]],[line.back,line.ends[1]]]){
     for(let i=1;i<path.length;i++){
       const leg=path[i-1]+'>'+path[i]
       if(!expected.has(leg))expected.set(leg,new Set())
@@ -26,6 +26,50 @@ test('Opposing destinations match each directed leg, including loops without ret
     assert.deepEqual(actual.sort(),[...expected.get(b+'>'+a)??[]].sort(),leg)
   }
   assert.equal(createCounterTraffic()(encounter(['k18','k19'])),null)
+})
+
+test('The S2 event train appears only against its own service with twice the selection weight',()=>{
+  const key='S2 Hauptbahnhof - Messe'
+  for(const [ids,target,regular] of [
+    [['k209','08215:210'],'Hauptbahnhof','Spöck'],
+    [['08215:210','k209'],'Messe/Leichtsandstraße','Rheinstetten']
+  ]){
+    for(const otherKey of ['S2','1']){
+      const ordinary=encounter(ids)
+      ordinary.track.route.key=otherKey
+      assert.ok(!counterServices(ordinary.track.route,250).services.some(q=>q.destination===target))
+    }
+    const counts={}
+    for(let i=0;i<6000;i++){
+      const sim=encounter(ids)
+      sim.track.route.key=key
+      const chosen=createCounterTraffic(()=>(i+.5)/6000,()=>.5)(sim)
+      assert.ok(chosen)
+      counts[chosen.destination]=(counts[chosen.destination]||0)+1
+      if(chosen.destination===target){
+        assert.equal(chosen.vehicle,'ET2010')
+        assert.equal(sim.counterLength,74.9)
+        assert.ok(maxCounterLength>=sim.counterLength)
+      }
+    }
+    assert.ok(Math.abs(counts[target]/counts[regular]-2)<.01,JSON.stringify(counts))
+  }
+  for(const ids of [['k89','k98'],['mu','k37w']]){
+    const sim=encounter(ids)
+    sim.track.route.key=key
+    assert.ok(!counterServices(sim.track.route,250).services.some(q=>q.vehicle==='ET2010'))
+  }
+})
+
+test('The Auer Straße and Pfinztalstraße line 1 workings are excluded from opposing traffic',()=>{
+  for(const key of ['1 Auer Straße','1 Pfinztalstraße']){
+    const line=lines.find(item=>item.id===key)
+    assert.equal(line.counter,false)
+    for(let i=1;i<line.stops.length;i++){
+      const {services}=counterServices(encounter([line.stops[i],line.stops[i-1]]).track.route,250)
+      assert.ok(!services.some(q=>q.id==='1'&&q.destination===line.ends[0]),key)
+    }
+  }
 })
 
 test('Day and night choices stay on the line and destination for an entire pass',()=>{
@@ -151,4 +195,18 @@ test('Road traffic reserves the next randomized counter-train approach',()=>{
   assert.ok(counterOffset(sim)< -230)
   new TrafficFlow().update(sim)
   assert.ok(sampled.includes(front),`missing reservation at ${front}`)
+})
+
+test('S12 and 8 remain available at about twelve percent of a regular service’s weight',()=>{
+  for(const [ids,rare,regular] of [
+    [['k4500','k4492'],'8','2'],
+    [['08215:1401','08215:1241'],'S12','S11']
+  ]){
+    const sim=encounter(ids),counts={}
+    for(let i=0;i<2000;i++){
+      const {id}=createCounterTraffic(()=>(i+.5)/2000,()=>.5)(sim)
+      counts[id]=(counts[id]||0)+1
+    }
+    assert.ok(Math.abs(counts[rare]/counts[regular]-.12)<.003,JSON.stringify(counts))
+  }
 })

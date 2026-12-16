@@ -23,7 +23,7 @@ test('The search finds every boarding point by name and allows starting a drive 
     assert.ok(Number.isFinite(sim.track.frame(sim.s).x))
     ids.add(id)
   }
-  assert.equal(ids.size,464)
+  assert.equal(ids.size,466)
 })
 
 test('Every offered starting track retains the selected rail and next stop',()=>{

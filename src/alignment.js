@@ -29,7 +29,10 @@ for(const [key,pts] of Object.entries(raw)){
   const [a,b]=key.split('/')
   const points=pts.filter((p,i)=>!i||length(p,pts[i-1])>.001)
   lines.set(key,measure(points))
-  lines.set(b+'/'+a,measure(points.slice().reverse()))
+  // The return from the Hallenbad switch uses a different running rail.
+  // Never overwrite an explicit path with a reversed copy of its peer.
+  const back=b+'/'+a
+  if(!raw[back])lines.set(back,measure(points.slice().reverse()))
 }
 export const alignment=(a,b)=>lines.get(a+'/'+b)
 export const distance=(a,b)=>alignment(a,b).metres
@@ -54,6 +57,10 @@ function moveAnchor(paths,i,offset,other,id,continuation){
 export function routeEdges(ids,key,selected={},patterns=[]) {
   const edges=ids.slice(1).map((id,i)=>alignment(ids[i],id))
   const paths=tunnelPaths(ids,terminalPaths(ids,refinePaths(ids,edges,key,selected,patterns),key,patterns,selected))
+  for(let i=1;i<ids.length-1;i++){
+    if(ids[i]==='08215:210'&&ids[i-1]==='special:leichtsand-siding')
+      paths[i]=[paths[i-1].at(-1),...paths[i].slice(1)]
+  }
   for(const [i,id] of ids.entries()){
     const a=ids[i-1],b=ids[i+1]
     // The two street platforms have adjoining high and low boarding

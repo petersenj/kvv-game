@@ -33,7 +33,7 @@ export function buildOperatingPoint(track,stop,mat){
     g.font='800 61px Inter'
     g.fillText(stop.id==='k38'?'WENDEGLEIS':'BETRIEBSHALT',288,90,504)
     g.fillStyle='white';g.font='800 96px Inter'
-    const name=stop.id==='k798'?'Pfinztalstraße':stop.id==='k9009'?'9009':stop.id==='k38'?'Europaplatz':'West'
+    const name=stop.id.startsWith('special:')?'Forchheim':stop.id==='k798'?'Pfinztalstraße':stop.id==='k9009'?'9009':stop.id==='k38'?'Europaplatz':'West'
     g.fillText(ref?'Gleis '+ref:name,288,207,505)
   })
   // On a very narrow track ladder, hang the plate over the track.

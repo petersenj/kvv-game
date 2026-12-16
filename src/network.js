@@ -57,7 +57,7 @@ export const lines=Object.entries(data.lines).map(([id,path])=>{
     }
   }
   const names=data.destinationNames?.[id]
-  return {id,ends:[names?.forward||stopName(path.at(-1)),names?.reverse||stopName(path[0])],
+  return {id,...data.serviceOptions?.[id],ends:[names?.forward||stopName(path.at(-1)),names?.reverse||stopName(path[0])],
     stops:path,back,color:linePaint(id).fill}
 })
 export function bearing(a,b){
@@ -107,7 +107,7 @@ export function viaLine(from,to,preferred){
   // Prefer a regular through service over a short special working.
   return paths.find(a=>a.key===preferred) || paths.find(a=>a.path.length>=3) || paths[0]
 }
-export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[],vehicle=key.split(' ')[0]){
+export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[],vehicle=lineName(key)?.vehicle||key.split(' ')[0]){
   if(ids.length<2 || first<0 || first>=ids.length-1)throw Error('Strecke ohne Folgehalt')
   const legs=routeEdges(ids,key,selected,patterns)
   const platforms=routePlatforms(ids,key,legs,selected,patterns)
@@ -178,7 +178,10 @@ export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[
   const branches=[],curves=[],ramps=[]
   for(let i=0;i<stops.length-1;i++){
     const a=stops[i],b=stops[i+1],prev=i?stops[i-1].id:null
-    const {options,point}=approachOptions(prev,a.id,b.id,choices(prev,a.id),key,ids[i-2])
+    let turns=choices(prev,a.id).filter(o=>!o.id.startsWith('special:')||o.id===b.id)
+    if([prev,a.id,b.id].some(id=>id?.startsWith('special:')))
+      turns=turns.filter(o=>o.id===b.id)
+    const {options,point}=approachOptions(prev,a.id,b.id,turns,key,ids[i-2])
     const index=options.findIndex(o=>o.id===b.id)
     if(options.length>1 && index>=0 && (!prev?graph.get(a.id).size>2:true)){
       branches.push({stationIndex:i,pos:a.pos+point,title:a.id==='kr'&&point>300?'Marktplatz':stopName(a.id),target:options[index].name,options,index})
@@ -199,6 +202,7 @@ export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[
   const path=reverse?line?.back:line?.stops
   return {id,key,vehicle,patterns,reverse,first,stops,legs,branches,curves,ramps,end:pos,selected:{...selected},
     ids:[...ids],lineIndex:lines.indexOf(line),color:linePaint(id).fill,
+    turnaround:!!line?.turnaround&&!reverse&&ids.at(-1)===line.stops.at(-1),
     destination:path&&ids.at(-1)===path.at(-1)?line.ends[reverse?1:0]:stopName(ids.at(-1)),
     opposite:path&&ids[0]===path[0]?line.ends[reverse?0:1]:stopName(ids[0])}
 }
@@ -210,14 +214,22 @@ export function route(lineIndex=0,reverse=false,first=0){
 // Index by the player's direction, so a lookup returns only services
 // running the other way. Several patterns can share a destination.
 const opposingByLeg=new Map()
+const conditionalOpposing=new Map()
 for(const line of lines){
+  if(line.counter===false)continue
+  let index=opposingByLeg
+  if(line.counter==='same-service'){
+    index=new Map()
+    conditionalOpposing.set(line.id,index)
+  }
   const id=line.id.split(' ')[0]
   for(const [path,destination] of [[line.stops,line.ends[0]],[line.back,line.ends[1]]]){
-    const service={id,vehicle:id,destination}
+    const service={id,vehicle:line.vehicle||id,destination}
+    if(line.counterWeight)service.weight=line.counterWeight
     for(let i=1;i<path.length;i++){
       const key=path[i]+'>'+path[i-1]
-      if(!opposingByLeg.has(key))opposingByLeg.set(key,[])
-      const services=opposingByLeg.get(key)
+      if(!index.has(key))index.set(key,[])
+      const services=index.get(key)
       if(!services.some(q=>q.id===id&&q.destination===destination))services.push(service)
     }
   }
@@ -234,7 +246,9 @@ export function counterServices(service,position){
     else hi=mid
   }
   const from=stops[lo].id,to=stops[lo+1].id
-  return {from,to,services:opposingByLeg.get(from+'>'+to)??[]}
+  const key=from+'>'+to,regular=opposingByLeg.get(key)??[]
+  const special=conditionalOpposing.get(service.key)?.get(key)
+  return {from,to,services:special?[...regular,...special]:regular}
 }
 export function initialRoute(){
   return route(0,false,lines[0].stops.indexOf('du'))
