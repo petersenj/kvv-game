@@ -152,6 +152,30 @@ for key,ids in [*net['lines'].items(),*net.get('returns',{}).items()]:
         else:
             endpoints[a].append(pts[0]);endpoints[b].append(pts[-1])
         paths[a,b]=pts
+# Special service workings use surveyed paths that do not correspond to an
+# ordinary OSM railway edge. Keep these in the generated rail geometry.
+special_paths={
+    ('08215:212','special:hallenbad-turn'): [
+        [-5951.9,2694.13],[-5969.1,2706.9],[-6009.8,2736.89],[-6021.59,2745.79],
+        [-6030.4,2752.47],[-6056.24,2775.93],[-6075.24,2792.95],[-6080.05,2798.01],
+        [-6085.25,2804.43],[-6101.855,2824.9325],[-6118.46,2845.435],[-6135.065,2865.9375]],
+    ('special:hallenbad-turn','08215:212'): [
+        [-6135.065,2865.9375],[-6118.46,2845.435],[-6101.855,2824.9325],
+        [-6085.25,2804.43],[-6080.05,2798.01],[-6075.24,2792.95],
+        [-6056.24,2775.93],[-6038.085,2762.015],[-6019.93,2748.1],[-5950.0713,2696.5199]],
+    ('08215:212','special:leichtsand-siding'): [
+        [-5950.0713,2696.5199],[-5901.09,2657.8],[-5893.5,2651.74],
+        [-5814.46,2584.79],[-5777.86,2553.89],[-5715.24,2500.74],
+        [-5707.79,2495.83],[-5702.23,2492.67],[-5697.31,2489.13],
+        [-5691.79,2485.06],[-5684.55,2478.79],[-5662.832,2459.478],[-5619.396,2420.854]],
+    ('special:leichtsand-siding','08215:210'): [
+        [-5619.396,2420.854],[-5597.678,2401.542],[-5575.96,2382.23],
+        [-5567.2,2374.44],[-5561.11,2368.03],[-5557.68,2364.08],
+        [-5554.34,2359.75],[-5548.37,2352.9],[-5542.09,2347.13],
+        [-5539.94,2345.18],[-5500.9888,2310.18]],
+}
+for pair,pts in special_paths.items():
+    paths[pair]=pts
 # The same platform centre anchors both directions and all lines at a stop.
 centers={k:np.median(points,axis=0).tolist() if points else coords[k] for k,points in endpoints.items()}
 result={}
