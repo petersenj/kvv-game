@@ -177,11 +177,12 @@ export class SpeedProfile {
     let run=this.at(s)
     let square=(Math.min(maxSpeed,run.limit)/3.6)**2
     const until=Math.min(stop,this.end,s+square/1.7+10)
+    const braking=this.track.route.id==='S4'?5.4:1.7
     while(run.end<until){
       run=this.at(run.end)
       const speed=run.limit/3.6
       const distance=Math.max(0,run.start-s-4-speed*2)
-      square=Math.min(square,speed**2+1.7*distance)
+      square=Math.min(square,speed**2+braking*distance)
     }
     return Math.sqrt(square)
   }

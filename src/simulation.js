@@ -363,7 +363,9 @@ export class Simulation {
     this.cue = ''
     if (assisted) {
       const target=this.track.speeds.target(this.s,this.maxSpeed,this.s+rem)
-      demand = Math.min(demand,(target-this.v)*1.8)
+      demand = Math.min(demand,(target-this.v)*(this.limit===70?8.0:1.8))
+      if(this.v>this.limit/3.6+.12)
+        demand=Math.min(demand,-2.35)
       if (safeSpeed <= this.v + .85 && rem > -stopZone) {
         demand = Math.min(demand, (safeSpeed - this.v) * 2.8 - Math.min(.9,this.v*2))
         if (this.v > 0) this.cue = 'Bremsassistent'
@@ -389,6 +391,7 @@ export class Simulation {
     this.acc = clamp(this.acc + clamp(demand - this.acc, -jerk, jerk), this.free?-4.6:-2.35, sprint?3.22:this.free?2.45:1.45)
     const v0 = this.v
     this.v = clamp(this.v + this.acc*dt,0,Math.max(v0,this.maxSpeed/3.6))
+    if(!this.free)this.v=Math.min(this.v,this.limit/3.6+.13)
     if (assisted && rem <= .16 && this.v < .65) this.v = 0
     if (this.v < .035 && this.acc <= 0) this.v = 0
     if (this.v === 0) { this.acc = 0; this.emergency = false }
@@ -396,6 +399,7 @@ export class Simulation {
     const point=this.service.branches.find(b=>b.pos>this.s && b.pos<=this.s+ds)
     if(point)this.emit('switch',point.target)
     this.s += ds; this.travel += ds
+    if(!this.free)this.v=Math.min(this.v,this.limit/3.6+.13)
     if(railEnd<=ds+.25){
       this.travel+=this.service.end-this.s
       this.s=this.service.end
