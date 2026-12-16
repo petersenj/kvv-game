@@ -178,18 +178,18 @@ test('Switching to line mode cancels Tierheim and announces the next scheduled s
   assert.deepEqual(hear(approach(sim)),['Daxlanden Altrheinbrücke.'])
 })
 
-test('Terminal stops announce Endstation and Bitte aussteigen',t=>{
+test('Terminal stops announce the official stop name and exit instruction',t=>{
   const hear=speech(t)
   const sim=from('3','k307')
   assert.equal(sim.next.id,'k308')
   const ev=approach(sim)
   assert.equal(ev.terminal,true)
-  assert.deepEqual(hear(ev),['Rappenwört. Endstation. Fahrgäste bitte aussteigen.'])
+  assert.deepEqual(hear(ev),['Daxlanden Rappenwört. Endstation. Fahrgäste bitte aussteigen.'])
 })
 
-test('Terminal stop text replaces the name on interior displays',()=>{
+test('Terminal stop text uses the official name on interior displays',()=>{
   const sim=from('3','k307')
-  assert.equal(passengerDisplayText(sim.service,sim.next),'Endstation. Bitte aussteigen')
+  assert.equal(passengerDisplayText(sim.service,sim.next),'Daxlanden Rappenwört')
   const city=from('3','k37w')
   assert.equal(passengerDisplayText(city.service,city.next),'Mühlburger Tor')
 })

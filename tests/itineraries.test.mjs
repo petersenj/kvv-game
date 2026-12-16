@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {counterServices,lines,makeService,plannedService,serviceStopLabel,shortestPath,stations,stopName} from '../src/network.js'
+import {counterServices,lines,makeService,plannedService,shortestPath,stations,stopName} from '../src/network.js'
 import {boardingChoice,departures} from '../src/visits.js'
 import {Track,Simulation} from '../src/simulation.js'
 import {tripPlanner} from '../src/trip-plan.js'
