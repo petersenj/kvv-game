@@ -156,6 +156,19 @@ def short_workings(lines):
             ('Hochstetten - Ettlingen Albgaubad','08215:1157','08215:1235'),
             ('Neureut - Ettlingen Albgaubad','k1115','08215:1235'),
             ('Neureut - Bad Herrenalb','k1115','08235:9558')],
+        'S4':[
+            ('Albtalbahnhof - Bretten','k1201','08215:1551'),
+            ('Albtalbahnhof - Flehingen','k1201','08215:32092')],
+        'S5':[
+            ('Rheinbergstraße - Berghausen','k107','08215:2008'),
+            ('Rheinbergstraße - Wörth','k107','07334:1731'),
+            ('Rheinbergstraße - Söllingen','k107','08215:1617'),
+            ('Wörth Badepark - Berghausen','07334:1738','08215:2008'),
+            ('Wörth Badepark - Söllingen','07334:1738','08215:1617')],
+        'S7':[('Baden-Baden','k7','08211:1847')],
+        'S8':[('Freudenstadt Hbf','k7','08237:1050')],
+        'S31':[('Bruchsal - Odenheim','08215:1856','08215:31008')],
+        'S32':[('Bruchsal - Menzingen','08215:1856','08215:32009')],
         'S11':[('Neureut - Ittersbach','k1115','08215:1410')],
         'S2':[
             ('Reitschulschlag - Rheinstrandsiedlung','k3013','k206'),
@@ -170,8 +183,16 @@ def short_workings(lines):
         if key=='S2':continue
         for label,start,end in variants.get(base,[]):
             route=lines[base]
+            if route.index(end)<route.index(start):
+                route=route[::-1]
             start_index=route.index(start)
             out[base+' '+label]=route[start_index:route.index(end,start_index+1)+1]
+        if key=='S6':
+            # Through services from Karlsruhe turn back in Pforzheim.
+            s5=lines['S5']
+            out['S6 Rheinbergstraße - Bad Wildbad Kurpark']=s5[s5.index('k107'):]+path[1:]
+            out['S6 Hauptbahnhof - Bad Wildbad Kurpark']=(
+                ['k90','k801','k1521']+s5[s5.index('08215:1617'):]+path[1:])
     return out
 
 lines=short_workings(lines)
@@ -197,6 +218,9 @@ destination_names={
     '3':{'forward': 'Rappenwört'},
     'S1':{'forward': 'Bad Herrenalb'},
     'S1 Neureut - Bad Herrenalb':{'forward': 'Bad Herrenalb'},
+    'S4 Albtalbahnhof - Bretten':{'forward':'Bretten'},
+    'S4 Albtalbahnhof - Flehingen':{'forward':'Flehingen'},
+    'S7 Baden-Baden':{'forward':'Baden-Baden'},
     'FEX Menzingen':{'forward': 'Bad Herrenalb'},
     'FEX Odenheim':{'forward': 'Bad Herrenalb'},
     'S2':{'forward': 'Rheinstetten', 'reverse': 'Spöck'},

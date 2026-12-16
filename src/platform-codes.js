@@ -21,6 +21,7 @@ export function platformCode(id,prev,next,key){
     if(next==='08211:35110')return '3'
     if(prev==='08211:35110')return '4'
   }
+  if(key==='S7 Baden-Baden'&&id==='08211:1847')return '1'
   // The KVV Wörth (Rhein) station plan assigns 5 towards Karlsruhe
   // and 3 towards Badepark. The feed uses the same quay for both.
   // Maximiliansau West is also served by the separate Germersheim arm.

@@ -9,6 +9,7 @@ const bypass={
   S4:['k1510'],
   S12:['k1206','k1207','k1208','k1209','k1210','08215:1220','08215:1237'],
   S52:['k1700'],
+  'S6 Hauptbahnhof - Bad Wildbad Kurpark':['k1521'],
   'S2 Hauptbahnhof - Messe':['08215:212']
 }
 export function passesStation(key,id){

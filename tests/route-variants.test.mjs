@@ -1,6 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {counterServices,lines,makeService,route,stopName} from '../src/network.js'
+import {departures} from '../src/visits.js'
+import {closest} from '../src/berths.js'
 import {Simulation,Track} from '../src/simulation.js'
 import {getRailGraph} from '../src/sidetracks-graph.js'
 import {coupledVehicle,regionalVehicle,vehicleLength} from '../src/vehicle-layout.js'
@@ -144,4 +146,152 @@ test('Line 3 uses Rappenwört as its destination without renaming the stop',()=>
   assert.equal(back.opposite,'Rappenwört')
   const stops=[{id:line.stops.at(-1),pos:0},{id:line.stops.at(-2),pos:100}]
   assert.ok(counterServices({stops},50).services.some(q=>q.id==='3'&&q.destination==='Rappenwört'))
+})
+
+test('S5 short workings follow the regular route in both directions',()=>{
+  const base=lines.find(line=>line.id==='S5').stops
+  for(const [key,from,to] of [
+    ['S5 Rheinbergstraße - Berghausen','k107','08215:2008'],
+    ['S5 Rheinbergstraße - Wörth','k107','07334:1731'],
+    ['S5 Rheinbergstraße - Söllingen','k107','08215:1617'],
+    ['S5 Wörth Badepark - Berghausen','07334:1738','08215:2008'],
+    ['S5 Wörth Badepark - Söllingen','07334:1738','08215:1617']
+  ]){
+    const line=lines.find(item=>item.id===key)
+    const a=base.indexOf(from),b=base.indexOf(to)
+    const expected=a<b?base.slice(a,b+1):base.slice(b,a+1).reverse()
+    assert.deepEqual(line.stops,expected,key)
+    assert.deepEqual(line.back,[...expected].reverse(),key)
+    for(const [ids,reverse] of [[line.stops,false],[line.back,true]]){
+      const service=makeService(ids,key,0,reverse)
+      assert.equal(service.stops[0].id,ids[0])
+      assert.equal(service.stops.at(-1).id,ids.at(-1))
+      assert.equal(service.stops.filter(s=>s.nonstop).length,0)
+    }
+  }
+})
+
+test('S4 short workings use the regular stopping pattern and short destination labels',()=>{
+  const base=lines.find(line=>line.id==='S4').stops
+  for(const [key,terminus,destination] of [
+    ['S4 Albtalbahnhof - Bretten','08215:1551','Bretten'],
+    ['S4 Albtalbahnhof - Flehingen','08215:32092','Flehingen']
+  ]){
+    const line=lines.find(item=>item.id===key)
+    assert.deepEqual(line.stops,base.slice(0,base.indexOf(terminus)+1))
+    assert.deepEqual(line.back,[...line.stops].reverse())
+    assert.equal(stopName(terminus),destination+' Bahnhof')
+    for(const [ids,reverse] of [[line.stops,false],[line.back,true]]){
+      const service=makeService(ids,key,0,reverse)
+      assert.equal(service.destination,reverse?'Albtalbahnhof':destination)
+      assert.equal(service.opposite,reverse?destination:'Albtalbahnhof')
+      assert.deepEqual(service.stops.filter(s=>s.nonstop).map(s=>s.id),['k1510'])
+    }
+    const stops=[{id:line.stops[1],pos:0},{id:line.stops[0],pos:100}]
+    assert.ok(counterServices({stops},50).services.some(q=>q.id==='S4'&&q.destination===destination))
+  }
+})
+
+test('S6 services reach Bad Wildbad via Pforzheim with the requested calls',()=>{
+  const base=lines.find(line=>line.id==='S5').stops
+  const wildbad=lines.find(line=>line.id==='S6').stops
+  const pforzheim=base.indexOf('08231:50')
+  const sollingen=base.indexOf('08215:1617')
+  for(const [key,expected,skipped] of [
+    ['S6 Rheinbergstraße - Bad Wildbad Kurpark',
+      [...base.slice(base.indexOf('k107'),pforzheim+1),...wildbad.slice(1)],[]],
+    ['S6 Hauptbahnhof - Bad Wildbad Kurpark',
+      ['k90','k801','k1521',...base.slice(sollingen,pforzheim+1),...wildbad.slice(1)],['k1521']]
+  ]){
+    const line=lines.find(item=>item.id===key)
+    assert.deepEqual(line.stops,expected)
+    assert.deepEqual(line.back,[...expected].reverse())
+    for(const [ids,reverse] of [[line.stops,false],[line.back,true]]){
+      const service=makeService(ids,key,0,reverse)
+      assert.deepEqual(service.stops.filter(s=>s.nonstop).map(s=>s.id),skipped)
+      assert.ok(service.stops.find(s=>s.id==='08231:50').turnback)
+    }
+  }
+  const key='S6 Hauptbahnhof - Bad Wildbad Kurpark'
+  assert.ok(departures('k801').some(trip=>trip.key===key&&trip.next==='08215:1617'))
+  assert.ok(!departures('k1521').some(trip=>trip.key===key))
+})
+
+test('S8, S31 and S32 short workings follow their regular routes in both directions',()=>{
+  for(const [key,baseKey,from,to] of [
+    ['S8 Freudenstadt Hbf','S8','k7','08237:1050'],
+    ['S31 Bruchsal - Odenheim','S31','08215:1856','08215:31008'],
+    ['S32 Bruchsal - Menzingen','S32','08215:1856','08215:32009']
+  ]){
+    const base=lines.find(line=>line.id===baseKey).stops
+    const line=lines.find(item=>item.id===key)
+    const expected=base.slice(base.indexOf(from),base.indexOf(to)+1)
+    assert.deepEqual(line.stops,expected,key)
+    assert.deepEqual(line.back,[...expected].reverse(),key)
+    for(const [ids,reverse] of [[line.stops,false],[line.back,true]]){
+      const service=makeService(ids,key,0,reverse)
+      assert.equal(service.destination,stopName(ids.at(-1)))
+      assert.equal(service.opposite,stopName(ids[0]))
+      assert.deepEqual(service.stops.filter(s=>s.nonstop).map(s=>s.id),[])
+    }
+  }
+})
+
+test('S7 short working serves Baden-Baden station in both directions',()=>{
+  const base=lines.find(line=>line.id==='S7').stops
+  const line=lines.find(item=>item.id==='S7 Baden-Baden')
+  const terminus='08211:1847'
+  assert.deepEqual(line.stops,base.slice(0,base.indexOf(terminus)+1))
+  assert.deepEqual(line.back,[...line.stops].reverse())
+  for(const [ids,reverse] of [[line.stops,false],[line.back,true]]){
+    const service=makeService(ids,line.id,0,reverse)
+    assert.equal(service.destination,line.ends[reverse?1:0])
+    assert.equal(service.stops.filter(s=>s.nonstop).length,0)
+    assert.ok(service.stops.find(s=>s.id===terminus).railRef)
+  }
+})
+
+test('S7 Baden-Baden switches near the terminus and uses the requested platforms',()=>{
+  const line=lines.find(item=>item.id==='S7 Baden-Baden')
+  const service=makeService(line.stops,line.id)
+  for(const [from,to,points] of [
+    ['08216:1844','08211:35110',[[-13639.26,17353.04],[-13643.74,18455.17],[-13657.53,19562.87],[-13728.41,20111.88]]],
+    ['08211:35110','08211:1847',[[-14458.77,21888.47],[-14716.03,22372.68],[-15092.35,23041.33],[-15204.27,23229.8]]]
+  ]){
+    const index=service.ids.indexOf(from)
+    assert.equal(service.ids[index+1],to)
+    for(const point of points)assert.ok(closest(service.legs[index],point).d<1,`${from} to ${to} at ${point}`)
+  }
+  assert.equal(service.stops.find(s=>s.id==='08211:35110').railRef,'2')
+  assert.equal(service.stops.at(-1).railRef,'1')
+  const back=makeService(line.back,line.id,0,true)
+  assert.equal(back.stops[0].railRef,'1')
+  assert.equal(back.stops.find(s=>s.id==='08211:35110').railRef,'1')
+  assert.ok(closest(back.legs[0],[-14712.43,22374.63]).d<1)
+  const returnLeg=back.legs[back.ids.indexOf('08211:35110')]
+  assert.ok(closest(returnLeg,[-13724.42,20112.67]).d<1)
+  assert.ok(closest(returnLeg,[-13728.41,20111.88]).d>3)
+
+  const index=service.ids.indexOf('08216:1844')
+  const sim=new Simulation(service,true)
+  sim.s=service.stops[index].pos+closest(service.legs[index],[-13728.41,20111.88]).at
+  assert.equal(sim.limit,160)
+  assert.equal(sim.limitEstimated,false)
+  assert.ok(Number.isFinite(sim.track.frame(sim.s).y))
+})
+
+test('S7 changes direction at Baden-Baden track 1 without jumping tracks',()=>{
+  const line=lines.find(item=>item.id==='S7 Baden-Baden')
+  const service=makeService(line.stops,line.id)
+  const sim=new Simulation(service,true)
+  sim.current=service.stops.length-2
+  sim.s=service.end
+  const before=sim.track.frame(sim.s)
+  sim.reverse()
+  const after=sim.track.frame(sim.s)
+  assert.equal(sim.here.id,'08211:1847')
+  assert.equal(sim.here.platformCode,'1')
+  assert.equal(sim.here.railRef,'1')
+  assert.ok(Math.hypot(after.x-before.x,after.z-before.z)<.1)
+  assert.ok(Math.cos(after.a-before.a)<-.999)
 })
