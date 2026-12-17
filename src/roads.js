@@ -3,7 +3,7 @@ import { reader } from './roads-reader.js'
 import data from './roads-data.json' with {type:'json'}
 import { Batch, S, random } from './geometry.js'
 import { Details } from './scenery-atlas.js'
-import { roadsideObject, woodland, barrier, verge, parkTrees, medianObjects } from './roads-objects.js'
+import { roadsideObject, woodland, barrier, verge, parkTrees } from './roads-objects.js'
 import { retainingWalls } from './retaining-walls.js'
 import { cutRoadBed } from './road-bed.js'
 import { LandCover } from './roads-cover.js'
@@ -14,6 +14,7 @@ import { deckStreets } from './road-decks-layout.js'
 import { addRoadTunnels } from './road-tunnels.js'
 import { registerRoad } from './traffic-roads.js'
 import { reliefDrop,roadDrop,reliefTile,hasReliefTile } from './relief.js'
+import { medianObjects } from './roads-objects.js'
 
 export { reader }
 
@@ -376,8 +377,8 @@ export function buildRoadTile(ix,iz,mat) {
     else if(kind===80)woodland(ctx,ix,iz,read)
     else roadsideObject(ctx,kind,read.point(),read)
   }
-  parkTrees(ctx)
   medianObjects(ctx)
+  parkTrees(ctx)
   addRoadTunnels(ctx)
   const cells=cover.finish(mat,root,ix,iz,hasRoadTile)
   if(cells)verge(ctx,cells)
