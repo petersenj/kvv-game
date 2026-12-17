@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Group,ShaderMaterial,Vector2 } from 'three'
+import { Group,MeshBasicMaterial,Raycaster,ShaderMaterial,Vector2,Vector3 } from 'three'
 import { Track,lines,route } from '../src/simulation.js'
 import { tunnels,projection } from '../src/line-tunnels-path.js'
 import { tunnelEnvelope,tunnelGrade,lineTunnelRoadHeight } from '../src/line-tunnels-grade.js'
@@ -8,6 +8,7 @@ import { reliefDrop,reliefTile,roadDrop } from '../src/relief.js'
 import { drape } from '../src/relief-mesh.js'
 import { Batch } from '../src/geometry.js'
 import { fitRoadProfile } from '../src/roads-portals.js'
+import { elevationNear,weinwegUnderpass } from '../src/gradients.js'
 import { buildLineTunnels,lineTunnelAt,lineTunnel,lineTunnelDepth,lineTunnelMouth,
   suppressTunnelFootprint } from '../src/line-tunnels.js'
 
@@ -127,6 +128,46 @@ test('Weinweg tram underpass clears the road with open, graded approaches',()=>{
   }
   for(const mesh of meshes.values())mesh.geometry.dispose()
   mat.dispose()
+})
+
+test('Weinweg ramp walls enclose both sides from the portals to the surface',()=>{
+  const tube=tunnels.find(t=>t.underpass==='Weinweg')
+  const main=new MeshBasicMaterial(),group=buildLineTunnels({main,shared:new Set([main]),uniforms:{}})
+  group.userData.update({track:along(tube),s:tube.length/2})
+  group.updateMatrixWorld(true)
+  const walls=group.getObjectByName('Weinweg ramp walls')
+  assert(walls)
+  const ray=new Raycaster()
+  for(const [mouth,dir] of [[0,-1],[tube.length,1]]){
+    let checked=0
+    for(let distance=2;distance<weinwegUnderpass.approach-15;distance+=8){
+      const f=tube.frame(mouth+dir*distance)
+      const rail=11.5+elevationNear(f.x,f.z,f.b,-f.c,9,NaN)
+      for(const side of [-1,1]){
+        const x=f.x+side*(tube.half+.14)*f.c,z=f.z+side*(tube.half+.14)*f.b
+        const ground=11.3-reliefDrop(x,z)
+        if(ground<=rail+.15)continue
+        ray.set(new Vector3(f.x,(rail+ground)*.5,f.z),new Vector3(side*f.c,0,side*f.b))
+        const hit=ray.intersectObject(walls)[0]
+        assert(hit&&hit.distance>tube.half-.2&&hit.distance<tube.half+.4,
+          `missing wall at ${mouth}, ${distance} m, side ${side}`)
+        checked++
+      }
+    }
+    assert(checked>20,'both sides of the cutting must be checked')
+  }
+  const positions=walls.geometry.attributes.position
+  for(const [mouth,dir] of [[0,-1],[tube.length,1]]){
+    const f=tube.frame(mouth+dir*weinwegUnderpass.approach)
+    let nearest=Infinity
+    for(let i=0;i<positions.count;i++){
+      const p=new Vector3().fromBufferAttribute(positions,i).applyMatrix4(walls.matrixWorld)
+      nearest=Math.min(nearest,Math.abs((p.x-f.x)*f.b-(p.z-f.z)*f.c))
+    }
+    assert(nearest<.03,'wall must reach the end of the ramp')
+  }
+  group.userData.update({track:{frame:()=>({x:0,z:0})},s:0})
+  main.dispose()
 })
 
 test('The Weinweg shared path stays above the tunnel on both sides of the tile seam',()=>{
