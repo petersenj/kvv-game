@@ -1,10 +1,11 @@
 import {unzlibSync} from 'fflate'
 import region from './region-data.json' with {type:'json'}
+import forbach from './forbach-town-data.json' with {type:'json'}
 
 // Each 192 m tile is independently compressed. Keep the polygon whole in
 // its centroid tile, so vertices may extend beyond the tile on any side.
-export function regionalBuildings(ix,iz) {
-  const tile=region.tiles[ix+','+iz]
+function decodeTile(data,ix,iz) {
+  const tile=data.tiles[ix+','+iz]
   if(!tile)return []
   const binary=atob(tile)
   const compressed=new Uint8Array(binary.length)
@@ -30,4 +31,12 @@ export function regionalBuildings(ix,iz) {
     buildings.push([height,coords])
   }
   return buildings
+}
+
+export function regionalBuildings(ix,iz) {
+  return decodeTile(region,ix,iz)
+}
+
+export function forbachTownBuildings(ix,iz) {
+  return decodeTile(forbach,ix,iz)
 }

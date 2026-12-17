@@ -4,9 +4,10 @@ import { buildHbfSquare, suppressHbfSquare } from './hbf-square.js'
 import * as T from 'three'
 import { dispose } from './geometry.js'
 import { buildCityTile, hasCityTile, buildFootprints } from './city.js'
-import { regionalBuildings } from './region.js'
+import { regionalBuildings,forbachTownBuildings } from './region.js'
 import { buildStationBuildings,hasStationBuildings,suppressStationBuilding,suppressCityStationBuilding } from './depot-buildings.js'
 import { buildForbachShed } from './depot-buildings-forbach.js'
+import { buildForbachChurch } from './forbach-town.js'
 import { tramBuildingTile,suppressTramBuilding,suppressTramFootprint } from './station-clearance.js'
 import { buildRoadTile, hasRoadTile } from './roads.js'
 import { detailRange } from './scenery-atlas.js'
@@ -75,14 +76,16 @@ function buildTile(ix,iz,mat){
     root.add(building,buildHbfSquare(mat))
     root.userData.update=sim=>building.userData.updateClock?.(sim)
   }
-  const region=regionalBuildings(ix,iz).filter(([height,coords])=>
+  const region=[...regionalBuildings(ix,iz),...forbachTownBuildings(ix,iz)].filter(([height,coords])=>
     !suppressTramFootprint(ix,iz,height,coords)&&!suppressStationBuilding(ix,iz,height,coords)&&
     !suppressTunnelFootprint(ix,iz,coords)&&!suppressRiverFootprint(ix,iz,height,coords))
   const outside=region.length?buildFootprints(ix,iz,mat,region):null
   const station=hasStationBuildings(ix,iz)?buildStationBuildings(ix,iz,mat):null
   const forbach=ix===-16&&iz===186?buildForbachShed(mat):null
+  const church=ix===-18&&iz===186?buildForbachChurch(mat):null
   if(station)root.add(station)
   if(forbach)root.add(forbach)
+  if(church)root.add(church)
   for(const block of [local,outside]){
     if(!block)continue
     block.position.y=11.295
@@ -90,7 +93,7 @@ function buildTile(ix,iz,mat){
   }
   root.userData.city=local?.userData.buildings||0
   root.userData.region=region.length
-  root.userData.blocks=[local,outside,station,forbach].filter(Boolean)
+  root.userData.blocks=[local,outside,station,forbach,church].filter(Boolean)
   const items=[]
   for(const block of root.userData.blocks)fadeBuildings(block,mat,items)
   root.userData.buildingItems=items
