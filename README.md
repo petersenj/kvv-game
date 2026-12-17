@@ -29,7 +29,10 @@ Beim Umschalten auf Nacht springt die Fahrplanuhr auf 02:00 Uhr der nächsten Na
 | **L** / **O** | Netzplan oder Gleiswahl öffnen |
 | **C** | Kamera wechseln |
 | **2** / **D** | Führerstand wählen / zwischen Strecke und Pult wechseln |
+| **7** | Bei offenen Türen aussteigen oder zum Zug zurückkehren |
 | **Esc** | Pausenmenü mit Hilfe und Datenquellen öffnen |
+
+Zu Fuß bewegst du dich mit **W**, **A**, **S** und **D**. Am Durlacher Schlossplatz kannst du die Umgebung innerhalb eines etwa 200 × 200 m großen Bereichs erkunden. Die Kollisionen sind dort zunächst grob angenähert.
 
 ## Fahren am Pult
 
