@@ -102,6 +102,14 @@ export function routeEdges(ids,key,selected={},patterns=[]) {
     if(id==='k507'&&(a==='k508'||a==='k64'||!a&&(b==='k603'||b==='k604'))){
       moveAnchor(paths,i,22,b||'k603',id)
     }
+    // Weinbrennerplatz uses the nearly straight west/east arm for the
+    // Hübschstraße working. Keep its stopping mark clear of the south/east
+    // turn and use the same mark in both directions.
+    if(id==='k603'&&(a==='k507'||b==='k507')&&
+      (a==='k505'||b==='k505')){
+      const west=a==='k505'||b==='k505'
+      moveAnchor(paths,i,17,west?'k505':'k507',id)
+    }
     if(id==='k606'&&(b==='k607'||!b&&a==='k605'))moveAnchor(paths,i,30,'k607',id)
     if(id==='k4494'){
       const north=b==='k4495'||a==='k4493'
