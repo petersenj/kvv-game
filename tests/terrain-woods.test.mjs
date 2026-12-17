@@ -10,7 +10,7 @@ import {deckStreets} from '../src/road-decks-layout.js'
 import {getRailGraph} from '../src/sidetracks-graph.js'
 import {buildCityTile} from '../src/city.js'
 import {Batch,random} from '../src/geometry.js'
-import {Details} from '../src/scenery-atlas.js'
+import * as scenery from '../src/scenery-atlas.js'
 import {Raycaster} from 'three'
 import {reader} from '../src/roads-reader.js'
 import {TrafficFlow} from '../src/traffic-motion.js'
@@ -186,7 +186,7 @@ test('Entenfang foliage fills the park while clearing roads, rails, buildings an
     }
   }
   for(const ix of [-16,-15]){
-    const d=new Details(),b=new Batch(),tile=entenfangWoods(ix,-4)
+    const d=new scenery.Details(),b=new Batch(),tile=entenfangWoods(ix,-4)
     parkTrees({ix,iz:-4,b,d,r:random(42),drop:()=>2})
     assert.equal(d.crowns.length/7,tile.length)
     assert.equal(d.p.length,tile.length*2*4*3)
@@ -256,7 +256,7 @@ test('Hübschstraße median trees and diagonal cars clear both tracks and crossi
       assert.ok(Math.hypot(x-a,z-b)>5,`Cars overlap at ${x},${z}`)
   }
   for(let ix=-12;ix<=-9;ix++){
-    const d=new Details(),stamp=d.stamp.bind(d)
+    const d=new scenery.Details(),stamp=d.stamp.bind(d)
     let wheels=0
     d.stamp=(tile,...args)=>{if(tile==='wheel')wheels++;stamp(tile,...args)}
     medianObjects({ix,iz:-2,b:new Batch(),d,r:random(42)})
