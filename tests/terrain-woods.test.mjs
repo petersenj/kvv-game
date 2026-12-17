@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { woodlandMask } from '../src/terrain-woods.js'
-import { Track,route } from '../src/simulation.js'
-import { lines } from '../src/network.js'
-import {durlachStachusTrees,durlachPestalozzischuleTrees,entenfangTrees,parkTrees} from '../src/roads-objects.js'
+import { Track,Simulation,route } from '../src/simulation.js'
+import { lines,makeService } from '../src/network.js'
+import {durlachStachusTrees,durlachPestalozzischuleTrees,entenfangTrees,parkTrees,
+  huebschMedianTrees,huebschMedianCars,huebschParkingAngle,medianObjects} from '../src/roads-objects.js'
 import {deckStreets} from '../src/road-decks-layout.js'
 import {getRailGraph} from '../src/sidetracks-graph.js'
 import {buildCityTile} from '../src/city.js'
@@ -11,6 +12,7 @@ import {Batch,random} from '../src/geometry.js'
 import {Details} from '../src/scenery-atlas.js'
 import {Raycaster} from 'three'
 import {reader} from '../src/roads-reader.js'
+import {TrafficFlow} from '../src/traffic-motion.js'
 import roads from '../src/roads-data.json' with {type:'json'}
 
 // Sample the same texel centres and linear interpolation as the shader.
@@ -190,6 +192,74 @@ test('Entenfang trees fill the park while clearing roads, rails, buildings and e
   }
   for(const city of cities)city.traverse(o=>o.geometry?.dispose())
   for(const material of mat.shared)material.dispose()
+})
+
+test('Hübschstraße median trees and diagonal cars clear both tracks and crossing traffic',()=>{
+  const parking=[],graph=getRailGraph()
+  for(let ix=-12;ix<=-9;ix++){
+    const raw=roads[ix+',-2']
+    if(!raw)continue
+    const read=reader(raw)
+    read.byte()
+    while(read.more()){
+      const kind=read.byte()
+      if(kind<32){
+        const n=read.count(),outline=read.path().map(p=>({x:p.x+ix*192,y:p.y-384}))
+        const holes=Array.from({length:n},()=>read.path().map(p=>({x:p.x+ix*192,y:p.y-384})))
+        if(kind===14)parking.push({outline,holes})
+      }else if(kind<64){read.skip(2);read.path()}
+      else if(kind===80)read.skip(144)
+      else read.skip(kind===71||kind===72||kind===75?4:5)
+    }
+  }
+  const line=lines.find(item=>item.id==='9')
+  const sim=new Simulation(makeService(line.back,line.id,0,true)),flow=new TrafficFlow(),lanes=new Map()
+  for(let s=0;s<=700;s+=150){
+    sim.s=s
+    flow.update(sim)
+    for(const stream of flow.streams.values())lanes.set(stream.lane.id,stream.lane)
+  }
+  function trafficClearance(x,z){
+    let best=Infinity
+    for(const lane of lanes.values()){
+      const p=lane.points
+      for(let i=0;i<p.length-3;i+=3){
+        const dx=p[i+3]-p[i],dz=p[i+4]-p[i+1]
+        const t=Math.max(0,Math.min(1,((x-p[i])*dx+(z-p[i+1])*dz)/(dx*dx+dz*dz)))
+        best=Math.min(best,Math.hypot(x-p[i]-t*dx,z-p[i+1]-t*dz)-lane.width/2)
+      }
+    }
+    return best
+  }
+  for(const [x,z] of huebschMedianTrees){
+    const rails=graph.nearby(x,z,5).map(e=>graph.project(e,x,z).distance).sort((a,b)=>a-b)
+    assert.ok(rails.length>=2&&rails[0]>3.2&&rails[1]<5,`Tree outside median at ${x},${z}`)
+    assert.ok(trafficClearance(x,z)>1.3,`Tree in traffic at ${x},${z}`)
+  }
+  assert.ok(Math.abs(Math.sin(2*huebschParkingAngle))>.8)
+  const c=Math.cos(huebschParkingAngle),s=Math.sin(huebschParkingAngle)
+  for(const [i,[x,z]] of huebschMedianCars.entries()){
+    for(const u of [-2.4,-1.2,0,1.2,2.4])for(const v of [-.95,0,.95]){
+      const a=x+c*u-s*v,b=z+s*u+c*v
+      assert.ok(parking.some(p=>inside(a,b,p.outline)&&!p.holes.some(h=>inside(a,b,h))),
+        `Car outside parking at ${x},${z}`)
+      for(const edge of graph.nearby(a,b,4))
+        assert.ok(graph.project(edge,a,b).distance>1.4,`Car too close to rail at ${x},${z}`)
+      assert.ok(trafficClearance(a,b)>.25,`Car in traffic at ${x},${z}`)
+    }
+    for(const [a,b] of huebschMedianTrees)
+      assert.ok(Math.hypot(x-a,z-b)>4,`Car overlaps tree at ${x},${z}`)
+    for(const [a,b] of huebschMedianCars.slice(0,i))
+      assert.ok(Math.hypot(x-a,z-b)>5,`Cars overlap at ${x},${z}`)
+  }
+  for(let ix=-12;ix<=-9;ix++){
+    const d=new Details(),stamp=d.stamp.bind(d)
+    let wheels=0
+    d.stamp=(tile,...args)=>{if(tile==='wheel')wheels++;stamp(tile,...args)}
+    medianObjects({ix,iz:-2,b:new Batch(),d,r:random(42)})
+    assert.equal((d.crowns?.length||0)/7,huebschMedianTrees.filter(([x])=>Math.floor(x/192)===ix).length)
+    assert.equal(wheels,4*huebschMedianCars.filter(([x])=>Math.floor(x/192)===ix).length)
+  }
 })
 
 test('The Rappenwört woodland leaves the approaching track and road open and retains both forest edges',()=>{
