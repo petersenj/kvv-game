@@ -29,6 +29,35 @@ function streets(t,x0,x1,z0,z1){
   return tiles.flatMap(root=>root.children.filter(o=>o.material===mat.main))
 }
 
+test('Hirschbrücke carries Hirschstraße above the tram and both crossing streets',t=>{
+  const meshes=streets(t,-3,-3,-1,1)
+  for(const [x,z,dx,dz] of [[-540.7,23.8,.953,.302],[-545.2,92.9,.765,.644]]){
+    const upper=roadPoint(x,z,-.057,.998)
+    const lower=roadPoint(x,z,dx,dz)
+    assert.ok(upper.mapped&&lower.mapped)
+    assert.ok(upper.height-lower.height>6.5)
+  }
+
+  const ray=new Raycaster()
+  ray.ray.origin.set(-542.5,11.5,60)
+  ray.ray.direction.set(0,1,0)
+  const hits=ray.intersectObjects(meshes)
+  assert.ok(hits.length>0,'bridge underside is missing')
+  assert.ok(hits[0].distance>5.8&&hits[0].distance<6.5)
+
+  for(const z of [-75,-20,0,15.5,104,144,192,240]){
+    const x=-539.13-.067*z
+    const road=roadPoint(x,z,-.067,1)
+    assert.ok(road.mapped,`missing Hirschstraße at ${z}`)
+    if(z===144)assert.ok(road.height>15.5,'approach should meet upper building floors')
+    if(z===240)assert.ok(road.height<12,'approach must return to street level')
+  }
+  const west=roadPoint(-548.2,144.5,1,.075)
+  const east=roadPoint(-548,144.5,1,.075)
+  assert.ok(west.mapped&&east.mapped)
+  assert.ok(Math.abs(west.height-east.height)<.1,'Roonstraße junction has a step')
+})
+
 test('Untermühlstraße bridge roads follow the tram deck and clear the highway',t=>{
   streets(t,19,20,0,0)
   for(const [x,z,u,v] of [
