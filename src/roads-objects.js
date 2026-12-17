@@ -8,6 +8,7 @@ import { lower } from './relief.js'
 import { signalDrop } from './traffic-roads.js'
 import { bridgePath,riverBridges } from './river-bridges-data.js'
 import { roadTunnelPortalAt } from './road-tunnels-profile.js'
+import { kuehlerKrugWoods } from './kuehler-krug-woods.js'
 
 const TREE=64,PINE=65,CAR=69,LAMP=70,BENCH=71,BIN=72,ZEBRA=73,CROSSING=74,SIGNAL=75
 const HEDGE=40,FENCE=41
@@ -195,6 +196,19 @@ export function parkTrees(ctx){
   for(const [x,z,h,w] of trees){
     if(Math.floor(x/192)===ctx.ix&&Math.floor(z/192)===ctx.iz)
       tree(ctx,x-ctx.ix*192,z-ctx.iz*192,h,w,false,true)
+  }
+}
+
+export function kuehlerKrugTrees(ctx){
+  for(const [x,z] of kuehlerKrugWoods(ctx.ix,ctx.iz)){
+    const u=x-ctx.ix*192,v=z-ctx.iz*192
+    const seed=(Math.imul(Math.round(x),73856093)^Math.imul(Math.round(z),19349663))>>>0
+    const height=10+seed%35/10,width=7.2+(seed>>>8)%20/10
+    const angle=(seed%628)/100,y=ctx.drop?-ctx.drop(u,v):0
+    const tone=greens[(seed>>>16)%greens.length],start=ctx.d.p.length
+    for(let i=0;i<2;i++)
+      spray(ctx.d,i?'leaves':'oak',u,v,y+height*.5,width,height,angle+i*Math.PI/2,0,tone,i===1)
+    roundCrown(ctx.d,start,u,v,y+height*.55,width,height)
   }
 }
 
