@@ -3,24 +3,33 @@ import { S } from './geometry.js'
 import { platformLevel,hasRegionalPlatforms } from './regional-platforms-data.js'
 import { toPlan } from './plaza-survey.js'
 import { plazaOutline,plazaSurface } from './plaza-platforms.js'
+import { reliefDrop } from './relief.js'
 
 // Local 16.7 cm occupancy grid. Rasterise only the selected station when a
 // walk is requested. Track coordinates and train movement stay untouched.
 // East and forward in this grid mean right of and along the leading cab.
-const scale=6,width=264,height=960,mid=width/2,zero=height*.6
-const iAt=(u,v)=>{
-  const i=Math.round(u*scale+mid),j=Math.round(v*scale+zero)
-  return i>=0&&i<width&&j>=0&&j<height?j*width+i:-1
+const scale=6
+function grid(width,height,zero){
+  const mid=width/2
+  return {
+    width,height,mid,zero,
+    iAt(u,v){
+      const i=Math.round(u*scale+mid),j=Math.round(v*scale+zero)
+      return i>=0&&i<width&&j>=0&&j<height?j*width+i:-1
+    },
+    uAt:i=>(i%width-mid)/scale,
+    vAt:i=>(Math.floor(i/width)-zero)/scale,
+    pad:[1,-1,width,-width,width+1,width-1,1-width,-1-width],
+    cardinals:[1,-1,width,-width]
+  }
 }
-const uAt=i=>(i%width-mid)/scale
-const vAt=i=>(Math.floor(i/width)-zero)/scale
+const platformGrid=grid(264,960,576),neighborhoodGrid=grid(1200,1200,600)
 const flooring=new Set([S.tile,S.concrete,S.asphalt,S.pavers,S.tactile,25])
-const pad=[1,-1,width,-width,width+1,width-1,1-width,-1-width]
-const cardinals=[1,-1,width,-width]
 
 // At the forecourt the slabs and the track paving meet at the ends. They
 // share the same material. Use the actual island outline to keep them apart.
-function clipForecourt(ground,f,level,ref){
+function clipForecourt(grid,ground,f,level,ref){
+  const {uAt,vAt}=grid
   const ring=plazaOutline(ref)
   const [x,y]=toPlan([f.x,f.z])
   const [a,b]=toPlan([f.x+f.c,f.z+f.b])
@@ -38,8 +47,9 @@ function clipForecourt(ground,f,level,ref){
   }
 }
 
-function raster(mesh,frame,level,ground,solid,sidewalk=false,deck=null){
+function raster(grid,mesh,frame,level,ground,solid,sidewalk=false,deck=null,neighborhood=false){
   if(!mesh.isMesh||mesh.isInstancedMesh||!mesh.geometry.index)return
+  const {width,height,mid,zero}=grid
   const attr=mesh.geometry.attributes
   if(!attr.position||!attr.tone&&sidewalk)return
   const {position,tone}=attr,indices=mesh.geometry.index.array
@@ -54,12 +64,12 @@ function raster(mesh,frame,level,ground,solid,sidewalk=false,deck=null){
   }
   // Graded platforms have one floor pass over their pavement triangles.
   // In the second pass test obstacles against that floor at each grid cell.
-  const obstacles=deck===true,ranges=Array.isArray(deck)?deck:null
+  const obstacles=deck===true,ranges=Array.isArray(deck)?deck:null,street=deck==='street'
   const blocks=(i,y)=>{
-    const surface=ground[i]>-1?ground[i]:0
+    const surface=ground[i]>(neighborhood?-9:-1)?ground[i]:0
     return y>surface+.19&&y<surface+1.92
   }
-  function line(x,y,r,s,from,to){
+  function line(x,y,r,s,from,to,lo,hi){
     const steps=Math.ceil(Math.max(Math.abs(r-x),Math.abs(s-y)))||1
     for(let i=0;i<=steps;i++){
       const u=Math.round(x+(r-x)*i/steps),v=Math.round(y+(s-y)*i/steps)
@@ -68,8 +78,10 @@ function raster(mesh,frame,level,ground,solid,sidewalk=false,deck=null){
       if(obstacles){
         const h=from+(to-from)*i/steps
         // A completely vertical pole can project to a single grid cell.
-        const foot=ground[cell]>-1?ground[cell]:0
-        if(!blocks(cell,h)&&!(steps===1&&Math.min(from,to)<foot+1.92&&Math.max(from,to)>foot+.19))continue
+        const foot=ground[cell]>(neighborhood?-9:-1)?ground[cell]:0
+        if(neighborhood){
+          if(lo>=foot+1.92||hi<=foot+.19)continue
+        }else if(!blocks(cell,h)&&!(steps===1&&Math.min(from,to)<foot+1.92&&Math.max(from,to)>foot+.19))continue
       }
       solid[cell]=1
     }
@@ -85,7 +97,7 @@ function raster(mesh,frame,level,ground,solid,sidewalk=false,deck=null){
     const a=indices[k]*3,b=indices[k+1]*3,c=indices[k+2]*3
     const h=xyz[a+2],j=xyz[b+2],l=xyz[c+2]
     const lo=Math.min(h,j,l),hi=Math.max(h,j,l)
-    if(deck?lo>2.91||hi< -1:lo>1.92||hi<-.29)continue
+    if(!neighborhood&&(deck?lo>2.91||hi< -1:lo>1.92||hi<-.29))continue
     const x=xyz[a],y=xyz[a+1],u=xyz[b],v=xyz[b+1],r=xyz[c],s=xyz[c+1]
     const left=Math.max(2,Math.ceil(Math.min(x,u,r))),right=Math.min(width-3,Math.floor(Math.max(x,u,r)))
     const top=Math.max(2,Math.ceil(Math.min(y,v,s))),bottom=Math.min(height-3,Math.floor(Math.max(y,v,s)))
@@ -94,12 +106,12 @@ function raster(mesh,frame,level,ground,solid,sidewalk=false,deck=null){
     const material=tone?.getW(indices[k])
     // At a kerbside stop the footpath belongs to the street mesh. Select
     // only its pavement, excluding the lower layer beneath the carriageway.
-    const floor=ranges||(!obstacles&&!sidewalk&&
+    const floor=street?flooring.has(material)&&hi-lo<.5:ranges||(!obstacles&&!sidewalk&&
       hi<.131&&lo>-.291&&hi-lo<.103&&flooring.has(material))
-    const block=obstacles||(!ranges&&hi>.19)
+    const block=!street&&(obstacles||(!ranges&&hi>.19))
     if(!floor&&!block)continue
     if(block){
-      line(x,y,u,v,h,j);line(x,y,r,s,h,l);line(u,v,r,s,j,l)
+      line(x,y,u,v,h,j,lo,hi);line(x,y,r,s,h,l,lo,hi);line(u,v,r,s,j,l,lo,hi)
     }
     if(Math.abs(det)<.01)continue
     for(let iy=top;iy<=bottom;iy++)for(let ix=left;ix<=right;ix++){
@@ -110,6 +122,8 @@ function raster(mesh,frame,level,ground,solid,sidewalk=false,deck=null){
       const elevation=h+t*(j-h)+w*(l-h)
       if(block){
         if(!obstacles||blocks(i,elevation))solid[i]=1
+      }else if(street){
+        if(Math.abs(elevation-ground[i])<.3)ground[i]=elevation
       }else if(ground)ground[i]=Math.max(ground[i],elevation)
     }
   }
@@ -118,7 +132,8 @@ function raster(mesh,frame,level,ground,solid,sidewalk=false,deck=null){
 // Look down the door line. A place immediately behind a glazed shelter may
 // be walkable, but it is a poor first view. Test a fan towards the front
 // and the first doors. A partially obscured tram is still a valid fallback.
-function viewPenalty(x,z,side,solid){
+function viewPenalty(grid,x,z,side,solid){
+  const {iAt}=grid
   const u=x*side
   function blocked(a,b){
     const end=side*a
@@ -142,7 +157,8 @@ function viewPenalty(x,z,side,solid){
 // Prefer a clear spot beside the cab, in the same connected area as the
 // door line. A post, bench or narrow island should never spawn the camera
 // inside a model or on a neighbouring platform.
-function selectArea(ground,solid,side,minimum=-.3){
+function selectArea(grid,ground,solid,side,minimum=-.3){
+  const {width,iAt,uAt,vAt,pad,cardinals}=grid
   const valid=new Uint8Array(ground.length)
   const queue=new Int32Array(ground.length)
   let pick=-1,best=Infinity,count=0
@@ -167,7 +183,7 @@ function selectArea(ground,solid,side,minimum=-.3){
       if(x>1.54&&x<=9.4&&z>-42&&z<32){
         const cost=Math.abs(x-3.42)*1.45+Math.abs(z-5.8)*.46
         if(cost<score){
-          const err=cost+viewPenalty(x,z,side,solid)
+          const err=cost+viewPenalty(grid,x,z,side,solid)
           if(err<score){score=err;nearest=i}
         }
       }
@@ -195,9 +211,31 @@ export function walkSurface(world,sim){
   const frame=track.frame(sim.s)
   const level=hasRegionalPlatforms(stop)?platformLevel(track,stop):
     track.height(stop.pos)+(hall.userData.platformY??.375)
+  const neighborhood=stop.id==='k17'
+  const grid=neighborhood?neighborhoodGrid:platformGrid
+  const {width,height,mid,zero,uAt,vAt}=grid
   const ground=new Float32Array(width*height).fill(-10)
   const solid=new Uint8Array(width*height)
-  if(hall.userData.kerbside){
+  const streets=[]
+  if(neighborhood){
+    for(let j=2;j<height-2;j++)for(let i=2;i<width-2;i++){
+      const u=(i-mid)/scale,v=(j-zero)/scale
+      const x=frame.x+frame.c*u+frame.b*v,z=frame.z+frame.b*u-frame.c*v
+      ground[j*width+i]=11.288-reliefDrop(x,z)-level
+    }
+    for(const tile of world.streets.values()){
+      if(Math.hypot(tile.userData.x-frame.x,tile.userData.z-frame.z)>278)continue
+      tile.updateWorldMatrix(true,true)
+      const roads=tile.children[0]
+      if(roads)roads.traverseVisible(mesh=>{
+        if(mesh.isMesh&&(mesh.userData.footways||world.mat&&mesh.material===world.mat.main)){
+          streets.push(mesh)
+          raster(grid,mesh,frame,level,ground,solid,false,'street',true)
+        }
+      })
+    }
+  }
+  if(hall.userData.kerbside&&!neighborhood){
     for(const tile of world.streets.values()){
       if(Math.hypot(tile.userData.x-frame.x,tile.userData.z-frame.z)>213)continue
       const roads=tile.children[0]
@@ -207,9 +245,9 @@ export function walkSurface(world,sim){
       // marked pavement triangles first, then test poles at the local level.
       roads.traverseVisible(mesh=>{
         const paths=mesh.userData.footways
-        if(paths)raster(mesh,frame,level,ground,solid,true,paths)
+        if(paths)raster(grid,mesh,frame,level,ground,solid,true,paths)
       })
-      roads.traverseVisible(mesh=>raster(mesh,frame,level,ground,solid,true,true))
+      roads.traverseVisible(mesh=>raster(grid,mesh,frame,level,ground,solid,true,true))
     }
     // Limit the visit to the waiting area on the correct side.
     for(let i=0;i<ground.length;i++){
@@ -221,13 +259,25 @@ export function walkSurface(world,sim){
   if(marker)marker.visible=true
   hall.updateWorldMatrix(true,true)
   const pavement=hall.children.find(mesh=>mesh.userData.deckRanges)
-  if(pavement)raster(pavement,frame,level,ground,solid,false,pavement.userData.deckRanges)
-  hall.traverseVisible(mesh=>raster(mesh,frame,level,ground,solid,false,!!pavement))
+  if(pavement)raster(grid,pavement,frame,level,ground,solid,false,pavement.userData.deckRanges,neighborhood)
+  hall.traverseVisible(mesh=>raster(grid,mesh,frame,level,ground,solid,false,!!pavement||neighborhood,neighborhood))
   if(marker)marker.visible=shown
-  if(stop.id==='k89')clipForecourt(ground,frame,level,stop.railRef)
+  if(stop.id==='k89')clipForecourt(grid,ground,frame,level,stop.railRef)
+  if(neighborhood){
+    for(const mesh of streets)raster(grid,mesh,frame,level,ground,solid,false,true,true)
+    for(const tile of world.streets.values()){
+      if(Math.hypot(tile.userData.x-frame.x,tile.userData.z-frame.z)>278)continue
+      for(const block of tile.userData.blocks||[]){
+        block.traverseVisible(mesh=>raster(grid,mesh,frame,level,ground,solid,false,true,true))
+      }
+    }
+  }
   // The catenary and signal posts are separate objects from the station
   // floor. They still occupy space on the island in the walking view.
-  for(const group of [world.catenary,world.railSignals,world.adjacent,...(world.sections?.values()||[])]){
+  // Rail beds in the route sections are not pedestrian barriers. Their
+  // foundations can extend above the surveyed ground beside the tracks.
+  const sections=neighborhood?[]:(world.sections?.values()||[])
+  for(const group of [world.catenary,world.railSignals,world.adjacent,...sections]){
     if(!group?.visible)continue
     group.updateWorldMatrix(true,true)
     group.traverseVisible(mesh=>{
@@ -235,10 +285,10 @@ export function walkSurface(world,sim){
       if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere()
       const sphere=mesh.geometry.boundingSphere
       const center=sphere.center.clone().applyMatrix4(mesh.matrixWorld)
-      if(Math.hypot(center.x-frame.x,center.z-frame.z)>sphere.radius+105)return
-      raster(mesh,frame,level,pavement?ground:null,solid,false,!!pavement)
+      if(Math.hypot(center.x-frame.x,center.z-frame.z)>sphere.radius+(neighborhood?142:105))return
+      raster(grid,mesh,frame,level,pavement||neighborhood?ground:null,solid,false,!!pavement||neighborhood,neighborhood)
     })
   }
-  const surface=selectArea(ground,solid,sim.platformSide,pavement||hall.userData.kerbside?-1:-.3)
+  const surface=selectArea(grid,ground,solid,sim.platformSide,neighborhood?-9:pavement||hall.userData.kerbside?-1:-.3)
   return surface&&{...surface,level,frame}
 }

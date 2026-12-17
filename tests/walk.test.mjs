@@ -40,6 +40,58 @@ test('Walking stays on the connected platform, away from posts and tracks',()=>{
   assert.equal(walkSurface(world,sim),undefined)
 })
 
+test('Schlossplatz walking includes nearby ground and streets but not buildings or fixed objects',()=>{
+  const {sim,world}=island()
+  sim.here.id='k17'
+  world.halls.get(0).userData.platformY=-.2
+  world.halls.get(0).position.y=10.9
+  const tile=new T.Group(),roads=new T.Group(),buildings=new T.Group()
+  tile.userData.x=700;tile.userData.z=-50
+  tile.userData.blocks=[buildings]
+  tile.add(roads,buildings)
+  roads.position.set(700,11.3,-50)
+  roads.rotation.y=-Math.PI/2
+  buildings.position.copy(roads.position)
+  buildings.rotation.copy(roads.rotation)
+  const street=new Batch()
+  street.quad([4,.08,-30],[14,.08,-30],[14,.08,-15],[4,.08,-15],0x777777,S.asphalt)
+  street.box(6,1,10,.4,2,.4,0x777777,S.steel)
+  const roadMesh=street.mesh(new T.MeshBasicMaterial(),roads)
+  roadMesh.userData.footways=[[0,6]]
+  const house=new T.Mesh(new T.BoxGeometry(4,12,8),new T.MeshBasicMaterial())
+  house.position.set(11,6,0)
+  buildings.add(house)
+  const corner=new T.Group(),cornerBuildings=new T.Group()
+  corner.userData.x=886;corner.userData.z=136
+  corner.userData.blocks=[cornerBuildings]
+  corner.add(new T.Group(),cornerBuildings)
+  cornerBuildings.position.copy(roads.position)
+  cornerBuildings.rotation.copy(roads.rotation)
+  const cornerHouse=new T.Mesh(new T.BoxGeometry(4,12,4),new T.MeshBasicMaterial())
+  cornerHouse.position.set(90,6,-90)
+  cornerBuildings.add(cornerHouse)
+  world.streets=new Map([['test',tile],['corner',corner]])
+  const section=new T.Group(),rail=new Batch()
+  section.position.copy(roads.position)
+  section.rotation.copy(roads.rotation)
+  rail.box(0,.35,0,.2,.7,150,0x777777,S.steel)
+  rail.mesh(new T.MeshBasicMaterial(),section)
+  world.sections=new Map([[0,section]])
+  const surface=walkSurface(world,sim)
+  assert.ok(surface)
+  assert.ok(Math.abs(surface.height(7,20)-.08)<.001)
+  assert.ok(Math.abs(surface.height(18,30)+.012)<.001)
+  assert.notEqual(surface.height(-15,0),null)
+  assert.equal(surface.height(6,-10),null)
+  assert.equal(surface.height(9,0),null)
+  assert.equal(surface.height(11,0),null)
+  for(const [x,z] of [[98,0],[-98,0],[0,98],[0,-98],[85,85]])
+    assert.notEqual(surface.height(x,z),null,`${x},${z}`)
+  assert.equal(surface.height(90,90),null)
+  for(const [x,z] of [[100,0],[-100,0],[0,100],[0,-100]])
+    assert.equal(surface.height(x,z),null,`${x},${z}`)
+})
+
 test('Forward movement follows the camera heading after turning and stays inside the edge',()=>{
   const cam=new T.PerspectiveCamera(60,1.61,.05,480)
   for(const side of [-1,1]){
