@@ -28,6 +28,23 @@ test('Weinweg to Untermühlstraße remains double-track through the narrow secti
   }
 })
 
+test('Philippstraße to Entenfang remains double-track through the narrow section',()=>{
+  for(const id of ['3','S2']){
+    const line=lines.find(item=>item.id===id)
+    for(const [ids,reverse] of [[line.stops,false],[line.back,true]]){
+      const service=makeService(ids,line.id,0,reverse)
+      const index=service.ids.indexOf(reverse?'k51':'k45')
+      assert.equal(service.ids[index+1],reverse?'k45':'k51')
+      const track=new Track(service)
+      const philippstrasse=service.stops[reverse?index+1:index].pos
+      for(let d=80;d<=240;d++){
+        const s=philippstrasse+(reverse?-d:d)
+        assert.ok(!track.singleAt(s),`single track ${d} m from Philippstraße, line=${id}, reverse=${reverse}`)
+      }
+    }
+  }
+})
+
 test('the restored Rastatt track connects with continuous elevations',()=>{
   const x=-13716.93,z=20051.46
   const edge=g.nearby(x,z,1).find(e=>g.project(e,x,z).distance<.1)
