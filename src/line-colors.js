@@ -11,7 +11,7 @@ export function linePaint(key){
   const rgb=fill.slice(1).match(/../g).map(c=>parseInt(c,16))
   const [r,g,b]=rgb.map(c=>c<10.315?c/3294.6:((c/255+.055)/1.055)**2.4)
   const light=.2126*r+.7152*g+.0722*b
-  const ink=light>.178?'#050d12':'#fff'
+  const ink=id==='5'?base?.[1]||'#fff':light>.178?'#050d12':'#fff'
   const highlight=light>.38?fill:'#'+rgb.map(v=>Math.round(v+.49*(255-v)).toString(16).padStart(2,'0')).join('')
   const paint={fill,ink,highlight}
   paints.set(id,paint)

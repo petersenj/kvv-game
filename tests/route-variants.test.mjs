@@ -7,11 +7,13 @@ import {Simulation,Track} from '../src/simulation.js'
 import {getRailGraph} from '../src/sidetracks-graph.js'
 import {coupledVehicle,regionalVehicle,vehicleLength} from '../src/vehicle-layout.js'
 import {passages} from '../src/calls.js'
+import {linePaint} from '../src/line-colors.js'
 
 test('Line 5 Durlach Bahnhof–Rheinhafen uses the requested stops forwards and backwards',()=>{
   const key='5'
   const line=lines.find(item=>item.id===key)
   assert.ok(line,key+' exists')
+  assert.equal(linePaint('5').ink.toLowerCase(),'#ffffff')
   const expected=[
     'k802','k10','k9','k7','k624','k623','k622','k85','k71','k61e','k61','k62w',
     'k508','k507','k603','k505','k504','k503','k51s','k51w','k58','k501'
