@@ -19,7 +19,7 @@ test('Line 5 Durlach Bahnhof–Rheinhafen uses the requested stops forwards and 
     'k508','k507','k603','k505','k504','k503','k51s','k51w','k58','k501'
   ]
   assert.deepEqual(line.stops,expected)
-  assert.deepEqual(line.back,[...expected].reverse())
+  assert.deepEqual(line.back,[...expected].filter(id=>id!=='k51s').reverse())
   for(const [ids,reverse,destination] of [
     [line.stops,false,'Rheinhafen'],[line.back,true,'Durlach Bahnhof']
   ]){
