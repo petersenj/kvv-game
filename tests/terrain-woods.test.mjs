@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { woodlandMask } from '../src/terrain-woods.js'
 import { Track,Simulation,route } from '../src/simulation.js'
 import { lines,makeService } from '../src/network.js'
-import {durlachStachusTrees,durlachPestalozzischuleTrees,entenfangTrees,parkTrees,
+import {entenfangWoods} from '../src/entenfang-woods.js'
+import {durlachStachusTrees,durlachPestalozzischuleTrees,parkTrees,
   huebschMedianTrees,huebschMedianCars,huebschParkingAngle,medianObjects} from '../src/roads-objects.js'
 import {deckStreets} from '../src/road-decks-layout.js'
 import {getRailGraph} from '../src/sidetracks-graph.js'
@@ -123,7 +124,7 @@ test('Durlach Pestalozzischule trees stay on the green and clear of paths and bu
   for(const material of mat.shared)material.dispose()
 })
 
-test('Entenfang trees fill the park while clearing roads, rails, buildings and existing trees',()=>{
+test('Entenfang foliage fills the park while clearing roads, rails, buildings and existing trees',()=>{
   const parks=[],mappedTrees=[],streets=[],cities=[],mat={uniforms:{},shared:new Set()}
   for(let ix=-17;ix<=-15;ix++)for(let iz=-5;iz<=-4;iz++){
     streets.push(...deckStreets(ix,iz))
@@ -165,30 +166,32 @@ test('Entenfang trees fill the park while clearing roads, rails, buildings and e
   }
   const graph=getRailGraph(),ray=new Raycaster()
   ray.ray.direction.set(0,-1,0)
-  assert.ok(entenfangTrees.length>=54)
-  assert.ok(entenfangTrees.some(([x,z])=>x>-2800&&z<-630))
-  assert.ok(entenfangTrees.filter(([x,z])=>x>=-2852&&x<=-2747&&z>=-741&&z<=-628).length>=18)
-  for(const [i,[x,z,,width]] of entenfangTrees.entries()){
-    assert.ok(parks.some(p=>inside(x,z,p.outline)&&!p.holes.some(h=>inside(x,z,h))),`Tree outside park at ${x},${z}`)
+  const points=[...entenfangWoods(-16,-4),...entenfangWoods(-15,-4)],radius=4.2
+  assert.ok(points.length>=80)
+  assert.ok(points.some(([x])=>x< -3000))
+  assert.ok(points.some(([x])=>x> -2850))
+  for(const [x,z] of points){
+    assert.ok(parks.some(p=>inside(x,z,p.outline)&&!p.holes.some(h=>inside(x,z,h))),`Foliage outside park at ${x},${z}`)
     for(const s of streets){
       const t=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
-      assert.ok(Math.hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)>s.reach+width/2,`Tree over road at ${x},${z}`)
+      assert.ok(Math.hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)>=s.reach+radius+1,`Foliage over road at ${x},${z}`)
     }
     for(const edge of graph.nearby(x,z,24))
-      assert.ok(graph.project(edge,x,z).distance>6.3+width/2,`Tree over rail at ${x},${z}`)
+      assert.ok(graph.project(edge,x,z).distance>=6.3+radius,`Foliage over rail at ${x},${z}`)
     for(const [a,b,r] of mappedTrees)
-      assert.ok(Math.hypot(x-a,z-b)>width/2+r,`Tree overlaps a mapped tree at ${x},${z}`)
-    for(const [a,b,,w] of entenfangTrees.slice(0,i))
-      assert.ok(Math.hypot(x-a,z-b)>(width+w)/2,`Trees overlap at ${x},${z}`)
-    for(const [u,v] of [[0,0],[width/2,0],[-width/2,0],[0,width/2],[0,-width/2]]){
+      assert.ok(Math.hypot(x-a,z-b)>=radius+r,`Foliage overlaps a mapped tree at ${x},${z}`)
+    for(const [u,v] of [[0,0],[radius,0],[-radius,0],[0,radius],[0,-radius]]){
       ray.ray.origin.set(x+u,200,z+v)
-      assert.equal(ray.intersectObjects(cities,true).length,0,`Tree over building at ${x},${z}`)
+      assert.equal(ray.intersectObjects(cities,true).length,0,`Foliage over building at ${x},${z}`)
     }
   }
   for(const ix of [-16,-15]){
-    const d=new Details()
-    parkTrees({ix,iz:-4,b:new Batch(),d,r:random(42)})
-    assert.equal(d.crowns.length/7,entenfangTrees.filter(([x])=>Math.floor(x/192)===ix).length)
+    const d=new Details(),b=new Batch(),tile=entenfangWoods(ix,-4)
+    parkTrees({ix,iz:-4,b,d,r:random(42),drop:()=>2})
+    assert.equal(d.crowns.length/7,tile.length)
+    assert.equal(d.p.length,tile.length*2*4*3)
+    assert.equal(b.p.length,0)
+    assert.ok(d.p.some((n,i)=>i%3===1&&n===-2))
   }
   for(const city of cities)city.traverse(o=>o.geometry?.dispose())
   for(const material of mat.shared)material.dispose()
