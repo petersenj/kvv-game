@@ -125,7 +125,7 @@ test('Durlach Pestalozzischule trees stay on the green and clear of paths and bu
 })
 
 test('Entenfang foliage fills the park while clearing roads, rails, buildings and existing trees',()=>{
-  const parks=[],mappedTrees=[],streets=[],cities=[],mat={uniforms:{},shared:new Set()}
+  const parks=[],clearAreas=[],mappedTrees=[],streets=[],cities=[],mat={uniforms:{},shared:new Set()}
   for(let ix=-17;ix<=-15;ix++)for(let iz=-5;iz<=-4;iz++){
     streets.push(...deckStreets(ix,iz))
     const raw=roads[ix+','+iz]
@@ -138,6 +138,7 @@ test('Entenfang foliage fills the park while clearing roads, rails, buildings an
           const n=read.count(),outline=read.path().map(p=>({x:p.x+ix*192,y:p.y+iz*192}))
           const holes=Array.from({length:n},()=>read.path().map(p=>({x:p.x+ix*192,y:p.y+iz*192})))
           if(kind===6)parks.push({outline,holes})
+          if(kind===10||kind===12)clearAreas.push({outline,holes})
         }else if(kind<64){read.skip(2);read.path()}
         else if(kind===80){
           for(let i=0;i<576;i+=4){
@@ -183,6 +184,8 @@ test('Entenfang foliage fills the park while clearing roads, rails, buildings an
     for(const [u,v] of [[0,0],[radius,0],[-radius,0],[0,radius],[0,-radius]]){
       ray.ray.origin.set(x+u,200,z+v)
       assert.equal(ray.intersectObjects(cities,true).length,0,`Foliage over building at ${x},${z}`)
+      assert.ok(!clearAreas.some(p=>inside(x+u,z+v,p.outline)&&
+        !p.holes.some(h=>inside(x+u,z+v,h))),`Foliage over water or field at ${x},${z}`)
     }
   }
   for(const ix of [-16,-15]){

@@ -11,7 +11,7 @@ const cache=new Map()
 function survey(ix,iz){
   const key=ix+','+iz
   if(cache.has(key))return cache.get(key)
-  const parks=[],trees=[],raw=roads[key]
+  const parks=[],areas=[],trees=[],raw=roads[key]
   if(raw){
     const read=reader(raw)
     read.byte()
@@ -19,10 +19,12 @@ function survey(ix,iz){
       const kind=read.byte()
       if(kind<32){
         const n=read.count()
-        if(kind===6){
+        if(kind===6||kind===10||kind===12){
           const path=()=>read.path().map(p=>[p.x+ix*tile,p.y+iz*tile])
           const outline=path()
-          parks.push([outline,Array.from({length:n},path)])
+          const area=[outline,Array.from({length:n},path)]
+          if(kind===6)parks.push(area)
+          else areas.push(area)
         }else for(let i=0;i<=n;i++)read.skip(3*read.count())
       }else if(kind<64){
         read.skip(2)
@@ -48,7 +50,7 @@ function survey(ix,iz){
       }
     }
   }
-  const result={parks,trees}
+  const result={parks,areas,trees}
   cache.set(key,result)
   return result
 }
@@ -60,6 +62,18 @@ function inside(x,z,ring){
     if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)result=!result
   }
   return result
+}
+
+function nearArea(x,z,[outline,holes]){
+  for(const ring of [outline,...holes]){
+    for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+      const [a,b]=ring[j],[c,d]=ring[i],dx=c-a,dz=d-b
+      const length=dx*dx+dz*dz
+      const t=length?Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/length)):0
+      if(Math.hypot(x-a-t*dx,z-b-t*dz)<radius)return true
+    }
+  }
+  return inside(x,z,outline)&&!holes.some(h=>inside(x,z,h))
 }
 
 // Leave space around the Kühler Krug branch's card clusters at the east end.
@@ -74,10 +88,11 @@ function kuehlerKrugEdge(x,z){
 
 export function entenfangWoods(ix,iz){
   if((ix!==-16&&ix!==-15)||iz!==-4)return []
-  const parks=[],trees=[],streets=[]
+  const parks=[],areas=[],trees=[],streets=[]
   for(let i=ix-1;i<=ix+1;i++)for(let j=iz-1;j<=iz+1;j++){
     const data=survey(i,j)
     parks.push(...data.parks)
+    areas.push(...data.areas)
     trees.push(...data.trees)
     streets.push(...deckStreets(i,j))
   }
@@ -88,6 +103,7 @@ export function entenfangWoods(ix,iz){
       const x=gx*spacing+((h&255)/255-.5)*2,z=gz*spacing+(((h>>>8)&255)/255-.5)*2
       if(x< -3055||x> -2738||z< -752||z> -605||kuehlerKrugEdge(x,z))continue
       if(!parks.some(([p,holes])=>inside(x,z,p)&&!holes.some(h=>inside(x,z,h))))continue
+      if(areas.some(area=>nearArea(x,z,area)))continue
       if(trees.some(([a,b,r])=>Math.hypot(x-a,z-b)<radius+r))continue
       if(streets.some(s=>{
         const t=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
