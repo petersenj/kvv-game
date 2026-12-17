@@ -321,7 +321,7 @@ function frame(now){
       if(ev.type==='pass')notify(ev.detail+' · Durchfahrt',1300)
       if(ev.type==='hint')notify(ev.detail)
       if(ev.type==='ready'&&!sim.auto&&!driving.power)notify('Fahrbereit · W zum Fahren halten',2300)
-      if(ev.type==='announce')notify('Nächster Halt · '+ev.detail+(ev.exit?' · '+ev.exit:''))
+      if(ev.type==='announce')notify(ev.terminal?'Endstation. Bitte aussteigen':(ev.next?'Nächster Halt · ':'')+ev.detail+(ev.exit?' · '+ev.exit:''))
       if(ev.type==='arrival')notify(sim.here.name+' · '+ev.detail.score+' Punkte')
       if(ev.type==='finish')finish()
       invalid=true
