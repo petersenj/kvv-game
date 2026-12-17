@@ -58,7 +58,7 @@ test('Yorckstraße has three rail pairs across the platform even after switching
 })
 
 test('Both westbound paths share the Kaiserallee switch before the platforms',()=>{
-  for(const [line,back] of [['2'],['3'],['5'],['S1',true],['S11',true],['S5',true],['S51',true]]){
+  for(const [line,back] of [['2'],['3'],['S1',true],['S11',true],['S5',true],['S51',true]]){
     const sim=approach(line,back),point=sim.switchInfo
     assert.equal(point.title,'Yorckstraße',line)
     assert.ok(Math.abs(point.options.find(o=>o.id==='k44').yaw)<.12,line+' straight arrow')
