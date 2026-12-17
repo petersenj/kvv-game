@@ -2,6 +2,7 @@ import {unzlibSync} from 'fflate'
 import {fitWildbadStreet} from './wildbad-streets.js'
 import {elevationNear} from './gradients.js'
 import {durlachRoadDrop} from './durlach-underpass.js'
+import {fitHirschstrasse} from './hirschbruecke.js'
 import survey from './street-grades.json' with {type:'json'}
 
 // Match the surveyed road by tile-relative endpoints, layer and length.
@@ -60,6 +61,7 @@ export function applyStreetGrade(ctx,points,kind,elevated){
     const j=Math.min(profile.length-2,Math.floor(s))
     p.drop=-.01*(profile[j]+(s-j)*(profile[j+1]-profile[j]))
   }
+  fitHirschstrasse(ctx,points,kind)
   if(!elevated&&ctx.ix>=19&&ctx.ix<=20&&ctx.iz>=-1&&ctx.iz<=0){
     for(const p of points)p.drop+=durlachRoadDrop(ctx.ix*192+p.x,ctx.iz*192+p.y,11.334-p.drop)
   }

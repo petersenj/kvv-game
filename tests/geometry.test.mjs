@@ -1,7 +1,32 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { lines,route,chooseBranch } from '../src/network.js'
+import { lines,route,chooseBranch,makeService } from '../src/network.js'
 import { Track } from '../src/simulation.js'
+
+test('Weinbrennerplatz approaches remain straight in both directions',()=>{
+  const cases=[
+    ...['3 Lessingstraße','5'].flatMap(name=>[false,true].map(reverse=>
+      route(lines.findIndex(line=>line.id===name),reverse))),
+    makeService(['k505','k603','k507','k508'],'3'),
+    makeService(['k508','k507','k603','k505'],'3')
+  ]
+  for(const service of cases){
+    const stop=service.stops.find(s=>s.id==='k603'),track=new Track(service)
+    let count=0
+    for(let d=-240;d<=240;d++){
+      const k=stop.pos+d+600,x=track.east[k],z=track.north[k]
+      const inSection=stop.single?z< -140&&z> -195&&x> -1500&&x< -1440:
+        x> -1448&&x< -1395&&z> -270&&z< -210
+      if(!inSection)continue
+      const deviation=stop.single?x-(-1486.83+42.1*(z+125.84)/-84.64):
+        z-(-259.93+.449*(x+1473.74))
+      assert.ok(Math.abs(deviation)<.04,service.key+' '+service.reverse+' deviation '+deviation)
+      assert.ok(Math.abs(track.spacing[k]-(stop.single?0:2.98))<.02)
+      count++
+    }
+    assert.ok(count>50,service.key+' '+service.reverse)
+  }
+})
 
 test('A metre-by-metre check of every line in either direction has no discontinuities or hairpins',()=>{
   let traversed=0

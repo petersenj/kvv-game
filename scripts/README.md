@@ -63,6 +63,8 @@ Die Weinweg-Unterführung ist aus den OSM-Gleisen 98241445 und 98241447 abgeleit
 
 An der Autobahnbrücke vor Untermühlstraße gleicht [durlach-underpass.js](../src/durlach-underpass.js) das geschätzte Profil der abgesenkten Fahrbahn und des Geländes zur Laufzeit an. Die Anpassung wird auch nach einem Neuimport angewendet.
 
+Zwischen Entenfang und Kühler Krug ergänzt [kuehler-krug-woods.js](../src/kuehler-krug-woods.js) Baumkarten auf der B10-Seite. Wege, Gewässer und Sportflächen bleiben anhand der importierten Straßendaten frei.
+
 Das aktive [OSM-Gleis 1230923510](https://www.openstreetmap.org/way/1230923510/history/9) zwischen Rastatt und Haueneberstein trägt noch ein veraltetes `construction:railway`-Tag. Die Importe berücksichtigen es trotzdem. Version 9 vom 4. Dezember 2026 liefert das Limit von 160 km/h für 27 neue Teilstücke. Nach einem Gleisimport auch `build-speeds.py` mit denselben Auszügen ausführen. Sein Höhenprofil im aktuellen Datenstand ist vom parallelen Gleis abgeleitet; ein vollständiger Höhenimport ersetzt diese Schätzung.
 
 ## Abhängigkeiten pflegen

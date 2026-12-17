@@ -197,7 +197,7 @@ function depotApproach(stop,ids,x,z,gap){
 
 export function fitStreetJunctions(service,x,z,gap,bed){
   for(const stop of service.stops){
-    if(stop.id==='k603')fitWeinbrenner(stop,x,z,gap)
+    if(stop.id==='k603')fitWeinbrenner(stop,service.ids,x,z,gap)
     if(stop.id==='k7')depotApproach(stop,service.ids,x,z,gap)
     if(stop.id==='k107'){
       // The unserved stretch connecting arrival and departure receives no
