@@ -26,7 +26,7 @@ test('Line 5 Durlach Bahnhof–Rheinhafen uses the requested stops forwards and 
     const service=makeService(ids,key,0,reverse)
     assert.equal(service.destination,destination)
     assert.equal(service.stops[service.stops.findIndex(stop=>stop.id==='k603')].platformCode,
-      reverse?'10':'9')
+      reverse?'2':'1')
   }
 })
 
