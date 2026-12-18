@@ -4,7 +4,7 @@ import { groundElevation } from './terrain-dem.js'
 import { portalProfile } from './line-tunnels-portals.js'
 import { tunnelGrade } from './line-tunnels-grade.js'
 import { reliefDrop } from './relief.js'
-import { elevationNear } from './gradients.js'
+import { elevationNear,weinwegUnderpass } from './gradients.js'
 
 const sides=[-1,1]
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
@@ -44,6 +44,43 @@ function patch(ctx,a,b,c,d,wood,amount=1){
         [x+offset,y+height,z+.34*s],[x-offset,y+height,z+.34*s],0xb3b675,22,s<0)
     }
   }
+}
+
+function weinwegWalls(root,tube,mat){
+  const b=new Batch(),start=tube.frames[0],base=tunnelGrade(tube)(0)
+  const reach=weinwegUnderpass.approach,step=2
+  for(const last of [false,true]){
+    const mouth=last?tube.length:0,dir=last?1:-1
+    const portal=tunnelGrade(tube)(mouth)+portalProfile(tube,last).height-.233-base
+    for(const side of sides){
+      let previous
+      for(let i=0;i<=Math.ceil(reach/step);i++){
+        const distance=Math.min(i*step,reach)
+        const s=mouth+dir*distance,f=tube.frame(s)
+        const rail=elevationNear(f.x,f.z,f.b,-f.c,9,NaN)
+        if(!Number.isFinite(rail))throw Error('Fehlendes Gleisprofil an der Weinweg-Unterführung')
+        const x=side*(tube.half+.14),wx=f.x+x*f.c,wz=f.z+x*f.b
+        const bottom=rail-base-.49
+        const ground=-.2-reliefDrop(wx,wz)-base
+        const top=Math.max(bottom+.12,ground+.2,lerp(portal,ground+.2,smooth(distance/12)))
+        const section=(width,low,high)=>[
+          [f.x-start.x+(x-width)*f.c,low,f.z-start.z+(x-width)*f.b],
+          [f.x-start.x+(x+width)*f.c,low,f.z-start.z+(x+width)*f.b],
+          [f.x-start.x+(x+width)*f.c,high,f.z-start.z+(x+width)*f.b],
+          [f.x-start.x+(x-width)*f.c,high,f.z-start.z+(x-width)*f.b]
+        ]
+        const row=section(.221,bottom,top),cap=section(.238,top,top+.055)
+        if(previous){
+          // Keep the winding consistent for both travel directions.
+          b.loft(dir>0?[previous.row,row]:[row,previous.row],0x8e9390,S.concrete)
+          b.loft(dir>0?[previous.cap,cap]:[cap,previous.cap],0x6a7479,S.steel)
+        }
+        previous={row,cap}
+      }
+    }
+  }
+  const mesh=b.mesh(mat.main,root)
+  mesh.name='Weinweg ramp walls'
 }
 
 function approach(tube,p,last,root,mat,reach){
@@ -176,6 +213,10 @@ export function slopes(root,tube,mat,point,ends){
   b.mesh(mat.main,root)
   ctx.detail.finish(mat,root)
   if(tube.underpass==='Ubstadt')return
+  if(tube.underpass==='Weinweg'){
+    weinwegWalls(root,tube,mat)
+    return
+  }
   for(const [i,p]of [start,end].entries()){
     const tight=tube.name==='Hackentunnel'&&i===1
     const station=tube.name==='Ersinger Tunnel'&&i===0
