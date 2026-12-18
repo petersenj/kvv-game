@@ -32,11 +32,36 @@ const herrenalb={
   ]
 }
 
+// Ittersbach Rathaus: enter the loop at the eastern junction and serve
+// the platform on the return arm, facing the departure towards Ittersbach.
+const ittersbachApproach=[
+  [8119.6,15304.49],[8121.74,15303.46],[8125.67,15301.24],[8131.59,15296.63],
+  [8136.55,15291.52],[8140.97,15285.67],[8144.63,15279.36],[8147.11,15273.38],
+  [8148.89,15266.47],[8149.73,15259.85],[8149.7,15254.09],[8148.92,15247.57],
+  [8147.17,15241.33],[8145.01,15235.69],[8141.25,15228.7],[8121.18,15195.19]
+]
+const ittersbach={
+  previous:'08215:1409',next:'08215:1409',join:165,length:0,link:[],
+  arrive:[
+    [8116.86,15305.71],[8098.41,15313.93],[8089.98,15317.62],[8085.8,15319.34],
+    [8056.23,15332.67],[8050.24,15334.73],[8044.56,15335.35],[8038.39,15334.92],
+    [8033.34,15333.31],[8028.84,15330.57],[8024.99,15327.2],[8022.38,15323.69],
+    [8019.77,15317.89],[8018.83,15312.54],[8019.01,15307.22],[8020.15,15301.9],
+    [8022.28,15297.39],[8025.02,15293.64],[8028.99,15290.16],[8033.51,15287.58],
+    [8038.57,15285.9],[8044.1,15285.5],[8049.42,15286.16],[8054.26,15287.98],
+    [8058.29,15290.26],[8061.86,15293.2],[8065.22,15296.89],[8070.77,15303.61],
+    [8075.36,15307.63],[8080.34,15310.3],[8086.2,15312.2],[8091.47,15312.54],
+    [8096.54,15312.24],[8103.27,15310.47],[8109.75,15308.25],...ittersbachApproach
+  ],
+  leave:[[8116.86,15305.71],...ittersbachApproach]
+}
+
 // Arrivals and departures follow the orientation of the mapped service.
 // Several Karlsruhe stops sit on the same rail before or after a loop.
 // Others have distinct boarding positions linked by an unserved section.
 export function terminalAt(ids,index,key,selected){
-  const turn=ids[index]==='08235:9558'&&key.split(' ')[0]==='S1'?herrenalb:
+  const turn=ids[index]==='08215:1410'?ittersbach:
+    ids[index]==='08235:9558'&&key.split(' ')[0]==='S1'?herrenalb:
     terminals[ids[index]]??shortLoops[ids[index]]
   if(!turn)return
   if(ids[index]==='k501'){
