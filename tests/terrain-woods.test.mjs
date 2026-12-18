@@ -15,6 +15,9 @@ import {Raycaster} from 'three'
 import {reader} from '../src/roads-reader.js'
 import {TrafficFlow} from '../src/traffic-motion.js'
 import roads from '../src/roads-data.json' with {type:'json'}
+import {kuehlerKrugWoods} from '../src/kuehler-krug-woods.js'
+import {kuehlerKrugTrees} from '../src/roads-objects.js'
+import {Details} from '../src/scenery-atlas.js'
 
 // Sample the same texel centres and linear interpolation as the shader.
 function sample(field,x,z){
@@ -320,4 +323,63 @@ test('Tramway gaps in the secondary rail graph and high forest curves both follo
     }
   }
   field.dispose()
+})
+
+test('Kühler Krug foliage fills the B10 side while leaving paths, fields, water and buildings clear',()=>{
+  const points=[],streets=[],clearAreas=[],cities=[],mat={uniforms:{},shared:new Set()}
+  for(let ix=-17;ix<=-11;ix++)for(let iz=-5;iz<=0;iz++){
+    streets.push(...deckStreets(ix,iz))
+    const raw=roads[ix+','+iz]
+    if(raw){
+      const read=reader(raw)
+      read.byte()
+      while(read.more()){
+        const kind=read.byte()
+        if(kind<32){
+          const n=read.count()
+          const path=()=>read.path().map(p=>({x:p.x+ix*192,y:p.y+iz*192}))
+          const outline=path(),holes=Array.from({length:n},path)
+          if(kind===10||kind===12)clearAreas.push({outline,holes})
+        }else if(kind<64){read.skip(2);read.path()}
+        else if(kind===80)read.skip(144)
+        else read.skip(kind===71||kind===72||kind===75?4:5)
+      }
+    }
+    const city=buildCityTile(ix,iz,mat)
+    city.updateMatrixWorld()
+    cities.push(city)
+    const tile=kuehlerKrugWoods(ix,iz)
+    points.push(...tile)
+    if(tile.length){
+      const d=new Details()
+      kuehlerKrugTrees({ix,iz,d,drop:()=>2})
+      assert.equal(d.p.length,tile.length*2*4*3)
+      assert.ok(d.p.some((n,i)=>i%3===1&&n===-2))
+    }
+  }
+  assert.ok(points.length>=90)
+  const line=lines.findIndex(l=>l.id==='19'),track=new Track(route(line,false))
+  for(let s=2600;s<=3100;s+=50){
+    const p=track.frame(s)
+    assert.ok(points.filter(([x,z])=>Math.hypot(x-p.x,z-p.z)<80&&
+      (x-p.x)*p.c+(z-p.z)*p.b>0).length>=5,`sparse B10 side at ${s}`)
+  }
+  const graph=getRailGraph(),ray=new Raycaster()
+  ray.ray.direction.set(0,-1,0)
+  for(const [x,z] of points){
+    for(const s of streets){
+      const t=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
+      assert.ok(Math.hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)>=s.reach+5.6,`path at ${x},${z}`)
+    }
+    for(const edge of graph.nearby(x,z,16))
+      assert.ok(graph.project(edge,x,z).distance>=12,`rail at ${x},${z}`)
+    for(const [u,v] of [[0,0],[4.6,0],[-4.6,0],[0,4.6],[0,-4.6]]){
+      ray.ray.origin.set(x+u,200,z+v)
+      assert.equal(ray.intersectObjects(cities,true).length,0,`building at ${x},${z}`)
+      assert.ok(!clearAreas.some(p=>inside(x+u,z+v,p.outline)&&
+        !p.holes.some(h=>inside(x+u,z+v,h))),`field or water at ${x},${z}`)
+    }
+  }
+  for(const city of cities)city.traverse(o=>o.geometry?.dispose())
+  for(const material of mat.shared)material.dispose()
 })

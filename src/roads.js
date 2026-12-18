@@ -3,13 +3,14 @@ import { reader } from './roads-reader.js'
 import data from './roads-data.json' with {type:'json'}
 import { Batch, S, random } from './geometry.js'
 import { Details } from './scenery-atlas.js'
-import { roadsideObject, woodland, barrier, verge, parkTrees } from './roads-objects.js'
+import { roadsideObject, woodland, barrier, verge, parkTrees, kuehlerKrugTrees } from './roads-objects.js'
 import { retainingWalls } from './retaining-walls.js'
 import { cutRoadBed } from './road-bed.js'
 import { LandCover } from './roads-cover.js'
 import { fitRoadProfile } from './roads-portals.js'
 import { applyStreetGrade } from './street-grades.js'
 import { addRoadDeck } from './road-decks.js'
+import { isHirschBridge,addHirschBridge,addHirschApproach } from './hirschbruecke.js'
 import { deckStreets } from './road-decks-layout.js'
 import { addRoadTunnels } from './road-tunnels.js'
 import { registerRoad } from './traffic-roads.js'
@@ -281,7 +282,9 @@ function road(ctx,kind,width,flags,points) {
     if(ctx.ground&&kind<=LOCAL&&!elevated)retainingWalls(ctx,points,r,flags)
   }
   if(kind<=ACCESS)registerRoad(ctx.root,ctx.ix,ctx.iz,kind,points,width,elevated)
-  if(elevated)addRoadDeck(ctx,kind,width,flags,points,at)
+  if(isHirschBridge(ctx,points,kind,elevated))addHirschBridge(ctx,points,width,at)
+  else if(elevated)addRoadDeck(ctx,kind,width,flags,points,at)
+  addHirschApproach(ctx,points,width,flags,kind,elevated,at)
   if(kind>STREAM){
     barrier(ctx,kind,width,points,at)
     return
@@ -379,6 +382,7 @@ export function buildRoadTile(ix,iz,mat) {
   }
   medianObjects(ctx)
   parkTrees(ctx)
+  kuehlerKrugTrees(ctx)
   addRoadTunnels(ctx)
   const cells=cover.finish(mat,root,ix,iz,hasRoadTile)
   if(cells)verge(ctx,cells)

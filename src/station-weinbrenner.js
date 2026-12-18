@@ -51,30 +51,36 @@ export function weinbrennerPaths(prev,next,connect){
   }
 }
 
-export function fitWeinbrenner(stop,x,z,gap){
+export function fitWeinbrenner(stop,ids,x,z,gap){
   const k=stop.pos+600
   if(stop.single){
     // Prevent the intervening switches from creating a phantom track
     // less than a metre away from the single running rail in the curve.
+    const [a,b]=curveEnd[0],[c,e]=curveStart
     for(let d=-163;d<=163;d++){
       const i=k+d
       if(x[i]<-1504||x[i]>-1440||z[i]>-80||z[i]<-217)continue
       gap[i]=0
+      const t=Math.max(0,Math.min(1,(z[i]+215)/15,(-115-z[i])/15))
+      const w=t*t*(3-2*t)
+      const straight=a+(c-a)*(z[i]-b)/(e-b)
+      x[i]+=w*(straight-x[i])
     }
     return
   }
-  if(!['7','8'].includes(stop.platformCode))return
-  // The mapped pair narrows temporarily to 2.48 m. It never merges.
-  // Maintain the envelope for both tram bodies at the two low platforms.
-  for(let d=-93;d<=93;d++){
+  if(!['7','8'].includes(stop.platformCode)&&
+    ![ids[stop.index-1],ids[stop.index+1]].includes('k507'))return
+  // Keep the paired approach straight past the low platforms, where the
+  // surveyed ways otherwise weave before joining the Lessingstraße tracks.
+  for(let d=-240;d<=240;d++){
     const i=k+d
-    // The line curves north after the stop. On that arm x crosses this
-    // interval a second time, up to 100 m away from the platform pair.
     if(z[i]<-272)continue
-    const t=Math.max(0,Math.min(1,(x[i]+1487)/12,(-1418-x[i])/14))
-    if(!t)continue
-    const w=t*t*(3-2*t)
     const v=-259.93+.449*(x[i]+1473.74)-z[i]
+    if(Math.abs(v)>8)continue
+    const t=Math.max(0,Math.min(1,(x[i]+1487)/12,(-1375-x[i])/20))
+    if(!t)continue
+    const u=Math.min(1,(8-Math.abs(v))/2)
+    const w=t*t*(3-2*t)*u*u*(3-2*u)
     z[i]+=w*v
     gap[i]+=w*(2.98-gap[i])
   }
