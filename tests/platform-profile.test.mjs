@@ -4,9 +4,12 @@ import * as T from 'three'
 import { Batch } from '../src/geometry.js'
 import { hasProfile,profileHeight,profileCuts } from '../src/platform-profile.js'
 import { profileEvidence } from '../src/platform-profile-sources.js'
-import { platformSlab } from '../src/regional-platforms-structures.js'
+import { canopy,platformSlab } from '../src/regional-platforms-structures.js'
 import { alignedSurvey,boardingEdge,platformLevel } from '../src/regional-platforms-data.js'
-import { Simulation } from '../src/simulation.js'
+import { stationLayout } from '../src/regional-platforms-layout.js'
+import { fitRegionalGrades } from '../src/regional-platforms-height.js'
+import { lines,makeService } from '../src/network.js'
+import { Simulation,Track } from '../src/simulation.js'
 import { railDirections,railChoice } from '../src/rail-drive.js'
 import { departures } from '../src/visits.js'
 import { walkSurface } from '../src/walk-surface.js'
@@ -14,6 +17,43 @@ import survey from '../src/regional-platforms-data.json' with {type:'json'}
 
 const platforms=new Map(Object.values(survey.stops).flatMap(s=>s.platforms.map(p=>[p.osm,p])))
 const near=(a,b,tolerance=1e-5)=>assert.ok(Math.abs(a-b)<tolerance,`${a} vs ${b}`)
+
+test('Bad Herrenalb canopy clears the train and overhead wires on both approaches',()=>{
+  const source=survey.stops['08235:9558']
+  for(const key of ['S1','FEX Menzingen']){
+    const line=lines.find(l=>l.id===key)
+    const service=makeService(line.stops.slice(-2),key)
+    const track=new Track(service),stop=service.stops.at(-1)
+    const survey=alignedSurvey(track,stop),station=stationLayout(survey)
+    const edge=boardingEdge(track,stop)
+    fitRegionalGrades(station,track,stop,station.platforms[survey.platforms.indexOf(edge.platform)])
+    assert.deepEqual(station.platforms.map(p=>p.height),source.platforms.map(p=>p.height))
+    const solid=new Batch(),glass=new Batch(),root=new T.Group()
+    canopy(solid,glass,station.roofs[0],station,[])
+    const material=new T.MeshBasicMaterial({side:T.DoubleSide})
+    solid.mesh(material,root)
+    glass.mesh(material,root)
+    root.updateMatrixWorld(true)
+    const ray=new T.Raycaster(),[ox,oz]=station.origin
+    let hits=0
+    for(let s=stop.pos-110;s<=stop.pos+100;s+=2){
+      const f=track.frame(s)
+      for(const offset of [-1.25,0,1.25]){
+        ray.set(new T.Vector3(f.x+offset*f.c-ox,-1,f.z+offset*f.b-oz),new T.Vector3(0,1,0))
+        const hit=ray.intersectObject(root,true)[0]
+        if(!hit)continue
+        hits++
+        // The high-voltage overhead support wire reaches 6.323 m above
+        // the 11.5 m track datum.
+        const clearance=hit.point.y-(f.y-track.height(stop.pos))
+        assert.ok(clearance>=6.5,`${key}: ${clearance} m at ${s-stop.pos}, ${offset}`)
+      }
+    }
+    assert.ok(hits>40,key+' crosses the canopy')
+    root.traverse(node=>node.geometry?.dispose())
+    material.dispose()
+  }
+})
 
 test('Every height override belongs to a documented, surveyed station polygon',()=>{
   const known=new Set()
