@@ -2,6 +2,7 @@ import { unzlibSync } from 'fflate'
 import { wildbadGround } from './wildbad-ground.js'
 import { durlachGround } from './durlach-underpass.js'
 import survey from './ground-data.json' with {type:'json'}
+import forbach from './forbach-ground-data.json' with {type:'json'}
 
 // Signed elevations in the DGM use Karlsruhe's local datum. Each 192 m
 // tile has one extra sample along its east and south edges so that both
@@ -18,7 +19,7 @@ register(survey.tiles)
 if(typeof __WEB__!=='undefined'&&__WEB__)globalThis.__railWeb.registerGround=register
 const cache=new Map()
 export function hasReliefTile(ix,iz){
-  return catalogue.has(ix*65536+iz)
+  return catalogue.has(ix*65536+iz)||forbach.tiles[ix+','+iz]!==undefined
 }
 
 function decodeSurface(bytes){
@@ -48,13 +49,18 @@ function decodeSurface(bytes){
 }
 
 export function reliefTile(ix,iz){
-  const key=ix*65536+iz,raw=catalogue.get(key)
+  const key=ix*65536+iz,surveyed=catalogue.get(key),raw=surveyed||forbach.tiles[ix+','+iz]
   if(!raw)return null
   let grid=cache.get(key)
   if(!grid){
     const compressed=Uint8Array.fromBase64?Uint8Array.fromBase64(raw):Uint8Array.from(atob(raw),c=>c.charCodeAt(0))
     const bytes=unzlibSync(compressed)
-    grid=decodeSurface(bytes)
+    if(surveyed)grid=decodeSurface(bytes)
+    else{
+      if(bytes.length!==plane*2)throw Error('Ungültige Forbacher Geländedaten')
+      const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+      grid=Int16Array.from({length:plane},(_,i)=>view.getInt16(i*2,true))
+    }
     if(ix===56&&iz>=145&&iz<=147)wildbadGround(grid,ix,iz,n)
     durlachGround(grid,ix,iz,n)
     if(cache.size>=100)cache.delete(cache.keys().next().value)
