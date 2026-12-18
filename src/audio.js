@@ -236,6 +236,11 @@ export class Sound {
     }
   }
 
+  ding() {
+    this.play('sine',880,.085,.72,0,880,.006,.12)
+    this.play('sine',1760,.035,.48,.018,1760,.004,.08)
+  }
+
   // The second axle follows at a distance, so the pair tightens at speed.
   clunk(points) {
     const speed = this.sim?.v || 0
@@ -265,16 +270,15 @@ export class Sound {
     } else if (type==='switch') {
       this.clunk(true)
     } else if (type==='announce') {
-      this.play('sine',659,.113,.92)
-      this.play('sine',880,.091,.84,.262)
-      this.announce(ev.detail,ev.exit)
+      this.ding()
+      this.announce(ev.detail,ev.exit,ev.terminal,ev.next)
     } else if (type==='emergency') {
       this.play('noise',1380,.41,1.8,0,650,.018,.23)
       for (let j=0; j<3; j++) this.play('sine',473,.108,.24,j*.29,473,.008,.091)
     } else if (type==='route' || type==='finish' || type==='cancelAnnouncement') this.stopSpeech()
   }
 
-  announce(name,exit) {
+  announce(name,exit,terminal=false,next=true) {
     this.stopSpeech()
     const synth = window.speechSynthesis
     if (!this.announcements || !name || !synth || !window.SpeechSynthesisUtterance) return
@@ -285,7 +289,10 @@ export class Sound {
       const voice = local.find(v=>/^de[-_]DE$/i.test(v.lang)) || local[0]
       if (!voice) return
       const stop = name.replaceAll(' · ',', ')
-      const speech = new window.SpeechSynthesisUtterance('Nächster Halt, '+stop+'.'+(exit?' '+exit+'.':''))
+      let text
+      if(terminal)text=stop+'. Endstation. Fahrgäste bitte aussteigen.'
+      else text=(next?'Nächster Halt, ':'')+stop+'.'+(exit?' '+exit+'.':'')
+      const speech = new window.SpeechSynthesisUtterance(text)
       speech.lang = voice.lang.replace('_','-')
       speech.voice = voice
       speech.volume = .65
