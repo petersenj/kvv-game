@@ -56,7 +56,8 @@ export function createCounterTraffic(random=Math.random,timingRandom=Math.random
       const eligible=services.filter(q=>allowed(q,night))
       const options=eligible.filter(q=>counterFits(track,front,vehicleLength(q)))
       if(!options.length)return null
-      if(!due(pass,lineCount(eligible))){
+      const frequencyBoost=track.route.key==='S2 Hauptbahnhof - Messe'?2:1
+      if(!due(pass,lineCount(eligible)*frequencyBoost)){
         choice=null
         return null
       }

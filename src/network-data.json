@@ -4580,7 +4580,7 @@
   "S2 Hauptbahnhof - Messe": {
    "vehicle": "ET2010",
    "counter": "same-service",
-   "counterWeight": 2,
+   "counterWeight": 4,
    "turnaround": true
   },
   "1 Pfinztalstraße": {

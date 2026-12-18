@@ -28,7 +28,7 @@ test('Opposing destinations match each directed leg, including loops without ret
   assert.equal(createCounterTraffic()(encounter(['k18','k19'])),null)
 })
 
-test('The S2 event train appears only against its own service with twice the selection weight',()=>{
+test('The S2 event train appears only against its own service with four times the selection weight',()=>{
   const key='S2 Hauptbahnhof - Messe'
   for(const [ids,target,regular] of [
     [['k209','08215:210'],'Hauptbahnhof','Spöck'],
@@ -52,7 +52,7 @@ test('The S2 event train appears only against its own service with twice the sel
         assert.ok(maxCounterLength>=sim.counterLength)
       }
     }
-    assert.ok(Math.abs(counts[target]/counts[regular]-2)<.01,JSON.stringify(counts))
+    assert.ok(Math.abs(counts[target]/counts[regular]-4)<.01,JSON.stringify(counts))
   }
   for(const ids of [['k89','k98'],['mu','k37w']]){
     const sim=encounter(ids)
@@ -139,17 +139,20 @@ test('Night traffic includes S-lines as well as night lines, and day excludes ni
   }
 })
 
-test('Frequency counts distinct line codes, not service variants',()=>{
-  const fraction=ids=>{
+test('Frequency counts distinct line codes and increases on single-service Messe legs',()=>{
+  const fraction=(ids,key)=>{
     let runs=0
     for(let cycle=0;cycle<1000;cycle++){
       const sim=encounter(ids)
+      if(key)sim.track.route.key=key
       sim.time=cycle*counterPeriod/counterSpeed
       if(createCounterTraffic(()=>0,()=>.5)(sim))runs++
     }
     return runs/1000
   }
   assert.ok(Math.abs(fraction(['k3102','k231'])-.25)<.04)
+  assert.ok(Math.abs(fraction(['k3102','k231'],'S2 Hauptbahnhof - Messe')-.5)<.04)
+  assert.ok(Math.abs(fraction(['k3102','k231'],'S2')-.25)<.04)
   assert.ok(Math.abs(fraction(['k310','k313'])-.5)<.04)
   assert.equal(fraction(['du','kr']),1)
 })
