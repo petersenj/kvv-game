@@ -14,6 +14,7 @@ import { deckStreets } from './road-decks-layout.js'
 import { addRoadTunnels } from './road-tunnels.js'
 import { registerRoad } from './traffic-roads.js'
 import { reliefDrop,roadDrop,reliefTile,hasReliefTile } from './relief.js'
+import { medianObjects } from './roads-objects.js'
 
 export { reader }
 
@@ -376,6 +377,7 @@ export function buildRoadTile(ix,iz,mat) {
     else if(kind===80)woodland(ctx,ix,iz,read)
     else roadsideObject(ctx,kind,read.point(),read)
   }
+  medianObjects(ctx)
   parkTrees(ctx)
   addRoadTunnels(ctx)
   const cells=cover.finish(mat,root,ix,iz,hasRoadTile)

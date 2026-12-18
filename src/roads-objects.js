@@ -1,5 +1,6 @@
 // Street furniture and vegetation share the same two opaque batches as roads.
 // Positions, bearings, clearances and densities come from build-roads.py.
+import { entenfangFoliage } from './entenfang-woods.js'
 import { S, tint } from './geometry.js'
 import { tileMask } from './terrain-woods.js'
 import { groundElevation } from './terrain-dem.js'
@@ -188,6 +189,10 @@ export const durlachPestalozzischuleTrees=[
   [4546,411,12,6.8],[4574,411,10.8,6.4],[4588,418,12.6,7.2]
 ]
 export function parkTrees(ctx){
+  if((ctx.ix===-16||ctx.ix===-15)&&ctx.iz===-4){
+    entenfangFoliage(ctx)
+    return
+  }
   let trees
   if(ctx.ix===24&&ctx.iz===1)trees=durlachStachusTrees
   else if(ctx.ix===23&&(ctx.iz===1||ctx.iz===2))trees=durlachPestalozzischuleTrees
@@ -250,6 +255,39 @@ export function woodland(ctx,ix,iz,read) {
         tree(ctx,x,z,h,pine?5+r()*2.6:7.8+r()*2,pine,kind===1,true)
       }
     }
+  }
+}
+
+// Trees and diagonal parking between the tracks on the Hübschstraße approach.
+export const huebschMedianTrees=[
+  [-1691.55,-269.68,12.8,5.8],[-1736.54,-268.39,13.2,6],
+  [-1781.54,-267.12,12.6,5.8],[-1881.24,-263.73,13,6],
+  [-1921.28,-262.57,12.7,5.8],[-2001.26,-260.13,13.4,6],
+  [-2061.06,-258.50,12.9,5.8],[-2091.03,-257.59,13.1,6],
+  [-2120.98,-256.70,12.6,5.8]
+]
+export const huebschMedianCars=[
+  [-1706.55,-269.24],[-1716.54,-268.96],[-1756.54,-267.83],
+  [-1766.54,-267.54],[-1796.53,-266.67],
+  [-1835.39,-265.25],[-1842.05,-265.09],[-1852.77,-264.83],
+  [-1861.23,-264.61],[-1871.53,-264.36],
+  [-1986.27,-260.57],[-2011.26,-259.83],[-2021.26,-259.54],
+  [-2051.12,-258.77]
+]
+export const huebschParkingAngle=-Math.PI/4
+export function medianObjects(ctx){
+  if(ctx.iz!==-2||ctx.ix< -12||ctx.ix> -9)return
+  const local=(x,z)=>[x-ctx.ix*192,z-ctx.iz*192]
+  for(const [x,z,h,w] of huebschMedianTrees){
+    if(Math.floor(x/192)!==ctx.ix)continue
+    const [u,v]=local(x,z),drop=ctx.drop?.(u,v)??0
+    ctx.b.bar([u,.035-drop,v],[u,.045-drop,v],.8,0x776b50,S.lawn,8)
+    tree(ctx,u,v,h,w,false,true)
+  }
+  for(const [x,z] of huebschMedianCars){
+    if(Math.floor(x/192)!==ctx.ix)continue
+    const [u,v]=local(x,z),drop=ctx.drop?.(u,v)??0
+    vehicle(ctx,frame(u,v,huebschParkingAngle,drop),true)
   }
 }
 
@@ -392,4 +430,5 @@ export function barrier(ctx,kind,h,points,at) {
       b.quad(at(a,-r,h),at(p,-r,h),at(p,r,h),at(a,r,h),0xd6d2c4,S.concrete)
     }
   }
+
 }
