@@ -40,10 +40,14 @@ export async function styles(fontUrl) {
 
 export async function template() {
   const modules = ['three', 'fflate', '@fontsource-variable/inter', '@fontsource/barlow-condensed']
-  const notices = await Promise.all(modules.map(m => read('node_modules/' + m + '/LICENSE')))
+  const notices = await Promise.all([read('LICENSE'), ...modules.map(async name =>
+    name + '\n\n' + await read('node_modules/' + name + '/LICENSE')
+  )])
+  const licenses = notices.join('\n\n')
+  if (/<\/script/i.test(licenses)) throw Error('Ungültiger Lizenztext für HTML')
   const html = await read('src/template.html')
   for (const token of ['/*styles*/', '/*bundle*/', '<!--licenses-->']) {
     if (html.split(token).length !== 2) throw Error('HTML-Vorlage prüfen · ' + token)
   }
-  return html.replace('<!--licenses-->', () => '<!--\n' + notices.join('\n') + '\n-->')
+  return html.replace('<!--licenses-->', () => licenses)
 }

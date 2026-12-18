@@ -65,6 +65,8 @@ Das Aufnahme-Skript erwartet Linie, Haltestellen-ID, Abstand in Metern und Kamer
 
 ## Pull Request vorbereiten
 
-Beschreibe die Änderung, die Testfahrt und die ausgeführten Prüfungen. Bei Änderungen an Geodaten gehören Quelle, Stand, Importbefehl und die betroffenen aufbereiteten Dateien dazu. Bei sichtbaren Änderungen hilft eine Aufnahme aus dem Simulator.
+Beschreibe die Änderung, die Testfahrt und die ausgeführten Prüfungen. Bei sichtbaren Änderungen hilft eine Aufnahme aus dem Simulator.
+
+Reiche eigenen Code unter der [MIT-Lizenz](LICENSE) ein. Ergänze für neue Inhalte Dritter die Quelle und die Lizenz in der [README](README.md#lizenz-und-datenquellen) und im [Spiel](src/menus.js). Bei Änderungen an Geodaten gehören auch Stand, Importbefehl und die betroffenen aufbereiteten Dateien in den Pull Request.
 
 Halte den Umfang klein. Lasse lokale Bilder, Rohdaten, Zugangsdaten, `dist/`, `index.html` und `node_modules/` außerhalb des Commits. Die acht Ladebilder unter `web/captures/` und die verwendeten Kartendateien unter `src/` gehören zum Build.

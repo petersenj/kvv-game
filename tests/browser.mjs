@@ -303,7 +303,11 @@ try{
   await press('j');await press('n')
   if(!live)await wait(hour=>document.querySelector('#displayTime').textContent.startsWith(hour+':')&&
     window.__driverClock?.startsWith(hour+':'),dayHour)
-  await click('pause');await click('guide');await click('credits');await click('back')
+  await click('pause');await click('guide');await click('credits')
+  await page.locator('#menu details summary').click()
+  assert(await page.isVisible('#licenseText'))
+  assert.match(await value('licenseText'), /^MIT License[\s\S]*SIL Open Font License/)
+  await click('back')
   await click('back');await click('settings')
   if(!live){
     await page.locator('#settingPages button').last().click()
