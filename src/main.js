@@ -29,12 +29,12 @@ function resume() {
 function lock(){
   paused=true;release();sound.pause(true);$('message').hidden=true
 }
-function start(service=initialRoute(),free=sim?.free??false,mode=0,sprint=sim?.service.sprint??false) {
+function start(service=initialRoute(),free=sim?.free??false,mode=0,sprint=sim?.service.sprint??false,arrivalLoop) {
   release()
   document.body.classList.remove('walking')
   $('line').querySelector('small').textContent='Fahrtrichtung'
   const before=sim
-  sim=new Simulation({...service,sprint:!!(free&&sprint)},free)
+  sim=new Simulation({...service,sprint:!!(free&&sprint)},free,arrivalLoop)
   pendingWalk=false
   web?.ready(sim,rate)
   for(const key of ['rain','night','assist'])if(before)sim[key]=before[key]

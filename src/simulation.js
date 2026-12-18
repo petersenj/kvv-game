@@ -76,13 +76,17 @@ export const doorDuration = 1.15
 export const dwell = 3.5
 
 export class Simulation {
-  constructor(service = initialRoute(), free = false) {
+  constructor(service = initialRoute(), free = false, arrivalLoop) {
     this.service = service
     this.track = new Track(service)
     this.current = service.first
     this.s = service.stops[this.current].pos
+    // A return trip starts where the incoming train unloaded. The first
+    // departure platform may be several hundred metres around the loop.
+    this.boardingLoop=!!(arrivalLoop?.length&&this.current===0&&this.here.loop===arrivalLoop)
+    if(this.boardingLoop)this.s-=arrivalLoop.length
     this.v = 0; this.acc = 0; this.time = 0; this.travel = 0
-    this.doors = this.here.technical ? 0 : 1
+    this.doors = this.here.technical||this.boardingLoop ? 0 : 1
     this.doorMode = this.doors ? 'open' : 'closed'; this.dwell = 0
     this.free=free||!!service.rail; this.skipped=0; this.rain=false; this.night=false
     this.assist = true; this.auto = false; this.emergency = false
@@ -218,11 +222,14 @@ export class Simulation {
     if(turnaround)this.s+=vehicleLength(service)+turnOffset-overrun
     // At a turning loop the front stays at the same physical point. Some
     // termini have a separate boarding stop beyond the arrival platform.
-    if(near?.loop&&first===0&&back.stops[0].loop===near.loop)
-      this.s=overrun-near.loop.length
+    const loop=near?.loop&&first===0&&back.stops[0].loop===near.loop
+    if(loop){
+      this.s=back.stops[0].pos+overrun-near.loop.length
+      if(near.loop.length&&this.doorMode==='open')this.toggleDoors()
+    }
     this.legTime=0;this.penalty=0
     this.setRoute(back,-Infinity)
-    this.emit('hint','Richtungswechsel · '+this.service.destination)
+    this.emit('hint',(loop?'Wendeschleife':'Richtungswechsel')+' · '+this.service.destination)
   }
 
   changeEnds(){
@@ -233,6 +240,7 @@ export class Simulation {
   }
 
   pass() {
+    if(this.boardingLoop){this.boardingLoop=false;this.entered=false;this.legTime=0;return}
     this.current++
     this.skipped++
     this.legTime=0;this.entered=false;this.penalty=0;this.cue=''
@@ -248,6 +256,7 @@ export class Simulation {
   get here() { return this.service.stops[this.current] }
   call(offset=1){
     const stops=this.service.stops
+    if(this.boardingLoop&&offset>0)offset--
     if(this.free||!offset)return stops[this.current+offset]
     let i=this.current
     const d=Math.sign(offset)
@@ -276,6 +285,11 @@ export class Simulation {
   emit(type, detail, extra) { this.events.push({ type,detail,...extra }) }
 
   arrive(error = Math.abs(this.remaining)) {
+    if(this.boardingLoop){
+      this.boardingLoop=false
+      this.dwell=dwell;this.entered=false;this.legTime=0;this.penalty=0
+      return
+    }
     const delay = Math.round(this.legTime - this.targetTime)
     const score = Math.max(0, Math.round(100 - error * 6 - Math.max(0, delay - 4) * .8 - this.penalty))
     this.results.push({ name:label(this.next), error, score, delay })

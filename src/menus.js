@@ -117,7 +117,7 @@ export function menus(api){
     }
     function selection(){
       const key=tripKey()+'/'+selectedFree
-      const skip=planning||selectedFree?[]:passages(path,current)
+      const skip=selectedFree?[]:passages(path,planning?null:current)
       return {start,goal,path,skip,profile:path.length>1&&start!==goal?{key,service:selectedService,free:selectedFree}:undefined}
     }
     const picker=mountLines(i=>{
@@ -148,6 +148,7 @@ export function menus(api){
       const length=valid&&service.end-service.stops[service.first].pos
       const selected=selection()
       $('tripSummary').textContent=valid ? ((path.length-selected.skip.length)+' Haltestellen · '+meters(length)+' · '+(picking==='goal'?'Ziel':'Start')+' auf der Karte wählen') : 'Bitte zwei verschiedene Haltestellen wählen.'
+      if(service&&service.stops.at(-1).loop)$('tripSummary').textContent+=' · Wendeschleife am Ziel'
       $('from').parentElement.classList.toggle('picking',picking==='start')
       $('to').parentElement.classList.toggle('picking',picking==='goal')
       map?.update(selected)
@@ -269,6 +270,9 @@ export function menus(api){
   }
   function credits(){
     show('Datenquellen',`<p>Privater Fahrsimulator. Die Halte und Fahrwege basieren auf offenen Daten. Das Spiel vereinfacht Gleise, Weichen, Zugtypen, Stationen und Fahrzeiten. Die angezeigten Werte gelten nur im Spiel.</p>
+    <details><summary>Lizenztexte für Code und Schriften</summary>
+    <p>Der Simulatorcode, Three.js und fflate stehen unter der MIT-Lizenz. Für Inter und Barlow Condensed gilt die SIL Open Font License 1.1. Die Datenquellen haben eigene Bedingungen.</p>
+    <pre id="licenseText"></pre></details>
     <p>Linienfolgen, Haltestellen und Abfahrtstafeln aus <a href="https://www.kvv.de/fahrplan/fahrplaene/open-data.html" target="_blank" rel="noopener">KVV GTFS</a> vom 11.12.2026 (CC0). Das Netz enthält ausgewählte Linienvarianten von VBK und AVG. Die S4 und S5 bedienen je nach Fahrt den Nahverkehrshalt Durlach Bahnhof oder den Bahnhof Karlsruhe-Durlach.</p>
     <p>Die Lichtsignale stehen an kartierten Orten. Ihre Anzeigen folgen vereinfacht dem gewählten Fahrweg. Alle Abfahrten und Fahrzeuge sind lokal simuliert. Es gibt keine Verbindung zu Echtzeitdaten.</p>
     <p>Als Vorlagen dienen der <a href="https://www.avg.info/fileadmin/user_upload/kvv/Dateien/Fahrplaene_Netzplaene/Umgebungsplaene/KVV-Umgebungsplan_Karlsruhe-Hauptbahnhof-Vorplatz.pdf" target="_blank" rel="noopener">KVV-Plan für den Bahnhofsvorplatz</a>, die <a href="https://www.vbk.info/service/die-kombiloesung/stadtbahntunnel.html" target="_blank" rel="noopener">VBK-Tunnelstationen</a> und der <a href="https://www.avg.info/index.php?id=1791" target="_blank" rel="noopener">AVG-Fahrzeugtyp ET 2010</a>.</p>
@@ -284,6 +288,7 @@ export function menus(api){
     <p>Relief und Landbedeckung sind gefiltert, umgerechnet und neu abgetastet. <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a>. Produced using Copernicus data and information funded by the European Union - EU-DEM layers.</p>
     <p>© <a href="https://doi.org/10.5281/zenodo.7254221" target="_blank" rel="noopener">ESA WorldCover project 2021</a> / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
     <button id="back">Zurück</button>`)
+    $('licenseText').textContent=$('licenses').textContent
     $('back').onclick=help
   }
   function pause(){
@@ -314,10 +319,10 @@ export function menus(api){
     const sim=api.sim
     show('Ziel erreicht',`<div class="result"><strong>${sim.average}</strong><span>von 100 Punkten</span></div><p>${sim.here.name} · ${meters(sim.travel)} · ${duration(sim.time)}</p>
       <div class="stops">${sim.results.map(r=>`<div>${r.name}<span>${r.error.toFixed(1).replace('.',',')} m</span><b>${r.score}</b></div>`).join('')}</div>
-      <button class="confirm" id="return">${icon('swap')} Rückfahrt</button><button id="choose">Andere Strecke</button>`)
+      <button class="confirm" id="return">${icon('swap')} ${sim.here.loop?.length?'Rückfahrt über Wendeschleife':'Rückfahrt'}</button><button id="choose">Andere Strecke</button>`)
     $('return').onclick=()=>api.start(sim.service.custom?
       plannedService(shortestPath(sim.here.id,sim.service.ids[sim.service.first])):
-      makeService(returnPath(sim.service.ids,sim.service.key),sim.service.key,0,!sim.service.reverse),sim.free)
+      makeService(returnPath(sim.service.ids,sim.service.key),sim.service.key,0,!sim.service.reverse),sim.free,0,undefined,sim.here.loop)
     $('choose').onclick=()=>routes()
     $('dismiss').hidden=true
   }

@@ -67,6 +67,10 @@ Zwischen Entenfang und Kühler Krug ergänzt [kuehler-krug-woods.js](../src/kueh
 
 Das aktive [OSM-Gleis 1230923510](https://www.openstreetmap.org/way/1230923510/history/9) zwischen Rastatt und Haueneberstein trägt noch ein veraltetes `construction:railway`-Tag. Die Importe berücksichtigen es trotzdem. Version 9 vom 4. Dezember 2026 liefert das Limit von 160 km/h für 27 neue Teilstücke. Nach einem Gleisimport auch `build-speeds.py` mit denselben Auszügen ausführen. Sein Höhenprofil im aktuellen Datenstand ist vom parallelen Gleis abgeleitet; ein vollständiger Höhenimport ersetzt diese Schätzung.
 
+### Wendeschleifen für Kurzläufer
+
+`node scripts/build-short-loops.mjs` erzeugt `src/short-loops.json` aus dem aufbereiteten OSM-Gleisnetz und den Strecken in `src/rail-data.json`. Die Vorzeichen der Gleisnummern im Skript geben die Fahrtrichtung im Graphen an. Nach einem neuen Import von `sidetracks-data.json` können sich die Nummern ändern. Prüfe dann die Fahrwege und Haltepunkte. Der Import prüft die Weichenverbindungen und die Lage der Bahnsteige. Mit `node --test tests/short-loops.test.mjs` prüfst du die Fahrt durch die Schleifen.
+
 ## Abhängigkeiten pflegen
 
 Ändere direkte Python-Abhängigkeiten in [requirements.in](requirements.in). Mit `uv pip compile --python-version 3.12 --universal --no-header --no-annotate scripts/requirements.in -o scripts/requirements.txt` erzeugst du die festgelegten Paketversionen neu. Prüfe die Installation in einer frischen Umgebung. Die CI verwendet ausschließlich [requirements.txt](requirements.txt).

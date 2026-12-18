@@ -1,3 +1,4 @@
+import {terminalAt} from './terminal-rails.js'
 import { measure, sample } from './alignment.js'
 import { hasRegionalPlatforms } from './regional-platforms-data.js'
 import { platformPaths } from './sidetracks-graph.js'
@@ -40,7 +41,7 @@ function stationPaths(ids,legs,i){
 export function routePlatforms(ids,key,legs,selected,patterns=[]){
   // Select the scheduled running rail before finding shared approaches
   // for optional Q/E diversions on that rail.
-  const regional=ids.map(id=>hasRegionalPlatforms({id}))
+  const regional=ids.map((id,i)=>hasRegionalPlatforms({id})&&!terminalAt(ids,i,patterns[i]||key,selected[i]))
   const scheduled=ids.map((id,i)=>regional[i]?
     runningRef(id,platformCode(id,ids[i-1],ids[i+1],patterns[i]||key)):'')
   connectRunningTracks(ids,regional,legs,scheduled)
@@ -79,7 +80,7 @@ export function routePlatforms(ids,key,legs,selected,patterns=[]){
     if(selected[i]&&b.chain[exit]>b.metres*.54)used.add(i)
   }
   for(const [i,id] of ids.entries()){
-    if(!hasRegionalPlatforms({id}))continue
+    if(!regional[i])continue
     const existing=data.get(i)
     const ref=selected[i]||scheduled[i]
     const preferred=(!existing||existing.refs.length<2)&&ref&&validPlatform(id,ref)

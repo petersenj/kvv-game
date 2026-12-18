@@ -1,6 +1,6 @@
 import {refinePaths} from './junctions.js'
 import {grashofPlatform,platformCode} from './platform-codes.js'
-import {terminalPaths} from './terminal-rails.js'
+import {terminalAt,terminalPaths} from './terminal-rails.js'
 import {tunnelPaths,straightenHall} from './tunnel-alignment.js'
 import {designRamp} from './tunnel-grade.js'
 import {fitMarket} from './market-layout.js'
@@ -94,21 +94,13 @@ export function routeEdges(ids,key,selected={},patterns=[]) {
       if(offset)moveAnchor(paths,i,offset,offset>0?b||'k103':a||'k103',id)
     }
     const anchor=tramAnchor(id,a,b,patterns[i]||key)
-    if(anchor)moveAnchor(paths,i,anchor.offset,anchor.other,id)
+    if(anchor&&!terminalAt(ids,i,patterns[i]||key))moveAnchor(paths,i,anchor.offset,anchor.other,id)
     if(id==='k105')moveAnchor(paths,i,17,b||(a==='k104'?'k106':'k104'),id)
     if(id==='k7009')moveAnchor(paths,i,17,b||(a==='k12'?'k13':'k12'),id)
     // Both eastbound and northbound approaches use the western end of
     // the same staggered platform. The equal shift also covers short turns.
     if(id==='k507'&&(a==='k508'||a==='k64'||!a&&(b==='k603'||b==='k604'))){
       moveAnchor(paths,i,22,b||'k603',id)
-    }
-    // Weinbrennerplatz uses the nearly straight west/east arm for the
-    // Hübschstraße working. Keep its stopping mark clear of the south/east
-    // turn and use the same mark in both directions.
-    if(id==='k603'&&(a==='k507'||b==='k507')&&
-      (a==='k505'||b==='k505')){
-      const west=a==='k505'||b==='k505'
-      moveAnchor(paths,i,17,west?'k505':'k507',id)
     }
     if(id==='k606'&&(b==='k607'||!b&&a==='k605'))moveAnchor(paths,i,30,'k607',id)
     if(id==='k4494'){
@@ -294,9 +286,9 @@ export function corridor(service,old,from,active=service.first){
   }
   gap.fill(gap[low.pos+600],low.index?low.pos+285:0,low.pos+600)
   gap.fill(gap[high.pos+600],high.pos+601,high.pos<end?high.pos+916:gap.length)
-  if(low.index)padEnd(x,z,stops[0],-1,600)
+  if(low.index)padEnd(x,z,stops[0],-1,600+stops[0].pos)
   if(high.pos<end)padEnd(x,z,stops.at(-1),1,601)
-  const begin=low.pos-padEnd(x,z,low,-1,low.index?315:600)
+  const begin=low.pos-padEnd(x,z,low,-1,low.index?315:600+low.pos)
   const finish=high.pos+padEnd(x,z,high,1,high.pos<end?315:601)
   extendTram(x,z,gap,bed,stops,low,-1,600)
   extendTram(x,z,gap,bed,stops,high,1,601)

@@ -6,14 +6,16 @@ import {join} from 'node:path'
 import {starts} from '../web/starts.js'
 
 const root = process.argv[2] || 'dist/web'
-const notices = await Promise.all(['three', 'fflate', '@fontsource-variable/inter', '@fontsource/barlow-condensed']
-  .map(name => readFile('node_modules/' + name + '/LICENSE', 'utf8')))
+const noticeFiles = ['LICENSE', ...['three', 'fflate', '@fontsource-variable/inter', '@fontsource/barlow-condensed']
+  .map(name => 'node_modules/' + name + '/LICENSE')]
+const notices = await Promise.all(noticeFiles.map(path => readFile(path, 'utf8')))
 
 function checkPage(name, html) {
   for (const token of ['/*styles*/', '/*bundle*/', '<!--licenses-->', 'inspectSimulation']) {
     assert(!html.includes(token), name + ' · ' + token)
   }
-  for (const notice of notices) assert(html.includes(notice), name + ' · Lizenztext fehlt')
+  const licenses = html.match(/<script type="text\/plain" id="licenses">([\s\S]*?)<\/script>/)?.[1]
+  notices.forEach((notice, i) => assert(licenses?.includes(notice), name + ' · Lizenztext fehlt · ' + noticeFiles[i]))
 }
 
 const offline = await readFile('index.html', 'utf8')

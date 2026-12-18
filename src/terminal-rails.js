@@ -1,3 +1,4 @@
+import shortLoops from './short-loops.json' with {type:'json'}
 import terminals from './terminal-rails.json' with {type:'json'}
 import schedule from './network-data.json' with {type:'json'}
 import { platformCode } from './platform-codes.js'
@@ -6,7 +7,7 @@ import { platformCode } from './platform-codes.js'
 // Several Karlsruhe stops sit on the same rail before or after a loop.
 // Others have distinct boarding positions linked by an unserved section.
 export function terminalAt(ids,index,key,selected){
-  const turn=terminals[ids[index]]
+  const turn=terminals[ids[index]]??shortLoops[ids[index]]
   if(!turn)return
   if(ids[index]==='k501'){
     // Both arms share the same rails beside Honsellstraße. Trips to
@@ -60,6 +61,17 @@ export function returnPath(ids,key){
   if(back[0]==='k19'&&back[1]==='k18')back.splice(1,0,'k17')
   if(back.at(-2)==='k17'&&back.at(-1)==='k19')back.splice(-1,0,'k18')
   return back
+}
+
+// Offer the short turn before the alignment splits. It is only valid
+// when approaching from the side that feeds this one-way loop.
+export function shortTurn(ids,i,pos){
+  const loop=shortLoops[ids[i]]
+  if(!loop||ids[i-1]!==loop.previous||!ids[i+1])return
+  const options=[{id:ids[i+1],name:schedule.stops[ids[i+1]][0],yaw:0,side:'Geradeaus'},
+    {id:'loop',name:'Wendeschleife',yaw:.65}]
+  return {kind:'loop',stationIndex:i,pos:pos-loop.join-95,title:schedule.stops[ids[i]][0],
+    options,index:0,target:options[0].name}
 }
 
 export function secondPlatform(stop){

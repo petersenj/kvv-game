@@ -174,7 +174,7 @@ export function updateUI(sim,input,mode) {
   if(junction) {
     turnout(junction)
     write('pointsDistance',meters(junction.distance))
-    const platform=junction.kind&&junction.kind!=='rail'
+    const platform=junction.kind==='platform'||junction.kind==='bay'
     $('pointsInfo').querySelector('small').textContent=platform?'Gleiswahl':'Weiche'
     write('pointsTarget',platform?junction.title.replace(' Bahnhof','')+' · '+junction.target:junction.target)
     $('junction').classList.toggle('imminent',junction.distance<180)
@@ -202,11 +202,11 @@ export function updateUI(sim,input,mode) {
   const ref=sim.platformRef
   write('platform',ref?'Gl. '+ref:'')
   $('platform').hidden=!ref
-  const title=next?.virtual?'Fahrweg':next?.technical?'Betriebshalt':next?'Nächster Halt':'Endstation'
+  const title=sim.boardingLoop?'Wendeschleife':next?.virtual?'Fahrweg':next?.technical?'Betriebshalt':next?'Nächster Halt':'Endstation'
   const caption=$('next').querySelector('small')
   if(caption.textContent!==title)caption.textContent=title
   write('meters',next?meters(Math.abs(remaining)):'Ziel')
-  const ratio=next?Math.max(0,Math.min(1,1-remaining/Math.max(1,next.pos-sim.here.pos))):1
+  const ratio=next?Math.max(0,Math.min(1,1-remaining/Math.max(1,sim.boardingLoop?sim.here.loop.length:next.pos-sim.here.pos))):1
   const name=d=>{const s=sim.call(d);return s?label(s):''}
   const bar=$('trackline')
   write('fromStop',next?name(0):name(-1))

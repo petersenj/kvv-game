@@ -1,9 +1,8 @@
 // These waypoints join mapped rail segments. In the 11 December 2026 KVV
 // working they are not passenger calls. Keep the platforms and running rails
-// in the scene. The Sunday-only Tierheim and occasional Maxau calls can
+// in the scene. The event-only Tierheim and occasional Maxau calls can
 // still be selected explicitly as start or destination.
 const bypass={
-  '3':['k309'],
   '4':['k80'],
   '18':['k9','k10'],
   S4:['k1510'],
@@ -13,6 +12,8 @@ const bypass={
   'S2 Hauptbahnhof - Messe':['08215:212']
 }
 export function passesStation(key,id){
+  if(id==='k309')return true
+  if(!key)return false
   return !!bypass[key]?.includes(id)||!!bypass[key.split(' ')[0]]?.includes(id)
 }
 export function passages(ids,key){

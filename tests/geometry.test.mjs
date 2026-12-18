@@ -5,7 +5,7 @@ import { Track } from '../src/simulation.js'
 
 test('Weinbrennerplatz approaches remain straight in both directions',()=>{
   const cases=[
-    ...['3 Lessingstraße','5'].flatMap(name=>[false,true].map(reverse=>
+    ...['3 Lessingstraße','5','5 Yorckstraße'].flatMap(name=>[false,true].map(reverse=>
       route(lines.findIndex(line=>line.id===name),reverse))),
     makeService(['k505','k603','k507','k508'],'3'),
     makeService(['k508','k507','k603','k505'],'3')

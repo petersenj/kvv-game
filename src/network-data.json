@@ -4572,7 +4572,8 @@
    "08215:210",
    "08215:212",
    "special:hallenbad-turn"
-  ]
+  ],
+  "5 Yorckstraße": ["k802", "k10", "k9", "k7", "k624", "k623", "k622", "k85", "k71", "k61e", "k61", "k62w", "k508", "k507", "k603", "k602", "k40", "k41", "k44", "k45", "k51", "k51w", "k58", "k501"]
  },
  "serviceOptions": {
   "S2 Hauptbahnhof - Messe": {

@@ -78,7 +78,7 @@ test('Announcements play a ding before the spoken text',t=>{
   assert.equal(calls[1][1],1760)
 })
 
-test('Announcements speak with a remote or generic German voice',t=>{
+test('Announcements stay offline when only a remote German voice is installed',t=>{
   const words=[]
   const previous=globalThis.window
   t.after(()=>{if(previous===undefined)delete globalThis.window;else globalThis.window=previous})
@@ -96,7 +96,7 @@ test('Announcements speak with a remote or generic German voice',t=>{
   sound.play=()=>{}
   sound.event({type:'announce',detail:'Wörth (Rhein)',exit:'Ausstieg links',terminal:false})
   t.mock.timers.tick(900)
-  assert.deepEqual(words,['Nächster Halt, Wörth (Rhein). Ausstieg links.'])
+  assert.deepEqual(words,[])
 })
 
 test('Wörth announces the upcoming platform on both approaches, then opens that side',t=>{

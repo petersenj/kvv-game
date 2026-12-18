@@ -285,19 +285,16 @@ export class Sound {
     synth.getVoices() // Some systems populate the list asynchronously on first use.
     this.timer = setTimeout(()=>{
       if (this.quiet || !this.announcements) return
-      const voices=synth.getVoices()||[]
-      const german=voices.filter(v=>/^de([-_]|$)/i.test(v.lang))
-      const voice=german.find(v=>/^de[-_]DE$/i.test(v.lang)&&v.localService===true)
-        || german.find(v=>/^de[-_]DE$/i.test(v.lang))
-        || german.find(v=>v.localService===true)
-        || german[0]
+      const local = synth.getVoices().filter(v=>v.localService===true && /^de([-_]|$)/i.test(v.lang))
+      const voice = local.find(v=>/^de[-_]DE$/i.test(v.lang)) || local[0]
+      if (!voice) return
       const stop = name.replaceAll(' · ',', ')
       let text
       if(terminal)text=stop+'. Endstation. Fahrgäste bitte aussteigen.'
       else text=(next?'Nächster Halt, ':'')+stop+'.'+(exit?' '+exit+'.':'')
       const speech = new window.SpeechSynthesisUtterance(text)
-      speech.lang = voice?.lang.replace('_','-')||'de-DE'
-      if (voice) speech.voice = voice
+      speech.lang = voice.lang.replace('_','-')
+      speech.voice = voice
       speech.volume = .65
       speech.rate = .96
       this.speech = speech

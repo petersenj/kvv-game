@@ -39,8 +39,8 @@ export function platformCode(id,prev,next,key){
     }
   }
   if(id==='k603'){
-    if(prev==='k507'&&next==='k505')return '9'
-    if(prev==='k505'&&next==='k507')return '10'
+    if(prev==='k507'&&next==='k505')return '1'
+    if(prev==='k505'&&next==='k507')return '2'
     if(prev==='k507'&&next==='k604')return '9'
     if(prev==='k604'&&next==='k507')return '10'
     if(!next&&prev==='k602')return '1'

@@ -302,6 +302,8 @@ dialog{--ink:#131f2a;--paper:#f7f6f1;--muted:#53606b;--rule:#c5cacf;--gap:24px;
   touch-action:pan-y;scrollbar-width:thin;overscroll-behavior:contain}
 dialog::backdrop{background:#010a12a3;backdrop-filter:blur(7px)}
 dialog p{font-size:14px;line-height:1.55;font-weight:470}
+dialog summary{cursor:pointer;font-size:14px;font-weight:650;padding:8px 0}
+#licenseText{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:13px/1.5 monospace}
 dialog a{color:#14506b;text-underline-offset:2px}
 dialog button{gap:9px;min-height:44px;background:transparent;padding:9px 13px;width:100%;margin:0;border-radius:2px;font-weight:640}
 dialog button:not(.confirm):hover{background:#d9e0e1}

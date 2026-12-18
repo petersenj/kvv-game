@@ -15,7 +15,10 @@ export async function buildGame({web = false, inspect = false, plugins = []} = {
   const define = {
     __WEB__: String(web),
     __INSPECT__: String(inspect),
-    __LINE_METRES__: JSON.stringify(lines.map((_, i) => route(i).end))
+    __LINE_METRES__: JSON.stringify(lines.map((_, i) => {
+      const trip = route(i)
+      return trip.end - trip.stops[0].pos
+    }))
   }
   const result = await build({...bundleOptions, loader: {'.jpg':'dataurl'}, define, plugins, entryPoints: ['src/main.js']})
   const js = result.outputFiles[0].text
@@ -40,10 +43,14 @@ export async function styles(fontUrl) {
 
 export async function template() {
   const modules = ['three', 'fflate', '@fontsource-variable/inter', '@fontsource/barlow-condensed']
-  const notices = await Promise.all(modules.map(m => read('node_modules/' + m + '/LICENSE')))
+  const notices = await Promise.all([read('LICENSE'), ...modules.map(async name =>
+    name + '\n\n' + await read('node_modules/' + name + '/LICENSE')
+  )])
+  const licenses = notices.join('\n\n')
+  if (/<\/script/i.test(licenses)) throw Error('Ungültiger Lizenztext für HTML')
   const html = await read('src/template.html')
   for (const token of ['/*styles*/', '/*bundle*/', '<!--licenses-->']) {
     if (html.split(token).length !== 2) throw Error('HTML-Vorlage prüfen · ' + token)
   }
-  return html.replace('<!--licenses-->', () => '<!--\n' + notices.join('\n') + '\n-->')
+  return html.replace('<!--licenses-->', () => licenses)
 }
