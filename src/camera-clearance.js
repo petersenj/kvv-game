@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {reliefDrop} from './relief.js'
+import {stopTarget} from './boarding.js'
 
 const ray=new T.Raycaster(),direction=new T.Vector3(),hits=[]
 const point=(track,s,h)=>new T.Vector3(...track.at(s,0,h))
@@ -200,7 +201,7 @@ export function orbitView(world,eye,target,a,h,radius,clear,hall,sim,atStop) {
 
 export function platformView(world,eye,target,hall,sim,offset,lead) {
   const cached=world.sight
-  const still=sim.v===0&&Math.abs(sim.s-sim.here.pos)<8
+  const still=sim.v===0&&Math.abs(sim.s-stopTarget(sim.track,sim.here))<8
   if(cached&&cached.mode===0&&cached.still===still&&cached.target.distanceToSquared(target)<.16){
     eye.add(cached.delta)
     return

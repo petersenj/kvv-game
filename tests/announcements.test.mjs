@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Sound} from '../src/audio.js'
 import {Simulation,lines,route} from '../src/simulation.js'
 import {passengerDisplayText} from '../src/train-salon.js'
+import {stopTarget} from '../src/boarding.js'
 
 function from(line,id,reverse=false,free=false){
   const i=lines.findIndex(l=>l.id===line)
@@ -204,7 +205,7 @@ test('Every scheduled announcement agrees with the doors after arrival in both d
       sim.doorMode='closed'
       sim.doors=0
       const ev=announcement(sim)
-      sim.s=stop.pos
+      sim.s=stopTarget(sim.track,stop)
       sim.v=0
       sim.toggleDoors()
       if(sim.service!==service)assert.equal(sim.here.id,stop.id,where)

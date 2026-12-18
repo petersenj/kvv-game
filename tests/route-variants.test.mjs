@@ -5,9 +5,12 @@ import {departures} from '../src/visits.js'
 import {closest} from '../src/berths.js'
 import {Simulation,Track} from '../src/simulation.js'
 import {getRailGraph} from '../src/sidetracks-graph.js'
-import {coupledVehicle,regionalVehicle,vehicleLength} from '../src/vehicle-layout.js'
+import {coupledVehicle,doorCentersFor,regionalVehicle,vehicleLength} from '../src/vehicle-layout.js'
 import {passages} from '../src/calls.js'
 import {linePaint} from '../src/line-colors.js'
+import {atPlatform,platformSignalZ,releaseAt,stopBoardLead,stopBoardOffset,stopTarget} from '../src/boarding.js'
+import {platformSide} from '../src/regional-platforms-data.js'
+import {stationProfiles} from '../src/station-profile.js'
 
 test('Line 5 Durlach Bahnhof–Rheinhafen uses the requested stops forwards and backwards',()=>{
   const key='5'
@@ -85,6 +88,69 @@ test('S2 destination aliases apply to every affected service without renaming st
   assert.equal(stopName('08215:32296'),'Spöck Richard-Hecht-Schule')
   assert.equal(stopName('k3013'),'Hagsfeld Reitschulschlag')
   assert.equal(stopName('08215:1501'),'Mörsch Bach-West')
+})
+
+test('S2 shared estimated stop boards serve both vehicle lengths in both directions',()=>{
+  const northern=['k231','k3102','k233','k3301','k3013','08215:1902','08215:1903',
+    '08215:32030','08215:32031','08215:1906','08215:32033','08215:32704',
+    '08215:32743','08215:33079','08215:32052','08215:32296']
+  const ids=[...northern,'k203','k204','k205','k206','k209','08215:210','08215:212','08215:213','08215:214',
+    '08215:215','08215:217','08215:218','08215:219','08215:220','08215:1500','08215:1501']
+  const index=lines.findIndex(line=>line.id==='S2')
+  for(const reverse of [false,true]){
+    const service=route(index,reverse),sim=new Simulation(service)
+    const single=new Simulation({...service,vehicle:'5'})
+    for(const id of ids){
+      const stop=service.stops.find(s=>s.id===id)
+      const offset=stopBoardOffset(sim.track,stop)
+      const active=stationProfiles(sim.track,stop,false).active
+      const {minZ,maxZ}=active
+      assert.notEqual(platformSignalZ(active),null,id)
+      assert.ok(Math.abs(offset+platformSignalZ(active)+stopBoardLead)<.01,id)
+      const target=stopTarget(sim.track,stop)
+      assert.ok(Math.abs(target-stopTarget(single.track,stop))<.01,id)
+      assert.ok(atPlatform(stop,target,false,sim.track),id)
+      assert.ok(atPlatform(stop,target,false,single.track),id)
+      const mask=releaseAt(sim.track,stop,target,doorCentersFor(service),platformSide(sim.track,stop))
+      if(maxZ-minZ>=vehicleLength(service)+2)assert.equal(mask,255,id)
+      if(northern.includes(id)||['k203','k204','k205'].includes(id)){
+        assert.ok(-offset>=minZ&&vehicleLength(service)-offset<=maxZ,id+' fits on the platform')
+        assert.equal(mask,255,id+' releases all coupled-unit doors')
+      }
+      if(id==='08215:217')assert.notEqual(mask,255,id+' retains partial door release')
+      if(stop.index){
+        sim.current=stop.index-1;sim.s=target;sim.v=0;sim.doors=0;sim.doorMode='closed'
+        assert.ok(Math.abs(sim.remaining)<.01,id)
+        sim.toggleDoors()
+        assert.equal(sim.here.id,id)
+        assert.equal(sim.doorMode,'opening')
+      }
+    }
+    assert.equal(stopBoardOffset(sim.track,service.stops.find(s=>s.id==='k201')),null)
+    assert.equal(stopBoardOffset(sim.track,service.stops.find(s=>s.id==='k404')),null)
+  }
+})
+
+test('Estimated stop boards remain separate at platforms without a signal',()=>{
+  const service=route(lines.findIndex(line=>line.id==='S2'))
+  const sim=new Simulation(service)
+  const stop={...service.stops.find(s=>s.id==='k206')}
+  const profile={...stationProfiles(sim.track,stop,false).active,signOnly:true}
+  assert.equal(platformSignalZ(profile),null)
+  assert.ok(Math.abs(stopBoardOffset(sim.track,stop,profile)+profile.minZ+2)<.01)
+})
+
+test('S2 terminal loops preserve the shared stopping position when reversing',()=>{
+  for(const reverse of [false,true]){
+    const sim=new Simulation(route(lines.findIndex(line=>line.id==='S2'),reverse),true)
+    sim.current=sim.service.stops.length-1
+    sim.s=stopTarget(sim.track,sim.here)
+    const before=sim.track.frame(sim.s)
+    sim.reverse()
+    const after=sim.track.frame(sim.s)
+    assert.ok(Math.hypot(before.x-after.x,before.z-after.z)<.1)
+    assert.ok(atPlatform(sim.here,sim.s,true,sim.track))
+  }
 })
 
 test('The S2 event service reverses beyond Hallenbad and returns through the Leichtsand siding',()=>{

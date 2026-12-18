@@ -2,7 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {Batch} from '../src/geometry.js'
-import {passenger,writePose,seatedRider,crowd} from '../src/passengers.js'
+import {passenger,writePose,seatedRider,crowd,plannedDoorPositions} from '../src/passengers.js'
+import {lines,route,Simulation} from '../src/simulation.js'
+import {stopTarget} from '../src/boarding.js'
+import {doorCentersFor,getDoorOffsets} from '../src/train.js'
+import {platformSide} from '../src/regional-platforms-data.js'
 
 function pose(model,settings={}){
   const person={model,offset:0,scale:1,floor:0,contact:new Float32Array(8),...settings}
@@ -101,6 +105,41 @@ test('A station shares one mesh for people and one for the contact shadows, thro
   assert.ok(people.geometry.drawRange.count<detail/2)
   update({s:240,time:2})
   assert.ok(root.children.every(child=>!child.visible))
+})
+
+test('Boarding passengers wait at the planned S2 doors without sliding when doors open',()=>{
+  const index=lines.findIndex(line=>line.id==='S2')
+  for(const reverse of [false,true])for(const vehicle of ['S2','5']){
+    const sim=new Simulation({...route(index,reverse),vehicle})
+    for(const id of ['k206','08215:210','k231','08215:32704']){
+      const stop=sim.service.stops.find(s=>s.id===id)
+      const side=platformSide(sim.track,stop)
+      const doorOffsets=(track,s)=>getDoorOffsets(track,s,side).map(door=>({...door,x:door.x*side}))
+      const planned=plannedDoorPositions(sim.track,stop,doorOffsets)
+      const centers=doorCentersFor(sim.service)
+      const target=stopTarget(sim.track,stop)
+      for(const error of [0,-6,6]){
+        const samples=[]
+        const bounds={minZ:-100,maxZ:100,edge:1.425,outer:5,width:3.575,
+          clear:()=>false,obstacles:[],access:[],columns:[]}
+        const layout={single:true,bounds:()=>bounds,at:x=>x,doorOffsets,doorPositions:planned,
+          project:(x,z,yaw=0)=>{if(x>2.7)samples.push(z);return {x,z,y:0,yaw}}}
+        const root=new T.Group()
+        const update=crowd(root,{shadow:null},stop,centers,[],layout)
+        const waiting=centers.flatMap((_,i)=>i%4===1||i%4===3?[planned[i]+1.04]:[])
+        for(const z of waiting)assert.ok(samples.some(v=>Math.abs(v-z)<1e-4),id+' initial position')
+        samples.length=0
+        sim.current=stop.index-1;sim.s=target+error;sim.v=0
+        sim.doorMode='opening';sim.doors=0;sim.dwell=3.5
+        update(sim)
+        sim.doors=.5
+        update(sim)
+        for(const z of waiting)assert.ok(samples.some(v=>Math.abs(v-z)<1e-4),id+' opening position')
+        assert.ok(samples.every(v=>waiting.some(z=>Math.abs(v-z)<1e-4)),id+' passengers moved before boarding')
+        for(const child of root.children){child.geometry.dispose();if(child.material!==undefined)child.material?.dispose()}
+      }
+    }
+  }
 })
 
 test('A supporting shoe stays planted throughout a stride while the other one lifts',()=>{

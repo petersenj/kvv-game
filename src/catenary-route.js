@@ -1,4 +1,5 @@
 import { catenaryTile as size,gridKey } from './catenary-data.js'
+import { stopTarget } from './boarding.js'
 
 const tile=x=>Math.floor(x/size)
 function point(f,other){
@@ -64,7 +65,7 @@ export function catenaryRoute(track){
     let ok=dist>=2.09
     if(ok&&dist<7){
       if((track.level?.(at)??track.height(at))<11.38)ok=false
-      if(stops.some(s=>Math.abs(at-s.pos-2.21)<1.07&&dist<3.12))ok=false
+      if(stops.some(s=>Math.abs(at-stopTarget(track,s)-2.21)<1.07&&dist<3.12))ok=false
       if(furniture.some(([u,,v])=>(x-u)**2+(z-v)**2<1.275))ok=false
     }
     valid.set(post.id,ok)

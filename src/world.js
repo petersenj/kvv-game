@@ -180,7 +180,8 @@ export class World {
       const hall=this.halls.get(stop.index)
       if(hall) {
         hall.visible=near
-        if(hall.userData.marker)hall.userData.marker.visible=this.mode!==0&&(sim.free||!stop.nonstop)
+        if(hall.userData.marker)hall.userData.marker.visible=!!hall.userData.fixedStopBoard||
+          this.mode!==0&&(sim.free||!stop.nonstop)
         if(near)hall.userData.update?.(sim)
         else if(separation>420){dispose(hall,mat.shared);this.halls.delete(stop.index)}
       }

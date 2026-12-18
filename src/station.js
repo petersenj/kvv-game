@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { crowd } from './passengers.js'
+import { crowd,plannedDoorPositions } from './passengers.js'
 import { doorCentersFor, getDoorOffsets } from './train.js'
 import { regionalVehicle } from './vehicle-layout.js'
 import { stationProfiles } from './station-profile.js'
@@ -11,6 +11,7 @@ import { S,glow,place } from './geometry.js'
 import { StationBatch,stationFrame,platformRecess } from './station-geometry.js'
 import { stationBoard,stationClock,trackNumber,departureBoard,poster,lineMap,kiosk,makeSigns } from './signage.js'
 import { timetableTime } from './timetable.js'
+import { platformSignalZ,stopBoardLead,stopBoardOffset,stopTarget } from './boarding.js'
 
 const steel=0x9ca8af, graphite=0x273342
 export const platformHeight=.375
@@ -73,15 +74,21 @@ export function buildStation(track,stop,mat) {
   root.userData.marker = new T.Group()
   root.add(root.userData.marker)
   const h=new StationBatch(frame)
-  const markerX=bay?.markerX??side*1.71,markerZ=bay?.markerZ??active.markerZ??-2.21
-  h.box(markerX,1.575,markerZ,.064,2.4,.064,0x636e74,S.steel)
-  h.box(markerX,2.515,markerZ,.463,.476,.084,0x1a232f)
-  h.box(markerX,2.515,markerZ+.058,.388,.396,.019,0xf4f4ee,S.light)
-  h.box(markerX,2.515,markerZ+.076,.236,.064,.016,graphite)
-  for(const k of [-1,1])h.box(markerX+k*.099,2.515,markerZ+.076,.054,.283,.019,graphite)
-  if(!active.signOnly)h.mesh(mat.main,root.userData.marker)
+  const offset=stopBoardOffset(track,stop,active)
+  const signalX=bay?.signalX??side*1.963
+  const signalZ=bay?.signalZ??active.signalZ??(surface?active.minZ+1.18:-32)
+  const attached=offset!==null&&!bay?.arrival&&platformSignalZ(active)!==null
+  root.userData.fixedStopBoard=offset!==null
+  const markerX=attached?signalX:bay?.markerX??side*1.71
+  const markerZ=attached?signalZ:offset!==null?-stopBoardLead-offset:bay?.markerZ??active.markerZ??-stopBoardLead
+  const markerY=attached?2.245:2.515
+  if(!attached)h.box(markerX,1.575,markerZ,.064,2.4,.064,0x636e74,S.steel)
+  h.box(markerX,markerY,markerZ,.463,.476,.084,0x1a232f)
+  h.box(markerX,markerY,markerZ+.058,.388,.396,.019,0xf4f4ee,S.light)
+  h.box(markerX,markerY,markerZ+.076,.236,.064,.016,graphite)
+  for(const k of [-1,1])h.box(markerX+k*.099,markerY,markerZ+.076,.054,.283,.019,graphite)
+  if(!active.signOnly||offset!==null)h.mesh(mat.main,root.userData.marker)
   if(!bay?.arrival&&!active.signOnly){
-    const signalX=bay?.signalX??side*1.963,signalZ=bay?.signalZ??active.signalZ??(surface?active.minZ+1.18:-32)
     b.box(signalX,1.62,signalZ,.115,2.65,.115,steel,S.steel)
     b.box(signalX,2.91,signalZ,.433,.72,.272,0x141b1f)
     b.bar([signalX,2.768,signalZ+.15],[signalX,2.768,signalZ+.17],.121,0x50ffab,S.light,16)
@@ -113,6 +120,7 @@ export function buildStation(track,stop,mat) {
   tunnel?.finish(mat,root)
   glass.mesh(mat.glazing,root)
   const layout={project:frame.project,floor:regionalVehicle(track.route)?.63:.43,doorOffsets,single}
+  if(offset!==null)layout.doorPositions=plannedDoorPositions(track,stop,doorOffsets)
   if(tunnel)layout.bounds=tunnel.bounds
   if(surface){
     layout.at=(x,dir)=>side*profiles.at(x,side*dir)
@@ -137,7 +145,7 @@ export function buildStation(track,stop,mat) {
       stationClock(tick,clock)
       second=tick
     }
-    const changed=route!==sim.service,now=Math.floor(tick/60),passed=sim.s>stop.pos+8
+    const changed=route!==sim.service,now=Math.floor(tick/60),passed=sim.s>stopTarget(track,stop)+8
     if(changed||minute!==now||passed!==departed){
       route=sim.service
       minute=now;departed=passed
