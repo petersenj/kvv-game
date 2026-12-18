@@ -90,7 +90,11 @@ group('9','k51','k51w','k51')
 group('19','k51','k51w')
 # The two circular workings use different sides of Entenfang on their
 # return. Only line 9 calls at the southeast platform before track 3.
-returns={}
+# Keep the surveyed diversion available, and use the standard tracks
+# via Hübschstraße for line 5. The southeast platform is westbound only.
+detour=lines['5']
+lines['5']=detour[:detour.index('k603')+1]+['k505','k504','k503','k51s','k51w','k58','k501']
+returns={'5':[s for s in reversed(lines['5']) if s!='k51s']}
 for key,parts in [('9',['k51s','k51w']),('19',['k51','k51w'])]:
     seq=ids(patterns[key][1][0])
     i=seq.index('k51')
@@ -208,7 +212,7 @@ returns[event]=(['special:hallenbad-turn','08215:212','special:leichtsand-siding
                 back[back.index('08215:210'):back.index('mu')+1]+
                 line3[line3.index('k37w'):line3.index('k89')+1])
 service_options={
-    event:{'vehicle':'ET2010','counter':'same-service','counterWeight':2,'turnaround':True},
+    event:{'vehicle':'ET2010','counter':'same-service','counterWeight':4,'turnaround':True},
     '1 Pfinztalstraße':{'counter':False},
     '1 Auer Straße':{'counter':False},
 }
@@ -231,6 +235,7 @@ destination_names={
     'S2 Blankenloch Nord - Mörsch Bach-West':{'forward': 'Rheinstetten'},
     event:{'forward':'Messe/Leichtsandstraße','reverse':'Hauptbahnhof'},
 }
+lines['5 Yorckstraße']=detour
 stops.update(groups)
 stops.update({
     'special:hallenbad-turn':['Forchheim Hallenbad Wende',48.97708028,8.31486862],
