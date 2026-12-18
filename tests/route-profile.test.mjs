@@ -11,12 +11,15 @@ test('The profile matches the driver at all scheduled calls including after a ch
     const service=route(i,reverse)
     const p=routeProfile(service)
     let t=new Track(service)
-    const base=t.height(0)
-    assert.equal(p.length,service.end)
+    // The approach through a turning loop precedes the passenger trip.
+    const first=service.stops[0].pos,base=t.height(first)
+    assert.equal(p.length,service.legs.reduce((sum,leg)=>sum+leg.metres,0))
+    assert.equal(p.length,service.end-first)
+    assert.equal(p.calls[0].s,0)
     assert.deepEqual(p.calls.map(c=>c.id),service.stops.filter(s=>!s.nonstop).map(s=>s.id))
     for(const [i,s] of service.stops.entries()){
       if(i===t.high&&i<service.stops.length-1)t=new Track(service,null,undefined,i)
-      const frame=t.frame(s.pos),pt=locationAt(p,s.pos)
+      const frame=t.frame(s.pos),pt=locationAt(p,s.pos-first)
       if(s.nonstop){
         assert.equal(pt.id,undefined)
         assert.equal(pt.next.id,service.stops.slice(i+1).find(q=>!q.nonstop).id)

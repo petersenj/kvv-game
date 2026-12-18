@@ -15,7 +15,10 @@ export async function buildGame({web = false, inspect = false, plugins = []} = {
   const define = {
     __WEB__: String(web),
     __INSPECT__: String(inspect),
-    __LINE_METRES__: JSON.stringify(lines.map((_, i) => route(i).end))
+    __LINE_METRES__: JSON.stringify(lines.map((_, i) => {
+      const trip = route(i)
+      return trip.end - trip.stops[0].pos
+    }))
   }
   const result = await build({...bundleOptions, loader: {'.jpg':'dataurl'}, define, plugins, entryPoints: ['src/main.js']})
   const js = result.outputFiles[0].text

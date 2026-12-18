@@ -7,7 +7,7 @@ import {routePlatforms,platformJunction} from './platform-routing.js'
 import {turnsBack} from './berths.js'
 import {grashofPlatform,platformCode} from './platform-codes.js'
 import {islands} from './island-stops.js'
-import {terminalAt,loopOptions,returnPath} from './terminal-rails.js'
+import {terminalAt,loopOptions,returnPath,shortTurn} from './terminal-rails.js'
 import {albtalPair} from './albtal.js'
 import {hasRegionalPlatforms} from './regional-platforms-data.js'
 import {routeEdges, distance, bends, rampFor} from './alignment.js'
@@ -111,7 +111,10 @@ export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[
   if(ids.length<2 || first<0 || first>=ids.length-1)throw Error('Strecke ohne Folgehalt')
   const legs=routeEdges(ids,key,selected,patterns)
   const platforms=routePlatforms(ids,key,legs,selected,patterns)
-  let pos=0
+  // The track grid extends 600 m behind s=0. Keep 180 m of that
+  // approach for the train and its camera before a long turning loop.
+  const link=terminalAt(ids,0,patterns[0]||key,selected[0])?.length||0
+  let pos=Math.max(0,Math.ceil(link)-420)
   const stops=ids.map((id,index)=>{
     if(index)pos+=legs[index-1].metres
     const stop={...stations[id],pos,index,railRef:platforms.get(index)?.ref,
@@ -165,9 +168,10 @@ export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[
       if(stop.loopTracks)stop.railRef=stop.platformCode=stop.loopTracks.ref
     }
     stop.turnback=!!platforms.get(index)?.turnback||turnsBack(legs[index-1],legs[index])
-    // Custom itineraries explicitly serve their waypoints. A scheduled
-    // train may pass several of the very same platforms without stopping.
-    stop.nonstop=!patterns.length&&index>first&&index<ids.length-1&&!stop.turnback&&passesStation(key,id)
+    // A planned through trip also passes the event-only Tierheim stop.
+    // It remains available as an explicit endpoint and in free driving.
+    stop.nonstop=index>first&&index<ids.length-1&&!stop.turnback&&
+      passesStation(patterns.length?null:key,id)
     if(id==='mu'&&grashofPlatform(ids[index-1],ids[index+1],stop.pattern)){
       stop.sub='Grashofstraße'
       stop.north=true
@@ -192,6 +196,8 @@ export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[
   }
   for(const [i,p] of platforms)if(p.refs.length>=2&&i>0&&i<ids.length-1)branches.push(platformJunction(stops[i],p))
   for(const stop of stops){
+    const turn=shortTurn(ids,stop.index,stop.pos)
+    if(turn&&turn.pos>stops[stop.index-1].pos+10)branches.push(turn)
     if(stop.loopTracks&&stop.index)branches.push(platformJunction(stop,stop.loopTracks))
     if(stop.streetTracks&&stop.index)branches.push(platformJunction(stop,stop.streetTracks))
     if(stop.id==='py'&&ids[stop.index-1]==='et'&&(stop.bay||stop.index<ids.length-1))
@@ -256,6 +262,15 @@ export function initialRoute(){
 export function chooseBranch(service,branch,turn) {
   const {stationIndex:i,options,index}=branch
   const opt=options[(index+turn+options.length)%options.length]
+  if(branch.kind==='loop'){
+    if(opt.id!=='loop')return service.through
+    const end=makeService(service.ids.slice(0,i+1),service.key,service.first,service.reverse,
+      service.selected,service.patterns.slice(0,i+1),service.vehicle)
+    end.through=service
+    end.branches.push({...branch,index:1,target:opt.name})
+    end.branches.sort((a,b)=>a.pos-b.pos)
+    return end
+  }
   if(branch.kind==='bay'){
     if(opt.id==='5'){
       const end=makeService(service.ids.slice(0,i+1),service.key,service.first,service.reverse,

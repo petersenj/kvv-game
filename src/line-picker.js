@@ -7,11 +7,12 @@ import {linePlate as badge} from './station-search.js'
 // The line list is also searchable by any stop, including intermediate calls.
 const norm=s=>s.toLowerCase().replace(/ß/g,'ss').normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]/g,'')
 const byCode=new Map()
+const lineMetres=i=>{const trip=route(i);return trip.end-trip.stops[0].pos}
 const variants=lines.map((l,i)=>{
   const [code,...tail]=l.id.split(' ')
   if(!byCode.has(code))byCode.set(code,[])
   const row={...l,i,code,name:tail.join(' '),
-    length:meters(typeof __LINE_METRES__==='undefined'?route(i).end:__LINE_METRES__[i]),
+    length:meters(typeof __LINE_METRES__==='undefined'?lineMetres(i):__LINE_METRES__[i]),
     search:[l.id,...l.ends,...new Set([...l.stops,...l.back].map(stopName))].map(norm)}
   byCode.get(code).push(row)
   return row

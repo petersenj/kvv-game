@@ -164,7 +164,7 @@ export class World {
         const station=stop.technical?buildOperatingPoint(track,stop,mat):
           stop.id==='k89'?buildPlazaStop(track,stop,mat):
           hasRegionalPlatforms(stop)?buildRegionalPlatforms(track,stop,mat):buildStation(track.bayMain||track,stop,mat)
-        if(additional){
+        if(additional&&!hasRegionalPlatforms(stop)&&additional.pos>=track.begin&&additional.pos<=track.finish){
           const other=buildStation(track,additional,mat)
           other.userData.marker.visible=false
           station.attach(other)

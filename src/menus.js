@@ -117,7 +117,7 @@ export function menus(api){
     }
     function selection(){
       const key=tripKey()+'/'+selectedFree
-      const skip=planning||selectedFree?[]:passages(path,current)
+      const skip=selectedFree?[]:passages(path,planning?null:current)
       return {start,goal,path,skip,profile:path.length>1&&start!==goal?{key,service:selectedService,free:selectedFree}:undefined}
     }
     const picker=mountLines(i=>{
@@ -148,6 +148,7 @@ export function menus(api){
       const length=valid&&service.end-service.stops[service.first].pos
       const selected=selection()
       $('tripSummary').textContent=valid ? ((path.length-selected.skip.length)+' Haltestellen · '+meters(length)+' · '+(picking==='goal'?'Ziel':'Start')+' auf der Karte wählen') : 'Bitte zwei verschiedene Haltestellen wählen.'
+      if(service&&service.stops.at(-1).loop)$('tripSummary').textContent+=' · Wendeschleife am Ziel'
       $('from').parentElement.classList.toggle('picking',picking==='start')
       $('to').parentElement.classList.toggle('picking',picking==='goal')
       map?.update(selected)
@@ -318,10 +319,10 @@ export function menus(api){
     const sim=api.sim
     show('Ziel erreicht',`<div class="result"><strong>${sim.average}</strong><span>von 100 Punkten</span></div><p>${sim.here.name} · ${meters(sim.travel)} · ${duration(sim.time)}</p>
       <div class="stops">${sim.results.map(r=>`<div>${r.name}<span>${r.error.toFixed(1).replace('.',',')} m</span><b>${r.score}</b></div>`).join('')}</div>
-      <button class="confirm" id="return">${icon('swap')} Rückfahrt</button><button id="choose">Andere Strecke</button>`)
+      <button class="confirm" id="return">${icon('swap')} ${sim.here.loop?.length?'Rückfahrt über Wendeschleife':'Rückfahrt'}</button><button id="choose">Andere Strecke</button>`)
     $('return').onclick=()=>api.start(sim.service.custom?
       plannedService(shortestPath(sim.here.id,sim.service.ids[sim.service.first])):
-      makeService(returnPath(sim.service.ids,sim.service.key),sim.service.key,0,!sim.service.reverse),sim.free)
+      makeService(returnPath(sim.service.ids,sim.service.key),sim.service.key,0,!sim.service.reverse),sim.free,0,undefined,sim.here.loop)
     $('choose').onclick=()=>routes()
     $('dismiss').hidden=true
   }
