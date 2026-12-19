@@ -2,6 +2,7 @@ import {strFromU8} from 'fflate'
 import {decodeBase64, inflateBytes} from '../shared/packed-data.js'
 import { runningRef } from '../network/berths.js'
 import { platformCode } from '../network/platform-codes.js'
+import { stopTarget } from './boarding.js'
 import feed from '../data/timetable-data.json' with {type:'json'}
 
 // Service time is local civil time, independent of the browser's clock or
@@ -132,7 +133,7 @@ export function departureRows(route,other,stop,ref='',sim={},limit=3){
   const board=ref||(other?displayTrack(stop.id,current.oppositeCode):active)||''
   const correct=!board||!active||platformMatch(board,active)
   const playerTrack=i>=0&&!other&&correct&&!stop.background&&(sim.free||!current.nonstop)
-  const left=sim.s>current.pos+8
+  const left=sim.s>stopTarget(sim.track,current)+8
   const time=timetableTime(sim)
   const plan=board||next||prev?scheduledDepartures(stop.id,{ref:board,next,prev,time,limit:limit+1}):[]
   // Keep the same-minute duplicate hidden after the train has left the

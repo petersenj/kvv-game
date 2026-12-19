@@ -1,14 +1,15 @@
 import { label } from '../network/network.js'
 import { Track } from '../track/track.js'
-import { dwell, stopZone } from './boarding.js'
+import { dwell, stopTarget, stopZone } from './boarding.js'
 
 const passengerStopSeconds = 10
 export const graceSeconds = 4
 
-function runningBudget(track, from, stop, speedCap) {
+function runningBudget(track, from, stop, speedCap, start = stopTarget(track, from)) {
   const tunnel = track.route.curves.some(curve => curve.leg === from.index && curve.underground)
-  const scheduled = (stop.pos - from.pos) / 14 + (tunnel ? 25 : 17)
-  const minimum = track.speeds.runningTime(from.pos, stop.pos, speedCap) + 2
+  const end = stopTarget(track, stop)
+  const scheduled = (end - start) / 14 + (tunnel ? 25 : 17)
+  const minimum = track.speeds.runningTime(start, end, speedCap) + 2
   return Math.ceil(Math.max(scheduled, minimum))
 }
 
@@ -16,7 +17,7 @@ function runningBudget(track, from, stop, speedCap) {
 // Changing daylight shifts the displayed clock, never these deadlines.
 export function planStart(sim) {
   if (sim.free || sim.boardingLoop) return null
-  const midway = sim.v > 0 || sim.s > sim.here.pos + stopZone
+  const midway = sim.v > 0 || sim.s > stopTarget(sim.track, sim.here) + stopZone
   const wait = midway || sim.here.technical ? 0 : passengerStopSeconds
   return {stop: sim.here, pos: sim.s, midway, time: Math.ceil(sim.time) + wait}
 }
@@ -34,13 +35,13 @@ export function makePlan(sim, start) {
   let track = sim.track
   let from = start.stop
   let departure = start.time
-  if (start.midway) from = {...from, pos: start.pos}
-  else rows[from.index] = {stop: from, departure}
+  if (!start.midway) rows[from.index] = {stop: from, departure}
 
   for (const stop of service.stops.slice(from.index + 1)) {
     if (stop.nonstop) continue
     if (stop.index > track.high) track = new Track(service, null, undefined, from.index)
-    const arrival = departure + runningBudget(track, from, stop, maxSpeed)
+    const midway = start.midway && from === start.stop
+    const arrival = departure + runningBudget(track, from, stop, maxSpeed, midway ? start.pos : undefined)
     departure = arrival + scheduledWait(stop)
     rows[stop.index] = {stop, arrival, departure: stop === service.stops.at(-1) ? null : departure}
     from = stop

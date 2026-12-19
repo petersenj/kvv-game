@@ -1,5 +1,6 @@
 import data from '../../data/rail-signals-data.json' with {type:'json'}
 import { hasRegionalPlatforms } from '../../stations/regional/regional-platforms-data.js'
+import { stopBoardSources,stopTarget } from '../../simulation/boarding.js'
 
 // One tile index shared by all sessions. The OSM node is on the centreline.
 // Preserve it separately from the pole, whose inferred offset is signed in
@@ -97,10 +98,17 @@ export function signalAlignment(track){
     if(near){
       const f=track.frame(at)
       if((f.level??f.y)<11.38)return null
+      for(const stop of stops){
+        const sources=stopBoardSources(track,stop)
+        if(sources?.sites.some(source=>source.id===site.id)){
+          return {active,trackGap:Math.sqrt(trackGap),at,
+            stopBoard:kind!=='ne5',singleBoard:sources.single?.id===site.id&&sources.coupled?.id!==site.id}
+        }
+      }
       // The stop target already has one H board. Nearby long-train marks
       // only stay when they have a distinct, readable stopping distance.
       for(const stop of stops){
-        const d=at-stop.pos
+        const d=at-stopTarget(track,stop)
         if(Math.abs(d)>65)continue
         if(!hasRegionalPlatforms(stop)&&best<2.8**2&&d>-6&&d<38)return null
         if(kind==='ne5'&&active&&Math.abs(d-2.21)<(site.ref?3:12))return null

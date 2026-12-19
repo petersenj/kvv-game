@@ -1,9 +1,9 @@
 import { clamp } from '../../shared/math.js'
 import * as T from 'three'
 import { Batch,S } from '../../rendering/geometry.js'
-import { crowd } from '../../passengers/passengers.js'
+import { crowd,plannedDoorPositions } from '../../passengers/passengers.js'
 import { doorCentersFor,getDoorOffsets } from '../../vehicles/train.js'
-import { regionalVehicle } from '../../vehicles/vehicle-layout.js'
+import { regionalVehicle,unitDoorCentersFor } from '../../vehicles/vehicle-layout.js'
 import { alignedSurvey,boardingEdge,sections,doorRelease } from './regional-platforms-data.js'
 import { boardCodes,planSide,stationLayout,stationName } from './regional-platforms-layout.js'
 import { Passages } from './regional-passages.js'
@@ -13,6 +13,7 @@ import { brettenFrontage,platformSlab,staircase,lift,canopy,trainHall,span } fro
 import { profileHeight } from './platform-profile.js'
 import { slabHeight } from './regional-platform-grade.js'
 import { fitRegionalGrades } from './regional-platforms-height.js'
+import { estimatedBoardOffset,stopBoardLead,stopBoardOffset,stopBoardSources,stopTarget } from '../../simulation/boarding.js'
 
 export { hasRegionalPlatforms,platformSide,platformLevel,suppressRegionalPlatformBuilding } from './regional-platforms-data.js'
 
@@ -40,7 +41,8 @@ function blocked(platform,x,z,pillars){
 // lens to the cab so a column or a windbreak cannot fill the foreground.
 function outsideView(track,stop,station,pillars){
   const [ox,oz]=station.origin
-  const start=track.frame(stop.pos+5.28),end=track.frame(stop.pos-2.65)
+  const target=stopTarget(track,stop)
+  const start=track.frame(target+5.28),end=track.frame(target-2.65)
   for(const offset of [4.37,3.98,3.62,3.3,3.02,2.77,2.49]){
     const a=start.x-ox+offset*start.c,b=start.z-oz+offset*start.b
     const dx=end.x-ox+.23*end.c-a,dz=end.z-oz+.23*end.b-b
@@ -56,8 +58,14 @@ function outsideView(track,stop,station,pillars){
 
 function passengers(root,mat,track,stop,station,active,benches,pillars){
   const [ox,oz]=station.origin,{side}=active
+  const centers=doorCentersFor(track.route),target=stopTarget(track,stop)
+  const fixed=stopBoardOffset(track,stop)!==null
+  const doorPositions=fixed?plannedDoorPositions(track,stop,
+    (line,s)=>getDoorOffsets(line,s,side)):centers
   const primary=[],others=[]
-  for(let z=-49;z<=76;z++){
+  const start=fixed?Math.floor(Math.min(-49,...doorPositions)-4):-49
+  const end=fixed?Math.ceil(Math.max(76,...doorPositions)+4):76
+  for(let z=start;z<=end;z++){
     const f=track.frame(stop.pos-z)
     for(const q of sections(f,station)){
       const {edge,outer,platform}=q
@@ -86,9 +94,9 @@ function passengers(root,mat,track,stop,station,active,benches,pillars){
     }
     return best
   }
-  const centers=doorCentersFor(track.route)
-  const mask=doorRelease(track,stop,stop.pos,centers,side)
-  const indices=centers.map((_,i)=>i).filter(i=>(mask&(1<<i))&&primary.length&&Math.abs(nearest(primary,centers[i]).z-centers[i])<1.5)
+  const mask=doorRelease(track,stop,target,centers,side)
+  const indices=centers.map((_,i)=>i).filter(i=>(mask&(1<<i))&&primary.length&&
+    Math.abs(nearest(primary,doorPositions[i]).z-doorPositions[i])<1.5)
   const seats=benches.filter(q=>Math.hypot(q.x,q.z)<48).slice(0,8)
   const benchSpots=seats.map((q,i)=>({x:1000+i,z:0,dir:-1}))
   // The generic crowd includes waiting groups on both sides. A one-sided
@@ -102,7 +110,7 @@ function passengers(root,mat,track,stop,station,active,benches,pillars){
     const prefer=secondary&&islands.length?islands[used.length%islands.length]:null
     for(const q of lane){
       if(q.z>-8&&q.z<3&&q.at<5&&q.side>0)continue
-      if(q.side===side&&q.edge<3.96&&centers.some(s=>Math.abs(s-q.z)<2.1))continue
+      if(q.side===side&&q.edge<3.96&&doorPositions.some(s=>Math.abs(s-q.z)<2.1))continue
       const cost=Math.abs(z-q.z)+(prefer&&q.platform!==prefer?6:0)
       if(cost>=score||used.some(p=>(p.x-q.x)**2+(p.u-q.u)**2<1.4))continue
       best=q;score=cost
@@ -118,7 +126,7 @@ function passengers(root,mat,track,stop,station,active,benches,pillars){
     }
     const secondary=x<-1
     const turn=yaw-(secondary?Math.PI:0)
-    if(starting&&!waiting.has(x)&&(secondary||x>2.6&&!centers.some(s=>Math.abs(z-s-1.04)<.001))){
+    if(starting&&!waiting.has(x)&&(secondary||x>2.6&&!doorPositions.some(s=>Math.abs(z-s-1.04)<.001))){
       reserve(x,z,secondary)
     }
     if(waiting.has(x)){
@@ -141,12 +149,18 @@ function passengers(root,mat,track,stop,station,active,benches,pillars){
   const layout={
     project,filteredDoors:true,at:(x,d)=>x*d, floor:regionalVehicle(track.route)?.63:.43,
     shadowRise:({platform,x,z},dx,dz)=>slabHeight(platform,x+dx*.5,z+dz*.5)-slabHeight(platform,x-dx*.5,z-dz*.5),
-    minZ:Math.max(-36,home[0].z),maxZ:Math.min(76,home.at(-1).z),
+    minZ:fixed?home[0].z:Math.max(-36,home[0].z),
+    maxZ:fixed?home.at(-1).z:Math.min(76,home.at(-1).z),
     doorOffsets:(line,s)=>{
       const doors=getDoorOffsets(line,s,side)
       const available=doorRelease(line,stop,s,centers,side)
       return indices.map(i=>({x:doors[i].x*side,z:doors[i].z,blocked:!(available&(1<<i))}))
     }
+  }
+  if(fixed){
+    layout.doorPositions=indices.map(i=>doorPositions[i])
+    layout.doorIndices=indices
+    layout.unitDoors=unitDoorCentersFor(track.route).length
   }
   const people=new T.Group()
   root.add(people)
@@ -159,9 +173,10 @@ function passengers(root,mat,track,stop,station,active,benches,pillars){
   return update
 }
 
-function stopBoard(track,stop,mat,station,side){
-  const group=new T.Group(),b=new Batch(),f=track.frame(stop.pos+2.21)
-  const q=sections(f,station).find(q=>q.side===side)
+function stopBoard(track,stop,mat,station,side,offset=0,reviewed=false){
+  const group=new T.Group(),b=new Batch(),pos=stop.pos+offset+stopBoardLead,f=track.frame(pos)
+  const q=(reviewed?[0,-1,-2,-3,-5,-10]:[0]).flatMap(d=>sections(track.frame(pos+d),station))
+    .find(q=>q.side===side&&q.edge<=3.4)
   if(!q||q.edge>3.4)return group
   const a=side*(q.edge+.29)
   const x=f.x-station.origin[0]+a*f.c,z=f.z-station.origin[1]+a*f.b
@@ -250,9 +265,13 @@ export function buildRegionalPlatforms(track,stop,mat){
   glass.mesh(mat.glazing,root)
   fixtures.finish(root)
   passages.finish(root,mat)
-  const marker=stopBoard(track,stop,mat,station,active.side)
+  const offset=stopBoardOffset(track,stop),sources=stopBoardSources(track,stop)
+  const showMarker=offset===null||!sources||!sources.single||!sources.coupled
+  const marker=showMarker?stopBoard(track,stop,mat,station,active.side,
+    offset===null?0:estimatedBoardOffset(track,stop),offset!==null):new T.Group()
   root.add(marker)
   root.userData.marker=marker
+  root.userData.fixedStopBoard=offset!==null
   root.userData.cameraX=outsideView(track,stop,station,pillars)
   const animate=passengers(root,mat,track,stop,station,active,benches,pillars)
   root.userData.update=sim=>{

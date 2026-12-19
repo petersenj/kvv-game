@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {chooseBranch,lines,plannedService,route} from '../src/network/network.js'
 import {Simulation} from '../src/simulation/simulation.js'
+import {atPlatform,stopBoardOffset} from '../src/simulation/boarding.js'
 import loops from '../src/data/short-loops.json' with {type:'json'}
 
 test('Q/E can select and cancel a short turn before each active loop',()=>{
@@ -53,6 +54,11 @@ test('Return trips follow the entire loop and board before leaving the terminus'
     for(let i=0;i<9000&&sim.doorMode==='closed';i++)sim.step(1/30)
     assert.equal(sim.doorMode,'opening',id)
     assert.equal(sim.next.id,loop.previous)
+    if(['k3013','08215:32033','k1115','08215:1133'].includes(id)){
+      assert.notEqual(stopBoardOffset(sim.track,sim.here),null,id)
+      assert.ok(atPlatform(sim.here,sim.s,false,sim.track),id)
+      assert.notEqual(sim.doorMask,0,id)
+    }
     assert.ok(Math.abs(sim.travel-loop.length)<1,id)
     assert.equal(sim.results.length,0)
   }

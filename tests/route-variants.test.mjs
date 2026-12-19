@@ -5,9 +5,14 @@ import {departures} from '../src/ui/visits.js'
 import {closest} from '../src/network/berths.js'
 import {Simulation,Track} from '../src/simulation/simulation.js'
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
-import {coupledVehicle,regionalVehicle,vehicleLength} from '../src/vehicles/vehicle-layout.js'
+import {coupledVehicle,doorCentersFor,regionalVehicle,vehicleLength} from '../src/vehicles/vehicle-layout.js'
 import {passages} from '../src/network/calls.js'
 import {linePaint,paintStyle} from '../src/network/line-colors.js'
+import {atPlatform,platformSignalZ,releaseAt,stopBoardLead,stopBoardOffset,stopBoardSources,stopTarget} from '../src/simulation/boarding.js'
+import {hasRegionalPlatforms,platformSide} from '../src/stations/regional/regional-platforms-data.js'
+import {stationProfiles} from '../src/stations/tram/station-profile.js'
+import {signalAlignment,signalTiles} from '../src/track/infrastructure/rail-signals-route.js'
+import {signalModels} from '../src/track/infrastructure/rail-signals-models.js'
 
 test('5, 6, E, S1, S11, S12, S31, S32 and FEX use white line-sign text',()=>{
   for(const key of ['5','6','E','S1','S1 Neureut - Bad Herrenalb','S11','S12','S31','S32','FEX Menzingen','FEX Odenheim']){
@@ -96,6 +101,203 @@ test('S2 destination aliases apply to every affected service without renaming st
   assert.equal(stopName('08215:32296'),'Spöck Richard-Hecht-Schule')
   assert.equal(stopName('k3013'),'Hagsfeld Reitschulschlag')
   assert.equal(stopName('08215:1501'),'Mörsch Bach-West')
+})
+
+test('S2 shared estimated stop boards serve both vehicle lengths in both directions',()=>{
+  const northern=['k231','k3102','k233','k3301','k3013','08215:1902','08215:1903',
+    '08215:32030','08215:32031','08215:1906','08215:32033','08215:32704',
+    '08215:32743','08215:33079','08215:32052','08215:32296']
+  const ids=[...northern,'k203','k204','k205','k206','k209','08215:210','08215:212','08215:213','08215:214',
+    '08215:215','08215:217','08215:218','08215:219','08215:220','08215:1500','08215:1501']
+  const index=lines.findIndex(line=>line.id==='S2')
+  for(const reverse of [false,true]){
+    const service=route(index,reverse),sim=new Simulation(service)
+    const single=new Simulation({...service,vehicle:'5'})
+    for(const id of ids){
+      const stop=service.stops.find(s=>s.id===id)
+      const offset=stopBoardOffset(sim.track,stop)
+      const active=stationProfiles(sim.track,stop,false).active
+      const {minZ,maxZ}=active
+      assert.notEqual(platformSignalZ(active),null,id)
+      assert.ok(Math.abs(offset+platformSignalZ(active)+stopBoardLead)<.01,id)
+      const target=stopTarget(sim.track,stop)
+      assert.ok(Math.abs(target-stopTarget(single.track,stop))<.01,id)
+      assert.ok(atPlatform(stop,target,false,sim.track),id)
+      assert.ok(atPlatform(stop,target,false,single.track),id)
+      const mask=releaseAt(sim.track,stop,target,doorCentersFor(service),platformSide(sim.track,stop))
+      if(maxZ-minZ>=vehicleLength(service)+2)assert.equal(mask,255,id)
+      if(northern.includes(id)||['k203','k204','k205'].includes(id)){
+        assert.ok(-offset>=minZ&&vehicleLength(service)-offset<=maxZ,id+' fits on the platform')
+        assert.equal(mask,255,id+' releases all coupled-unit doors')
+      }
+      if(id==='08215:217')assert.notEqual(mask,255,id+' retains partial door release')
+      if(stop.index){
+        sim.current=stop.index-1;sim.s=target;sim.v=0;sim.doors=0;sim.doorMode='closed'
+        assert.ok(Math.abs(sim.remaining)<.01,id)
+        sim.toggleDoors()
+        assert.equal(sim.here.id,id)
+        assert.equal(sim.doorMode,'opening')
+      }
+    }
+    assert.equal(stopBoardOffset(sim.track,service.stops.find(s=>s.id==='k201')),null)
+    assert.equal(stopBoardOffset(sim.track,service.stops.find(s=>s.id==='k404')),null)
+  }
+})
+
+test('Estimated stop boards remain separate at platforms without a signal',()=>{
+  const service=route(lines.findIndex(line=>line.id==='S2'))
+  const sim=new Simulation(service)
+  const stop={...service.stops.find(s=>s.id==='k206')}
+  const profile={...stationProfiles(sim.track,stop,false).active,signOnly:true}
+  assert.equal(platformSignalZ(profile),null)
+  assert.ok(Math.abs(stopBoardOffset(sim.track,stop,profile)+profile.minZ+2)<.01)
+})
+
+test('S2 terminal loops preserve the shared stopping position when reversing',()=>{
+  for(const reverse of [false,true]){
+    const sim=new Simulation(route(lines.findIndex(line=>line.id==='S2'),reverse),true)
+    sim.current=sim.service.stops.length-1
+    sim.s=stopTarget(sim.track,sim.here)
+    const before=sim.track.frame(sim.s)
+    sim.reverse()
+    const after=sim.track.frame(sim.s)
+    assert.ok(Math.hypot(before.x-after.x,before.z-after.z)<.1)
+    assert.ok(atPlatform(sim.here,sim.s,true,sim.track))
+  }
+})
+
+test('S1 and S11 use reviewed boards and platform signals for each vehicle length',()=>{
+  const expected=[
+    ['k1103',[],[]],['k1104',[],[]],['k1105',[],[]],['k1106',[],[]],
+    ['k1110',[4433086059,4433086059],[]],
+    ['k1111',[12909787926,12909787926],[12909787912,12909787912]],
+    ['k1114',[12922888992,12922888992],[]],
+    ['k1115',[12927976094,12927976094],[4434071429,5200884119]],
+    ['08215:1124',[12985787615,12985800758],[]],
+    ['08215:1120',[12966941155,1656875634],[5109192552,5109192552]],
+    ['08215:1122',[5109192563,5109192563],[12966870963,12966870962]],
+    ['08215:1123',[5109192572,5109192572],[12974152621,null]],
+    ['08215:1131',[12987893975,12987893974],[5109192580,5109192581]],
+    ['08215:1132',[12988012092,12988012092],[12988012099,12988012099]],
+    ['08215:1133',[4580140310,4580140310],[12809499468,12988135161]],
+    ['08215:1151',[12966255613,12966255620],[12966255618,12966255618]],
+    ['08215:1152',[12971443003,12971443002],[12966252586,12966252586]],
+    ['08215:1153',[],[]],['08215:1154',[],[]],['08215:1155',[],[]],
+    ['08215:1156',[],[]],['08215:1157',[],[]]
+  ]
+  const sites=new Map([...signalTiles().values()].flat().map(site=>[site.id,site]))
+  for(const key of ['S1','S11'])for(const reverse of [false,true]){
+    const service=route(lines.findIndex(line=>line.id===key),reverse)
+    const single=new Simulation({...service,vehicle:'S12'}),coupled=new Simulation(service)
+    const align=signalAlignment(coupled.track)
+    for(const [id,south,north] of expected){
+      const stop=service.stops.find(s=>s.id===id),wanted=reverse?north:south
+      const sources=stopBoardSources(coupled.track,stop)
+      assert.equal(sources?.single?.id??null,wanted[0]??null,id+' single')
+      assert.equal(sources?.coupled?.id??null,wanted[1]??null,id+' coupled')
+      for(const [i,sim] of [single,coupled].entries()){
+        const target=stopTarget(sim.track,stop),source=wanted[i]&&sites.get(wanted[i])
+        assert.ok(atPlatform(stop,target,false,sim.track),id)
+        if(source){
+          const frame=sim.track.frame(target+stopBoardLead)
+          assert.ok(Math.hypot(frame.x-source.axisX,frame.z-source.axisZ)<1.5,id)
+          const state=align(source)
+          assert.ok(state?.active,id+' visible source')
+          assert.equal(state.stopBoard,source.kind!=='ne5',id)
+        }else{
+          const active=stationProfiles(sim.track,stop,false).active
+          const signal=platformSignalZ(active)
+          const offset=signal===null||hasRegionalPlatforms(stop)?-active.minZ-2:-signal-stopBoardLead
+          assert.ok(Math.abs(target-stop.pos-offset)<.01,id+' estimated target')
+        }
+        const mask=releaseAt(sim.track,stop,target,doorCentersFor(sim.service),platformSide(sim.track,stop))
+        assert.notEqual(mask,0,id+' has a usable door')
+        if(i===1&&id==='08215:1131')assert.equal(mask,0x3ff,id)
+        if(i===1&&!reverse&&id==='k1110')assert.equal(mask,0x3fe,id)
+        if(i===1&&!reverse&&id==='k1106')assert.equal(mask,0x1f,id)
+        if(stop.index){
+          sim.current=stop.index-1;sim.s=target;sim.v=0;sim.doors=0;sim.doorMode='closed'
+          sim.toggleDoors()
+          assert.equal(sim.here.id,id)
+          assert.equal(sim.doorMode,'opening',id)
+        }
+        for(const id of reverse?[5200884119,12966870962,5109192581]:
+          [12971443002,12985800758,12987893974]){
+          assert.equal(align(sites.get(id))?.singleBoard,false,String(id))
+        }
+        for(const id of reverse?[4434071429,5109192580]:[12987893975])
+          assert.equal(align(sites.get(id))?.singleBoard,true,String(id))
+      }
+    }
+    assert.equal(stopBoardOffset(coupled.track,service.stops.find(s=>s.id==='k1101')),null)
+  }
+})
+
+test('S1 and S11 preserve the stopping position through the Hochstetten loop',()=>{
+  for(const key of ['S1','S11']){
+    const sim=new Simulation(route(lines.findIndex(line=>line.id===key),true),true)
+    sim.current=sim.service.stops.length-1
+    sim.s=stopTarget(sim.track,sim.here)
+    const before=sim.track.frame(sim.s)
+    sim.reverse()
+    const after=sim.track.frame(sim.s)
+    assert.ok(Math.hypot(before.x-after.x,before.z-after.z)<.1,key)
+    assert.ok(atPlatform(sim.here,sim.s,true,sim.track),key)
+  }
+})
+
+test('Length-specific H boards distinguish single units without inferring 2',t=>{
+  const previous=globalThis.document,labels=[]
+  t.after(()=>{
+    if(previous===undefined)delete globalThis.document
+    else globalThis.document=previous
+  })
+  globalThis.document={createElement:()=>({getContext:()=>({
+    fillRect(){},save(){},translate(){},scale(){},restore(){},fillText:text=>labels.push(text)
+  })})}
+  const service=route(lines.findIndex(line=>line.id==='S1'),true)
+  const align=signalAlignment(new Simulation(service).track)
+  const alignSouth=signalAlignment(new Simulation(route(lines.findIndex(line=>line.id==='S1'),false)).track)
+  const sites=new Map([...signalTiles().values()].flat().map(site=>[site.id,site]))
+  function render(site,state=align(site)){
+    labels.length=0
+    const root=signalModels([site],()=>state,0,0,false,{main:null,flare:{}})
+    for(const child of root.children){
+      child.geometry.dispose()
+      child.material?.map?.dispose?.()
+      child.material?.dispose()
+    }
+    return [...labels]
+  }
+  assert.deepEqual(render(sites.get(5200884119)),['GT 8+8'])
+  assert.deepEqual(render(sites.get(5109192580)),['1'])
+  assert.deepEqual(render(sites.get(12987893975),alignSouth(sites.get(12987893975))),['1'])
+  assert.deepEqual(render(sites.get(12809499468)),['1'])
+  assert.deepEqual(render(sites.get(12988135161)),[])
+  assert.deepEqual(render(sites.get(12988012099)),[])
+  assert.deepEqual(render(sites.get(12966870963)),['1'])
+  assert.deepEqual(render(sites.get(12966870962)),['2 GT 8+8'])
+  assert.deepEqual(render(sites.get(4434071429)),['1'])
+  const single={...sites.get(5200884119),ref:'GT 8'}
+  assert.deepEqual(render(single,{active:true,singleBoard:true}),['GT 8','1'])
+})
+
+test('S1 numbered H boards use the corresponding unit-length targets',()=>{
+  const sites=new Map([...signalTiles().values()].flat().map(site=>[site.id,site]))
+  const cases=[
+    [false,'08215:1124','1','2 GT 8+8'],
+    [false,'08215:1120','1','2'],
+    [true,'08215:1122','1','2 GT 8+8'],
+    [true,'08215:1123','1',null],
+    [false,'08215:1151','1','2'],
+    [false,'08215:1152','1;2','2 GT 8+8']
+  ]
+  for(const [reverse,id,single,coupled] of cases){
+    const sim=new Simulation(route(lines.findIndex(line=>line.id==='S1'),reverse))
+    const sources=stopBoardSources(sim.track,sim.service.stops.find(stop=>stop.id===id))
+    assert.equal(sites.get(sources.single.id).ref,single,id+' single caption')
+    assert.equal(sources.coupled?sites.get(sources.coupled.id).ref:null,coupled,id+' coupled caption')
+  }
 })
 
 test('The S2 event service reverses beyond Hallenbad and returns through the Leichtsand siding',()=>{

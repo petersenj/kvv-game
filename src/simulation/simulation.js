@@ -1,6 +1,6 @@
 import { platformSide,exitSide,boardingEdge } from '../stations/regional/regional-platforms-data.js'
 import { doorCentersFor,vehicleLength,regionalVehicle } from '../vehicles/vehicle-layout.js'
-import { atPlatform,releaseAt,stopZone,doorDuration,dwell } from './boarding.js'
+import { atPlatform,releaseAt,stopTarget,stopZone,doorDuration,dwell } from './boarding.js'
 import { returnPath } from '../network/terminal-rails.js'
 import { switchRail,reverseRail,growRail } from '../network/rail-drive.js'
 import { initialRoute, chooseBranch, makeService, label } from '../network/network.js'
@@ -15,15 +15,18 @@ export { Track, stopZone, doorDuration, dwell }
 export { route, lines } from '../network/network.js'
 
 export class Simulation {
-  constructor(service = initialRoute(), free = false, arrivalLoop) {
+  constructor(service = initialRoute(), free = false, arrivalLoop, arrivalOffset) {
     this.service = service
     this.track = new Track(service)
     this.current = service.first
-    this.s = service.stops[this.current].pos
+    this.s = stopTarget(this.track,service.stops[this.current])
     // A return trip starts where the incoming train unloaded. The first
     // departure platform may be several hundred metres around the loop.
     this.boardingLoop=!!(arrivalLoop?.length&&this.current===0&&this.here.loop===arrivalLoop)
-    if(this.boardingLoop)this.s-=arrivalLoop.length
+    if(this.boardingLoop){
+      if(arrivalOffset!=null)this.s=this.here.pos+arrivalOffset
+      this.s-=arrivalLoop.length
+    }
     this.v = 0; this.acc = 0; this.time = 0; this.travel = 0
     this.doors = this.here.technical||this.boardingLoop ? 0 : 1
     this.doorMode = this.doors ? 'open' : 'closed'; this.dwell = 0
@@ -91,7 +94,7 @@ export class Simulation {
     // Changing to free driving half way through an express leg must not
     // turn the platforms already passed into missed calls.
     if(this.free){
-      while(this.next?.nonstop&&this.next.pos+stopZone<this.s)this.current++
+      while(this.next?.nonstop&&this.remaining < -stopZone)this.current++
     }
     if(this.entered&&previousCall!==this.next){
       this.entered=false
@@ -144,7 +147,7 @@ export class Simulation {
 
   reverse(roll=false,overrun=0) {
     if(this.finished)return
-    const near=this.service.stops.find(s=>atPlatform(s,this.s,this.free))
+    const near=this.service.stops.find(s=>atPlatform(s,this.s,this.free,this.track))
     const turnaround=this.service.turnaround&&near?.index===this.service.stops.length-1
     if(!this.free&&!turnaround)return this.emit('hint','Zum Wenden Freie Fahrt mit G aktivieren')
     if(this.v && !roll)return this.emit('hint','Zum Führerstandswechsel anhalten')
@@ -175,7 +178,7 @@ export class Simulation {
     }
     const patterns=near?.loop&&first===0?[near.pattern]:[]
     const back=makeService(ids,service.key,first,!service.reverse,selected,patterns,service.vehicle)
-    const progress=near?0:clamp(this.remaining/(this.next.pos-this.here.pos),0,1)
+    const progress=near?0:clamp((this.next.pos-this.s)/(this.next.pos-this.here.pos),0,1)
     const turnOffset=near?near.pos-this.s:0
     this.current=first
     this.s=back.stops[first].pos+progress*back.legs[first].metres
@@ -184,7 +187,9 @@ export class Simulation {
     // termini have a separate boarding stop beyond the arrival platform.
     const loop=near?.loop&&first===0&&back.stops[0].loop===near.loop
     if(loop){
-      this.s=back.stops[0].pos+overrun-near.loop.length
+      // Translate the physical position, including an early/late stop, rather
+      // than snapping to the (possibly different) outbound H board.
+      this.s=back.stops[0].pos-near.loop.length+(roll?overrun:-turnOffset)
       if(near.loop.length&&this.doorMode==='open')this.toggleDoors()
     }
     this.legTime=0;this.penalty=0
@@ -207,8 +212,9 @@ export class Simulation {
     this.emit('pass',this.here.name)
     this.changeEnds()
     if(!this.next) {
+      const target=stopTarget(this.track,this.here)
       const overrun=this.s-this.here.pos
-      this.s=this.here.pos
+      this.s=target
       this.reverse(true,overrun)
     }
   }
@@ -228,12 +234,12 @@ export class Simulation {
     return stops[i]
   }
   get next() { return this.call() }
-  get remaining() { return this.next ? this.next.pos - this.s : 0 }
+  get remaining() { return this.next ? stopTarget(this.track,this.next) - this.s : 0 }
   get speed() { return this.v * 3.6 }
   get limit() { return this.track.speeds.at(this.s).limit }
   get limitEstimated() { return this.track.speeds.at(this.s).estimated }
   get nextLimit() { return this.track.speeds.nextChange(this.s,Math.max(350,this.v**2/1.7+60)) }
-  get inZone() { return this.v===0 && atPlatform(this.next,this.s,this.free) }
+  get inZone() { return this.v===0 && atPlatform(this.next,this.s,this.free,this.track) }
   get missed() { return !this.free && !!this.next && this.remaining < -stopZone }
   get done() { return this.free?this.current-this.service.first:this.results.length }
   get average() { return Math.round(this.results.reduce((n,r) => n + r.score,0) / Math.max(1,this.results.length)) }
@@ -271,11 +277,11 @@ export class Simulation {
         const error = Math.abs(this.remaining)
         if(!releaseAt(this.track,this.next,this.s,doorCentersFor(this.service),this.platformSide)){
           if(this.free)return this.emit('hint','Keine Tür am Bahnsteig · Näher ans H-Schild fahren')
-          this.s=this.next.pos
+          this.s=stopTarget(this.track,this.next)
           this.emit('hint','Halteposition am kurzen Bahnsteig ausgerichtet')
         }
         this.arrive(error)
-      } else if (!atPlatform(this.here,this.s,this.free)) {
+      } else if (!atPlatform(this.here,this.s,this.free,this.track)) {
         return this.emit('hint', this.missed ? 'Haltepunkt verpasst · R zum Korrigieren' : 'Türen nur am Bahnsteig öffnen')
       } else if (this.here.technical) return this.emit('hint','Betriebshalt · Türen bleiben geschlossen')
       else if(this.free&&!releaseAt(this.track,this.here,this.s,doorCentersFor(this.service),this.platformSide))
@@ -286,7 +292,7 @@ export class Simulation {
 
   recover() {
     if (!this.missed || this.finished) return
-    this.s = this.next.pos; this.v = 0; this.acc = 0
+    this.s = stopTarget(this.track,this.next); this.v = 0; this.acc = 0
     this.emergency = false; this.penalty += 35
     this.emit('hint',this.next.technical?'Betriebshalt erreicht':'Haltepunkt korrigiert · Türen öffnen')
   }

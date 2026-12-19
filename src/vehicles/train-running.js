@@ -120,7 +120,7 @@ export function slidingSteps(steps){
   return (track,pos,side,open,mask=-1)=>{
     if(open>0&&(track!==lastTrack||pos!==lastPos||side!==lastSide)){
       lastTrack=track;lastPos=pos;lastSide=side
-      const stop=track.route?.stops?.find(s=>atPlatform(s,pos,true))
+      const stop=track.route?.stops?.find(s=>atPlatform(s,pos,true,track))
       const station=stop&&alignedSurvey(track,stop)
       const edge=station&&boardingEdge(track,stop)
       steps.forEach((step,i)=>{

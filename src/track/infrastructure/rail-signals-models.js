@@ -266,6 +266,19 @@ export function signalModels(sites,align,ox,oz,detail,mat){
     if(['hp','ks','vr','vks','sh','rep'].includes(kind))lightSignal(ctx,state.active)
     else if(['motor','manual','drive'].includes(kind))pointsCabinet(ctx)
     else fixedSign(ctx)
+    if(state.stopBoard){
+      const y=kind==='sh'?1.86:2.42
+      b.box(0,y,.19,.463,.476,.084,dark,S.rubber)
+      b.box(0,y,.24,.388,.396,.019,white,S.paint)
+      b.box(0,y,.255,.236,.064,.016,dark,S.rubber)
+      for(const d of dirs)b.box(d*.099,y,.255,.054,.283,.019,dark,S.rubber)
+      if(state.singleBoard){
+        b.box(.36,y,.19,.22,.22,.084,dark,S.rubber)
+        ctx.label(.36,y,.24,.18,.18,'1')
+      }
+    }
+    if(state.singleBoard&&kind==='ne5'&&(!site.ref||/^GT\s*8$/i.test(site.ref)))
+      squareSign(ctx,site.ref?1.38:1.75,.28,.22,'1')
     for(let i=first;i<b.p.length;i+=3){
       const u=b.p[i],v=b.p[i+2]
       b.p[i]=x+c*u-s*v

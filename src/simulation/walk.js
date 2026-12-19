@@ -6,7 +6,7 @@ import { clamp } from '../shared/math.js'
 export const walkingKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown',
   'ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'])
 export function canWalk(sim){
-  return !sim.finished&&!sim.here.technical&&!sim.v&&sim.doorMode==='open'&&atPlatform(sim.here,sim.s,sim.free)
+  return !sim.finished&&!sim.here.technical&&!sim.v&&sim.doorMode==='open'&&atPlatform(sim.here,sim.s,sim.free,sim.track)
 }
 
 export function walkCamera(surface,previous){

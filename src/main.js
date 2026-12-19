@@ -36,7 +36,8 @@ function start(service=initialRoute(),free=sim?.free??false,mode=0,sprint=sim?.s
   document.body.classList.remove('walking')
   $('line').querySelector('small').textContent='Fahrtrichtung'
   const before=sim
-  sim=new Simulation({...service,sprint:!!(free&&sprint)},free,arrivalLoop)
+  const arrivalOffset=arrivalLoop&&before ? before.s-before.here.pos : undefined
+  sim=new Simulation({...service,sprint:!!(free&&sprint)},free,arrivalLoop,arrivalOffset)
   pendingWalk=false
   web?.ready(sim,rate)
   for(const key of ['rain','night','assist'])if(before)sim[key]=before[key]
