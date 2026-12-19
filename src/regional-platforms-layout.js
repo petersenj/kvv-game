@@ -5,8 +5,11 @@ import { wayfinding } from './regional-wayfinding.js'
 // bus/rail interchange. Bretten's photographed sign reads "Bretten Bf".
 const localNames={'08215:1551':'Bretten Bf',k90:'Karlsruhe Hbf',k801:'Karlsruhe-Durlach'}
 // The mapped Bad Herrenalb canopy spans the running tracks. Its default
-// height would intersect the trains and their overhead wires.
-const roofOverrides={w64797644:{height:8}}
+// height would intersect the trains and their overhead wires. The two
+// outer platforms carry seven evenly spaced supports each.
+const roofOverrides={w64797644:{height:8,columns:{
+  count:7,inset:1.1,platforms:['w819186416','w1432785238']
+}}}
 export function stationName(stop){
   const name=localNames[stop.id]||furniture.names[stop.id]||stop.name
   return name.replace(/(\S)\(/g,'$1 (').replace(/\s+/g,' ').trim()
