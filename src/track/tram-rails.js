@@ -1,6 +1,6 @@
 import { getRailGraph,railTileSize } from '../network/sidetracks-graph.js'
 import { hasRegionalPlatforms } from '../stations/regional/regional-platforms-data.js'
-import {islands} from './island-stops.js'
+import {islands,kauflandLink} from './island-stops.js'
 import {fitAlbtal} from './albtal.js'
 import {runningSpan} from '../network/terminal-rails.js'
 import {fitYorck} from './yorck.js'
@@ -46,6 +46,7 @@ function fitPair(x,z,gap,stop,survey,tail=0){
 // [reach along each approach, minimum measured gap, maximum measured gap]
 // A stop-pair key limits the exception to the approach from its first stop.
 const localPairs={
+  '08121:31501/08125:31502':[750,2.61,7.5],
   // Follow the wider approaches to the three island platforms in Heilbronn.
   '08121:31002/08121:31001':[400,2.61,13],
   '08121:31001/08121:31003':[800,2.61,8],
@@ -176,6 +177,13 @@ export function lineProfiles(service,x,z){
     if(a.id.startsWith('special:')||b.id.startsWith('special:'))continue
     const urban=a.surface&&b.surface&&a.id!=='k89'&&b.id!=='k89'&&
       !a.technical&&!b.technical&&!hasRegionalPlatforms(a)&&!hasRegionalPlatforms(b)
+    if(kauflandLink(a.id,b.id)){
+      // Hand off to the individual railway tracks before the first
+      // mainline points. Keep the two tram tracks centred at Kaufland.
+      const regional=legs[l].metres-550
+      projectPair(x,z,gap,bed,start,legs[l],a.id,b.id,a.single?regional:0,b.single?regional:0,false)
+      continue
+    }
     if(!urban){
       // Linkenheim runs down one track from Rathaus to the points at
       // Friedrichstraße. The regional layer draws the passing loop there.

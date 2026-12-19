@@ -4,6 +4,9 @@ import {lines,makeService} from '../src/network/network.js'
 import {returnPath} from '../src/network/terminal-rails.js'
 import {buildSection} from '../src/track/track-mesh.js'
 import {Track} from '../src/track/track.js'
+import {doorCentersFor} from '../src/vehicles/vehicle-layout.js'
+import {platformSide} from '../src/stations/regional/regional-platforms-data.js'
+import {releaseAt,stopTarget} from '../src/simulation/boarding.js'
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
 
 const theater='08121:31002',kunsthalle='08121:23',hafenmarkt='08121:24'
@@ -74,6 +77,32 @@ test('Rails meet at both switches on the single track between Schillerstraße an
         }),`Stray rail at ${x}, ${z}`)
       }
       geometry.dispose()
+    }
+  }
+})
+
+test('Kaufland connects to the correct side of the Neckarsulm Süd island across the network boundary',()=>{
+  const graph=getRailGraph(),south='08125:31502'
+  for(const line of lines.filter(l=>l.stops.includes(theater))){
+    for(const ids of [line.stops,line.back]){
+      const service=makeService(ids,line.id,0,ids===line.back),track=new Track(service)
+      const [a,b]=service.stops.filter(s=>[kaufland,south].includes(s.id))
+      const north=a.id===kaufland
+      assert.equal((north?b:a).railRef,north?'1':'2')
+      const doors=doorCentersFor(service)
+      for(const stop of [a,b]){
+        const side=platformSide(track,stop)
+        assert.equal(side,-1)
+        assert.equal(releaseAt(track,stop,stopTarget(track,stop),doors,side),(1<<doors.length)-1)
+      }
+      // The tram pair continues as 40.1 / 50.1 beside the main line.
+      const rail=north?'40.1':'50.1'
+      for(let d=a.pos;d<=b.pos;d+=4){
+        const {x,z}=track.frame(d)
+        const edges=graph.nearby(x,z,.85)
+        assert.ok(edges.length,`${a.name} + ${d-a.pos} m off rail`)
+        if(z< -19100&&z> -19280)assert.ok(edges.some(e=>e.ref===rail),rail)
+      }
     }
   }
 })

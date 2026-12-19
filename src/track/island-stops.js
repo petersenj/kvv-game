@@ -9,6 +9,18 @@ export const islands={
   '08121:31501':[60364.4,-18397.8,86.8,6.7,74.5]
 }
 
+// Kaufland uses the tram island centre, Neckarsulm Süd an individual
+// rail. Start the graph search on the right side of the island and allow
+// the transition from tram to railway at the system boundary.
+export function kauflandLink(from,to){
+  return from==='08121:31501'&&to==='08125:31502'||from==='08125:31502'&&to==='08121:31501'
+}
+export function kauflandRail(point,north){
+  const [,,bearing,gap]=islands['08121:31501']
+  const angle=bearing*Math.PI/180,offset=(north?1:-1)*gap/2
+  return [point[0]+Math.sin(angle)*offset,point[1]-Math.cos(angle)*offset]
+}
+
 // Split the approach at the front coupler, not the GTFS group centre.
 // Retain the original path beyond the two measured platform ends.
 export function islandPath(survey,incoming,outgoing){

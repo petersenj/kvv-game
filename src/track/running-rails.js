@@ -1,3 +1,4 @@
+import { kauflandLink, kauflandRail } from './island-stops.js'
 import { getRailGraph } from '../network/sidetracks-graph.js'
 import { measure, sample } from './alignment.js'
 import { closest, runningPoint, stationTracks, normalizeRef, rightHandTrack } from '../network/berths.js'
@@ -46,7 +47,7 @@ function pathPoints(last,end){
 
 // Search on directed OSM edges. A crossing of two polylines alone never
 // links them. Intermediate switches have to be traversable in order.
-function connected(g,from,to,leg){
+function connected(g,from,to,leg,allowTram=false){
   if(!from.length||!to.length)return
   const queue=from.map(p=>({...p,metres:0,cost:p.offset*10}))
   const seen=new Set(),ends=new Map(to.map(t=>[t.key,t]))
@@ -67,7 +68,7 @@ function connected(g,from,to,leg){
     if(length+n.metres>limit)continue
     for(const turn of g.options(n.edge.id,n.reverse)){
       const edge=g.edges[turn.id],key=stateKey(edge,turn.reverse)
-      if(seen.has(key)||Math.abs(turn.yaw)>.69||edge.flags&1)continue
+      if(seen.has(key)||Math.abs(turn.yaw)>.69||(!allowTram&&(edge.flags&1)))continue
       const cost=n.cost+length+(edge.flags&4?7:0)+turn.yaw**2*45
       queue.push({key,edge,reverse:turn.reverse,along:0,metres:n.metres+length,cost,prev:n})
     }
@@ -92,13 +93,14 @@ export function runningLeg(leg,from,to,refA,refB){
   const g=getRailGraph()
   const a=leg.points[0],b=leg.points.at(-1)
   const u=sample(leg,20),v=sample(leg,leg.metres-20)
-  const start=runningPoint(from,refA,a,u)||a
-  const end=runningPoint(to,refB,b,v)||b
+  const mixed=kauflandLink(from,to)
+  const start=mixed&&from==='08121:31501'?kauflandRail(a,true):runningPoint(from,refA,a,u)||a
+  const end=mixed&&to==='08121:31501'?kauflandRail(b,false):runningPoint(to,refB,b,v)||b
   let rail
   if(distance(start,a)>.18||distance(end,b)>.18){
     const fromRail=locate(g,start,u[0]-a[0],u[1]-a[1])
     const toRail=locate(g,end,b[0]-v[0],b[1]-v[1])
-    rail=connected(g,fromRail,toRail,leg)
+    rail=connected(g,fromRail,toRail,leg,mixed)
   }
   fallback.set(key,rail)
   return rail||leg
@@ -179,7 +181,11 @@ export function connectRunningTracks(ids,regional,legs,scheduled){
     pending=[]
   }
   for(const [i,leg]of legs.entries()){
-    if(!regional[i]||!regional[i+1]){finish();continue}
+    if(!regional[i]||!regional[i+1]){
+      finish()
+      if(kauflandLink(ids[i],ids[i+1]))legs[i]=runningLeg(leg,ids[i],ids[i+1],scheduled[i],scheduled[i+1])
+      continue
+    }
     const options=pairOptions(leg,ids[i],ids[i+1])
     if(!options.length){
       finish()
