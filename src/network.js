@@ -162,8 +162,9 @@ export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[
     }
     stop.loop=terminalAt(ids,index,stop.pattern,selected[index])
     if(stop.loop){
-      stop.platformSide=1
+      if(id!=='08235:9558'&&id!=='08215:1410')stop.platformSide=1
       stop.single=true
+      if(id==='08235:9558')stop.railRef=stop.loop.ref
       stop.loopTracks=loopOptions(id,stop.loop)
       if(stop.loopTracks)stop.railRef=stop.platformCode=stop.loopTracks.ref
     }
