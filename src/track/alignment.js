@@ -107,7 +107,7 @@ export function routeEdges(ids,key,selected={},patterns=[]) {
       const north=b==='k4495'||a==='k4493'
       moveAnchor(paths,i,north?82:75,north?'k4495':'k4493',id)
     }
-    if(id==='k1106'){
+    if(id==='k1106'&&!terminalAt(ids,i,patterns[i]||key,selected[i])){
       const south=b==='k1105'||a==='k1110'
       moveAnchor(paths,i,south?-17:-60,south?'k1110':'k1105',id)
     }
