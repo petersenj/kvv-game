@@ -1,7 +1,8 @@
 # Stop-board review status
 
-This tracks station directions reworked for shared single- and coupled-unit
-stopping boards. Estimated positions are not verified real-world sign locations.
+This tracks station directions reworked for single- and coupled-unit stopping
+boards, whether shared or length-specific. Estimated positions are not
+verified real-world sign locations.
 
 ## Binding placement rule
 
@@ -14,6 +15,19 @@ stopping boards. Estimated positions are not verified real-world sign locations.
 
 Check each direction and document estimates; do not treat generated scenery
 as evidence of a real-world sign.
+
+### Board markings
+
+- **H 1** or **H + GT 8** is for a single unit.
+- **H 2** or **H + GT 8+8** is for a coupled unit.
+- An H without an addition applies to the longest units. If a separate H 1
+  or H + GT 8 is present, the unmarked H is also a coupled-unit stop.
+  Without a separate shorter-unit mark, it can serve both lengths.
+- A board with both 1 and 2 markings applies to both lengths.
+
+Use the appropriate mapped position for each length. A missing caption in
+the source does not prove that the real board is unmarked; document any
+uncertain assignments rather than presenting inferred markings as surveyed.
 
 ## Related game behaviour
 
@@ -30,6 +44,20 @@ signals use their OpenStreetMap positions from the bundled signal snapshot.
 Where separate marks are mapped, the single- and coupled-unit trains use
 their respective targets. Boards labelled for level crossings (Bü) are not
 treated as regular platform stopping marks.
+GT 8+8 captions were found at Neureut Kirchfeld, Eggenstein Süd,
+Eggenstein Spöcker Weg, Leopoldshafen Viermorgen and Linkenheim
+Friedrichstraße. No GT 8-only caption was found in the bundled snapshot
+on this stretch. Towards Hochstetten at Neureut Kirchfeld, the mapped
+signal is used for single units and the GT 8+8 board for coupled units.
+
+The final caption check found H 1 and H 2 pairs towards Karlsruhe at
+Eggenstein Süd, Eggenstein and Linkenheim Süd, and towards Hochstetten at
+Eggenstein Spöcker Weg. Linkenheim Friedrichstraße towards Karlsruhe has
+a board captioned 1;2 and a separate GT 8+8 board. At Leopoldshafen
+Viermorgen in both directions and Leopoldshafen Frankfurter Straße towards
+Hochstetten, the nearer single-unit board has no caption in the snapshot.
+Its single-unit assignment is provisional; the game keeps that target but
+does not add an inferred 1 to the board. The actual marking needs checking.
 
 Estimated boards are attached to simulated signals where these are rendered,
 and otherwise placed separately at the platform end. Those signals and board
@@ -39,8 +67,9 @@ mark is estimated.
 
 Several modelled platforms do not contain the whole 75.3 m coupled train at
 the selected target. In particular, doors are restricted at Haus Bethlehem
-and Neureut Welschneureuter Straße towards Karlsruhe, and Leopoldshafen
-Viermorgen in both directions. These are model results, not verified
+and Neureut Welschneureuter Straße towards Karlsruhe. At Leopoldshafen
+Viermorgen, the GT 8+8 boards are used for coupled trains and all doors
+are released in both directions. These are model results, not verified
 real-world platform dimensions.
 
 | Station | Towards Hochstetten | Towards Karlsruhe |

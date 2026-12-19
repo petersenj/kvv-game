@@ -20,6 +20,8 @@ test('Station diagrams place each train and its departure path at the selected s
     ['k206','S2',['S2','5']],
     ['08215:1124','S1',['S1','S12']],
     ['08215:1122','S11',['S11','S12']],
+    ['08215:1131','S1',['S1','S12']],
+    ['k1115','S1',['S1','S12']],
     ['k1101','S1',['S1']]
   ])for(const reverse of [false,true])for(const vehicle of vehicles){
     const trip=departures(id).find(t=>t.key===key&&t.reverse===reverse)
@@ -36,12 +38,15 @@ test('Station diagrams place each train and its departure path at the selected s
     assert.ok(Math.hypot(plan.train[0][0]-rear.x,plan.train[0][1]-rear.z)<.001,id)
     if(id!=='k1101')assert.ok(Math.abs(target-stop.pos)>.1,id+' uses a revised target')
   }
-  for(const [id,key,reverse] of [['08215:1124','S1',false],['08215:1122','S11',true]]){
+  for(const [id,key,reverse,minDistance] of [
+    ['08215:1124','S1',false,10],['08215:1122','S11',true,10],
+    ['08215:1131','S1',false,6],['08215:1131','S1',true,6],['k1115','S1',true,4]
+  ]){
     const trip=departures(id).find(t=>t.key===key&&t.reverse===reverse)
     const choice=boardingChoice(trip),coupled=stationDiagram(id,choice)
     choice.service.vehicle='S12'
     const single=stationDiagram(id,choice)
-    assert.ok(Math.hypot(single.nose[0]-coupled.nose[0],single.nose[1]-coupled.nose[1])>10,id)
+    assert.ok(Math.hypot(single.nose[0]-coupled.nose[0],single.nose[1]-coupled.nose[1])>minDistance,id)
   }
 })
 

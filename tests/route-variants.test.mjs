@@ -12,6 +12,7 @@ import {atPlatform,platformSignalZ,releaseAt,stopBoardLead,stopBoardOffset,stopB
 import {hasRegionalPlatforms,platformSide} from '../src/regional-platforms-data.js'
 import {stationProfiles} from '../src/station-profile.js'
 import {signalAlignment,signalTiles} from '../src/rail-signals-route.js'
+import {signalModels} from '../src/rail-signals-models.js'
 
 test('Line 5 Durlach Bahnhof–Rheinhafen uses the requested stops forwards and backwards',()=>{
   const key='5'
@@ -160,12 +161,12 @@ test('S1 and S11 use reviewed boards and platform signals for each vehicle lengt
     ['k1110',[4433086059,4433086059],[]],
     ['k1111',[12909787926,12909787926],[12909787912,12909787912]],
     ['k1114',[12922888992,12922888992],[]],
-    ['k1115',[12927976094,12927976094],[5200884119,4434071429]],
+    ['k1115',[12927976094,12927976094],[4434071429,5200884119]],
     ['08215:1124',[12985787615,12985800758],[]],
     ['08215:1120',[12966941155,1656875634],[5109192552,5109192552]],
     ['08215:1122',[5109192563,5109192563],[12966870963,12966870962]],
     ['08215:1123',[5109192572,5109192572],[12974152621,null]],
-    ['08215:1131',[12987893974,12987893975],[5109192581,5109192580]],
+    ['08215:1131',[12987893975,12987893974],[5109192580,5109192581]],
     ['08215:1132',[12988012092,12988012092],[12988012099,12988012099]],
     ['08215:1133',[4580140310,4580140310],[12809499468,12988135161]],
     ['08215:1151',[12966255613,12966255620],[12966255618,12966255618]],
@@ -200,7 +201,7 @@ test('S1 and S11 use reviewed boards and platform signals for each vehicle lengt
         }
         const mask=releaseAt(sim.track,stop,target,doorCentersFor(sim.service),platformSide(sim.track,stop))
         assert.notEqual(mask,0,id+' has a usable door')
-        if(i===1&&id==='08215:1131')assert.equal(mask,0x1ff,id)
+        if(i===1&&id==='08215:1131')assert.equal(mask,0x3ff,id)
         if(i===1&&!reverse&&id==='k1110')assert.equal(mask,0x3fe,id)
         if(i===1&&!reverse&&id==='k1106')assert.equal(mask,0x1f,id)
         if(stop.index){
@@ -209,6 +210,12 @@ test('S1 and S11 use reviewed boards and platform signals for each vehicle lengt
           assert.equal(sim.here.id,id)
           assert.equal(sim.doorMode,'opening',id)
         }
+        for(const id of reverse?[5200884119,12966870962,5109192581]:
+          [12971443002,12985800758,12987893974]){
+          assert.equal(align(sites.get(id))?.singleBoard,false,String(id))
+        }
+        for(const id of reverse?[4434071429,5109192580]:[12987893975])
+          assert.equal(align(sites.get(id))?.singleBoard,true,String(id))
       }
     }
     assert.equal(stopBoardOffset(coupled.track,service.stops.find(s=>s.id==='k1101')),null)
@@ -225,6 +232,57 @@ test('S1 and S11 preserve the stopping position through the Hochstetten loop',()
     const after=sim.track.frame(sim.s)
     assert.ok(Math.hypot(before.x-after.x,before.z-after.z)<.1,key)
     assert.ok(atPlatform(sim.here,sim.s,true,sim.track),key)
+  }
+})
+
+test('Length-specific H boards retain mapped captions without inventing markings',t=>{
+  const previous=globalThis.document,labels=[]
+  t.after(()=>{
+    if(previous===undefined)delete globalThis.document
+    else globalThis.document=previous
+  })
+  globalThis.document={createElement:()=>({getContext:()=>({
+    fillRect(){},save(){},translate(){},scale(){},restore(){},fillText:text=>labels.push(text)
+  })})}
+  const service=route(lines.findIndex(line=>line.id==='S1'),true)
+  const align=signalAlignment(new Simulation(service).track)
+  const sites=new Map([...signalTiles().values()].flat().map(site=>[site.id,site]))
+  function render(site,state=align(site)){
+    labels.length=0
+    const root=signalModels([site],()=>state,0,0,false,{main:null,flare:{}})
+    for(const child of root.children){
+      child.geometry.dispose()
+      child.material?.map?.dispose?.()
+      child.material?.dispose()
+    }
+    return [...labels]
+  }
+  assert.deepEqual(render(sites.get(5200884119)),['GT 8+8'])
+  assert.deepEqual(render(sites.get(5109192580)),[])
+  assert.deepEqual(render(sites.get(12987893975),{active:true,singleBoard:true}),[])
+  assert.deepEqual(render(sites.get(12809499468)),[])
+  assert.deepEqual(render(sites.get(12966870963)),['1'])
+  assert.deepEqual(render(sites.get(12966870962)),['2 GT 8+8'])
+  assert.deepEqual(render(sites.get(4434071429)),['1'])
+  const single={...sites.get(5200884119),ref:'GT 8'}
+  assert.deepEqual(render(single,{active:true,singleBoard:true}),['GT 8','1'])
+})
+
+test('S1 numbered H boards use the corresponding unit-length targets',()=>{
+  const sites=new Map([...signalTiles().values()].flat().map(site=>[site.id,site]))
+  const cases=[
+    [false,'08215:1124','1','2 GT 8+8'],
+    [false,'08215:1120','1','2'],
+    [true,'08215:1122','1','2 GT 8+8'],
+    [true,'08215:1123','1',null],
+    [false,'08215:1151','1','2'],
+    [false,'08215:1152','1;2','2 GT 8+8']
+  ]
+  for(const [reverse,id,single,coupled] of cases){
+    const sim=new Simulation(route(lines.findIndex(line=>line.id==='S1'),reverse))
+    const sources=stopBoardSources(sim.track,sim.service.stops.find(stop=>stop.id===id))
+    assert.equal(sites.get(sources.single.id).ref,single,id+' single caption')
+    assert.equal(sources.coupled?sites.get(sources.coupled.id).ref:null,coupled,id+' coupled caption')
   }
 })
 
