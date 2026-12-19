@@ -261,7 +261,10 @@ test('GT6 and GT8 drawings show the correctly sized short-section windows',()=>{
   for(const [model,lengths,total,sections] of [
     ['GT6-70D/N',shortLengths,shortLength,[1]],['GT8-70D/N',longLengths,longLength,[1,3]]
   ]){
-    const panes=[...vehicleDrawing(model).matchAll(/<rect x="([^"]+)" y="22\.4" width="([^"]+)"[^>]+fill="#334b5b"/g)]
+    const drawing=vehicleDrawing(model)
+    const band=drawing.indexOf('<path d="M-10 28.5H501" stroke="#14212a" stroke-width="16"/>')
+    assert.ok(band>=0&&band<drawing.indexOf('fill="#334b5b"'),model)
+    const panes=[...drawing.matchAll(/<rect x="([^"]+)" y="22\.4" width="([^"]+)"[^>]+fill="#334b5b"/g)]
       .map(([,x,width])=>[Number(x),Number(width)])
     for(const section of sections){
       const start=lengths.slice(0,section).reduce((a,b)=>a+b,0)+section*longPitch

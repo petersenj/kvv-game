@@ -55,7 +55,7 @@ export function vehicleDrawing(model){
     <g clip-path="url(#bodyCut)">
       <path d="M-10 47H506" stroke="${sprint?'#253541':'#ae1d2a'}" stroke-width="5.6"/>
       <path d="M-8 41H496" stroke="${sprint?'#e11d3b':'#c62835'}" stroke-width="1.9"/>
-      ${gt?'':'<path d="M-10 28.5H501" stroke="#14212a" stroke-width="16"/>'}
+      <path d="M-10 28.5H501" stroke="#14212a" stroke-width="16"/>
       ${panes}
       ${sprint?'':'<path d="M28 19v20H1V19zm432 0v20h28V19z" fill="#1e303c"/><path d="M12 22h12v10H9zm464 0h-12v10h15z" fill="#547482"/>'}
       ${doors.map(x=>door(x,sprint,gt?1.5*scale:17)).join('')}
