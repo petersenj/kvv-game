@@ -3,7 +3,7 @@ import { S } from '../rendering/geometry.js'
 import { platformLevel,hasRegionalPlatforms } from '../stations/regional/regional-platforms-data.js'
 import { toPlan } from '../stations/hbf/plaza-survey.js'
 import { plazaOutline,plazaSurface } from '../stations/hbf/plaza-platforms.js'
-import { reliefDrop } from './relief.js'
+import { reliefDrop } from '../world/terrain/relief.js'
 
 // Local 16.7 cm occupancy grid. Rasterise only the selected station when a
 // walk is requested. Track coordinates and train movement stay untouched.
