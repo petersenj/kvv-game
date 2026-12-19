@@ -15,6 +15,59 @@ stopping boards. Estimated positions are not verified real-world sign locations.
 Check each direction and document estimates; do not treat generated scenery
 as evidence of a real-world sign.
 
+## Related game behaviour
+
+The station diagram places the selected train and departure path at its stop
+target, including length-specific targets. It does not show H-board symbols.
+On reviewed platforms, waiting passengers are positioned for the planned
+doors. Any remaining stopping error is adjusted during boarding rather than
+making passengers slide instantly when the doors open.
+
+## S1/S11: Knielinger Allee–Hochstetten
+
+Both directions have been reviewed. Mapped H boards and platform-end light
+signals use their OpenStreetMap positions from the bundled signal snapshot.
+Where separate marks are mapped, the single- and coupled-unit trains use
+their respective targets. Boards labelled for level crossings (Bü) are not
+treated as regular platform stopping marks.
+
+Estimated boards are attached to simulated signals where these are rendered,
+and otherwise placed separately at the platform end. Those signals and board
+positions are not verified real-world infrastructure. At Eggenstein Schweriner
+Straße towards Hochstetten the single-unit board is mapped; the coupled-unit
+mark is estimated.
+
+Several modelled platforms do not contain the whole 75.3 m coupled train at
+the selected target. In particular, doors are restricted at Haus Bethlehem
+and Neureut Welschneureuter Straße towards Karlsruhe, and Leopoldshafen
+Viermorgen in both directions. These are model results, not verified
+real-world platform dimensions.
+
+| Station | Towards Hochstetten | Towards Karlsruhe |
+| --- | --- | --- |
+| Knielinger Allee | Estimated | Estimated |
+| August-Bebel-Straße | Estimated | Estimated |
+| Kurt-Schumacher-Straße | Estimated | Estimated |
+| Haus Bethlehem | Estimated | Estimated |
+| Neureut Welschneureuter Straße | Estimated | Mapped signal |
+| Neureut Bärenweg | Mapped H board | Mapped H board |
+| Neureut Adolf-Ehrmann-Bad | Estimated | Mapped H board |
+| Neureut Kirchfeld | Mapped H board and signal | Mapped H board |
+| Eggenstein Süd | Estimated | Mapped length-specific H boards |
+| Eggenstein | Mapped signal | Mapped length-specific H boards |
+| Eggenstein Spöcker Weg | Mapped length-specific H boards | Mapped signal |
+| Eggenstein Schweriner Straße | Mapped H board and estimated board | Mapped signal |
+| Leopoldshafen Viermorgen | Mapped H boards | Mapped H boards |
+| Leopoldshafen Leopoldstraße | Mapped H board | Mapped H board |
+| Leopoldshafen Frankfurter Straße | Mapped length-specific H boards | Mapped signal |
+| Linkenheim Süd | Mapped H board | Mapped length-specific H boards |
+| Linkenheim Friedrichstraße | Mapped H board | Mapped length-specific H boards |
+| Linkenheim Rathaus | Estimated | Estimated |
+| Linkenheim Schulzentrum | Estimated | Estimated |
+| Hochstetten Grenzstraße | Estimated | Estimated |
+| Hochstetten Altenheim | Estimated | Estimated |
+| Hochstetten | Estimated | Estimated |
+
 ## S2: Hagsfeld Süd–Spöck Richard-Hecht-Schule
 
 The bundled OpenStreetMap signal snapshot has no mapped stop boards on this

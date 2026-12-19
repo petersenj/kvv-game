@@ -54,7 +54,7 @@ test('Return trips follow the entire loop and board before leaving the terminus'
     for(let i=0;i<9000&&sim.doorMode==='closed';i++)sim.step(1/30)
     assert.equal(sim.doorMode,'opening',id)
     assert.equal(sim.next.id,loop.previous)
-    if(['k3013','08215:32033'].includes(id)){
+    if(['k3013','08215:32033','k1115','08215:1133'].includes(id)){
       assert.notEqual(stopBoardOffset(sim.track,sim.here),null,id)
       assert.ok(atPlatform(sim.here,sim.s,false,sim.track),id)
       assert.notEqual(sim.doorMask,0,id)

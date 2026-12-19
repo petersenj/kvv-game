@@ -8,9 +8,10 @@ import {getRailGraph} from '../src/sidetracks-graph.js'
 import {coupledVehicle,doorCentersFor,regionalVehicle,vehicleLength} from '../src/vehicle-layout.js'
 import {passages} from '../src/calls.js'
 import {linePaint} from '../src/line-colors.js'
-import {atPlatform,platformSignalZ,releaseAt,stopBoardLead,stopBoardOffset,stopTarget} from '../src/boarding.js'
-import {platformSide} from '../src/regional-platforms-data.js'
+import {atPlatform,platformSignalZ,releaseAt,stopBoardLead,stopBoardOffset,stopBoardSources,stopTarget} from '../src/boarding.js'
+import {hasRegionalPlatforms,platformSide} from '../src/regional-platforms-data.js'
 import {stationProfiles} from '../src/station-profile.js'
+import {signalAlignment,signalTiles} from '../src/rail-signals-route.js'
 
 test('Line 5 Durlach Bahnhof–Rheinhafen uses the requested stops forwards and backwards',()=>{
   const key='5'
@@ -150,6 +151,80 @@ test('S2 terminal loops preserve the shared stopping position when reversing',()
     const after=sim.track.frame(sim.s)
     assert.ok(Math.hypot(before.x-after.x,before.z-after.z)<.1)
     assert.ok(atPlatform(sim.here,sim.s,true,sim.track))
+  }
+})
+
+test('S1 and S11 use reviewed boards and platform signals for each vehicle length',()=>{
+  const expected=[
+    ['k1103',[],[]],['k1104',[],[]],['k1105',[],[]],['k1106',[],[]],
+    ['k1110',[4433086059,4433086059],[]],
+    ['k1111',[12909787926,12909787926],[12909787912,12909787912]],
+    ['k1114',[12922888992,12922888992],[]],
+    ['k1115',[12927976094,12927976094],[5200884119,4434071429]],
+    ['08215:1124',[12985787615,12985800758],[]],
+    ['08215:1120',[12966941155,1656875634],[5109192552,5109192552]],
+    ['08215:1122',[5109192563,5109192563],[12966870963,12966870962]],
+    ['08215:1123',[5109192572,5109192572],[12974152621,null]],
+    ['08215:1131',[12987893974,12987893975],[5109192581,5109192580]],
+    ['08215:1132',[12988012092,12988012092],[12988012099,12988012099]],
+    ['08215:1133',[4580140310,4580140310],[12809499468,12988135161]],
+    ['08215:1151',[12966255613,12966255620],[12966255618,12966255618]],
+    ['08215:1152',[12971443003,12971443002],[12966252586,12966252586]],
+    ['08215:1153',[],[]],['08215:1154',[],[]],['08215:1155',[],[]],
+    ['08215:1156',[],[]],['08215:1157',[],[]]
+  ]
+  const sites=new Map([...signalTiles().values()].flat().map(site=>[site.id,site]))
+  for(const key of ['S1','S11'])for(const reverse of [false,true]){
+    const service=route(lines.findIndex(line=>line.id===key),reverse)
+    const single=new Simulation({...service,vehicle:'S12'}),coupled=new Simulation(service)
+    const align=signalAlignment(coupled.track)
+    for(const [id,south,north] of expected){
+      const stop=service.stops.find(s=>s.id===id),wanted=reverse?north:south
+      const sources=stopBoardSources(coupled.track,stop)
+      assert.equal(sources?.single?.id??null,wanted[0]??null,id+' single')
+      assert.equal(sources?.coupled?.id??null,wanted[1]??null,id+' coupled')
+      for(const [i,sim] of [single,coupled].entries()){
+        const target=stopTarget(sim.track,stop),source=wanted[i]&&sites.get(wanted[i])
+        assert.ok(atPlatform(stop,target,false,sim.track),id)
+        if(source){
+          const frame=sim.track.frame(target+stopBoardLead)
+          assert.ok(Math.hypot(frame.x-source.axisX,frame.z-source.axisZ)<1.5,id)
+          const state=align(source)
+          assert.ok(state?.active,id+' visible source')
+          assert.equal(state.stopBoard,source.kind!=='ne5',id)
+        }else{
+          const active=stationProfiles(sim.track,stop,false).active
+          const signal=platformSignalZ(active)
+          const offset=signal===null||hasRegionalPlatforms(stop)?-active.minZ-2:-signal-stopBoardLead
+          assert.ok(Math.abs(target-stop.pos-offset)<.01,id+' estimated target')
+        }
+        const mask=releaseAt(sim.track,stop,target,doorCentersFor(sim.service),platformSide(sim.track,stop))
+        assert.notEqual(mask,0,id+' has a usable door')
+        if(i===1&&id==='08215:1131')assert.equal(mask,0x1ff,id)
+        if(i===1&&!reverse&&id==='k1110')assert.equal(mask,0x3fe,id)
+        if(i===1&&!reverse&&id==='k1106')assert.equal(mask,0x1f,id)
+        if(stop.index){
+          sim.current=stop.index-1;sim.s=target;sim.v=0;sim.doors=0;sim.doorMode='closed'
+          sim.toggleDoors()
+          assert.equal(sim.here.id,id)
+          assert.equal(sim.doorMode,'opening',id)
+        }
+      }
+    }
+    assert.equal(stopBoardOffset(coupled.track,service.stops.find(s=>s.id==='k1101')),null)
+  }
+})
+
+test('S1 and S11 preserve the stopping position through the Hochstetten loop',()=>{
+  for(const key of ['S1','S11']){
+    const sim=new Simulation(route(lines.findIndex(line=>line.id===key),true),true)
+    sim.current=sim.service.stops.length-1
+    sim.s=stopTarget(sim.track,sim.here)
+    const before=sim.track.frame(sim.s)
+    sim.reverse()
+    const after=sim.track.frame(sim.s)
+    assert.ok(Math.hypot(before.x-after.x,before.z-after.z)<.1,key)
+    assert.ok(atPlatform(sim.here,sim.s,true,sim.track),key)
   }
 })
 

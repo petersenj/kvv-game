@@ -4,6 +4,9 @@ import {boardingChoice,departures} from '../src/visits.js'
 import {stationDiagram,nearbyRails} from '../src/map-station.js'
 import {focusAccess,hitStation,stationView,transferView} from '../src/map-station-draw.js'
 import {localZ,toPlan} from '../src/plaza-survey.js'
+import {Track} from '../src/simulation.js'
+import {stopTarget} from '../src/boarding.js'
+import {vehicleLength} from '../src/vehicle-layout.js'
 
 function choose(id,key,ref){
   const trip=departures(id).find(t=>(!key||t.key===key)&&(!ref||boardingChoice(t).refs.includes(ref)))
@@ -11,6 +14,36 @@ function choose(id,key,ref){
   return stationDiagram(id,boardingChoice(trip,ref))
 }
 const refs=p=>[...new Set(p.tracks.map(t=>t.ref))].sort()
+
+test('Station diagrams place each train and its departure path at the selected stop target',()=>{
+  for(const [id,key,vehicles] of [
+    ['k206','S2',['S2','5']],
+    ['08215:1124','S1',['S1','S12']],
+    ['08215:1122','S11',['S11','S12']],
+    ['k1101','S1',['S1']]
+  ])for(const reverse of [false,true])for(const vehicle of vehicles){
+    const trip=departures(id).find(t=>t.key===key&&t.reverse===reverse)
+    assert.ok(trip,id+' '+key+' '+reverse)
+    const choice=boardingChoice(trip)
+    choice.service.vehicle=vehicle
+    const {service}=choice,stop=service.stops[service.first],track=new Track(service)
+    const target=stopTarget(track,stop),frame=track.frame(target)
+    const plan=stationDiagram(id,choice)
+    assert.ok(Math.hypot(plan.nose[0]-frame.x,plan.nose[1]-frame.z)<.001,id)
+    assert.deepEqual(plan.train.at(-1),plan.nose)
+    assert.deepEqual(plan.route[0],plan.nose)
+    const rear=track.frame(target-vehicleLength(service))
+    assert.ok(Math.hypot(plan.train[0][0]-rear.x,plan.train[0][1]-rear.z)<.001,id)
+    if(id!=='k1101')assert.ok(Math.abs(target-stop.pos)>.1,id+' uses a revised target')
+  }
+  for(const [id,key,reverse] of [['08215:1124','S1',false],['08215:1122','S11',true]]){
+    const trip=departures(id).find(t=>t.key===key&&t.reverse===reverse)
+    const choice=boardingChoice(trip),coupled=stationDiagram(id,choice)
+    choice.service.vehicle='S12'
+    const single=stationDiagram(id,choice)
+    assert.ok(Math.hypot(single.nose[0]-coupled.nose[0],single.nose[1]-coupled.nose[1])>10,id)
+  }
+})
 
 test('The two Marktplatz halls retain all five tracks, the wye and the bay buffer',()=>{
   const plan=choose('py','S52')

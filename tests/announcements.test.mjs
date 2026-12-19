@@ -16,7 +16,7 @@ function from(line,id,reverse=false,free=false){
 }
 
 function approach(sim){
-  sim.s=sim.next.pos-130
+  sim.s=stopTarget(sim.track,sim.next)-130
   sim.v=5
   sim.step(1/60)
   sim.step(1/60)
@@ -26,7 +26,7 @@ function approach(sim){
 }
 
 function announcement(sim){
-  sim.s=sim.next.pos-130
+  sim.s=stopTarget(sim.track,sim.next)-130
   sim.v=5
   sim.step(1/60)
   sim.step(1/60)

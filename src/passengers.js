@@ -380,8 +380,8 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
   for(const [i,center] of doorCenters.entries()){
     const distance=doorPositions[i]
     // One unit of a coupled consist has its own door layout.
-    const doors=doorCenters.length%5===0?5:doorCenters.length%4===0?4:doorCenters.length
-    const n=i%doors
+    const doors=layout.unitDoors??(doorCenters.length%5===0?5:doorCenters.length%4===0?4:doorCenters.length)
+    const n=(layout.doorIndices?.[i]??i)%doors
     if(doors===5&&(n===2||n===4))continue
     // The last door at Tivoli 2 stops beside the curved return track.
     // Keep boarding passengers clear of this flush rail crossing.

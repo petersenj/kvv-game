@@ -107,11 +107,13 @@ test('A station shares one mesh for people and one for the contact shadows, thro
   assert.ok(root.children.every(child=>!child.visible))
 })
 
-test('Boarding passengers wait at the planned S2 doors without sliding when doors open',()=>{
-  const index=lines.findIndex(line=>line.id==='S2')
-  for(const reverse of [false,true])for(const vehicle of ['S2','5']){
-    const sim=new Simulation({...route(index,reverse),vehicle})
-    for(const id of ['k206','08215:210','k231','08215:32704']){
+test('Boarding passengers wait at the planned doors without sliding when doors open',()=>{
+  for(const [line,vehicles,ids] of [
+    ['S2',['S2','5'],['k206','08215:210','k231','08215:32704']],
+    ['S1',['S1','S12'],['08215:1124','08215:1122']]
+  ])for(const reverse of [false,true])for(const vehicle of vehicles){
+    const sim=new Simulation({...route(lines.findIndex(item=>item.id===line),reverse),vehicle})
+    for(const id of ids){
       const stop=sim.service.stops.find(s=>s.id===id)
       const side=platformSide(sim.track,stop)
       const doorOffsets=(track,s)=>getDoorOffsets(track,s,side).map(door=>({...door,x:door.x*side}))
@@ -126,7 +128,9 @@ test('Boarding passengers wait at the planned S2 doors without sliding when door
           project:(x,z,yaw=0)=>{if(x>2.7)samples.push(z);return {x,z,y:0,yaw}}}
         const root=new T.Group()
         const update=crowd(root,{shadow:null},stop,centers,[],layout)
-        const waiting=centers.flatMap((_,i)=>i%4===1||i%4===3?[planned[i]+1.04]:[])
+        const perUnit=vehicle==='S2'||vehicle==='5'?4:5
+        const waiting=centers.flatMap((_,i)=>i%perUnit===1||perUnit===4&&i%perUnit===3?
+          [planned[i]+1.04]:[])
         for(const z of waiting)assert.ok(samples.some(v=>Math.abs(v-z)<1e-4),id+' initial position')
         samples.length=0
         sim.current=stop.index-1;sim.s=target+error;sim.v=0
@@ -140,6 +144,18 @@ test('Boarding passengers wait at the planned S2 doors without sliding when door
       }
     }
   }
+})
+
+test('Filtered regional doors keep their original position within each unit',()=>{
+  const indices=[0,1,3,4,5,6,8,9],centers=indices.map(i=>i*10),samples=[]
+  const root=new T.Group()
+  crowd(root,{shadow:null},{id:'filtered',index:0,surface:true,pos:0},centers,[],{
+    single:true,doorPositions:centers,doorIndices:indices,unitDoors:5,
+    project:(x,z,yaw=0)=>{if(x>2.7)samples.push(z);return {x,z,y:0,yaw}}
+  })
+  for(const z of [11.04,61.04])assert.ok(samples.some(v=>Math.abs(v-z)<1e-4))
+  for(const z of [31.04,81.04])assert.ok(!samples.some(v=>Math.abs(v-z)<1e-4))
+  for(const child of root.children){child.geometry.dispose();child.material?.dispose()}
 })
 
 test('A supporting shoe stays planted throughout a stride while the other one lifts',()=>{
