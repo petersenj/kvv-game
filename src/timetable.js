@@ -27,6 +27,10 @@ function clock(at){
   return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
 }
 export const timetableClock=(time=0)=>clock(minutes(time))
+const secondsPart=time=>String((Math.floor(time)%60+60)%60).padStart(2,'0')
+export const preciseClock=time=>timetableClock(time)+':'+secondsPart(time)
+export const countdown=time=>Math.floor(time/60)+':'+secondsPart(time)
+export const punctuality=delay=>delay===0?'pünktlich':countdown(Math.abs(delay))+(delay>0?' spät':' früh')
 
 // GTFS platform codes and the numbered track are not always identical.
 // Only resolve a numeric code. Keep suffixes such as 2b on the timetable

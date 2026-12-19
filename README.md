@@ -18,12 +18,17 @@ Die Datei enthält Spiel, Schriften und Karten. Du kannst sie einzeln kopieren u
 
 Im Linienbetrieb fahren GT6-70D/N und NET 2012 bis zu 80 km/h ([KIT, Tabelle 3.1](https://publikationen.bibliothek.kit.edu/1000150604/149343471#page=43)). Beim [ET 2010](https://www.avg.info/index.php?id=1791) liegt die Fahrzeuggrenze bei 100 km/h. Der Bremsassistent berücksichtigt zusätzlich die Streckenlimits. In der freien Fahrt sind mit den Linienfahrzeugen 160 km/h möglich.
 
+In der Linienfahrt öffnest du mit **I** oder einem Klick auf den Fahrplan alle Halte. Die Zeit pausiert, solange die Übersicht offen ist. Der Spielplan berücksichtigt Streckenlänge, Tempolimits und Haltezeiten. Die angezeigten Zeiten sind keine Auskunft für echte KVV-Fahrten.
+
+An Fahrgasthalten zählt die Türfreigabe als Ankunft. Bis zu vier Sekunden Verspätung bleiben ohne Abzug. Früh ankommen kostet keine Punkte. Die Sollzeiten bleiben fest, also kannst du Verspätung aufholen. Der Autopilot wartet bei offenen Türen bis kurz vor der geplanten Abfahrt. Du selbst darfst nach dem Fahrgastwechsel früher losfahren.
+
 Beim Umschalten auf Nacht springt die Fahrplanuhr auf 02:00 Uhr der nächsten Nacht und läuft danach weiter. Beim Umschalten auf Tag gilt wieder die ursprüngliche Fahrplanuhr.
 
 | Taste | Funktion |
 | --- | --- |
 | **T** | Türen schließen oder öffnen. In der freien Fahrt geht das im Stand bis zu 15 m vor dem Haltepunkt. Nur Türen am Bahnsteig öffnen sich. |
 | **W** / **S** | Beschleunigen oder bremsen |
+| **I** | Fahrplan mit Soll- und Ist-Zeiten öffnen oder schließen |
 | **G** | Zwischen Linienfahrt und freier Fahrt wechseln |
 | **Q** / **E** | In der freien Fahrt die nächste Weiche stellen |
 | **L** / **O** | Netzplan oder Gleiswahl öffnen |

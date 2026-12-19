@@ -1,5 +1,6 @@
 import {cabInput} from './cab-input.js'
 import {menus} from './menus.js'
+import {punctuality} from './timetable.js'
 import {groundTextures} from './ground-textures.js'
 import {loadSurfaces} from './surfaces.js'
 import {walkSurface} from './walk-surface.js'
@@ -208,6 +209,7 @@ function bind(){
   $('leaveWalk').onclick=view
   bindJoystick($('walkPad'),()=>world.walk)
   $('mode').onclick=toggleFree
+  $('driverPlan').onclick=dialogs.schedule
   $('sprint').onclick=toggleSprint
   $('pointsPrev').onclick=()=>sim.switch(-1)
   $('pointsNext').onclick=()=>sim.switch(1)
@@ -251,6 +253,7 @@ function bind(){
     if(['+','-','='].includes(e.key) && !e.repeat){time(rate*(e.key==='-'?.5:2));return}
     if(e.repeat)return
     if(e.code==='KeyD'&&!world.walk)focusDesk()
+    else if(e.code==='KeyI')dialogs.schedule()
     else if(e.code==='KeyZ')toggleSprint()
     else if(action)press(action)
     else ({Digit1:()=>camera(0),Digit2:()=>camera(1),Digit3:()=>camera(2),Digit4:()=>camera(3),Digit5:()=>camera(4),Digit6:()=>camera(5),KeyV:cruise,KeyH:()=>document.body.classList.toggle('hide-hud'),KeyN:()=>weather('night'),KeyJ:()=>weather('rain'),KeyG:toggleFree,KeyQ:()=>sim.switch(-1),KeyE:()=>sim.switch(1),KeyX:()=>sim.reverse(),KeyB:()=>sound.bell(),KeyT:doors,KeyR:()=>sim.recover(),KeyC:view,Escape:pause,KeyP:pause,KeyF:()=>$('full').click(),KeyA:toggleAuto,KeyL:routes,KeyO:()=>dialogs.routes(false,true),KeyM:()=>$('sound').click()})[e.code]?.()
@@ -322,7 +325,10 @@ function frame(now){
       if(ev.type==='hint')notify(ev.detail)
       if(ev.type==='ready'&&!sim.auto&&!driving.power)notify('Fahrbereit · W zum Fahren halten',2300)
       if(ev.type==='announce')notify(ev.terminal?'Endstation. Bitte aussteigen':(ev.next?'Nächster Halt · ':'')+ev.detail+(ev.exit?' · '+ev.exit:''))
-      if(ev.type==='arrival')notify(sim.here.name+' · '+ev.detail.score+' Punkte')
+      if(ev.type==='arrival'){
+        const {name,delay,planned,score}=ev.detail
+        notify(name+(planned==null?'':' · '+punctuality(delay))+' · '+score+' Punkte')
+      }
       if(ev.type==='finish')finish()
       invalid=true
     }

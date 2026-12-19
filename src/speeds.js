@@ -157,7 +157,7 @@ export class SpeedProfile {
     return null
   }
   // Budget enough time to run from rest to rest under the same limits as
-  // the driver. This is only evaluated for scoring when a stop is reached.
+  // the driver. The line schedule uses this as a lower bound per leg.
   runningTime(from,to,cap){
     if(to<=from)return 0
     const steps=Math.max(2,Math.ceil((to-from)/5)),ds=(to-from)/steps

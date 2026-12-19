@@ -42,6 +42,10 @@
     <button id="pause" title="Pause und Einstellungen (Esc)" aria-label="Pause und Einstellungen"><span data-icon="pause"></span></button>
   </div>
 </header>
+<button id="driverPlan" title="Fahrplan öffnen (I)" aria-haspopup="dialog" hidden>
+  <span class="planTopline"><span data-icon="schedule"></span><small>Fahrplan</small><kbd>I</kbd><b id="planDelta"></b></span>
+  <span class="planEvent"><span id="planStop"></span><time id="planTime"></time></span>
+</button>
 <div id="walkBar">
   <span class="walkKeys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
   <span class="walkNote">Gehen · Zum Umsehen ziehen</span>

@@ -1,0 +1,84 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Simulation,lines,route} from '../src/simulation.js'
+import {preciseClock,punctuality} from '../src/timetable.js'
+
+function release(sim,time){
+  sim.time=time
+  sim.s=sim.next.pos
+  sim.doors=0
+  sim.doorMode='closed'
+  sim.toggleDoors()
+  return sim.results.at(-1)
+}
+
+test('Door release is measured against fixed deadlines with time to catch up',()=>{
+  const sim=new Simulation()
+  const plan=sim.schedule.filter(Boolean)
+  const [origin,first,second,third,fourth]=plan
+  assert.equal(sim.scheduledEvent,origin)
+  assert.equal(origin.departure,10)
+  assert.equal(plan.at(-1).departure,null)
+  assert.equal(first.departure-first.arrival,10)
+  assert.equal(release(sim,first.arrival+14).score,92)
+  assert.equal(first.actual,first.arrival+14)
+  assert.equal(sim.scheduledEvent,first)
+  const delayed=release(sim,first.actual+second.arrival-first.arrival)
+  assert.equal(delayed.delay,14)
+  assert.equal(delayed.score,92)
+  assert.equal(release(sim,third.arrival+4.9).score,100)
+  const early=release(sim,fourth.arrival-24)
+  assert.equal(early.delay,-24)
+  assert.equal(early.score,100)
+  assert.equal(punctuality(early.delay),'0:24 früh')
+  assert.equal(punctuality(75),'1:15 spät')
+  assert.equal(punctuality(0),'pünktlich')
+})
+
+test('Station time counts before opening the plan and day/night changes preserve deadlines',()=>{
+  const sim=new Simulation()
+  sim.step(17)
+  sim.night=true
+  const stop=sim.schedule[sim.next.index]
+  assert.equal(sim.scheduledEvent.departure,10)
+  assert.equal(preciseClock(sim.timetableTime),'02:00:00')
+  sim.night=false
+  assert.equal(preciseClock(sim.timetableTime),'08:12:17')
+  assert.equal(preciseClock(24*3600-8*3600-12*60+2),'00:00:02')
+  sim.night=true
+  assert.equal(release(sim,stop.arrival+5).score,99)
+})
+
+test('The automatic driver waits for departure while manual driving allows early departures',()=>{
+  const sim=new Simulation(),first=sim.schedule[sim.next.index]
+  sim.auto=true
+  for(let n=0;n<2000&&sim.here!==first.stop;n++)sim.step(.1)
+  assert.ok(first.actual<first.arrival)
+  while(sim.time<first.departure-2)sim.step(.1)
+  assert.equal(sim.doorMode,'open')
+  for(let n=0;n<40&&!first.departed;n++)sim.step(.1)
+  assert.equal(first.departed,first.departure)
+  assert.equal(sim.scheduledEvent.stop,sim.next)
+  const manual=new Simulation(),start=manual.scheduledEvent
+  manual.toggleDoors()
+  for(let n=0;n<20;n++)manual.step(.1,{power:true})
+  assert.ok(start.departed<start.departure)
+  assert.equal(manual.scheduledEvent.stop,manual.next)
+})
+
+test('Express trips skip pass-throughs and joining line mode mid-leg starts with the next call',()=>{
+  const line=lines.findIndex(l=>l.id==='S12')
+  const sim=new Simulation(route(line,false,lines[line].stops.indexOf('k1201')))
+  assert.equal(sim.schedule.filter(Boolean)[1].stop.id,'08215:1221')
+  sim.setFree(true)
+  assert.equal(sim.schedule,null)
+  sim.s+=40
+  sim.time=600
+  sim.setFree(false)
+  const active=sim.scheduledEvent
+  assert.equal(active.stop,sim.next)
+  assert.ok(active.arrival>sim.time)
+  assert.equal(sim.schedule.filter(Boolean)[0],active)
+  sim.setFree(false)
+  assert.equal(sim.scheduledEvent,active)
+})

@@ -75,6 +75,33 @@ export class Track {
 export const doorDuration = 1.15
 export const dwell = 3.5
 
+function runningBudget(track,from,stop,cap){
+  const tunnel=track.route.curves.some(c=>c.leg===from.index&&c.underground)
+  const scheduled=(stop.pos-from.pos)/14+(tunnel?25:17)
+  return Math.ceil(Math.max(scheduled,track.speeds.runningTime(from.pos,stop.pos,cap)+2))
+}
+
+// Keep deadlines in simulation seconds. Changing daylight moves the clock
+// and all displayed times together, without changing a driver's score.
+function makePlan(sim,start){
+  const {service,maxSpeed}=sim
+  const rows=[]
+  let track=sim.track,from=start.stop
+  let departure=start.time
+  if(start.midway)from={...from,pos:start.pos}
+  else rows[from.index]={stop:from,departure}
+  for(const stop of service.stops.slice(from.index+1)){
+    if(stop.nonstop)continue
+    if(stop.index>track.high)track=new Track(service,null,undefined,from.index)
+    const arrival=departure+runningBudget(track,from,stop,maxSpeed)
+    const wait=stop.technical?(stop.id==='special:leichtsand-siding'?Math.ceil(dwell):0):10
+    departure=arrival+wait
+    rows[stop.index]={stop,arrival,departure:stop===service.stops.at(-1)?null:departure}
+    from=stop
+  }
+  return rows
+}
+
 export class Simulation {
   constructor(service = initialRoute(), free = false, arrivalLoop) {
     this.service = service
@@ -93,6 +120,25 @@ export class Simulation {
     this.finished = false; this.results = []; this.events = []
     this.legTime = 0; this.penalty = 0; this.autoWait = 1.5
     this.cue = ''; this.entered = false
+    this.resetPlan()
+  }
+  resetPlan(){
+    this.plan=null
+    const midway=this.v>0||this.s>this.here.pos+stopZone
+    this.planStart=this.free||this.boardingLoop?null:{
+      stop:this.here,pos:this.s,midway,time:Math.ceil(this.time)+(midway||this.here.technical?0:10)
+    }
+  }
+  get schedule(){
+    if(!this.planStart)return null
+    return this.plan??=makePlan(this,this.planStart)
+  }
+  get scheduledEvent(){
+    const rows=this.schedule
+    if(!rows)return null
+    const here=rows[this.current]
+    if(here?.departure!=null&&here.departed==null)return here
+    return this.next?rows[this.next.index]:here
   }
   get night(){return !!this._night}
   set night(value){
@@ -128,8 +174,9 @@ export class Simulation {
 
   setFree(value){
     if(!value&&this.service.sprint&&!this.service.rail&&!this.selectSprint(false))return
-    const previousCall=this.next
+    const previousCall=this.next,wasFree=this.free
     this.free=value||!!this.service.rail;this.cruise=false
+    if(wasFree!==this.free)this.resetPlan()
     // Changing to free driving half way through an express leg must not
     // turn the platforms already passed into missed calls.
     if(this.free){
@@ -174,9 +221,11 @@ export class Simulation {
   }
 
   setRoute(service,from){
+    const changed=this.service!==service
     if(this.service.sprint)service={...service,sprint:true}
     this.service=service
     this.track=new Track(service,this.track,from,this.current)
+    if(changed)this.resetPlan()
     this.lastDoorTrack=this.lastDoorStop=null
     this.entered=false
     this.emit('route',from)
@@ -275,11 +324,6 @@ export class Simulation {
   get nextLimit() { return this.track.speeds.nextChange(this.s,Math.max(350,this.v**2/1.7+60)) }
   get inZone() { return this.v===0 && atPlatform(this.next,this.s,this.free) }
   get missed() { return !this.free && !!this.next && this.remaining < -stopZone }
-  get targetTime() {
-    const from=this.here.pos,to=this.next.pos
-    const scheduled=(to-from)/14+(this.service.curves.some(c=>c.leg===this.current&&c.underground)?25:17)
-    return Math.ceil(Math.max(scheduled,this.track.speeds.runningTime(from,to,this.maxSpeed)+2))
-  }
   get done() { return this.free?this.current-this.service.first:this.results.length }
   get average() { return Math.round(this.results.reduce((n,r) => n + r.score,0) / Math.max(1,this.results.length)) }
   emit(type, detail, extra) { this.events.push({ type,detail,...extra }) }
@@ -287,12 +331,16 @@ export class Simulation {
   arrive(error = Math.abs(this.remaining)) {
     if(this.boardingLoop){
       this.boardingLoop=false
+      this.resetPlan()
       this.dwell=dwell;this.entered=false;this.legTime=0;this.penalty=0
       return
     }
-    const delay = Math.round(this.legTime - this.targetTime)
+    const row=this.schedule?.[this.next.index]
+    if(row)row.actual=Math.floor(this.time)
+    const delay=row?row.actual-row.arrival:
+      Math.round(this.legTime-runningBudget(this.track,this.here,this.next,this.maxSpeed))
     const score = Math.max(0, Math.round(100 - error * 6 - Math.max(0, delay - 4) * .8 - this.penalty))
-    this.results.push({ name:label(this.next), error, score, delay })
+    this.results.push({ name:label(this.next), error, score, delay, planned:row?.arrival })
     this.current=this.next.index; this.legTime = 0; this.penalty = 0
     const siding=this.here.id==='special:leichtsand-siding'&&!this.free
     this.dwell = this.here.technical&&!siding ? 0 : dwell; this.entered = false
@@ -369,7 +417,10 @@ export class Simulation {
         this.dwell = Math.max(0,this.dwell - dt)
         this.autoWait = Math.max(0,this.autoWait - dt)
         if (this.dwell === 0 && !this.next) { if(this.free)this.reverse();else this.finish() }
-        else if (!this.dwell&&(this.auto&&!this.autoWait||this.free&&this.cruise)) this.toggleDoors()
+        else if (!this.dwell&&(this.auto&&!this.autoWait||this.free&&this.cruise)){
+          const departure=this.schedule?.[this.current]?.departure
+          if(departure==null||this.time+doorDuration>=departure)this.toggleDoors()
+        }
       }
       return
     }
@@ -437,6 +488,10 @@ export class Simulation {
     if (this.v < .035 && this.acc <= 0) this.v = 0
     if (this.v === 0) { this.acc = 0; this.emergency = false }
     const ds = (this.v + v0) * dt / 2
+    if(ds>0&&!v0&&this.planStart){
+      const row=this.schedule?.[this.current]
+      if(row&&row.departed==null)row.departed=Math.floor(this.time)
+    }
     const point=this.service.branches.find(b=>b.pos>this.s && b.pos<=this.s+ds)
     if(point)this.emit('switch',point.target)
     this.s += ds; this.travel += ds

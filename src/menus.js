@@ -1,3 +1,5 @@
+import {preciseClock,punctuality} from './timetable.js'
+import {label} from './simulation.js'
 import {graphicsMenu,bindGraphics} from './graphics-menu.js'
 import {switchPanel} from './switch-panel.js'
 import {lineCatalogue,mountLines} from './line-picker.js'
@@ -257,8 +259,9 @@ export function menus(api){
     $('apply').onclick=api.resume
   }
   function help(){
-    const keys=[['W / S','Beschleunigen / bremsen'],['Leertaste','Notbremse'],['T','Türen am Bahnsteig bedienen'],['C / 1–6','Kamera wechseln · 6 für den Überblick'],['7','Bei offenen Türen aussteigen oder zum Zug zurückkehren'],['W A S D','Am Bahnsteig gehen, mit Umschalt schneller gehen'],['Maus','Ziehen zum Umsehen, Scrollen zum Zoomen, Doppelklick zum Zentrieren'],['G','Freie Fahrt ein- oder ausschalten'],['Q / E','Nächste Weiche umstellen'],['X','Im Stand wenden'],['Z','Im Stand zum Sprint 320 oder zurück wechseln'],['V','In freier Fahrt dauerhaft beschleunigen'],['A','Autopilot ein- oder ausschalten'],['R','Verpassten Halt korrigieren'],['B / M','Klingel / Ton umschalten'],['L / O','Netzplan / Station ansehen'],['P','Pause'],['F / H','Vollbild / Anzeigen ausblenden'],['+ / −','Zeitfaktor ändern'],['N / J','Nacht / Regen umschalten']]
+    const keys=[['W / S','Beschleunigen / bremsen'],['Leertaste','Notbremse'],['T','Türen am Bahnsteig bedienen'],['C / 1–6','Kamera wechseln · 6 für den Überblick'],['7','Bei offenen Türen aussteigen oder zum Zug zurückkehren'],['W A S D','Am Bahnsteig gehen, mit Umschalt schneller gehen'],['Maus','Ziehen zum Umsehen, Scrollen zum Zoomen, Doppelklick zum Zentrieren'],['G','Freie Fahrt ein- oder ausschalten'],['Q / E','Nächste Weiche umstellen'],['X','Im Stand wenden'],['Z','Im Stand zum Sprint 320 oder zurück wechseln'],['V','In freier Fahrt dauerhaft beschleunigen'],['A','Autopilot ein- oder ausschalten'],['R','Verpassten Halt korrigieren'],['B / M','Klingel / Ton umschalten'],['L / O','Netzplan / Station ansehen'],['I','Fahrplan der Linienfahrt'],['P','Pause'],['F / H','Vollbild / Anzeigen ausblenden'],['+ / −','Zeitfaktor ändern'],['N / J','Nacht / Regen umschalten']]
     show('Steuerung',`<p>Schließe mit T die Türen. Halte W zum Fahren. Halte bis zu 7 m vor oder hinter dem Haltepunkt und öffne mit T die Türen.</p>
+     <p>Mit I öffnest du den Fahrplan. Die Uhr läuft auch am Bahnsteig. Bei jedem Fahrgasthalt zählt der Moment, in dem du die Türen freigibst. Früher ankommen kostet keine Punkte. Ab der fünften Sekunde Verspätung gibt es Abzug. Du kannst Zeit bis zum nächsten Halt wieder aufholen.</p>
      <p>Mit 2 sitzt du im Führerstand. D wechselt zur Nahansicht. Ziehe den linken Hebel zum Fahren nach oben und zum Bremsen nach unten. Beim Loslassen rollt die Bahn. Klicke oder tippe auf die Tasten am Pult. Der grüne Taster öffnet die Türen, der rote daneben schließt sie.</p>
      <p>In der freien Fahrt stellst du mit Q oder E die nächste Weiche. Klicke oben auf das Weichensymbol für eine Vorschau. Die Eingabetaste übernimmt die Wahl. Esc verwirft sie. Mit Z wechselst du im Stand zum Sprint 320. Der kurze Zug fährt bis zu 320 km/h. Die Linienfahrzeuge erreichen im Spiel bis zu 160 km/h.</p>
      <p>Das runde Schild zeigt das Streckenlimit. Ein gelber Rand mit ≈ markiert eine Schätzung. Der Pfeil darüber kündigt das nächste Limit an. Der Bremsassistent und der Autopilot bremsen vor niedrigeren Limits. In der Linienfahrt fährt dein Zug höchstens 80 km/h. In der freien Fahrt kannst du das Limit manuell überschreiten.</p>
@@ -291,6 +294,38 @@ export function menus(api){
     $('licenseText').textContent=$('licenses').textContent
     $('back').onclick=help
   }
+  function schedule(){
+    const {sim}=api,active=sim.scheduledEvent
+    if(!active)return
+    const clock=time=>time==null?'–':preciseClock(time+sim.timetableOffset)
+    const rows=sim.schedule.filter(Boolean).map(row=>{
+      const {stop,arrival,departure,actual}=row
+      const delay=actual-arrival
+      const result=actual==null?'–':clock(actual)+'<strong class="'+(delay>4?'late':'early')+'">'+punctuality(delay)+'</strong>'
+      return `<tr ${row===active?'aria-current="step"':''}>
+        <th scope="row">${label(stop)}${stop.technical?'<small>Betriebshalt</small>':''}</th>
+        <td>${clock(arrival)}</td><td>${clock(departure)}</td><td>${result}</td></tr>`
+    }).join('')
+    show('Fahrplan',`<div class="pauseSummary">
+      <strong class="badge" style="${paintStyle(sim.service.id)}">${sim.service.id}</strong>
+      <div><b>${sim.service.destination}</b><span>Spielzeit ${clock(sim.time)} · pausiert</span></div></div>
+      <div class="planScroll" tabindex="0">
+        <table aria-label="Fahrplan der Linienfahrt"><thead><tr><th>Halt</th><th>Ankunft</th><th>Abfahrt</th><th>Ist-Ankunft</th></tr></thead>
+        <tbody>${rows}</tbody></table>
+      </div>
+      <p>Die Zeiten gelten im Spiel. Für die Ankunft zählt die Türfreigabe. Früh ankommen ist okay. Ab 5 Sekunden Verspätung verlierst du Punkte.</p>
+      <button class="confirm" id="planResume">${icon('play')} Weiterfahren</button>`)
+    menu.classList.add('schedule')
+    const scroll=menu.querySelector('.planScroll'),current=scroll.querySelector('[aria-current]')
+    scroll.scrollTop=current.offsetTop-(scroll.clientHeight-current.offsetHeight)/2
+    $('planResume').onclick=close
+    menu.onkeydown=e=>{
+      if(e.code==='KeyI'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+        e.stopPropagation()
+        close()
+      }
+    }
+  }
   function pause(){
     const {sim}=api
     show('Fahrt pausiert',`<div class="trainLegend">${vehicleDrawing(api.world.train.model)}
@@ -298,6 +333,7 @@ export function menus(api){
       <div class="pauseSummary"><strong class="badge" style="${paintStyle(sim.service.id)}">${sim.service.id}</strong>
       <div><b>${sim.service.destination}</b><br><span>${sim.service.rail?'Gleisfahrt':sim.free?'Freie Fahrt':'Linienfahrt'} · ${meters(sim.travel)} · ${duration(sim.time)}</span></div></div>
       <button class="confirm" id="resume">${icon('play')} Weiterfahren</button>
+      ${sim.scheduledEvent?`<button id="planPause">${icon('schedule')} Fahrplan</button>`:''}
       <button id="choose">${icon('map')} Netzplan und Linienwahl</button>
       <button id="visitPause">${icon('camera')} Station ansehen</button>
       <div class="menuGrid"><button id="auto">${icon('auto')} Autopilot ${sim.auto?'aus':'an'}</button>
@@ -307,6 +343,7 @@ export function menus(api){
       <button id="switchTrain" ${sim.v||api.world.walk||!['open','closed'].includes(sim.doorMode)?'disabled':''}>${icon('train')}${sim.service.sprint?'Zurück zum Linienfahrzeug':'Sprint 320 · Freie Fahrt'}</button>
       <button id="reset">${icon('reset')} Fahrt neu starten</button>
       <button class="subtle" id="sources">Datenquellen · Stadt Karlsruhe · © OpenStreetMap</button>`)
+    if($('planPause'))$('planPause').onclick=schedule
     $('visitPause').onclick=()=>routes(false,true)
     $('resume').onclick=api.resume;$('choose').onclick=()=>routes()
     $('settings').onclick=settings;$('guide').onclick=help;$('sources').onclick=credits
@@ -318,7 +355,7 @@ export function menus(api){
   function finish(){
     const sim=api.sim
     show('Ziel erreicht',`<div class="result"><strong>${sim.average}</strong><span>von 100 Punkten</span></div><p>${sim.here.name} · ${meters(sim.travel)} · ${duration(sim.time)}</p>
-      <div class="stops">${sim.results.map(r=>`<div>${r.name}<span>${r.error.toFixed(1).replace('.',',')} m</span><b>${r.score}</b></div>`).join('')}</div>
+      <div class="stops">${sim.results.map(r=>`<div><div>${r.name}${r.planned==null?'':'<span class="stopDelay">'+punctuality(r.delay)+'</span>'}</div><span>${r.error.toFixed(1).replace('.',',')} m</span><b>${r.score}</b></div>`).join('')}</div>
       <button class="confirm" id="return">${icon('swap')} ${sim.here.loop?.length?'Rückfahrt über Wendeschleife':'Rückfahrt'}</button><button id="choose">Andere Strecke</button>`)
     $('return').onclick=()=>api.start(sim.service.custom?
       plannedService(shortestPath(sim.here.id,sim.service.ids[sim.service.first])):
@@ -326,5 +363,5 @@ export function menus(api){
     $('choose').onclick=()=>routes()
     $('dismiss').hidden=true
   }
-  return {pause,routes,settings,help,points,finish,clean}
+  return {pause,schedule,routes,settings,help,points,finish,clean}
 }
