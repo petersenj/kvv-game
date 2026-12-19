@@ -14,6 +14,7 @@ import {tunnelPlan,half} from './station-tunnel-plan.js'
 import {marketRoutes,armPoint,gateDistance} from './market-layout.js'
 import {baySide,turnout,crossing} from './pyramid.js'
 import {regionalVehicle,vehicleLength} from './vehicle-layout.js'
+import {stopTarget} from './boarding.js'
 import {getRailGraph,railTileSize} from './sidetracks-graph.js'
 import {stationAccess} from './map-access.js'
 
@@ -228,19 +229,19 @@ export function stationDiagram(id,{service,selected,refs=[],onTrack}){
     }
     return pos
   }
-  const length=vehicleLength(service)
-  plan.train=span(-length,0,along,1.5)
-  plan.nose=along(0)
-  const middle=along(-length*.5)
+  const length=vehicleLength(service),target=stopTarget(trainTrack,stop)-p
+  plan.train=span(target-length,target,along,1.5)
+  plan.nose=along(target)
+  const middle=along(target-length*.5)
   plan.origin=middle
-  const a=along(-36),b=plan.nose
+  const a=along(target-36),b=plan.nose
   const bearing=Math.atan2(b[1]-a[1],b[0]-a[0])
   plan.angle=bearing-Math.PI*Math.floor((bearing+Math.PI*.5)/Math.PI)
   // Limit the highlighted route to the next stop or the real rail end.
   // Never run the coloured route behind the buffer at Marktplatz.
   const from=Math.max(track.begin-p,-780)
   const to=Math.min(track.finish-p,780,service.stops[service.first+1].pos-p)
-  plan.route=span(0,to,along)
+  plan.route=span(target,to,along)
   if(!plan.underground){
     if(id!=='k89')rail(plan,span(from,to,along))
     if(!stop.single||stop.id==='k18'){
@@ -265,7 +266,7 @@ export function stationDiagram(id,{service,selected,refs=[],onTrack}){
     for(const x of [0,-3.75])rail(plan,span(lo,hi,d=>point(track.frame(p+d),x)))
   }
   if(!plan.underground)plan.fit.push(...plan.platforms.flatMap(s=>s.ring))
-  plan.fit.push(...plan.train,along(Math.min(to,27)))
+  plan.fit.push(...plan.train,along(Math.min(to,target+27)))
   if(!plan.platforms.length)plan.fit.push(along(-60),along(Math.min(to,58)))
   if(stop.bay)plan.fit.push(along(92))
   // Schopfloch has numbered switch paths but no refs on the island. Read
@@ -273,14 +274,15 @@ export function stationDiagram(id,{service,selected,refs=[],onTrack}){
   for(const ref of new Set([...plan.refs,plan.selected])){
     if(!ref||plan.tracks.some(t=>t.ref===ref))continue
     if(service.rail&&ref!==plan.selected)continue
-    let path=along
+    let path=along,position=target
     if(ref!==plan.selected){
       const {ids,key,first,reverse,selected,patterns,vehicle}=service
       const route=makeService(ids,key,first,reverse,{...selected,[first]:ref},patterns,vehicle)
       const alternate=new Track(route)
       path=d=>point(alternate.frame(route.stops[first].pos+d))
+      position=stopTarget(alternate,route.stops[first])-route.stops[first].pos
     }
-    plan.tracks.push(section(ref,span(-37,12,path)))
+    plan.tracks.push(section(ref,span(position-37,position+12,path)))
   }
   return plan
 }

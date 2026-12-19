@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { atPlatform } from './boarding.js'
+import { atPlatform,stopTarget } from './boarding.js'
 import { sweep } from './passenger-surface.js'
 import { legs, boardingSteps } from './passenger-legs.js'
 import { passengerFace } from './passenger-face.js'
@@ -284,10 +284,16 @@ export function seatedRider(batch,x,z,yaw,index) {
 
 // Pack poses into one geometry and update only the moving vertex ranges. This
 // keeps draw calls and GC cost independent of the number of people on a platform.
+export function plannedDoorPositions(track,stop,doorOffsets){
+  const target=stopTarget(track,stop)
+  return doorOffsets(track,target).map(door=>stop.pos-target+door.z)
+}
+
 export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
   const street=!!layout.bounds
   const seed=street?[...stop.id].reduce((s,c)=>(s*37+c.charCodeAt(0))%1000003,379):(stop.index+43)*637
   const rand=random(seed),people=[]
+  const doorPositions=layout.doorPositions||doorCenters
   let vertices=0,indices=0,distant=0,patches=0
   function add(x,z,yaw,k,pose,action){
     if(street){
@@ -330,7 +336,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
         const q=z+delta
         if(q<bounds.minZ+1.47||q>bounds.maxZ-1.47||!bounds.clear(q,.34))continue
         if(bounds.obstacles.some(([v,r,d])=>Math.abs(v-q)<r+.45&&depth<d+.31))continue
-        if(dir===1&&doorCenters.some(v=>Math.abs(v-q)<1.9))continue
+        if(dir===1&&doorPositions.some(v=>Math.abs(v-q)<1.9))continue
         return add(lateral,q,yaw,k,pose)
       }
     }
@@ -371,10 +377,11 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     }
     return x
   }
-  for(const [i,distance] of doorCenters.entries()){
+  for(const [i,center] of doorCenters.entries()){
+    const distance=doorPositions[i]
     // One unit of a coupled consist has its own door layout.
-    const doors=doorCenters.length%5===0?5:doorCenters.length%4===0?4:doorCenters.length
-    const n=i%doors
+    const doors=layout.unitDoors??(doorCenters.length%5===0?5:doorCenters.length%4===0?4:doorCenters.length)
+    const n=(layout.doorIndices?.[i]??i)%doors
     if(doors===5&&(n===2||n===4))continue
     // The last door at Tivoli 2 stops beside the curved return track.
     // Keep boarding passengers clear of this flush rail crossing.
@@ -384,7 +391,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     const exiting=n===0||n===(doors===4?2:3)
     const x=exiting?-.35:2.79+rand()*.53
     const z=distance+(exiting?0:1.04)
-    add(exiting?x:approachX(layout.at?.(x,1)??x,z),z,exiting?Math.PI:-.46,(i*5+7+stop.index)%12,'walking',{distance,exiting,delay:rand()*.38,index:i})
+    add(exiting?x:approachX(layout.at?.(x,1)??x,z),z,exiting?Math.PI:-.46,(i*5+7+stop.index)%12,'walking',{distance,center,exiting,delay:rand()*.38,index:i})
   }
   const geometry=new T.BufferGeometry()
   const index=new (vertices>65535?Uint32Array:Uint16Array)(indices+distant)
@@ -478,8 +485,9 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
         updateRange(p,p.model.upper)
       }
     }
-    if(Math.abs(distance)>18)return
-    if(!started&&sim.dwell>0&&(sim.doorMode==='opening'||sim.doorMode==='open')&&atPlatform(stop,sim.s,sim.free)) {
+    const atStop=atPlatform(stop,sim.s,sim.free,sim.track)
+    if(Math.abs(distance)>18&&!atStop)return
+    if(!started&&sim.dwell>0&&(sim.doorMode==='opening'||sim.doorMode==='open')&&atStop) {
       started=true;alignment=distance;elapsed=0
       // The centre of a rigid carriage is a chord of the curved track.
       // Capture the real sill positions once, after the train has stopped.
@@ -490,7 +498,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     elapsed=sim.doorMode==='opening'?sim.doors*doorDuration:doorDuration+(sim.doorMode==='open'?Math.max(0,dwell-sim.dwell):dwell)
     for(const [i,p] of people.entries()){
       if(!p.action)continue
-      const {distance:d,exiting,delay,door}=p.action
+      const {distance:d,center,exiting,delay,door}=p.action
       // Regional platforms pass a filtered list with its own blocked bits.
       if(door?.blocked||(!layout.filteredDoors&&sim.doorMask!=null&&!(sim.doorMask&(1<<p.action.index))))continue
       const t=clamp((elapsed-doorDuration*.72-delay)/(dwell*.89),0,1)
@@ -499,8 +507,8 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
       const end=exiting?approachX(layout.at?.(3.62,1)??3.62,alignment+(door?.z??d)-1.28):p.x
       const tCurve=clamp((forward-.67)*3.2,0,1),approach=smooth(tCurve)
       const x=-.29+forward*(end+.29)+(door?.x||0)*(1-approach)
-      const delta=alignment+(door?.z??d)-d
-      const shift=exiting?delta:delta*smooth(elapsed/(doorDuration+delay))
+      const delta=alignment+(door?.z??center)-d
+      const shift=exiting?delta:delta*smooth(u)
       const z=d+shift+(exiting?-1.28:1.04)*approach
       const hide=(!exiting&&t>.986)||(exiting&&t<.015)
       // Face the tangent of the approach. At the sill the path runs
