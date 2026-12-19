@@ -156,3 +156,20 @@ outside the platform remain disabled.
 | Mörsch Merkurstraße | Reworked (estimated) | Reworked (estimated) |
 | Mörsch Am Hang | Reworked (estimated) | Reworked (estimated) |
 | Mörsch Bach-West | Reworked (estimated) | Reworked (estimated) |
+
+## Karlsruhe and Heilbronn forum reports
+
+The following stops were checked in both directions. The bundled signal data
+has no H boards at these stops. The game places a shared board at the
+simulated signal or near the platform end when there is no signal. All
+positions are estimates.
+
+- Karlsruhe Nordstadt branch — Kunstakademie, Synagoge, Lilienthalstraße,
+  Duale Hochschule and Heidehof.
+- Karlsruhe Weststadt — Schillerstraße and Sophienstraße.
+- Heilbronn — Theater, Technisches Schulzentrum, Industrieplatz,
+  Hans-Rießer-Straße and Kaufland.
+
+The model now fits all eight doors of the coupled line 1 train at Duale
+Hochschule in both directions and at Synagoge towards the city. The two
+split-height Harmonie platforms are outside this review.

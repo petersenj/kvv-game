@@ -16,7 +16,7 @@ from pyproj import Transformer
 import shapely as geo
 from shapely.affinity import translate
 
-SRC=Path(__file__).resolve().parents[1]/'src'
+SRC=Path(__file__).resolve().parents[1]/'src/data'
 OUTPUT=SRC/'river-bridges-data.json'
 DISTRICTS=('karlsruhe','stuttgart','freiburg','tuebingen','rheinland-pfalz')
 PROJECT=Transformer.from_crs(4326,25832,always_xy=True).transform

@@ -6,8 +6,8 @@
 
 # Packed map data is required at build time. Keep changes to the editable
 # network, code and importer scripts visible in reviews.
-src/*-data.json -diff linguist-generated=true
-src/network-data.json diff !linguist-generated
-src/street-grades.json -diff linguist-generated=true
-src/terrain-roofs.json -diff linguist-generated=true
-src/rail-furniture.json -diff linguist-generated=true
+src/data/*-data.json -diff linguist-generated=true
+src/data/network-data.json diff !linguist-generated
+src/data/street-grades.json -diff linguist-generated=true
+src/data/terrain-roofs.json -diff linguist-generated=true
+src/data/rail-furniture.json -diff linguist-generated=true

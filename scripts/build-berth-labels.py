@@ -17,7 +17,7 @@ from pyproj import Transformer
 from scipy.optimize import linear_sum_assignment
 from shapely import Point, LineString
 
-src = Path(__file__).resolve().parents[1] / 'src'
+src = Path(__file__).resolve().parents[1] / 'src/data'
 platform_code = runpy.run_path(str(Path(__file__).with_name('build-platform-codes.py')))['platform_code']
 
 
@@ -65,6 +65,10 @@ def crosswalk(archive):
     # turnout. Carry the northbound rail through from Adolf-Ehrmann-Bad.
     assert tracks['k1115'][0][1][0][0] < -711
     matches['k1115'] = {'1':0, '2':1}
+    # Neckarsulm Süd has one island. The OSM stop on the eastern rail
+    # is labelled 1. The KVV feed omits both numbers at this stop.
+    assert tracks['08125:31502'][1][1][0][0] > tracks['08125:31502'][0][1][0][0]
+    matches['08125:31502'] = {'1':1, '2':0}
     return matches
 
 

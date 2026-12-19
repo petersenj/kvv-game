@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {Batch} from '../src/geometry.js'
-import {passenger,writePose,seatedRider,crowd,plannedDoorPositions} from '../src/passengers.js'
-import {lines,route,Simulation} from '../src/simulation.js'
-import {stopTarget} from '../src/boarding.js'
-import {doorCentersFor,getDoorOffsets} from '../src/train.js'
-import {platformSide} from '../src/regional-platforms-data.js'
+import {Batch} from '../src/rendering/geometry.js'
+import {passenger,writePose,seatedRider,crowd,plannedDoorPositions} from '../src/passengers/passengers.js'
+import {lines,route,Simulation} from '../src/simulation/simulation.js'
+import {stopTarget} from '../src/simulation/boarding.js'
+import {doorCentersFor,getDoorOffsets} from '../src/vehicles/train.js'
+import {platformSide} from '../src/stations/regional/regional-platforms-data.js'
 
 function pose(model,settings={}){
   const person={model,offset:0,scale:1,floor:0,contact:new Float32Array(8),...settings}
@@ -170,4 +170,22 @@ test('A supporting shoe stays planted throughout a stride while the other one li
     clearance=Math.max(clearance,moving-planted)
   }
   assert.ok(clearance>.05)
+})
+
+test('Boarding passengers reach the actual door before crossing the sill',()=>{
+  for(const error of [-6,6]){
+    const root=new T.Group(),samples=[]
+    const stop={id:'sill',index:0,surface:true,pos:0}
+    const layout={single:true,minZ:-100,maxZ:100,doorIndices:[1],unitDoors:4,
+      doorOffsets:()=>[{x:.08,z:10}],
+      project:(x,z,yaw=0)=>{if(x>1.17&&x<1.285+.08)samples.push(z);return {x,z,y:0,yaw}}}
+    const update=crowd(root,{shadow:null},stop,[10],[],layout)
+    samples.length=0
+    for(let i=0;i<100;i++){
+      update({time:i/30,s:error,free:false,doorMode:'open',doors:1,dwell:3.5-i/30})
+    }
+    assert.ok(samples.length>0)
+    for(const z of samples)assert.ok(Math.abs(z-(10-error))<1e-5,'sill at '+z)
+    for(const child of root.children){child.geometry.dispose();child.material?.dispose()}
+  }
 })

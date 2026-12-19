@@ -46,5 +46,5 @@ def build(a):
     for points in tracks.values():
         assert all(p[0]<q[0] for p,q in zip(points,points[1:]))
     out={'tracks':tracks,'platforms':platforms,'roofs':roofs}
-    Path('src/plaza-data.json').write_bytes(orjson.dumps(out,option=orjson.OPT_NON_STR_KEYS))
+    Path('src/data/plaza-data.json').write_bytes(orjson.dumps(out,option=orjson.OPT_NON_STR_KEYS))
 build(a)

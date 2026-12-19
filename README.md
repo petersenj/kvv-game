@@ -18,12 +18,17 @@ Die Datei enthält Spiel, Schriften und Karten. Du kannst sie einzeln kopieren u
 
 Im Linienbetrieb fahren GT6-70D/N und NET 2012 bis zu 80 km/h ([KIT, Tabelle 3.1](https://publikationen.bibliothek.kit.edu/1000150604/149343471#page=43)). Beim [ET 2010](https://www.avg.info/index.php?id=1791) liegt die Fahrzeuggrenze bei 100 km/h. Der Bremsassistent berücksichtigt zusätzlich die Streckenlimits. In der freien Fahrt sind mit den Linienfahrzeugen 160 km/h möglich.
 
+In der Linienfahrt öffnest du mit **I** oder einem Klick auf den Fahrplan alle Halte. Die Zeit pausiert, solange die Übersicht offen ist. Der Spielplan berücksichtigt Streckenlänge, Tempolimits und Haltezeiten. Die angezeigten Zeiten sind keine Auskunft für echte KVV-Fahrten.
+
+An Fahrgasthalten zählt die Türfreigabe als Ankunft. Bis zu vier Sekunden Verspätung bleiben ohne Abzug. Früh ankommen kostet keine Punkte. Die Sollzeiten bleiben fest, also kannst du Verspätung aufholen. Der Autopilot wartet bei offenen Türen bis kurz vor der geplanten Abfahrt. Du selbst darfst nach dem Fahrgastwechsel früher losfahren.
+
 Beim Umschalten auf Nacht springt die Fahrplanuhr auf 02:00 Uhr der nächsten Nacht und läuft danach weiter. Beim Umschalten auf Tag gilt wieder die ursprüngliche Fahrplanuhr.
 
 | Taste | Funktion |
 | --- | --- |
 | **T** | Türen schließen oder öffnen. In der freien Fahrt geht das im Stand bis zu 15 m vor dem Haltepunkt. Nur Türen am Bahnsteig öffnen sich. |
 | **W** / **S** | Beschleunigen oder bremsen |
+| **I** | Fahrplan mit Soll- und Ist-Zeiten öffnen oder schließen |
 | **G** | Zwischen Linienfahrt und freier Fahrt wechseln |
 | **Q** / **E** | In der freien Fahrt die nächste Weiche stellen |
 | **L** / **O** | Netzplan oder Gleiswahl öffnen |
@@ -50,9 +55,9 @@ Die Anordnung folgt den Fotos des NET 2012 in der [VBK-Broschüre, Seiten 16 und
 
 ## Grafik
 
-Öffne **Pause → Einstellungen → Grafik**. Auf dem Desktop ist „Hoch“ voreingestellt. Auf Touchgeräten startet „Normal“. Die Anzeige nennt die tatsächliche Auflösung. Der Browser speichert deine Auswahl lokal, wenn er das zulässt.
+Öffne **Pause → Einstellungen → Grafik**. Auf dem Desktop ist „Hoch“ voreingestellt. Auf Touchgeräten öffnest du die Grafik direkt über **Pause → Grafik & Betrieb**. Meldet der Browser höchstens 4 GB Arbeitsspeicher, startet das Spiel dort mit „Sparsam“. Sonst startet es mit „Normal“. Die Anzeige nennt die tatsächliche Auflösung. Der Browser speichert deine Auswahl lokal, wenn er das zulässt.
 
-„Sparsam“ und „Normal“ begrenzen die Pixelzahl auf Full HD und WQHD. „Hoch“ nutzt die Bildschirmauflösung bis zur Pixelzahl von 4K. „Ultra“ berechnet bei 16∶9 ein Bild mit 3840 × 2160 Pixeln. „Kino“ berechnet intern bis zu 4800 × 2700 Pixel und verkleinert das Bild anschließend auf 4K. Andere Formate behalten ihr Seitenverhältnis. Für Touchgeräte und schwächere Grafikchips gelten niedrigere Grenzen.
+„Sparsam“ begrenzt die Pixelzahl auf Touchgeräten auf 720p und am Desktop auf Full HD. „Normal“ erlaubt bis zu WQHD. „Hoch“ nutzt die Bildschirmauflösung bis zur Pixelzahl von 4K. „Ultra“ berechnet bei 16∶9 ein Bild mit 3840 × 2160 Pixeln. „Kino“ berechnet intern bis zu 4800 × 2700 Pixel und verkleinert das Bild anschließend auf 4K. Andere Formate behalten ihr Seitenverhältnis. Für Touchgeräte und schwächere Grafikchips gelten niedrigere Grenzen.
 
 Die Sichtweite steuert den Übergang von detaillierten Gebäuden, Bäumen und Böden zum Fernmodell. Steile Hänge, Böschungen und Stützmauern sind aus Höhen- und Straßendaten abgeleitet. Ihre Form und Materialien können vom Vorbild abweichen.
 
@@ -86,19 +91,20 @@ Nach einem erfolgreichen Push auf `main` im Originalprojekt veröffentlicht Clou
 
 Der eigene Programmcode steht unter der [MIT-Lizenz](LICENSE). Du kannst ihn zum Beispiel für eine andere Stadt anpassen und weitergeben. Behalte bei der Weitergabe von Kopien oder wesentlichen Teilen den Copyright-Hinweis und den Lizenztext bei.
 
-Für mitgelieferte Daten, Texturen, Bibliotheken und Schriften gelten die jeweiligen Bedingungen der Quellen. Das gilt auch für aufbereitete Daten in `src/`.
+Für mitgelieferte Daten, Texturen, Bibliotheken und Schriften gelten die jeweiligen Bedingungen der Quellen. Das gilt auch für aufbereitete Daten in [src/data](src/data/).
 
 | Inhalt | Quelle und Lizenz |
 | --- | --- |
 | Gleise, Straßen, Gebäudegrundrisse und Streckenlimits | © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), Auszüge von [Geofabrik](https://download.geofabrik.de/europe/germany.html), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Sollfahrplan und Haltestellen | [KVV GTFS](https://www.kvv.de/fahrplan/fahrplaene/open-data.html), CC0 |
+| Zusätzliche Baumstandorte in der Nordstadt, ausgewählt und gerundet | [Stadt Karlsruhe, Fachpläne – Baumkataster](https://transparenz.karlsruhe.de/dataset/fachplane-baumkataster), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
 | 3D-Gebäudemodell Karlsruhe | [Stadt Karlsruhe](https://transparenz.karlsruhe.de/dataset/3d-gebaudemodell-der-stadt-karlsruhe), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Gebäudemodelle, Luftbilder und Höhen | [LGL Baden-Württemberg](https://opengeodata.lgl-bw.de/) und © [GeoBasis-DE / LVermGeoRP](https://geoshop.rlp.de/opendata-geb3dlo.html) 2026, bearbeitet, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
-| Bahnsteigangaben | [NVBW / MobiData BW](https://www.nvbw.de/fileadmin/user_upload/service/open_data/haltestellen/SPNV/BFRK_Haltesteig.csv), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0). Für ergänzende Angaben von AVG und DB InfraGO siehe [Quellen im Spiel](src/menus.js). |
+| Bahnsteigangaben | [NVBW / MobiData BW](https://www.nvbw.de/fileadmin/user_upload/service/open_data/haltestellen/SPNV/BFRK_Haltesteig.csv), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0). Für ergänzende Angaben von AVG und DB InfraGO siehe [Quellen im Spiel](src/ui/menus.js). |
 | Fernsicht und Landbedeckung | [Mapzen Terrain Tiles / EU-DEM](https://registry.opendata.aws/terrain-tiles/) mit Copernicus-Daten der EU. [ESA WorldCover 2021](https://doi.org/10.5281/zenodo.7254221) unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). |
 | Bibliotheken | [Three.js](https://github.com/mrdoob/three.js/blob/r180/LICENSE) und [fflate](https://github.com/101arrowz/fflate/blob/master/LICENSE), jeweils MIT |
 | Schriften | Inter und Barlow Condensed, [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/) |
 
 Die komprimierten Bodentexturen stammen von [Poly Haven](https://polyhaven.com/en/license) unter CC0. Verwendet werden [Gravel Floor 02](https://polyhaven.com/a/gravel_floor_02), [Leafy Grass](https://polyhaven.com/a/leafy_grass), [Concrete Floor 01](https://polyhaven.com/a/concrete_floor_01), [Asphalt 02](https://polyhaven.com/a/asphalt_02), [Rock Face 04](https://polyhaven.com/a/rock_face_04) und [Old Stone Wall 02](https://polyhaven.com/a/old_stone_wall_02).
 
-In beiden Builds findest du unter **Pause → Datenquellen** die Lizenztexte für Code und Schriften sowie die [Quellen und Bearbeitungshinweise](src/menus.js). Fahrzeiten, Fahrzeuge, Signale und Teile der Umgebung sind simuliert.
+In beiden Builds findest du unter **Pause → Datenquellen** die Lizenztexte für Code und Schriften sowie die [Quellen und Bearbeitungshinweise](src/ui/menus.js). Fahrzeiten, Fahrzeuge, Signale und Teile der Umgebung sind simuliert.

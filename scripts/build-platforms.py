@@ -21,7 +21,7 @@ from pyproj import Transformer
 import shapely as geo
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / 'src'
+SRC = ROOT / 'src/data'
 OUTPUT = SRC / 'regional-platforms-data.json'
 DISTRICTS = ('karlsruhe', 'stuttgart', 'freiburg', 'tuebingen', 'rheinland-pfalz')
 PROJECT = Transformer.from_crs(4326, 25832, always_xy=True).transform

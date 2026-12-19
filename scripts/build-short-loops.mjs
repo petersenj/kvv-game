@@ -1,12 +1,12 @@
 // Derive short-turn paths from the same OSM graph as the playable switches.
-// Signed edges follow the December survey in src/sidetracks-data.json.
+// Signed edges follow the December survey in src/data/sidetracks-data.json.
 // Each row identifies the approach, join distance, two train-front marks
 // (local metres), and the ordered switch settings. Validate every turn and
 // both platforms so a new graph cannot silently redirect a service.
 import assert from 'node:assert/strict'
 import {writeFile} from 'node:fs/promises'
-import {getRailGraph} from '../src/sidetracks-graph.js'
-import {alignment,sample} from '../src/alignment.js'
+import {getRailGraph} from '../src/network/sidetracks-graph.js'
+import {alignment,sample} from '../src/track/alignment.js'
 const routes={
   '08215:1133':['08215:1132',185,[490,-10849],[463,-10821],
     [-717,714,715,716,720,721,722,723,724,725,-727,728,-713,-712,-711,717]],
@@ -60,4 +60,4 @@ for(const [id,[previous,join,arrival,departure,steps]] of Object.entries(routes)
   result[id]={previous,next:previous,join,arrive:section(start,a).reverse(),leave:section(b,end),link,length:+(b-a).toFixed(3)}
   console.log(id,result[id].length)
 }
-await writeFile(new URL('../src/short-loops.json',import.meta.url),JSON.stringify(result)+'\n')
+await writeFile(new URL('../src/data/short-loops.json',import.meta.url),JSON.stringify(result)+'\n')

@@ -14,7 +14,8 @@
     <noscript>Bitte aktiviere JavaScript, um zu fahren.</noscript>
     <button id="rail-retry" type="button" hidden>Erneut versuchen</button>
     <div id="rail-foot">
-      <span>3D-Fahrsimulator · Unabhängiges Fanprojekt</span>
+      <a href="/info" target="_blank" rel="noopener">Info &amp; Kontakt ↗</a>
+      <span>Unabhängiges Fanprojekt</span>
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap-Mitwirkende</a>
     </div>
   </div>

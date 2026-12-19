@@ -11,7 +11,7 @@ import math
 import shapely as geo
 import orjson
 
-src = Path(__file__).resolve().parents[1] / 'src'
+src = Path(__file__).resolve().parents[1] / 'src/data'
 records = orjson.loads((src/'regional-platforms-data.json').read_bytes())['stops']
 graph = orjson.loads((src/'sidetracks-data.json').read_bytes())
 

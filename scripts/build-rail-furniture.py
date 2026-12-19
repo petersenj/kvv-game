@@ -21,8 +21,8 @@ from shapely.affinity import affine_transform
 from shapely.ops import substring
 
 ROOT = Path(__file__).resolve().parents[1]
-SURVEY = ROOT / 'src/regional-platforms-data.json'
-OUTPUT = ROOT / 'src/rail-furniture.json'
+SURVEY = ROOT / 'src/data/regional-platforms-data.json'
+OUTPUT = ROOT / 'src/data/rail-furniture.json'
 DISTRICTS = ('karlsruhe','stuttgart','freiburg','tuebingen','rheinland-pfalz')
 PROJECT = Transformer.from_crs(4326,25832,always_xy=True).transform
 ROADS = ('primary','secondary','tertiary','unclassified','residential','service','cycleway')

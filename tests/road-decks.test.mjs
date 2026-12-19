@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {DoubleSide,Group,MeshBasicMaterial,Raycaster,Vector2} from 'three'
-import {Batch,S} from '../src/geometry.js'
-import {addRoadDeck} from '../src/road-decks.js'
-import {deckSite,deckStreets} from '../src/road-decks-layout.js'
-import {applyStreetGrade} from '../src/street-grades.js'
-import {reliefDrop} from '../src/relief.js'
-import {getRailGraph} from '../src/sidetracks-graph.js'
-import {railElevation} from '../src/gradients.js'
+import {Batch,S} from '../src/rendering/geometry.js'
+import {addRoadDeck} from '../src/world/roads/road-decks.js'
+import {deckSite,deckStreets} from '../src/world/roads/road-decks-layout.js'
+import {applyStreetGrade} from '../src/track/street-grades.js'
+import {reliefDrop} from '../src/world/terrain/relief.js'
+import {getRailGraph} from '../src/network/sidetracks-graph.js'
+import {railElevation} from '../src/track/gradients.js'
 
 const at=(p,w,h)=>[p.x+p.nx*w,h-p.drop+p.cross*w,p.y+p.nz*w]
 const vertices=b=>Array.from({length:b.p.length/3},(_,i)=>

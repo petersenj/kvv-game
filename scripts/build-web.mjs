@@ -8,11 +8,12 @@ import {buildGame, bundleOptions, read, styles, template} from './build-common.m
 import {writeWebBuild} from './build-output.mjs'
 import {districtKey, layers} from '../web/regions.js'
 import {starts} from '../web/starts.js'
+import {infoPage} from '../web/info.js'
 
 async function buildSurvey(asset) {
   const groups = new Map(), core = {}, districts = {}
   for (const [i, name] of layers.entries()) {
-    const data = JSON.parse(await read('src/' + name + '.json'))
+    const data = JSON.parse(await read('src/data/' + name + '.json'))
     for (const [key, value] of Object.entries(data.tiles)) {
       const area = districtKey(...key.split(',').map(Number))
       if (!groups.has(area)) groups.set(area, layers.map(() => ({})))
@@ -25,7 +26,7 @@ async function buildSurvey(asset) {
     districts[id] = await asset('bezirk', 'json', JSON.stringify(parts))
   }
   for (const name of ['roads-data', 'surface-data', 'terrain-data', 'sidetracks-data', 'traffic-data']) {
-    core[name] = await asset(name, 'json', await readFile('src/' + name + '.json'))
+    core[name] = await asset(name, 'json', await readFile('src/data/' + name + '.json'))
   }
   return {core, districts}
 }
@@ -91,6 +92,11 @@ async function generate(out) {
   }
   for (const start of starts) {
     const cover = await screenshot(start.wide, start.image)
+    if (start.path === 'hbf') {
+      const css = (await read('web/info.css')).replace('inter.woff2', fonts.inter.url)
+      const style = await asset('info', 'css', css)
+      await write('info.html', infoPage({cover, alt: start.alt, style: style.url}))
+    }
     const portrait = await screenshot(start.tall, start.image + '-hoch')
     const values = {...start, cover, portrait, width: 1600, height: 900, font: fonts.barlow.url, game: game.url, style: style.url}
     const fill = markup => markup.replace(/\{(\w+)\}/g, (_, name) => {

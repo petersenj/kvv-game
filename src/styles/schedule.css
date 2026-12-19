@@ -1,0 +1,85 @@
+/* The driver card occupies the turnout display's slot on line services. */
+#driverPlan{position:fixed;top:var(--top);left:50%;transform:translateX(-50%);display:grid;gap:4px;width:clamp(244px,21vw,342px);padding:8px 13px 9px;border-left:4px solid var(--route);background:#09141beb;box-shadow:0 2px 8px #0002;text-align:left;justify-content:stretch;font-variant-numeric:tabular-nums}
+#driverPlan:is(:hover,:focus-visible){background:#111f2a;border-color:var(--accent)}
+body:is(.walking,.hide-hud) #driverPlan{display:none}
+.planTopline,.planEvent{display:flex;align-items:center;gap:7px;min-width:0;white-space:nowrap}
+.planTopline svg{width:16px;height:16px}
+.planTopline small{font-size:11px;letter-spacing:.11em}
+.planTopline kbd{font-size:10px;height:16px;min-width:16px;opacity:.8}
+#planDelta{margin-left:auto;color:var(--accent);font-size:14px}
+#driverPlan.late #planDelta{color:#ff997e}
+#planTime{margin-left:auto;font-size:13px;font-weight:600;color:#d4dfe8}
+#planStop{font-size:15px;letter-spacing:-.03em;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:1101px) and (max-width:1450px){
+  body:has(#driverPlan:not([hidden])) #viewName{display:none}
+  body:has(#driverPlan:not([hidden])) #view{width:44px;padding:0}
+}
+@media(max-width:1100px){
+  #driverPlan{left:auto;right:var(--pad);transform:none;top:calc(var(--top) + var(--mark) + 7px);width:min(227px,47vw);padding:6px 9px;gap:3px}
+  .planTopline kbd{display:none}
+  #planDelta,#planStop,#planTime{font-size:12px}
+  .planTopline small{font-size:10px}
+  body:has(#driverPlan:not([hidden])) #message{max-width:min(43vw,calc(100vw - 510px))}
+}
+@media(max-width:740px){
+  #driverPlan{top:calc(var(--top) + var(--mark) + 40px);width:calc(100vw - 2*var(--pad));display:flex;gap:10px;justify-content:space-between}
+  .planTopline{flex-shrink:0}
+  .planTopline small{display:none}
+  #planStop{font-size:12px}
+  body:has(#driverPlan:not([hidden])) #message{max-width:88vw}
+}
+@media(max-height:540px){
+  #driverPlan{left:auto;right:var(--pad);transform:none;top:calc(var(--top) + var(--mark) + 4px);width:auto;display:flex;padding:5px 8px;gap:10px}
+  .planTopline :is(small,kbd),#planStop{display:none}
+  body:has(#driverPlan:not([hidden])) #message{top:calc(var(--top) + var(--mark) + 40px);max-width:80vw}
+}
+dialog.schedule{width:min(626px,96vw);font-variant-numeric:tabular-nums}
+.schedule .pauseSummary{padding-top:0}
+.schedule .badge{max-width:30%;overflow-wrap:anywhere;height:auto;min-height:42px}
+.planScroll{position:relative;max-height:46dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;border-bottom:1px solid var(--rule)}
+.planScroll table{border-spacing:0;width:100%;font-size:14px;letter-spacing:-.025em}
+.planScroll th{text-align:left;font-weight:650;overflow-wrap:anywhere}
+.planScroll td,.planScroll th{padding:10px 8px}
+.planScroll td,.planScroll thead th:not(:first-child){white-space:nowrap;text-align:right;width:1%}
+.planScroll thead th{position:sticky;top:0;background:var(--ink);color:#fff;font-size:12px;letter-spacing:0;z-index:1}
+.planScroll tbody th{padding-left:25px;position:relative;background:linear-gradient(var(--rule),var(--rule)) 11px 0/2px 100% no-repeat}
+.planScroll tbody th:before{content:"";position:absolute;left:7px;top:calc(50% - 5px);width:6px;height:6px;border-radius:50%;background:var(--paper);border:2px solid currentColor}
+.planScroll tbody tr:nth-child(even){background:#e8ebea}
+.planScroll tbody tr[aria-current]{background:#ffe485;font-weight:720}
+.planScroll tr[aria-current] th:before{background:var(--ink)}
+.planScroll :is(strong,small),.stopDelay{display:block;font-size:12px;margin-top:3px}
+.planScroll .early{color:#00614c}
+.planScroll .late{color:#a12716}
+@media(max-width:530px){
+  dialog.schedule{--gap:12px}
+  .planScroll table{font-size:clamp(10px,3vw,13px)}
+  .planScroll :is(th,td){padding:9px 4px}
+  .planScroll thead th,.planScroll :is(strong,small){font-size:10px}
+  .schedule p{font-size:12px}
+}
+@media(max-height:550px){
+  .schedule .dialogHead{padding-block:8px;margin-bottom:8px}
+  .schedule .pauseSummary{padding-bottom:8px}
+  .schedule p{margin-block:5px;font-size:12px}
+  .planScroll{max-height:40dvh}
+}
+
+#planResume{justify-content:center}
+@media(max-height:680px){
+  .planScroll{max-height:min(44dvh,100dvh - 324px)}
+}
+@media(orientation:landscape) and (max-height:612px) and (min-width:640px){
+  dialog.schedule[open]{display:grid;grid-template-columns:1fr minmax(0,2fr);grid-template-rows:auto auto 1fr auto;width:min(96vw,920px);gap:8px 16px;--gap:12px}
+  .schedule .dialogHead{grid-column:span 2;margin-bottom:0;padding-block:9px}
+  .schedule .pauseSummary,.schedule p{margin:0;padding:0;align-self:start}
+  .schedule .pauseSummary{gap:7px}
+  .schedule .badge{min-width:32px;min-height:32px;font-size:16px}
+  .schedule p{font-size:12px}
+  .planScroll{grid-area:2/2/5/3;max-height:calc(94dvh - 98px)}
+  .planScroll table{font-size:12px}
+  .planScroll :is(td,th){padding-inline:4px}
+}
+@media(max-height:445px) and (max-width:639px){
+  .schedule .pauseSummary,.schedule p{display:none}
+  .planScroll{max-height:calc(94dvh - 162px)}
+}

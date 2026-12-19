@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {graphicsSettings,presets,renderPlan} from '../src/graphics.js'
+import {graphicsSettings,presets,renderPlan,readGraphics} from '../src/rendering/graphics.js'
 
 const gpu={edge:8192,samples:4,filtering:16,mobile:false}
 const size=p=>[p.width,p.height,p.sceneWidth,p.sceneHeight]
@@ -34,4 +34,23 @@ test('Die Speichergrenzen gelten auch bei freien Einstellungen',()=>{
     assert(p.samples<=2&&p.samples*p.sceneWidth*p.sceneHeight<=4608000)
   }
   assert.equal(renderPlan(choice,1920,1080,1,gpu).samples,0)
+})
+
+test('Low-memory touch devices start at 720p without overriding saved settings',t=>{
+  let saved=null
+  const descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>saved}})
+  t.after(()=>{
+    if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor)
+    else delete globalThis.localStorage
+  })
+  const low=readGraphics(true,4)
+  assert.equal(low.resolution,720)
+  assert.equal(low.samples+low.shadows+low.reflections+low.lighting,0)
+  assert.deepEqual(size(renderPlan(low,720,1280,3,{...gpu,mobile:true})),[720,1280,720,1280])
+  assert.deepEqual(readGraphics(false,2),graphicsSettings(presets[2]))
+  assert.deepEqual(readGraphics(true,8),graphicsSettings(presets[1]))
+  assert.deepEqual(readGraphics(true,0),graphicsSettings(presets[1]))
+  saved=JSON.stringify(presets[2])
+  assert.deepEqual(readGraphics(true,2),graphicsSettings(presets[2]))
 })

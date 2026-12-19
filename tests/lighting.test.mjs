@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {Batch, S} from '../src/geometry.js'
-import {createLamps} from '../src/lens-lamps.js'
-import {reliefTile} from '../src/relief.js'
-import {drape} from '../src/relief-mesh.js'
+import {Batch, S} from '../src/rendering/geometry.js'
+import {createLamps} from '../src/rendering/lens-lamps.js'
+import {reliefTile} from '../src/world/terrain/relief.js'
+import {drape} from '../src/world/terrain/relief-mesh.js'
 
 // Keep the lamp at the same height above each platform. Recentring the
 // scene must preserve the light's brightness and radius, even in a valley.

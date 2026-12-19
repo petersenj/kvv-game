@@ -4,7 +4,7 @@ import {readFile,readdir} from 'node:fs/promises'
 import {join} from 'node:path'
 import {deepStrictEqual,strictEqual,ok} from 'node:assert/strict'
 import {layers,districtKey,regions} from '../web/regions.js'
-import {lines,route,Track} from '../src/simulation.js'
+import {lines,route,Track} from '../src/simulation/simulation.js'
 if(!process.argv[2])throw Error('Ausgabeverzeichnis angeben')
 const dir=join(process.argv[2],'assets')
 const names=await readdir(dir)
@@ -26,7 +26,7 @@ for(const file of districts){
   catalogue[area]=area
 }
 for(const [i,n] of layers.entries()){
-  const source=await read('src/'+n+'.json')
+  const source=await read('src/data/'+n+'.json')
   const meta=await read(join(dir,names.find(s=>s.startsWith(n+'-'))))
   deepStrictEqual({...meta,tiles:contents[i]},source)
   console.log(n,Object.keys(contents[i]).length)

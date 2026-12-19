@@ -18,6 +18,7 @@ const browser=await launchBrowser()
 try{
   const viewport=mobile?{width:402,height:874}:{width:1400,height:840}
   const page=await testPage(browser,{viewport,isMobile:mobile,hasTouch:mobile})
+  if(mobile&&!live)await page.addInitScript(()=>Object.defineProperty(navigator,'deviceMemory',{value:2}))
   const errors=[],requested=[]
   const shot=async label=>{
     if(!proofs)return
@@ -138,6 +139,33 @@ try{
   assert.equal(await page.getAttribute('#mode','aria-pressed'),'false')
   assert(requested.filter(name=>name.includes('bezirk-')).length<50)
   await shot('durlacher-tor')
+  assert.equal(await page.getAttribute('#rail-foot a:first-child','href'),'/info')
+  await press('Escape')
+  assert.equal(await page.getAttribute('#info','href'),'/info')
+  assert.equal(await page.getAttribute('#info','target'),'_blank')
+  await shot('pause')
+  await page.click('#report')
+  assert.match(await page.inputValue('#reportText'),/Durlacher Tor/)
+  await page.fill('#description','Weiche fehlt')
+  await page.fill('#reportText','Gleis 2 & 3?\nÄnderung + #1')
+  const draft=new URL(await page.getAttribute('#compose','href'))
+  assert.equal(draft.protocol,'mailto:')
+  assert.equal(draft.pathname,'tin@tin.codes')
+  assert.equal(draft.searchParams.get('body'),'Weiche fehlt\r\n\r\nGleis 2 & 3?\r\nÄnderung + #1')
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{
+    writeText(text){window.copiedReport=text}
+  }}))
+  await page.click('#copyReport')
+  assert.equal(await page.evaluate(()=>window.copiedReport),'Weiche fehlt\n\nGleis 2 & 3?\nÄnderung + #1')
+  await page.click('#back')
+  if(mobile&&!live){
+    await page.click('#settings')
+    assert.ok(await page.isVisible('#picture'))
+    assert.equal(await page.textContent('#profileName'),'Sparsam')
+    assert.equal(await page.inputValue('#gfx-resolution'),'720')
+    await page.click('#graphics button[data-index="1"]')
+    await page.click('#apply')
+  }else await page.click('#resume')
   if(!mobile){
     await quick(0)
     await shot('vorplatz')
@@ -172,7 +200,23 @@ try{
     const cover=await page.getAttribute('meta[property="og:image"]','content')
     assert(cover.startsWith(origin+'/assets/'+image+'-'))
     await shot('ziel-'+path)
+    if(path==='bretten'){
+      await press('Escape')
+      await page.click('#report')
+      const report=await page.inputValue('#reportText')
+      assert.match(report,/S4 Richtung/)
+      assert.match(report,/Bretten Bahnhof · Gleis 2/)
+      assert.match(report,/Überblick/)
+      await shot('bericht')
+    }
   }
+  const beforeInfo=requested.length
+  await page.goto(origin+'/info')
+  assert.equal(await page.getAttribute('.address','href'),'mailto:tin@tin.codes')
+  assert.equal(await page.getAttribute('nav a','href'),'/')
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  assert(!requested.slice(beforeInfo).some(path=>/\.(js|json)$/.test(path)))
+  await shot('info')
   assert.deepEqual(errors,[])
   console.log('OK',live?'öffentlich':'lokal',mobile?'mobil':'Desktop')
 }finally{

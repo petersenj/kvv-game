@@ -1,12 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import survey from '../src/regional-platforms-data.json' with {type:'json'}
+import survey from '../src/data/regional-platforms-data.json' with {type:'json'}
 import avg from '../scripts/avg-platform-heights.json' with {type:'json'}
 import db from '../scripts/db-platform-heights.json' with {type:'json'}
-import { regionalSurvey } from '../src/regional-platforms-data.js'
-import { hasProfile } from '../src/platform-profile.js'
-import { railDirections,railChoice } from '../src/rail-drive.js'
-import { stationDiagram } from '../src/map-station.js'
+import { regionalSurvey } from '../src/stations/regional/regional-platforms-data.js'
+import { hasProfile } from '../src/stations/regional/platform-profile.js'
+import { railDirections,railChoice } from '../src/network/rail-drive.js'
+import { stationDiagram } from '../src/ui/map/map-station.js'
 
 function choices(id,ref){
   const directions=railDirections(id).filter(d=>d.options.some(o=>o.entry.ref===ref))

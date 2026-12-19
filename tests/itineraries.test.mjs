@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {counterServices,lines,makeService,plannedService,shortestPath,stations,stopName} from '../src/network.js'
-import {boardingChoice,departures} from '../src/visits.js'
-import {Track,Simulation} from '../src/simulation.js'
-import {tripPlanner} from '../src/trip-plan.js'
+import {counterServices,lines,makeService,plannedService,shortestPath,stations,stopName} from '../src/network/network.js'
+import {boardingChoice,departures} from '../src/ui/visits.js'
+import {Track,Simulation} from '../src/simulation/simulation.js'
+import {tripPlanner} from '../src/network/trip-plan.js'
 
 test('All ordered origin and destination pairs use a continuous itinerary',()=>{
   const keys=Object.keys(stations)

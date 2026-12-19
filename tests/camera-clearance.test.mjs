@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {Batch} from '../src/geometry.js'
-import {Track,lines,route} from '../src/simulation.js'
-import {reliefDrop} from '../src/relief.js'
-import {orbitView} from '../src/camera-clearance.js'
+import {Batch} from '../src/rendering/geometry.js'
+import {Track,lines,route} from '../src/simulation/simulation.js'
+import {reliefDrop} from '../src/world/terrain/relief.js'
+import {orbitView} from '../src/world/camera-clearance.js'
 
 function station(track={at:(s,x,h)=>[100000+x,11.5+h,120000-s]},s=0){
   const world={streets:new Map(),sections:new Map(),nearby:new Map(),

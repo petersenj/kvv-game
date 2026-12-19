@@ -1,13 +1,13 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {railDirections,railChoice} from '../src/rail-drive.js'
-import {Simulation,Track,lines,route} from '../src/simulation.js'
-import {getRailGraph} from '../src/sidetracks-graph.js'
-import {stationDiagram} from '../src/map-station.js'
-import {railStarts} from '../src/rail-path.js'
-import {doorRelease,platformSide} from '../src/regional-platforms-data.js'
-import {regionalDoors} from '../src/vehicle-layout.js'
-import spans from '../src/berths.json' with {type:'json'}
+import {railDirections,railChoice} from '../src/network/rail-drive.js'
+import {Simulation,Track,lines,route} from '../src/simulation/simulation.js'
+import {getRailGraph} from '../src/network/sidetracks-graph.js'
+import {stationDiagram} from '../src/ui/map/map-station.js'
+import {railStarts} from '../src/network/rail-path.js'
+import {doorRelease,platformSide} from '../src/stations/regional/regional-platforms-data.js'
+import {regionalDoors} from '../src/vehicles/vehicle-layout.js'
+import spans from '../src/data/berths.json' with {type:'json'}
 const bretten='08215:1551',short=new Set(['08125:1565','08236:1494','de:08235:422:1:1','08216:32187'])
 const separation=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const choice=(direction,ref)=>railChoice(direction,ref,'S4')

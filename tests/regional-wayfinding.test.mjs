@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stations } from '../src/network.js'
-import { alignedSurvey,boardingEdge,doorRelease,platformSide } from '../src/regional-platforms-data.js'
-import { doorCentersFor } from '../src/train.js'
-import { unitDoorCentersFor } from '../src/vehicle-layout.js'
-import { stationLayout,stationName,boardCodes,planSide } from '../src/regional-platforms-layout.js'
-import { timetableColumns } from '../src/regional-platforms-fixtures.js'
-import { wayfindingMap } from '../src/regional-wayfinding-map.js'
-import { route,lines,Track } from '../src/simulation.js'
-import survey from '../src/regional-platforms-data.json' with {type:'json'}
+import { stations } from '../src/network/network.js'
+import { alignedSurvey,boardingEdge,doorRelease,platformSide } from '../src/stations/regional/regional-platforms-data.js'
+import { doorCentersFor } from '../src/vehicles/train.js'
+import { unitDoorCentersFor } from '../src/vehicles/vehicle-layout.js'
+import { stationLayout,stationName,boardCodes,planSide } from '../src/stations/regional/regional-platforms-layout.js'
+import { timetableColumns } from '../src/stations/regional/regional-platforms-fixtures.js'
+import { wayfindingMap } from '../src/stations/regional/regional-wayfinding-map.js'
+import { route,lines,Track } from '../src/simulation/simulation.js'
+import survey from '../src/data/regional-platforms-data.json' with {type:'json'}
 
 const layouts=Object.entries(survey.stops).map(([id,s])=>[id,stationLayout(s)])
 const fixtures=(p,k)=>p.fixtures.filter(([kind])=>kind===k)

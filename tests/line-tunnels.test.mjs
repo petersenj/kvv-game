@@ -1,16 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Group,MeshBasicMaterial,Raycaster,ShaderMaterial,Vector2,Vector3 } from 'three'
-import { Track,lines,route } from '../src/simulation.js'
-import { tunnels,projection } from '../src/line-tunnels-path.js'
-import { tunnelEnvelope,tunnelGrade,lineTunnelRoadHeight } from '../src/line-tunnels-grade.js'
-import { reliefDrop,reliefTile,roadDrop } from '../src/relief.js'
-import { drape } from '../src/relief-mesh.js'
-import { Batch } from '../src/geometry.js'
-import { fitRoadProfile } from '../src/roads-portals.js'
-import { elevationNear,weinwegUnderpass } from '../src/gradients.js'
+import { Track,lines,route } from '../src/simulation/simulation.js'
+import { tunnels,projection } from '../src/world/tunnels/line-tunnels-path.js'
+import { tunnelEnvelope,tunnelGrade,lineTunnelRoadHeight } from '../src/world/tunnels/line-tunnels-grade.js'
+import { reliefDrop,reliefTile,roadDrop } from '../src/world/terrain/relief.js'
+import { drape } from '../src/world/terrain/relief-mesh.js'
+import { Batch } from '../src/rendering/geometry.js'
+import { fitRoadProfile } from '../src/world/roads/roads-portals.js'
+import { elevationNear,weinwegUnderpass } from '../src/track/gradients.js'
 import { buildLineTunnels,lineTunnelAt,lineTunnel,lineTunnelDepth,lineTunnelMouth,
-  suppressTunnelFootprint } from '../src/line-tunnels.js'
+  suppressTunnelFootprint } from '../src/world/tunnels/line-tunnels.js'
 
 const label=t=>t.name||t.underpass
 const along=t=>({frame:s=>({...t.frame(s),y:11.5})})

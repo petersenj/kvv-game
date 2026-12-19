@@ -1,23 +1,26 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {counterServices,lines,makeService,route,stopName} from '../src/network.js'
-import {departures} from '../src/visits.js'
-import {closest} from '../src/berths.js'
-import {Simulation,Track} from '../src/simulation.js'
-import {getRailGraph} from '../src/sidetracks-graph.js'
-import {coupledVehicle,doorCentersFor,regionalVehicle,vehicleLength} from '../src/vehicle-layout.js'
-import {passages} from '../src/calls.js'
-import {linePaint,paintStyle} from '../src/line-colors.js'
-import {atPlatform,platformSignalZ,releaseAt,stopBoardLead,stopBoardOffset,stopBoardSources,stopTarget} from '../src/boarding.js'
-import {hasRegionalPlatforms,platformSide} from '../src/regional-platforms-data.js'
-import {stationProfiles} from '../src/station-profile.js'
-import {signalAlignment,signalTiles} from '../src/rail-signals-route.js'
-import {signalModels} from '../src/rail-signals-models.js'
+import {counterServices,lines,makeService,route,stopName} from '../src/network/network.js'
+import {departures} from '../src/ui/visits.js'
+import {closest} from '../src/network/berths.js'
+import {Simulation,Track} from '../src/simulation/simulation.js'
+import {getRailGraph} from '../src/network/sidetracks-graph.js'
+import {coupledVehicle,doorCentersFor,regionalVehicle,vehicleLength} from '../src/vehicles/vehicle-layout.js'
+import {passages} from '../src/network/calls.js'
+import {linePaint,paintStyle} from '../src/network/line-colors.js'
+import {atPlatform,platformSignalZ,releaseAt,stopBoardLead,stopBoardOffset,stopBoardSources,stopTarget} from '../src/simulation/boarding.js'
+import {hasRegionalPlatforms,platformSide} from '../src/stations/regional/regional-platforms-data.js'
+import {stationProfiles} from '../src/stations/tram/station-profile.js'
+import {signalAlignment,signalTiles} from '../src/track/infrastructure/rail-signals-route.js'
+import {signalModels} from '../src/track/infrastructure/rail-signals-models.js'
 
 test('5, 6, E, S1, S11, S12, S31, S32 and FEX use white line-sign text',()=>{
   for(const key of ['5','6','E','S1','S1 Neureut - Bad Herrenalb','S11','S12','S31','S32','FEX Menzingen','FEX Odenheim']){
     assert.equal(linePaint(key).ink,'#fff',key)
     assert.ok(paintStyle(key).endsWith('color:#fff'),key)
+    const [r,g,b]=linePaint(key).fill.slice(1).match(/../g).map(hex=>parseInt(hex,16)/255)
+      .map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4)
+    assert.ok(1.05/(.05+.2126*r+.7152*g+.0722*b)>=4.5,key)
   }
   assert.equal(linePaint('4').ink,'#050d12')
 })
@@ -526,4 +529,26 @@ test('S7 changes direction at Baden-Baden track 1 without jumping tracks',()=>{
   assert.equal(sim.here.railRef,'1')
   assert.ok(Math.hypot(after.x-before.x,after.z-before.z)<.1)
   assert.ok(Math.cos(after.a-before.a)<-.999)
+})
+
+test('Nordstadt, Schillerstraße and Heilbronn stop targets keep every scheduled door at the platform',()=>{
+  const reviewed=new Set(['k7003','k5','k8','k12','k7009','k40','k602',
+    '08121:31002','08121:31001','08121:31003','08121:31004','08121:31501'])
+  const visits=new Set()
+  for(const line of lines)for(const ids of [line.stops,line.back]){
+    if(!ids.some(id=>reviewed.has(id)))continue
+    const service=makeService(ids,line.id,0,ids===line.back),track=new Track(service)
+    const doors=doorCentersFor(service)
+    for(const stop of service.stops.filter(s=>reviewed.has(s.id))){
+      const label=line.id+' '+stop.name+' towards '+service.destination
+      const profile=stationProfiles(track,stop,regionalVehicle(service)).active
+      const target=stopTarget(track,stop),offset=target-stop.pos
+      assert.equal(releaseAt(track,stop,target,doors,platformSide(track,stop)),(1<<doors.length)-1,label)
+      const signal=platformSignalZ(profile)
+      assert.ok(Math.abs(offset+(signal===null?profile.minZ+2:signal+stopBoardLead))<.01,label)
+      assert.ok(vehicleLength(service)-offset<=profile.maxZ,label)
+      visits.add(stop.id)
+    }
+  }
+  assert.deepEqual(visits,reviewed)
 })

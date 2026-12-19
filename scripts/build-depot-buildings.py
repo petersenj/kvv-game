@@ -10,7 +10,7 @@ Supply the five .osm.pbf districts used for build-region.py. LoD2 products
 are downloaded from the two state portals to <source>/depot-lod2 on first
 use. Retain the archives to rebuild offline. For a new survey edition, use a
 fresh directory or replace the corresponding archives before rebuilding.
-The browser consumes only src/depot-buildings-{data,durlach}.json.
+The browser consumes only src/data/depot-buildings-{data,durlach}.json.
 
 Requires osmium, orjson, pyproj, requests and shapely >= 2.1.
 OSM data © OpenStreetMap contributors, ODbL 1.0.
@@ -32,7 +32,7 @@ import osmium as osm
 from pyproj import Transformer
 import shapely as geo
 
-SRC = Path(__file__).resolve().parents[1] / 'src'
+SRC = Path(__file__).resolve().parents[1] / 'src/data'
 OUTPUT = SRC / 'depot-buildings-data.json'
 DURLACH = SRC / 'depot-buildings-durlach.json'
 DISTRICTS = ('karlsruhe', 'stuttgart', 'freiburg', 'tuebingen', 'rheinland-pfalz')
@@ -96,7 +96,7 @@ def read_osm(source, stations, districts=DISTRICTS):
 
 
 def shells():
-    """Unpack the same local integer coordinates as src/region.js."""
+    """Unpack the same local integer coordinates as src/world/buildings/region.js."""
     tiles = orjson.loads((SRC / 'region-data.json').read_bytes())
     assert tiles['tileSize'] == TILE
     for key, packed in tiles['tiles'].items():
@@ -761,7 +761,7 @@ def check(data,records,durlach):
 
 def check_renderer():
     """Exercise the actual renderer, survey anchors and track clearances."""
-    subprocess.run(['node', '--test', 'tests/depot-buildings.test.mjs'], cwd=SRC.parent, check=True)
+    subprocess.run(['node', '--test', 'tests/depot-buildings.test.mjs'], cwd=SRC.parent.parent, check=True)
 
 
 if __name__ == '__main__':

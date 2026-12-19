@@ -8,7 +8,7 @@ import requests
 import rasterio
 
 SERVICE = 'https://owsproxy.lgl-bw.de/owsproxy/wcs/WCS_INSP_BW_Hoehe_Coverage_DGM1?request=GetCoverage&service=WCS&version=2.0.1&coverageId=EL.ElevationGridCoverage&subset=N,http://www.opengis.net/def/crs/EPSG/0/25832(NN1,NN2)&subset=E,http://www.opengis.net/def/crs/EPSG/0/25832(EE1,EE2)&FORMAT=image/tiff'
-SOURCE = Path(__file__).resolve().parents[1] / 'src/river-bridges-data.json'
+SOURCE = Path(__file__).resolve().parents[1] / 'src/data/river-bridges-data.json'
 
 
 def extent(bridge):

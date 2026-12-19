@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {closest} from '../src/berths.js'
-import {Track,lines,route} from '../src/simulation.js'
+import {closest} from '../src/network/berths.js'
+import {Track,lines,route} from '../src/simulation/simulation.js'
 
 // Three points on OSM way 1230923510. Restoring its mesh is not enough:
 // a departure from the fallback track 5 can still use the opposing rail.

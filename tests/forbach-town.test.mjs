@@ -1,12 +1,12 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {MeshBasicMaterial,Vector3} from 'three'
-import {buildFootprints} from '../src/city.js'
-import {forbachTownBuildings} from '../src/region.js'
-import {buildForbachChurch} from '../src/forbach-town.js'
-import {getRailGraph} from '../src/sidetracks-graph.js'
-import {dispose} from '../src/geometry.js'
-import {reliefDrop,reliefTile} from '../src/relief.js'
+import {buildFootprints} from '../src/world/buildings/city.js'
+import {forbachTownBuildings} from '../src/world/buildings/region.js'
+import {buildForbachChurch} from '../src/world/buildings/forbach-town.js'
+import {getRailGraph} from '../src/network/sidetracks-graph.js'
+import {dispose} from '../src/rendering/geometry.js'
+import {reliefDrop,reliefTile} from '../src/world/terrain/relief.js'
 
 test('Forbach housing is batched per tile and stays outside the rail corridor',()=>{
   const tiles=[[-19,186],[-19,187],[-18,185],[-18,186],[-18,187],[-17,185],[-17,186],[-17,187]]

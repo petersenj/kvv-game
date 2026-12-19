@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Sound} from '../src/audio.js'
-import {Simulation,lines,route} from '../src/simulation.js'
-import {passengerDisplayText} from '../src/train-salon.js'
-import {stopTarget} from '../src/boarding.js'
+import {Sound} from '../src/simulation/audio.js'
+import {Simulation,lines,route} from '../src/simulation/simulation.js'
+import {passengerDisplayText} from '../src/vehicles/train-salon.js'
+import {stopTarget} from '../src/simulation/boarding.js'
 
 function from(line,id,reverse=false,free=false){
   const i=lines.findIndex(l=>l.id===line)

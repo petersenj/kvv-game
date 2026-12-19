@@ -14,7 +14,7 @@ import osmium
 from shapely.geometry import LineString, Point
 from shapely.ops import substring
 
-SRC=Path(__file__).resolve().parents[1]/'src'
+SRC=Path(__file__).resolve().parents[1]/'src/data'
 OUTPUT=SRC/'terminal-rails.json'
 # neighbour, inbound and outbound relations, shared deadhead track ways,
 # front positions, join distance in the original undirected approach

@@ -15,5 +15,5 @@ indent_size = 4
 trim_trailing_whitespace = false
 
 # Packed survey files are emitted byte-for-byte by the importers.
-[src/*.json]
+[src/data/*.json]
 insert_final_newline = unset

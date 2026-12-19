@@ -1,10 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {chooseBranch} from '../src/network.js'
-import {Simulation,Track,lines,route} from '../src/simulation.js'
-import {railChoice,railDirections} from '../src/rail-drive.js'
-import {previewSwitch} from '../src/switch-choices.js'
-import {hasRegionalPlatforms,platformSide} from '../src/regional-platforms-data.js'
+import {chooseBranch} from '../src/network/network.js'
+import {Simulation,Track,lines,route} from '../src/simulation/simulation.js'
+import {railChoice,railDirections} from '../src/network/rail-drive.js'
+import {previewSwitch} from '../src/network/switch-choices.js'
+import {hasRegionalPlatforms,platformSide} from '../src/stations/regional/regional-platforms-data.js'
 
 const s4=lines.findIndex(l=>l.id==='S4')
 const start='de:08215:1550:1:1'

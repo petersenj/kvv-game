@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {lines, route, Simulation} from '../src/simulation.js'
-import {railChoice,railDirections} from '../src/rail-drive.js'
+import {lines, route, Simulation} from '../src/simulation/simulation.js'
+import {railChoice,railDirections} from '../src/network/rail-drive.js'
 
 const rinklingen='de:08215:1550:1:1'
 function start(line,stop,free=false,reverse=false){

@@ -1,11 +1,11 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {makeTrain} from '../src/train.js'
-import {dispose} from '../src/geometry.js'
-import {Simulation,lines,route} from '../src/simulation.js'
-import {counterFits} from '../src/vehicle-layout.js'
-import {canWalk} from '../src/walk.js'
+import {makeTrain} from '../src/vehicles/train.js'
+import {dispose} from '../src/rendering/geometry.js'
+import {Simulation,lines,route} from '../src/simulation/simulation.js'
+import {counterFits} from '../src/vehicles/vehicle-layout.js'
+import {canWalk} from '../src/simulation/walk.js'
 
 function approach(id,stop,remaining,free=true,reverse=false){
   const sim=new Simulation(route(lines.findIndex(l=>l.id===id),reverse),free)

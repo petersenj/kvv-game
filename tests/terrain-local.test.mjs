@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {DoubleSide,Raycaster,ShaderMaterial} from 'three'
-import {buildRoadTile} from '../src/roads.js'
-import {reliefDrop,reliefTile} from '../src/relief.js'
-import {localHeights} from '../src/terrain-local.js'
-import {Details} from '../src/scenery-atlas.js'
+import {buildRoadTile} from '../src/world/roads/roads.js'
+import {reliefDrop,reliefTile} from '../src/world/terrain/relief.js'
+import {localHeights} from '../src/world/terrain/terrain-local.js'
+import {Details} from '../src/world/scenery-atlas.js'
 
 test('Die inneren Geländeringe behalten die Höhe an einem festen Ort im Murgtal',()=>{
   const field=localHeights(32)

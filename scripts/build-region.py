@@ -37,7 +37,7 @@ from pyproj import Transformer
 import shapely as geo
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / 'src'
+SRC = ROOT / 'src/data'
 OUTPUT = SRC / 'region-data.json'
 DISTRICTS = ('karlsruhe', 'stuttgart', 'freiburg', 'tuebingen', 'rheinland-pfalz')
 CITY_RELATION = 62518
@@ -289,8 +289,8 @@ def check(path, boundary, archive, *, geometry_only=False):
     decoded = subprocess.run(['node', '--input-type=module', '-e', """
         import assert from 'node:assert/strict'
         import {deflateSync} from 'node:zlib'
-        import {regionalBuildings} from './src/region.js'
-        import data from './src/region-data.json' with {type:'json'}
+        import {regionalBuildings} from './src/world/buildings/region.js'
+        import data from './src/data/region-data.json' with {type:'json'}
         assert.deepEqual(regionalBuildings(0,0), [])
         assert.deepEqual(regionalBuildings(-9999,9999), [])
         const rows=[]

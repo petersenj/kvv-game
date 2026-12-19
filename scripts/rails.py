@@ -31,7 +31,7 @@ def extract(src):
 ways={}
 for f in sorted(area.glob('*.osm.pbf'),key=lambda f:f.name!='karlsruhe.osm.pbf'):
     for w in extract(f):ways[w[0]]=w
-net=orjson.loads(Path('src/network-data.json').read_bytes())
+net=orjson.loads(Path('src/data/network-data.json').read_bytes())
 stations=net['stops']
 coords={k:xyz(v[2],v[1]) for k,v in stations.items()}
 # The parent of Betriebshof West is a point in the yard. The arrival
@@ -196,4 +196,4 @@ if 'k51s' in stations:
 print('Edges',len(paths),'direct',len(fallback))
 for a,b in fallback:print('direct',a,b,stations[a][0],stations[b][0])
 (area/'paths.json').write_bytes(orjson.dumps(result))
-if area.name!='old':Path('src/rail-data.json').write_bytes(orjson.dumps(result))
+if area.name!='old':Path('src/data/rail-data.json').write_bytes(orjson.dumps(result))

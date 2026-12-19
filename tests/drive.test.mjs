@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Simulation, Track, lines, route } from '../src/simulation.js'
-import { chooseBranch, initialRoute, makeService, shortestPath, stations } from '../src/network.js'
-import { doorRelease, hasRegionalPlatforms, platformSide } from '../src/regional-platforms-data.js'
-import { unitDoorCentersFor } from '../src/vehicle-layout.js'
+import { Simulation, Track, lines, route } from '../src/simulation/simulation.js'
+import { chooseBranch, initialRoute, makeService, shortestPath, stations } from '../src/network/network.js'
+import { doorRelease, hasRegionalPlatforms, platformSide } from '../src/stations/regional/regional-platforms-data.js'
+import { unitDoorCentersFor } from '../src/vehicles/vehicle-layout.js'
 
 const bretten='08215:1551',rinklingen='de:08215:1550:1:1'
 const findLine=name=>lines.findIndex(l=>l.id===name)

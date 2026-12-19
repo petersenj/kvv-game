@@ -1,0 +1,24 @@
+/* The actual console replaces the large bottom HUD in the driver's seat. */
+#cabTip{position:fixed;z-index:4;pointer-events:none;transform:translateX(-50%);background:#101820ef;color:white;border-left:3px solid var(--accent);box-shadow:0 3px 14px #0006;padding:8px 11px;font-size:13px;font-weight:640;max-width:95vw}
+#desk svg{width:18px}
+#desk[aria-pressed=true]{color:var(--accent)}
+.in-cab #shade{background:linear-gradient(180deg,#071019b3,transparent max(22vh,142px))}
+.in-cab :is(#next,#speed,#controls){display:none}
+@media(max-aspect-ratio:4/3),(max-width:949px),(pointer:coarse){
+  .in-cab:not(.desk-view,.hide-hud) #controls{display:flex;position:fixed;inset:auto 10px 8px;justify-content:center;align-items:stretch;gap:2px;height:40px}
+  .in-cab #controls button{font-size:13px;font-weight:680;min-width:80px;max-width:170px;padding:4px 11px;background:#0b141de3;color:white;justify-content:center;min-height:36px}
+  .in-cab #controls button:is(.primary,.pressed){background:var(--accent);color:#14181b;text-shadow:none}
+  .in-cab #controls button#brake.pressed{background:#ff7057}
+  .in-cab #controls kbd{display:none}
+}
+@media(max-aspect-ratio:1/1){
+  .in-cab:not(.hide-hud) #speed{display:block;position:fixed;left:12px;bottom:63px}
+  .in-cab #speed #gauge,.in-cab #speed #status,.in-cab #speed #advance{display:none}
+  .in-cab #speed #kmh{font-size:30px}
+  .in-cab:not(.hide-hud) #next{display:block;position:fixed;inset:auto 13px 64px auto;width:61vw;transform:none}
+  .in-cab #next #stop{font-size:18px}
+  .in-cab #next :is(#trackline,.otherStops){display:none}
+  .in-cab #speed,.in-cab #next{filter:drop-shadow(0 1px 5px #000b)}
+  .in-cab .drive-options{gap:10px}
+  .in-cab #desk svg{display:none}
+}

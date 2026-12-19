@@ -1,14 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { lines,makeService,shortestPath } from '../src/network.js'
-import { Simulation } from '../src/simulation.js'
-import { boardingChoice,departures } from '../src/visits.js'
-import { closest } from '../src/berths.js'
-import { releaseAt } from '../src/boarding.js'
-import { boardingEdge } from '../src/regional-platforms-data.js'
-import { getRailGraph } from '../src/sidetracks-graph.js'
-import { doorCentersFor } from '../src/vehicle-layout.js'
-import turns from '../src/terminal-rails.json' with {type:'json'}
+import { lines,makeService,shortestPath } from '../src/network/network.js'
+import { Simulation } from '../src/simulation/simulation.js'
+import { boardingChoice,departures } from '../src/ui/visits.js'
+import { closest } from '../src/network/berths.js'
+import { releaseAt } from '../src/simulation/boarding.js'
+import { boardingEdge } from '../src/stations/regional/regional-platforms-data.js'
+import { getRailGraph } from '../src/network/sidetracks-graph.js'
+import { doorCentersFor } from '../src/vehicles/vehicle-layout.js'
+import turns from '../src/data/terminal-rails.json' with {type:'json'}
 
 function overrun(sim,metres){
   const frame=(d)=>sim.track.frame(sim.s-d)

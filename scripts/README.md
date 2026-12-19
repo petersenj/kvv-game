@@ -1,6 +1,6 @@
 # Karten und Fahrplandaten
 
-Für den [normalen Build](../README.md) genügt Node.js. Die JSON-Dateien in `src/` enthalten den aufbereiteten Datenstand. Beide Spielfassungen lesen dieselben Dateien. Der Web-Build teilt vier große Ebenen in Bezirke auf.
+Für den [normalen Build](../README.md) genügt Node.js. Die JSON-Dateien in `src/data/` enthalten den aufbereiteten Datenstand. Beide Spielfassungen lesen dieselben Dateien. Der Web-Build teilt vier große Ebenen in Bezirke auf.
 
 ## Daten ohne Rohmaterial prüfen
 
@@ -18,7 +18,7 @@ Die Prüfungen lesen nach der Installation lokale Dateien. Die CI ruft keine Dat
 
 ### Geometrie und Datenstand unterscheiden
 
-Die Gebäude in `src/region-data.json` und die entfernten Dächer in `src/terrain-roofs.json` wurden mit einer früheren Fassung von `src/rail-data.json` erzeugt. Deshalb zeigen die Prüfungen eine Warnung. Die gespeicherten Prüfsummen dokumentieren weiterhin die tatsächliche Importgrundlage.
+Die Gebäude in `src/data/region-data.json` und die entfernten Dächer in `src/data/terrain-roofs.json` wurden mit einer früheren Fassung von `src/data/rail-data.json` erzeugt. Deshalb zeigen die Prüfungen eine Warnung. Die gespeicherten Prüfsummen dokumentieren weiterhin die tatsächliche Importgrundlage.
 
 - `python scripts/build-region.py --check-geometry` prüft die Gebäudeumrisse, ihre Kachelzuordnung und den Abstand zu den aktuellen Strecken.
 - `npm run check:terrain` prüft die Geländeabdeckung entlang der heutigen Fahrwege. Es testet auch die 3D-Puffer und die Freigabe der Texturen.
@@ -43,7 +43,17 @@ Lege Rohdaten in `raw-data/` und Zwischenergebnisse in `.cache/` ab. Beide Ordne
 Die S2-Sonderfahrt zur Messe ist in `network.py` ergänzt. Sie fährt ohne Halt durch Hallenbad. Ihre Wendefahrt hinter Hallenbad und die Rückfahrt über das Leichtsandstraße-Abstellgleis verwenden die gesonderten Gleisverläufe aus [rails.py](rails.py). Im Gegenverkehr erscheint sie nur während derselben Sonderfahrt und wird bei der Zugauswahl doppelt gewichtet.
 Auch die Kurzfahrten der Linie 1 zur Auer Straße und Pfinztalstraße sind vom Gegenverkehr ausgeschlossen.
 
-Die Baumkarten am Entenfang ergänzt [entenfang-woods.js](../src/entenfang-woods.js) zur Laufzeit. Die Freiflächen am östlichen Rand sind auf die Baumkarten Richtung Kühler Krug abgestimmt.
+Die Baumkarten am Entenfang ergänzt [entenfang-woods.js](../src/world/terrain/entenfang-woods.js) zur Laufzeit. Die Freiflächen am östlichen Rand sind auf die Baumkarten Richtung Kühler Krug abgestimmt.
+
+### Baumstandorte in der Nordstadt
+
+Die zusätzlichen Standorte stammen aus dem [Baumkataster der Stadt Karlsruhe](https://transparenz.karlsruhe.de/dataset/fachplane-baumkataster) vom 19.12.2026 ([dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0)). Der Import wählt Bäume bis 85 m neben den Straßenbahngleisen aus. Er prüft Abstände zu Gleisen, Straßen, Gebäuden und vorhandenen Bäumen. Die Positionen in `src/data/nordstadt-trees.json` sind in Dezimetern relativ zur Kachel gespeichert. Die dritte Zahl kennzeichnet Nadelbäume. Die Größen sind geschätzt.
+
+```sh
+mkdir -p raw-data
+curl -fLsS 'https://geoportal.karlsruhe.de/ags04/rest/services/Hosted/Baumkataster/FeatureServer/2/query?where=stadtteil%3D%27Nordstadt%27&outFields=stadtteil%2Cbaumart_allgemein&outSR=25832&returnGeometry=true&f=json' -o raw-data/nordstadt.json
+node scripts/build-nordstadt-trees.mjs raw-data/nordstadt.json
+```
 
 ### Beispiel für eine Aktualisierung der Gebäudedaten
 
@@ -61,15 +71,15 @@ Die genauen Eingaben und Formate stehen am Anfang der einzelnen Skripte. Die Roh
 
 Die Weinweg-Unterführung ist aus den OSM-Gleisen 98241445 und 98241447 abgeleitet. Ihre Gleishöhe und die Rampen sind geschätzt, da das Höhenraster dort die Straße über den Gleisen erfasst.
 
-An der Autobahnbrücke vor Untermühlstraße gleicht [durlach-underpass.js](../src/durlach-underpass.js) das geschätzte Profil der abgesenkten Fahrbahn und des Geländes zur Laufzeit an. Die Anpassung wird auch nach einem Neuimport angewendet.
+An der Autobahnbrücke vor Untermühlstraße gleicht [durlach-underpass.js](../src/world/roads/durlach-underpass.js) das geschätzte Profil der abgesenkten Fahrbahn und des Geländes zur Laufzeit an. Die Anpassung wird auch nach einem Neuimport angewendet.
 
-Zwischen Entenfang und Kühler Krug ergänzt [kuehler-krug-woods.js](../src/kuehler-krug-woods.js) Baumkarten auf der B10-Seite. Wege, Gewässer und Sportflächen bleiben anhand der importierten Straßendaten frei.
+Zwischen Entenfang und Kühler Krug ergänzt [kuehler-krug-woods.js](../src/world/terrain/kuehler-krug-woods.js) Baumkarten auf der B10-Seite. Wege, Gewässer und Sportflächen bleiben anhand der importierten Straßendaten frei.
 
 Das aktive [OSM-Gleis 1230923510](https://www.openstreetmap.org/way/1230923510/history/9) zwischen Rastatt und Haueneberstein trägt noch ein veraltetes `construction:railway`-Tag. Die Importe berücksichtigen es trotzdem. Version 9 vom 4. Dezember 2026 liefert das Limit von 160 km/h für 27 neue Teilstücke. Nach einem Gleisimport auch `build-speeds.py` mit denselben Auszügen ausführen. Sein Höhenprofil im aktuellen Datenstand ist vom parallelen Gleis abgeleitet; ein vollständiger Höhenimport ersetzt diese Schätzung.
 
 ### Wendeschleifen für Kurzläufer
 
-`node scripts/build-short-loops.mjs` erzeugt `src/short-loops.json` aus dem aufbereiteten OSM-Gleisnetz und den Strecken in `src/rail-data.json`. Die Vorzeichen der Gleisnummern im Skript geben die Fahrtrichtung im Graphen an. Nach einem neuen Import von `sidetracks-data.json` können sich die Nummern ändern. Prüfe dann die Fahrwege und Haltepunkte. Der Import prüft die Weichenverbindungen und die Lage der Bahnsteige. Mit `node --test tests/short-loops.test.mjs` prüfst du die Fahrt durch die Schleifen.
+`node scripts/build-short-loops.mjs` erzeugt `src/data/short-loops.json` aus dem aufbereiteten OSM-Gleisnetz und den Strecken in `src/data/rail-data.json`. Die Vorzeichen der Gleisnummern im Skript geben die Fahrtrichtung im Graphen an. Nach einem neuen Import von `sidetracks-data.json` können sich die Nummern ändern. Prüfe dann die Fahrwege und Haltepunkte. Der Import prüft die Weichenverbindungen und die Lage der Bahnsteige. Mit `node --test tests/short-loops.test.mjs` prüfst du die Fahrt durch die Schleifen.
 
 ## Abhängigkeiten pflegen
 
@@ -77,4 +87,4 @@ Das aktive [OSM-Gleis 1230923510](https://www.openstreetmap.org/way/1230923510/h
 
 ## Quellenhinweise
 
-Die Daten basieren unter anderem auf KVV GTFS, © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright) über Geofabrik, dem Liegenschaftsamt der Stadt Karlsruhe, LGL Baden-Württemberg und GeoBasis-DE / LVermGeoRP. Beim Hinzufügen einer Datenquelle ergänze im Spiel die Herkunft und die Art der Bearbeitung. Die vorhandenen Nachweise stehen in [src/menus.js](../src/menus.js) unter `credits()`.
+Die Daten basieren unter anderem auf KVV GTFS, © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright) über Geofabrik, dem Liegenschaftsamt der Stadt Karlsruhe, LGL Baden-Württemberg und GeoBasis-DE / LVermGeoRP. Beim Hinzufügen einer Datenquelle ergänze im Spiel die Herkunft und die Art der Bearbeitung. Die vorhandenen Nachweise stehen in [src/ui/menus.js](../src/ui/menus.js) unter `credits()`.

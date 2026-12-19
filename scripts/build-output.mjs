@@ -17,7 +17,7 @@ export async function writePage(file, html) {
   }
 }
 
-const pages = new Set(['_headers', 'icon.svg', ...starts.map(s => (s.path || 'index') + '.html')])
+const pages = new Set(['_headers', 'icon.svg', 'info.html', ...starts.map(s => (s.path || 'index') + '.html')])
 const asset = /^[a-z0-9-]+-[a-f0-9]{20}\.(js|css|json|jpg|woff2)$/
 
 // Never recursively replace arbitrary directories or follow a linked output.

@@ -1,7 +1,7 @@
 import {writeFileSync} from 'node:fs'
 import {zlibSync} from 'fflate'
-import {groundElevation} from '../src/terrain-dem.js'
-import {reliefTile} from '../src/relief.js'
+import {groundElevation} from '../src/world/terrain/terrain-dem.js'
+import {reliefTile} from '../src/world/terrain/relief.js'
 
 // Extend the railway survey using the regional DEM. Match its eastern
 // boundary to the existing survey and taper the correction to the west.
@@ -25,5 +25,5 @@ for(const [ix,iz] of tiles){
   }
   records[`${ix},${iz}`]=Buffer.from(zlibSync(bytes)).toString('base64')
 }
-writeFileSync(new URL('../src/forbach-ground-data.json',import.meta.url),
+writeFileSync(new URL('../src/data/forbach-ground-data.json',import.meta.url),
   JSON.stringify({source:'Mapzen Terrain Tiles, EU-DEM, https://registry.opendata.aws/terrain-tiles/; matched to LGL railway ground survey, www.lgl-bw.de, dl-de/by-2-0.',tiles:records})+'\n')

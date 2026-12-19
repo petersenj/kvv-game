@@ -15,7 +15,7 @@ from scipy.spatial import cKDTree
 import shapely as sh
 from height_raster import ROOT, Raster, railways
 
-SRC=ROOT/'src'
+SRC=ROOT/'src/data'
 BASE=115.
 TILE=192
 STEP=4
@@ -208,9 +208,9 @@ def waterways(tracks):
     # open where the original terrain grid smooths a narrow channel away.
     import subprocess
     data=orjson.loads(subprocess.check_output(['node','--input-type=module','-e',"""
-import {riverBridges} from './src/river-bridges-data.js'
-import {bridgeGrade} from './src/river-bridges-grade.js'
-import {profile} from './src/river-bridges-supports.js'
+import {riverBridges} from './src/world/bridges/river-bridges-data.js'
+import {bridgeGrade} from './src/world/bridges/river-bridges-grade.js'
+import {profile} from './src/world/bridges/river-bridges-supports.js'
 const spans=riverBridges.map((span,i)=>{
     const g=bridgeGrade(span),p=profile(span)
     const n=Math.ceil(span.length/2)

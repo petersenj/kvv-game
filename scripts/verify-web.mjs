@@ -12,7 +12,7 @@ import {verifyFiles} from './verify-files.mjs'
 const dir=process.argv[2]
 if(!dir)throw Error('Ausgabeverzeichnis angeben')
 const host='kvv.tin.codes'
-const queued=[...starts.map(s=>(s.path||'index')+'.html'),'icon.svg',...(await readdir(join(dir,'assets'))).map(f=>'assets/'+f)]
+const queued=[...starts.map(s=>(s.path||'index')+'.html'),'info.html','icon.svg',...(await readdir(join(dir,'assets'))).map(f=>'assets/'+f)]
 const count=queued.length
 const hostIP=(await resolve4(host))[0]
 const openSession=()=>connect('https://'+host,{servername:host,lookup:(_,opts,done)=>{

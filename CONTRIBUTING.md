@@ -10,7 +10,7 @@ Für eine Testfahrt kannst du die Parameter direkt an die lokale HTML-Datei anh�
 index.html#linie=S4&start=08215:1551&kamera=6
 ```
 
-Damit startest du in Bretten am Bahnhof in der Übersicht. Ergänze `&zurueck` für die Gegenrichtung, `&frei` für die freie Fahrt oder `&sprint` für den Schnellzug. Die Schlüssel für Linien und Halte stehen in [src/network-data.json](src/network-data.json).
+Damit startest du in Bretten am Bahnhof in der Übersicht. Ergänze `&zurueck` für die Gegenrichtung, `&frei` für die freie Fahrt oder `&sprint` für den Schnellzug. Die Schlüssel für Linien und Halte stehen in [src/data/network-data.json](src/data/network-data.json).
 
 ## Eine Änderung testen
 
@@ -25,17 +25,29 @@ Die Diagnosefassung stellt in der Browserkonsole `window.inspectSimulation` bere
 
 ## Wo gehört die Änderung hin?
 
+Die [Spielschleife](src/main.js) verarbeitet Eingaben und aktualisiert die Simulation. Die 3D-Szene und die Bedienoberfläche lesen danach den neuen Zustand. Für eine Änderung am Fahrverhalten kannst du die Simulation direkt in Node.js testen. Eine Beispielfahrt mit Halten und Bewertung findest du in [driver-plan.test.mjs](tests/driver-plan.test.mjs).
+
 | Bereich | Einstieg |
 | --- | --- |
 | Tastatur, Spielschleife, Startparameter | [main.js](src/main.js) |
-| Fahrphysik, Türen, Autopilot | [simulation.js](src/simulation.js), [speeds.js](src/speeds.js) |
-| Linien und Fahrwege | [network.js](src/network.js), [alignment.js](src/alignment.js) |
-| Weichen und Gleiswahl | [switch-choices.js](src/switch-choices.js), [rail-drive.js](src/rail-drive.js) |
-| Bahnsteige und Ausstiegsseite | [regional-platforms-data.js](src/regional-platforms-data.js), [platform-profile.js](src/platform-profile.js) |
-| 3D-Szene und Umgebung | [world.js](src/world.js), [landscape.js](src/landscape.js), [terrain.js](src/terrain.js) |
-| Bedienfeld, Dialoge und Karte | [ui.js](src/ui.js), [menus.js](src/menus.js), [map.js](src/map.js), [styles.css](src/styles.css) |
+| Fahrphysik, Türen, Autopilot | [Simulation](src/simulation/simulation.js), [Türen](src/simulation/boarding.js), [Tempolimits](src/simulation/speeds.js) |
+| Fahrplan und Pünktlichkeit | [Spielzeiten und Bewertung](src/simulation/driver-plan.js), [KVV-Abfahrtstafeln](src/simulation/timetable.js), [Fahrplanfenster](src/ui/schedule-menu.js) |
+| Linien und Fahrwege | [Linien](src/network/network.js), [Routenplanung](src/network/trip-plan.js) |
+| Streckengeometrie und sichtbare Gleise | [Koordinaten und Höhen](src/track/track.js), [Trassierung](src/track/alignment.js), [3D-Modell](src/track/track-mesh.js) |
+| Weichen und Gleiswahl | [switch-choices.js](src/network/switch-choices.js), [rail-drive.js](src/network/rail-drive.js) |
+| Haltestellen | [Straßenbahn](src/stations/tram/), [Tunnel](src/stations/tunnel/), [Regionalbahn](src/stations/regional/), [Karlsruher Hauptbahnhof](src/stations/hbf/) |
+| Bahnsteige und Ausstiegsseite | [Haltestellenprofil](src/stations/tram/station-profile.js), [Bahnsteigkanten](src/stations/regional/regional-platforms-data.js) |
+| Fahrzeuge und Fahrgäste | [Zugmodell](src/vehicles/train.js), [Führerstand](src/vehicles/cab/), [Sprint](src/vehicles/sprint/), [Fahrgäste](src/passengers/) |
+| 3D-Szene und Umgebung | [Szene](src/world/world.js), [Gebäude und Landschaft](src/world/landscape.js), [Gelände](src/world/terrain/), [Straßenverkehr](src/world/traffic/) |
+| Grafik und Beleuchtung | [Geometrie](src/rendering/geometry.js), [Materialien](src/rendering/materials.js), [Kameraeffekte](src/rendering/lens.js) |
+| Anzeigen, Dialoge und Karte | [Fahranzeigen](src/ui/ui.js), [Dialoge](src/ui/menus.js), [Linienwahl](src/ui/route-menu.js), [Karte](src/ui/map/), [CSS](src/styles/) |
+| Aufbereitete Geodaten und Texturen | [Datensätze](src/data/), [Bodentexturen](src/textures/), [Daten entpacken](src/shared/packed-data.js) |
 | Öffentliche Einstiege und Nachladen | [starts.js](web/starts.js), [boot.js](web/boot.js), [regions.js](web/regions.js) |
 | Builds und Imports | [build.mjs](build.mjs), [build-web.mjs](scripts/build-web.mjs), [Datenwerkzeuge](scripts/README.md) |
+
+Importiere gemeinsam genutzte Funktionen direkt aus ihrem Modul. Für `clamp` und `smooth` ist das zum Beispiel [shared/math.js](src/shared/math.js). Der [Importtest](tests/module-graph.test.mjs) meldet zirkuläre Abhängigkeiten mit der vollständigen Kette.
+
+Ändere das CSS für eine Anzeige in der passenden Datei unter [src/styles](src/styles/). Die Funktion `styles()` in [build-common.mjs](scripts/build-common.mjs) legt die Reihenfolge fest. Trage dort auch neue CSS-Dateien ein, damit beide Builds sie übernehmen.
 
 ## Prüfungen einzeln ausführen
 
@@ -67,6 +79,6 @@ Das Aufnahme-Skript erwartet Linie, Haltestellen-ID, Abstand in Metern und Kamer
 
 Beschreibe die Änderung, die Testfahrt und die ausgeführten Prüfungen. Bei sichtbaren Änderungen hilft eine Aufnahme aus dem Simulator.
 
-Reiche eigenen Code unter der [MIT-Lizenz](LICENSE) ein. Ergänze für neue Inhalte Dritter die Quelle und die Lizenz in der [README](README.md#lizenz-und-datenquellen) und im [Spiel](src/menus.js). Bei Änderungen an Geodaten gehören auch Stand, Importbefehl und die betroffenen aufbereiteten Dateien in den Pull Request.
+Reiche eigenen Code unter der [MIT-Lizenz](LICENSE) ein. Ergänze für neue Inhalte Dritter die Quelle und die Lizenz in der [README](README.md#lizenz-und-datenquellen) und im [Spiel](src/ui/menus.js). Bei Änderungen an Geodaten gehören auch Stand, Importbefehl und die betroffenen aufbereiteten Dateien in den Pull Request.
 
 Halte den Umfang klein. Lasse lokale Bilder, Rohdaten, Zugangsdaten, `dist/`, `index.html` und `node_modules/` außerhalb des Commits. Die acht Ladebilder unter `web/captures/` und die verwendeten Kartendateien unter `src/` gehören zum Build.

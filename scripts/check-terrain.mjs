@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
 import {inflateSync} from 'node:zlib'
-import {buildTerrain,groundElevation} from '../src/terrain.js'
-import terrain from '../src/terrain-data.json' with {type:'json'}
-import roofs from '../src/terrain-roofs.json' with {type:'json'}
-import {dispose} from '../src/geometry.js'
-import {Track,lines,route} from '../src/simulation.js'
+import {buildTerrain,groundElevation} from '../src/world/terrain/terrain.js'
+import terrain from '../src/data/terrain-data.json' with {type:'json'}
+import roofs from '../src/data/terrain-roofs.json' with {type:'json'}
+import {dispose} from '../src/rendering/geometry.js'
+import {Track,lines,route} from '../src/simulation/simulation.js'
 
-const digest=createHash('sha256').update(await readFile('src/rail-data.json')).digest('hex')
+const digest=createHash('sha256').update(await readFile('src/data/rail-data.json')).digest('hex')
 if(roofs.pathsSHA256!==digest){
   console.warn('Warning: distant roofs were imported for a different rail-data.json. Checking the current routes.')
 }
