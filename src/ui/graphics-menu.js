@@ -1,11 +1,11 @@
-import {options,presets} from '../rendering/graphics.js'
+import {options,graphicsPresets} from '../rendering/graphics.js'
 
 const labels={
   resolution:'Auflösung',samples:'Kantenglättung',textures:'Bodentexturen',filtering:'Anisotrope Filterung',
   distance:'Sichtweite',vegetation:'Vegetation',shadows:'Schatten',reflections:'Spiegelungen',lighting:'Beleuchtung'
 }
 
-export function graphicsMenu(){
+export function graphicsMenu(mobile){
   const controls=Object.entries(labels).map(([key,title])=>
     `<label>${title}<select id="gfx-${key}" data-option="${key}">
       ${options[key].map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}
@@ -16,7 +16,7 @@ export function graphicsMenu(){
       <span id="renderInfo"></span>
     </div>
     <div class="segments" id="graphics" aria-label="Grafikprofile">
-      ${presets.map(({name},i)=>`<button data-index="${i}">${name}</button>`).join('')}
+      ${graphicsPresets(mobile).map(({name},i)=>`<button data-index="${i}">${name}</button>`).join('')}
     </div>
     <div class="pictureOptions">${controls}</div>
     <span id="graphicsLimit" hidden></span>
@@ -24,6 +24,7 @@ export function graphicsMenu(){
 }
 
 export function bindGraphics(world){
+  const presets=graphicsPresets(world.limits.mobile)
   const panel=document.getElementById('picture')
   const buttons=panel.querySelectorAll('button')
   const fields=panel.querySelectorAll('select')

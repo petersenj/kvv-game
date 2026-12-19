@@ -50,13 +50,14 @@ export function menus(api){
   function settings(){
     const {sim,world,sound}=api
     const group=(id,names,choice)=>`<div class="segments" id="${id}">${names.map((n,i)=>`<button aria-pressed="${choice===i}" data-index="${i}">${n}</button>`).join('')}</div>`
-    show('Einstellungen',`${group('settingPages',['Fahrbetrieb','Grafik'],0)}
+    const page=world.limits.mobile?1:0
+    show('Einstellungen',`${group('settingPages',['Fahrbetrieb','Grafik'],page)}
       <div class="settings" id="driveSettings"><small>Wetter</small>${group('light',[icon('sun')+' Tag',icon('moon')+' Nacht'],+sim.night)}
       ${group('weather',['Klar',icon('rain')+' Regen'],+sim.rain)}
       <small>Zeitfaktor</small>${group('rate',['1×','2×','4×','8×'],Math.log2(api.rate))}
       <small>Bremsassistent bei Linienfahrt</small>${group('assist',['Aus','An'],+sim.assist)}
       <small>Lokale Haltestellenansagen</small>${group('speech',['Aus','An'],+sound.announcements)}
-      </div>${graphicsMenu()}<button class="confirm" id="apply">Weiterfahren</button>`)
+      </div>${graphicsMenu(world.limits.mobile)}<button class="confirm" id="apply">Weiterfahren</button>`)
     const bind=(id,change)=>$(id).querySelectorAll('button').forEach(button=>button.onclick=()=>{
       change(+button.dataset.index)
       $(id).querySelectorAll('button').forEach(n=>n.setAttribute('aria-pressed',String(n===button)))
@@ -65,11 +66,13 @@ export function menus(api){
     bind('assist',i=>sim.assist=!!i);bind('speech',i=>sound.announcements=!!i)
     bind('rate',i=>api.time(2**i))
     const update=bindGraphics(world)
-    bind('settingPages',i=>{
+    const showPage=i=>{
       $('driveSettings').hidden=i!==0
       $('picture').hidden=i!==1
       update()
-    })
+    }
+    bind('settingPages',showPage)
+    showPage(page)
     $('apply').onclick=api.resume
   }
   function help(){
@@ -157,7 +160,7 @@ export function menus(api){
       <button id="visitPause">${icon('camera')} Station ansehen</button>
       <div class="menuGrid"><button id="auto">${icon('auto')} Autopilot ${sim.auto?'aus':'an'}</button>
       <button id="free">${icon('switch')} ${sim.free?'Zur Linienfahrt':'Freie Fahrt'}</button>
-      <button id="settings">${icon('gear')} Einstellungen</button>
+      <button id="settings">${icon('gear')} ${api.world.limits.mobile?'Grafik &amp; Betrieb':'Einstellungen'}</button>
       <button id="guide">${icon('help')} Steuerung</button></div>
       <button id="switchTrain" ${sim.v||api.world.walk||!['open','closed'].includes(sim.doorMode)?'disabled':''}>${icon('train')}${sim.service.sprint?'Zurück zum Linienfahrzeug':'Sprint 320 · Freie Fahrt'}</button>
       <button id="reset">${icon('reset')} Fahrt neu starten</button>

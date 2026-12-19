@@ -18,6 +18,7 @@ const browser=await launchBrowser()
 try{
   const viewport=mobile?{width:402,height:874}:{width:1400,height:840}
   const page=await testPage(browser,{viewport,isMobile:mobile,hasTouch:mobile})
+  if(mobile&&!live)await page.addInitScript(()=>Object.defineProperty(navigator,'deviceMemory',{value:2}))
   const errors=[],requested=[]
   const shot=async label=>{
     if(!proofs)return
@@ -157,7 +158,14 @@ try{
   await page.click('#copyReport')
   assert.equal(await page.evaluate(()=>window.copiedReport),'Weiche fehlt\n\nGleis 2 & 3?\nÄnderung + #1')
   await page.click('#back')
-  await page.click('#resume')
+  if(mobile&&!live){
+    await page.click('#settings')
+    assert.ok(await page.isVisible('#picture'))
+    assert.equal(await page.textContent('#profileName'),'Sparsam')
+    assert.equal(await page.inputValue('#gfx-resolution'),'720')
+    await page.click('#graphics button[data-index="1"]')
+    await page.click('#apply')
+  }else await page.click('#resume')
   if(!mobile){
     await quick(0)
     await shot('vorplatz')

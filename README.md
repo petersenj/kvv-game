@@ -52,9 +52,9 @@ Die Anordnung folgt den Fotos des NET 2012 in der [VBK-Broschüre, Seiten 16 und
 
 ## Grafik
 
-Öffne **Pause → Einstellungen → Grafik**. Auf dem Desktop ist „Hoch“ voreingestellt. Auf Touchgeräten startet „Normal“. Die Anzeige nennt die tatsächliche Auflösung. Der Browser speichert deine Auswahl lokal, wenn er das zulässt.
+Öffne **Pause → Einstellungen → Grafik**. Auf dem Desktop ist „Hoch“ voreingestellt. Auf Touchgeräten öffnest du die Grafik direkt über **Pause → Grafik & Betrieb**. Meldet der Browser höchstens 4 GB Arbeitsspeicher, startet das Spiel dort mit „Sparsam“. Sonst startet es mit „Normal“. Die Anzeige nennt die tatsächliche Auflösung. Der Browser speichert deine Auswahl lokal, wenn er das zulässt.
 
-„Sparsam“ und „Normal“ begrenzen die Pixelzahl auf Full HD und WQHD. „Hoch“ nutzt die Bildschirmauflösung bis zur Pixelzahl von 4K. „Ultra“ berechnet bei 16∶9 ein Bild mit 3840 × 2160 Pixeln. „Kino“ berechnet intern bis zu 4800 × 2700 Pixel und verkleinert das Bild anschließend auf 4K. Andere Formate behalten ihr Seitenverhältnis. Für Touchgeräte und schwächere Grafikchips gelten niedrigere Grenzen.
+„Sparsam“ begrenzt die Pixelzahl auf Touchgeräten auf 720p und am Desktop auf Full HD. „Normal“ erlaubt bis zu WQHD. „Hoch“ nutzt die Bildschirmauflösung bis zur Pixelzahl von 4K. „Ultra“ berechnet bei 16∶9 ein Bild mit 3840 × 2160 Pixeln. „Kino“ berechnet intern bis zu 4800 × 2700 Pixel und verkleinert das Bild anschließend auf 4K. Andere Formate behalten ihr Seitenverhältnis. Für Touchgeräte und schwächere Grafikchips gelten niedrigere Grenzen.
 
 Die Sichtweite steuert den Übergang von detaillierten Gebäuden, Bäumen und Böden zum Fernmodell. Steile Hänge, Böschungen und Stützmauern sind aus Höhen- und Straßendaten abgeleitet. Ihre Form und Materialien können vom Vorbild abweichen.
 

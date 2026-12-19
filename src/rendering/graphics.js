@@ -1,7 +1,7 @@
 // The canvas and the 3D scene have separate budgets. Only the final lens
 // pass runs at display resolution when supersampling is enabled.
 export const options={
-  resolution:[[1080,'Bis 1080p'],[1440,'Bis 1440p'],[0,'Nativ'],[2160,'4K'],[2700,'4K + Supersampling']],
+  resolution:[[720,'Bis 720p'],[1080,'Bis 1080p'],[1440,'Bis 1440p'],[0,'Nativ'],[2160,'4K'],[2700,'4K + Supersampling']],
   samples:[[0,'Aus'],[2,'2× MSAA'],[4,'4× MSAA']],
   textures:[[0,'Einfach'],[1024,'1K'],[2048,'2K'],[4096,'4K']],
   filtering:[[1,'Linear'],[4,'4×'],[8,'8×'],[16,'16×']],
@@ -20,16 +20,22 @@ export const presets=[
   {name:'Kino',resolution:2700,samples:0,textures:4096,filtering:16,shadows:3072,reflections:2,distance:545,vegetation:1,lighting:1}
 ]
 
+const mobilePresets=[{...presets[0],resolution:720},...presets.slice(1)]
+export const graphicsPresets=mobile=>mobile?mobilePresets:presets
+
 export function graphicsSettings(data,base=presets[2]){
   return Object.fromEntries(Object.entries(options).map(([key,list])=>
     [key,list.some(([v])=>v===data?.[key])?data[key]:base[key]]))
 }
 
 const key='kvv.graphics.v1'
-export function readGraphics(mobile){
+export function readGraphics(mobile,memory=globalThis.navigator?.deviceMemory){
   let data
   try{data=JSON.parse(localStorage.getItem(key))}catch{/* File URLs may block storage. */}
-  return graphicsSettings(data,presets[mobile?1:2])
+  // deviceMemory is an approximate bucket. Keep the usual touch default
+  // if the browser does not report it, and prefer any saved options.
+  const base=mobile&&memory>0&&memory<=4?mobilePresets[0]:presets[mobile?1:2]
+  return graphicsSettings(data,base)
 }
 export function saveGraphics(settings){
   try{localStorage.setItem(key,JSON.stringify(settings))}catch{/* Session only. */}
