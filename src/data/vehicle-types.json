@@ -1,0 +1,10 @@
+{
+  "default": "local",
+  "types": {
+    "short": {"model": "GT6-70D/N", "lines": ["1", "5","S2"], "numberRange": [200, 299], "maxSpeed": 80},
+    "long": {"model": "GT8-70D/N", "lines": ["2", "4"], "numberRange": [301, 325], "maxSpeed": 80},
+    "local": {"model": "NET 2012", "lines": ["3","S1", "S11", "S12"], "numberRange": [326, 364], "maxSpeed": 80},
+    "regional": {"model": "ET 2010", "lines": ["6", "ET2010"], "prefixes": ["S", "FEX"], "numberRange": [923, 964], "maxSpeed": 100}
+  },
+  "coupledLines": ["1", "S1", "S11", "S2", "S5", "ET2010"]
+}

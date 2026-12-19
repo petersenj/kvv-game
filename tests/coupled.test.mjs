@@ -4,8 +4,9 @@ import * as T from 'three'
 import {makeTrain} from '../src/vehicles/train.js'
 import {dispose} from '../src/rendering/geometry.js'
 import {Simulation,lines,route} from '../src/simulation/simulation.js'
-import {counterFits} from '../src/vehicles/vehicle-layout.js'
+import {counterFits,vehicleLength,doorCentersFor,shortLengths,shortLength,longLengths,longLength,longPitch} from '../src/vehicles/vehicle-layout.js'
 import {canWalk} from '../src/simulation/walk.js'
+import {vehicleDrawing} from '../src/ui/wayfinding.js'
 
 function approach(id,stop,remaining,free=true,reverse=false){
   const sim=new Simulation(route(lines.findIndex(l=>l.id===id),reverse),free)
@@ -27,7 +28,8 @@ test('Free driving allows a 15 m early stop with only the doors beside the kerb'
   assert.equal(sim.doorMode,'opening')
   sim.doors=1
   sim.doorMode='open'
-  assert.equal(sim.doorMask,0b00000111)
+  assert.equal(sim.doorMask,0b00001111)
+  assert.ok(sim.partialRelease)
   assert.ok(canWalk(sim))
   sim.doorMode='closed'
   sim.doors=0
@@ -68,27 +70,161 @@ test('The opposing train needs double track and a valid route under its rear uni
 })
 
 // Only the display canvases need a DOM. Use real meshes, transforms and door drives.
-function vehicle(id,mat){
+function vehicle(id,mat,traffic=false){
   const prev=globalThis.document
   globalThis.document={createElement(){
     const canvas={getContext:()=>({canvas,save(){},restore(){},fillRect(){},fillText(){},transform(){},
       beginPath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},fill(){},arc(){}})}
     return canvas
   }}
-  try{return makeTrain(mat,{id,destination:'Karlsruhe'})}
+  try{return makeTrain(mat,{id,destination:'Karlsruhe'},traffic)}
   finally{
     if(prev===undefined)delete globalThis.document
     else globalThis.document=prev
   }
 }
 
-test('GT6, NET and ET bodies and couplers follow both curves and grades',()=>{
+test('GT6 and GT8 short sections have one wide window per side, including counter traffic',()=>{
+  for(const [id,sections] of [['1',[1,4]],['2',[1,3]]])for(const traffic of [false,true]){
+    const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture()}
+    const train=vehicle(id,mat,traffic)
+    for(const section of sections){
+      const car=train.cars[section]
+      const glass=car.children.find(child=>child.isMesh&&child.material===mat.glazing)
+      const position=glass.geometry.attributes.position
+      assert.equal(position.count,traffic?8:40,`${id} section ${section}`)
+      for(const side of [-1,1]){
+        const z=[]
+        for(let i=0;i<position.count;i++)if(Math.sign(position.getX(i))===side)z.push(position.getZ(i))
+        assert.ok(Math.abs(Math.min(...z)-.31)<.05)
+        assert.ok(Math.abs(Math.max(...z)-2.59)<.05)
+      }
+    }
+    dispose(train.group)
+  }
+})
+
+test('GT6 and GT8 short-section windows have the same dimensions',()=>{
+  const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture()}
+  const gt6=vehicle('5',mat),gt8=vehicle('2',mat)
+  const glass=car=>car.children.find(child=>child.isMesh&&child.material===mat.glazing).geometry.attributes.position.array
+  assert.deepEqual(glass(gt6.cars[1]),glass(gt8.cars[1]))
+  dispose(gt6.group);dispose(gt8.group)
+})
+
+test('GT6 and GT8 end-section windows follow the reference proportions',()=>{
+  const expected=[[1.048,1.87],[2.29,3.9],[4.08,5.68],[7.68,9.97],[11.96,12.72]]
+  for(const id of ['5','2'])for(const traffic of [false,true]){
+    const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture()}
+    const train=vehicle(id,mat,traffic),car=train.cars[0]
+    const pos=car.children.filter(child=>child.isMesh&&child.material===mat.glazing).at(-1).geometry.attributes.position
+    const vertices=traffic?4:20
+    for(const [i,[start,end]] of expected.entries()){
+      const z=Array.from({length:vertices},(_,j)=>pos.getZ(i*vertices+j))
+      assert.ok(Math.abs(Math.min(...z)-start)<.05,`${id} window ${i+1}`)
+      assert.ok(Math.abs(Math.max(...z)-end)<.05,`${id} window ${i+1}`)
+    }
+    dispose(train.group)
+  }
+})
+
+test('GT6 and GT8 windows have openings through the body on both sides',()=>{
+  for(const [id,windows] of [['5',[[0,3.095],[1,1.45],[2,9.698]]],
+    ['2',[[0,3.095],[1,1.45],[2,1.18],[3,1.45],[4,9.698]]]])for(const traffic of [false,true]){
+    const mat={main:new T.MeshBasicMaterial({side:T.DoubleSide}),glazing:new T.MeshBasicMaterial({side:T.DoubleSide}),flare:new T.Texture()}
+    const train=vehicle(id,mat,traffic)
+    train.group.updateMatrixWorld(true)
+    const hits=(car,side,z)=>new T.Raycaster(
+      new T.Vector3(side*3,1.85,z),new T.Vector3(-side,0,0),0,1.81
+    ).intersectObjects(car.children.filter(child=>child.isMesh&&
+      (child.material===mat.main||child.material===mat.glazing)),false)
+    for(const [section,z] of windows)for(const side of [-1,1]){
+      const found=hits(train.cars[section],side,z)
+      assert.ok(found.some(hit=>hit.object.material===mat.glazing),`${id} glass ${section} ${side}`)
+      assert.ok(!found.some(hit=>hit.object.material===mat.main),`${id} blocked ${section} ${side}, traffic=${traffic}`)
+    }
+    for(const side of [-1,1]){
+      const pillar=hits(train.cars[0],side,3.99).find(hit=>hit.object.material===mat.main)
+      assert.ok(pillar,`${id} window pillar ${side}`)
+      const tone=pillar.object.geometry.getAttribute('tone'),vertex=pillar.face.a
+      const color=traffic?[0x17,0x1e,0x23]:[0x08,0x0e,0x15]
+      assert.ok([tone.getX(vertex),tone.getY(vertex),tone.getZ(vertex)]
+        .every((value,i)=>Math.abs(value-color[i]/255)<1e-6),`${id} window pillar color ${side}`)
+    }
+    dispose(train.group)
+  }
+})
+
+test('GT6 and GT8 short sections have no side vents protruding into the joints',()=>{
+  for(const [id,sections] of [['1',[1,4]],['2',[1,3]]]){
+    const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture()}
+    const train=vehicle(id,mat)
+    const hasVent=car=>car.children.some(child=>{
+      if(!child.isMesh||child.material!==mat.main)return false
+      const tone=child.geometry.getAttribute('tone')
+      if(!tone)return false
+      for(let i=0;i<tone.count;i++)
+        if(Math.abs(tone.getX(i)-0x8e/255)<1e-6&&Math.abs(tone.getY(i)-0x67/255)<1e-6&&
+          Math.abs(tone.getZ(i)-0x16/255)<1e-6)return true
+      return false
+    })
+    for(const section of sections)assert.ok(!hasVent(train.cars[section]),`${id} section ${section}`)
+    assert.ok(hasVent(train.cars[0]),`${id} end section`)
+    dispose(train.group)
+  }
+})
+
+test('GT6 and GT8 door locations and rendered consist lengths match the simulation',()=>{
+  for(const id of ['5','1','S2','2']){
+    let leaves
+    const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture(),
+      doorLight:doors=>{leaves=doors}}
+    const train=vehicle(id,mat),service={id},centers=doorCentersFor(service)
+    train.move({at:s=>[0,0,s]},100,0,0,false,1,-1)
+    train.group.updateMatrixWorld(true)
+    assert.equal(train.length,vehicleLength(service),id)
+    assert.equal(leaves.length,centers.length*2,id)
+    for(let i=0;i<centers.length;i++){
+      const a=leaves[2*i].leaf.getWorldPosition(new T.Vector3())
+      const b=leaves[2*i+1].leaf.getWorldPosition(new T.Vector3())
+      assert.ok(Math.abs((a.z+b.z)/2-(100-centers[i]))<1e-6,`${id} door ${i+1}`)
+    }
+    dispose(train.group)
+  }
+})
+
+test('GT6 and GT8 drawings show the correctly sized short-section windows',()=>{
+  for(const [model,lengths,total,sections] of [
+    ['GT6-70D/N',shortLengths,shortLength,[1]],['GT8-70D/N',longLengths,longLength,[1,3]]
+  ]){
+    const panes=[...vehicleDrawing(model).matchAll(/<rect x="([^"]+)" y="22\.4" width="([^"]+)"[^>]+fill="#334b5b"/g)]
+      .map(([,x,width])=>[Number(x),Number(width)])
+    for(const section of sections){
+      const start=lengths.slice(0,section).reduce((a,b)=>a+b,0)+section*longPitch
+      const left=10+start*468/total,right=left+lengths[section]*468/total
+      const found=panes.filter(([x,width])=>x+width/2>left&&x+width/2<right)
+      assert.equal(found.length,1,`${model} section ${section}`)
+      assert.ok(Math.abs(found[0][1]-2.28*468/total)<1e-6)
+    }
+  }
+})
+
+test('GT6, GT8, NET and ET bodies and couplers follow both curves and grades',()=>{
   const curve={at:s=>[40*Math.cos(s/40),s*.03,-40*Math.sin(s/40)]}
-  for(const [id,count] of [['5',4],['1',8],['S1',10],['S5',8]]){
+  for(const [id,count] of [['5',4],['2',5],['1',8],['S2',8],['S1',10],['S5',8]]){
     let leaves
     const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture(),
       doorLight:doors=>{leaves=doors}}
     const train=vehicle(id,mat)
+    if(id==='2'){
+      assert.equal(train.model,'GT8-70D/N')
+      assert.equal(train.cars.length,5)
+      assert.equal(train.length,39.686)
+    }
+    if(id==='1'||id==='S2'){
+      assert.equal(train.model,'GT6-70D/N')
+      assert.equal(train.cars.length,6)
+    }
     for(const reverse of [false,true]){
       train.move(curve,150,1,0,reverse,reverse?-1:1,1<<(count-1))
       train.group.updateMatrixWorld(true)
@@ -97,7 +233,7 @@ test('GT6, NET and ET bodies and couplers follow both curves and grades',()=>{
       assert.ok(leaves.slice(0,-2).every(leaf=>leaf.locked))
       assert.ok(leaves.slice(-2).every(leaf=>!leaf.locked))
       const link=train.group.getObjectByName('Kupplung')
-      if(id==='5'){assert.equal(link,undefined);continue}
+      if(id==='5'||id==='2'){assert.equal(link,undefined);continue}
       const rear=new T.Vector3(0,.63,0).applyMatrix4(train.cars[3].matrixWorld)
       const end=new T.Vector3(0,0,1).applyMatrix4(link.matrixWorld)
       assert.ok(end.distanceTo(rear)<1e-6,id)

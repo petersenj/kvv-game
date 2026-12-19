@@ -1,5 +1,5 @@
 import { platformSide,exitSide,boardingEdge } from '../stations/regional/regional-platforms-data.js'
-import { doorCentersFor,vehicleLength,regionalVehicle } from '../vehicles/vehicle-layout.js'
+import { doorCentersFor,vehicleLength,vehicleMaxSpeed } from '../vehicles/vehicle-layout.js'
 import { atPlatform,releaseAt,stopTarget,stopZone,doorDuration,dwell } from './boarding.js'
 import { returnPath } from '../network/terminal-rails.js'
 import { switchRail,reverseRail,growRail } from '../network/rail-drive.js'
@@ -116,8 +116,7 @@ export class Simulation {
   }
   get maxSpeed(){
     if(this.free)return this.service.sprint?320:160
-    // GT6-70D/N and NET 2012 are both rated for 80 km/h (KIT, table 3.1).
-    return regionalVehicle(this.service)?100:80
+    return vehicleMaxSpeed(this.service)
   }
 
   switch(turn) {

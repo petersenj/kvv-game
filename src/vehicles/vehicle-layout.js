@@ -1,3 +1,5 @@
+import fleet from '../data/vehicle-types.json' with {type:'json'}
+
 // Metres aft of the front coupler. All door, passenger and platform
 // calculations share these centres, including the short request stops.
 // VBK Citylink, side elevation on p. 25. The drawing is scaled to
@@ -7,22 +9,49 @@ export const localPitch=.37
 export const doorCenters=[6.73,10.85,18.6,26.35,30.47]
 export const regionalDoors=[5.51,10.74,26.26,31.49]
 export const sprintDoors=[5.2,14.8]
-// Short vehicle of lines 1, 5 and S2: 29.9 m of sections including the usual articulation gaps.
-export const shortLengths=[12.08,5,12.08]
-export const shortPitch=localPitch
-export const shortDoors=[5,9,20.9,24.9]
+// Estimated from the GT6 side elevation and fitted to the published lengths
+// over couplers. The GT8's door-bearing middle section is an estimate.
+// https://www.trampicturebook.de/tram/astolfi/karlsruhe/gt670dn-X800.gif
+export const longLengths=[12.793,2.9,5.9,2.9,12.793]
+export const longPitch=.6
+export const longLength=39.686
+export const longDoors=[6.7,10.96,19.843,28.726,32.986]
+export const shortLengths=[longLengths[0],longLengths[1],longLengths[4]]
+export const shortPitch=longPitch
+export const shortLength=29.686
+export const shortDoors=[6.7,10.96,18.726,22.986]
+// Local window edges in each section, from front to rear.
+const gtEndWindows=[[1.048,1.87,true],[2.29,3.9],[4.08,5.68],[7.68,9.97],[11.96,12.72]]
+const gtRearWindows=gtEndWindows.map(([a,b,cab])=>[longLengths[4]-b,longLengths[4]-a,cab]).reverse()
+const gtShortWindows=[[.31,2.59]]
+const gtMiddleWindows=[[.31,2.05],[3.85,5.59]]
+export const gt6Windows=[gtEndWindows,gtShortWindows,gtRearWindows]
+export const gt8Windows=[gtEndWindows,gtShortWindows,gtMiddleWindows,gtShortWindows,gtRearWindows]
 // Free space between the noses of two coupled vehicles.
 export const couplerGap=.9
 const codeOf=service=>service.vehicle||service.id
-export function regionalVehicle(service){
-  const code=service.vehicle||service.id
-  return code==='6'||code==='ET2010'||(/^(?:S|FEX)/.test(code)&&!['S1','S11','S12','S2'].includes(code))
+export function vehicleType(service){
+  if(service.sprint)return 'sprint'
+  const code=codeOf(service)
+  for(const [type,config] of Object.entries(fleet.types)){
+    if(config.lines.includes(code))return type
+  }
+  for(const [type,config] of Object.entries(fleet.types)){
+    if(config.prefixes?.some(prefix=>String(code).startsWith(prefix)))return type
+  }
+  return fleet.default
 }
-export const shortVehicle=service=>!service.sprint&&['1','5','S2'].includes(codeOf(service))
-export const coupledVehicle=service=>!service.sprint&&['1','S1','S11','S2','S5','ET2010'].includes(codeOf(service))
-export const shortLength=29.9
-export const unitLength=service=>service.sprint?20:shortVehicle(service)?shortLength:regionalVehicle(service)?37:37.2
-export const unitDoorCentersFor=service=>service.sprint?sprintDoors:shortVehicle(service)?shortDoors:regionalVehicle(service)?regionalDoors:doorCenters
+export const regionalVehicle=service=>vehicleType(service.sprint?{...service,sprint:false}:service)==='regional'
+export const shortVehicle=service=>vehicleType(service)==='short'
+export const longVehicle=service=>vehicleType(service)==='long'
+export const coupledVehicle=service=>!service.sprint&&fleet.coupledLines.includes(codeOf(service))
+export function vehicleMaxSpeed(service){
+  const type=vehicleType(service),speed=fleet.types[type]?.maxSpeed
+  if(!Number.isFinite(speed)||speed<=0)throw Error('Invalid maximum speed for vehicle type '+type)
+  return speed
+}
+export const unitLength=service=>service.sprint?20:shortVehicle(service)?shortLength:longVehicle(service)?longLength:regionalVehicle(service)?37:37.2
+export const unitDoorCentersFor=service=>service.sprint?sprintDoors:shortVehicle(service)?shortDoors:longVehicle(service)?longDoors:regionalVehicle(service)?regionalDoors:doorCenters
 export const vehicleLength=service=>coupledVehicle(service)?2*unitLength(service)+couplerGap:unitLength(service)
 const coupledDoors=new Map()
 export function doorCentersFor(service){
