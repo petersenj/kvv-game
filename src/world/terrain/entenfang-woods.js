@@ -8,7 +8,7 @@ const tile=192,spacing=4.5,radius=4.2
 const colors=[0x98b568,0x8aaa57,0xa1b964,0x87a65a,0x9ea951,0x77935d,0xafbd72]
 const cache=new Map()
 
-function survey(ix,iz){
+export function treeSurvey(ix,iz){
   const key=ix+','+iz
   if(cache.has(key))return cache.get(key)
   const parks=[],areas=[],trees=[],raw=roads[key]
@@ -90,7 +90,7 @@ export function entenfangWoods(ix,iz){
   if((ix!==-16&&ix!==-15)||iz!==-4)return []
   const parks=[],areas=[],trees=[],streets=[]
   for(let i=ix-1;i<=ix+1;i++)for(let j=iz-1;j<=iz+1;j++){
-    const data=survey(i,j)
+    const data=treeSurvey(i,j)
     parks.push(...data.parks)
     areas.push(...data.areas)
     trees.push(...data.trees)

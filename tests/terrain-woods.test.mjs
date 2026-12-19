@@ -383,3 +383,23 @@ test('Kühler Krug foliage fills the B10 side while leaving paths, fields, water
   for(const city of cities)city.traverse(o=>o.geometry?.dispose())
   for(const material of mat.shared)material.dispose()
 })
+
+test('Nordstadt trees use the mapped coordinates and clear the tracks in adjacent tiles',async()=>{
+  const {default:trees}=await import('../src/data/nordstadt-trees.json',{with:{type:'json'}})
+  const graph=getRailGraph(),seen=[]
+  for(const [key,points] of Object.entries(trees)){
+    const [ix,iz]=key.split(',').map(Number)
+    assert.ok(roads[key])
+    const d=new Details(),b=new Batch()
+    parkTrees({ix,iz,d,b,r:()=>assert.fail('Changed the road tile random sequence')})
+    assert.equal(d.crowns.length,7*points.length)
+    for(const [i,[u,v]] of points.entries()){
+      assert.deepEqual([d.crowns[i*7+2],d.crowns[i*7+4]],[u/10,v/10])
+      const x=ix*192+u/10,z=iz*192+v/10
+      assert.equal(graph.nearby(x,z,8.99).length,0)
+      assert.ok(seen.every(([a,b])=>Math.hypot(a-x,b-z)>=5.59))
+      seen.push([x,z])
+    }
+  }
+  assert.ok(seen.length>400)
+})

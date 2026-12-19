@@ -1,7 +1,8 @@
 // Street furniture and vegetation share the same two opaque batches as roads.
 // Positions, bearings, clearances and densities come from build-roads.py.
 import { entenfangFoliage } from '../terrain/entenfang-woods.js'
-import { S, tint } from '../../rendering/geometry.js'
+import nordstadt from '../../data/nordstadt-trees.json' with {type:'json'}
+import { S, tint, random } from '../../rendering/geometry.js'
 import { tileMask } from '../terrain/terrain-woods.js'
 import { groundElevation } from '../terrain/terrain-dem.js'
 import { spray,shrub,roundCrown,bough } from '../foliage.js'
@@ -190,6 +191,17 @@ export const durlachPestalozzischuleTrees=[
   [4546,411,12,6.8],[4574,411,10.8,6.4],[4588,418,12.6,7.2]
 ]
 export function parkTrees(ctx){
+  const planted=nordstadt[ctx.ix+','+ctx.iz]
+  if(planted){
+    // Use the existing low-detail tree batches. A separate seed leaves
+    // parked cars and roadside vegetation unchanged after each import.
+    const extra={...ctx,r:random(1+Math.abs(ctx.ix*65536+ctx.iz))}
+    for(const [x,z,pine] of planted){
+      const height=8+extra.r()*6
+      tree(extra,x/10,z/10,height,4.6+extra.r(),pine,false)
+    }
+    return
+  }
   if((ctx.ix===-16||ctx.ix===-15)&&ctx.iz===-4){
     entenfangFoliage(ctx)
     return

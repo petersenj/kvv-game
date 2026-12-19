@@ -45,6 +45,16 @@ Auch die Kurzfahrten der Linie 1 zur Auer Straße und Pfinztalstraße sind vom G
 
 Die Baumkarten am Entenfang ergänzt [entenfang-woods.js](../src/world/terrain/entenfang-woods.js) zur Laufzeit. Die Freiflächen am östlichen Rand sind auf die Baumkarten Richtung Kühler Krug abgestimmt.
 
+### Baumstandorte in der Nordstadt
+
+Die zusätzlichen Standorte stammen aus dem [Baumkataster der Stadt Karlsruhe](https://transparenz.karlsruhe.de/dataset/fachplane-baumkataster) vom 19.12.2026 ([dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0)). Der Import wählt Bäume bis 85 m neben den Straßenbahngleisen aus. Er prüft Abstände zu Gleisen, Straßen, Gebäuden und vorhandenen Bäumen. Die Positionen in `src/data/nordstadt-trees.json` sind in Dezimetern relativ zur Kachel gespeichert. Die dritte Zahl kennzeichnet Nadelbäume. Die Größen sind geschätzt.
+
+```sh
+mkdir -p raw-data
+curl -fLsS 'https://geoportal.karlsruhe.de/ags04/rest/services/Hosted/Baumkataster/FeatureServer/2/query?where=stadtteil%3D%27Nordstadt%27&outFields=stadtteil%2Cbaumart_allgemein&outSR=25832&returnGeometry=true&f=json' -o raw-data/nordstadt.json
+node scripts/build-nordstadt-trees.mjs raw-data/nordstadt.json
+```
+
 ### Beispiel für eine Aktualisierung der Gebäudedaten
 
 Die regionalen Werkzeuge erwarten fünf [Geofabrik-Auszüge](https://download.geofabrik.de/europe/germany.html) desselben Stands mit den Namen `karlsruhe.osm.pbf`, `stuttgart.osm.pbf`, `freiburg.osm.pbf`, `tuebingen.osm.pbf` und `rheinland-pfalz.osm.pbf`. Für die Abgrenzung des Stadtmodells brauchst du zusätzlich `cityjson.zip`. Die folgenden Befehle schreiben neue Spieldaten. Nutze sie nur bei einem beabsichtigten Import.
