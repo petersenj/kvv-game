@@ -106,6 +106,10 @@ export function returnPath(ids,key){
   }
   const back=ids.slice().reverse()
   for(let i=0;i<back.length;i++){
+    // The two directions serve different platforms across the Allee.
+    // Reversing the original stop ID would reuse the same one-way rail.
+    if(back[i]==='08121:23'&&back[i-1]==='08121:31002')back[i]='08121:24'
+    if(back[i]==='08121:24'&&back[i+1]==='08121:31002')back[i]='08121:23'
     if(back[i]!=='k18')continue
     if(back[i-1]==='k19'&&back[i-2]==='k17'){
       back.splice(i-1,1)

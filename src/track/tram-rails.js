@@ -46,6 +46,13 @@ function fitPair(x,z,gap,stop,survey,tail=0){
 // [reach along each approach, minimum measured gap, maximum measured gap]
 // A stop-pair key limits the exception to the approach from its first stop.
 const localPairs={
+  // Follow the wider approaches to the three island platforms in Heilbronn.
+  '08121:31002/08121:31001':[400,2.61,13],
+  '08121:31001/08121:31003':[800,2.61,8],
+  '08121:31003/08121:31004':[800,2.61,8],
+  // Both tram tracks skirt the freight yard. The closer sidings are
+  // standard railway ways and are excluded by the tram flag in crossSection.
+  '08121:31004/08121:31501':[1100,2.61,11.5],
   k505:[335,2.61,10.2],k1103:[167,2.61,7.5],
   k408:[86,2.12,5.16],k405:[80,2.31,5.16],k302:[94,2.27,5.16],
   k602:[72,2.29,5.16],k624:[83,2.21,5.16],k37w:[68,2.15,5.16],

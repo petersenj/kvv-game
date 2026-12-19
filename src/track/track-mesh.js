@@ -139,6 +139,7 @@ export function buildSection(track,start,mat) {
     (a.id==='k58'||a.id==='k501'||a.id==='08121:1114'&&a.railRef==='3'))
   const junctions=route.branches.filter(a=>Math.abs(a.pos-start)<120)
   const plaza=route.stops.find(q=>q.id==='k89'&&Math.abs(q.pos-start)<245)
+  const merging=[]
   for(let s=start;s<start+48;s+=step){
     const from=s, to=s+step
     if(to<track.begin || from>track.finish)continue
@@ -154,7 +155,13 @@ export function buildSection(track,start,mat) {
     const single=track.railOffset((s+to)*.5)<.055
     const d=py?projection(py.pos,north?1:-1,(s+to)/2):0
     const approach=d>=53&&d<204
+    const first=b.p.length
     railway(b,from,to,approach&&d>150||stop&&!stop.surface,single,altitude>11.38,track.bed[s+600])
+    // A paired span can end on a single rail. Its end vertices still
+    // need the lateral shift, even when the gap there has reached zero.
+    // Keep poles and other single-track scenery out of this correction.
+    if(!single&&(track.railOffset(from)<=.055||track.railOffset(to)<=.055))
+      merging.push([first,b.p.length])
     if(approach){
       pyramidApproach(b,from,to,py,north)
       continue
@@ -186,7 +193,7 @@ export function buildSection(track,start,mat) {
     const s=-b.p[j+2]
     let f=frames.get(s)
     if(!f){f=track.frame(s); frames.set(s,f)}
-    if(x<-2.32&&f.offset>.055)x+=3.75-2*f.offset
+    if(x<-2.32&&(f.offset>.055||merging.some(([lo,hi])=>j>=lo&&j<hi)))x+=3.75-2*f.offset
     else if(x===-1.875)x+=1.875-f.offset
     b.p[j]=f.x-base.x+x*f.c
     b.p[j+1]+=f.y-base.y
