@@ -26,8 +26,10 @@ as evidence of a real-world sign.
 - A board with both 1 and 2 markings applies to both lengths.
 
 Use the appropriate mapped position for each length. A missing caption in
-the source does not prove that the real board is unmarked; document any
-uncertain assignments rather than presenting inferred markings as surveyed.
+the source does not prove that the real board is unmarked. Where a separate
+longer-train board exists, show an inferred 1 on an uncaptioned single-unit
+board to distinguish it; document that the marking is inferred. Never add
+an inferred 2 to a longer-train board.
 
 ## Related game behaviour
 
@@ -56,8 +58,9 @@ Eggenstein Spöcker Weg. Linkenheim Friedrichstraße towards Karlsruhe has
 a board captioned 1;2 and a separate GT 8+8 board. At Leopoldshafen
 Viermorgen in both directions and Leopoldshafen Frankfurter Straße towards
 Hochstetten, the nearer single-unit board has no caption in the snapshot.
-Its single-unit assignment is provisional; the game keeps that target but
-does not add an inferred 1 to the board. The actual marking needs checking.
+Its single-unit assignment is provisional; the game keeps that target and
+adds an inferred 1 to distinguish it from the longer-train board. The actual
+marking needs checking.
 
 Estimated boards are attached to simulated signals where these are rendered,
 and otherwise placed separately at the platform end. Those signals and board

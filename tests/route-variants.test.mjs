@@ -243,7 +243,7 @@ test('S1 and S11 preserve the stopping position through the Hochstetten loop',()
   }
 })
 
-test('Length-specific H boards retain mapped captions without inventing markings',t=>{
+test('Length-specific H boards distinguish single units without inferring 2',t=>{
   const previous=globalThis.document,labels=[]
   t.after(()=>{
     if(previous===undefined)delete globalThis.document
@@ -254,6 +254,7 @@ test('Length-specific H boards retain mapped captions without inventing markings
   })})}
   const service=route(lines.findIndex(line=>line.id==='S1'),true)
   const align=signalAlignment(new Simulation(service).track)
+  const alignSouth=signalAlignment(new Simulation(route(lines.findIndex(line=>line.id==='S1'),false)).track)
   const sites=new Map([...signalTiles().values()].flat().map(site=>[site.id,site]))
   function render(site,state=align(site)){
     labels.length=0
@@ -266,9 +267,11 @@ test('Length-specific H boards retain mapped captions without inventing markings
     return [...labels]
   }
   assert.deepEqual(render(sites.get(5200884119)),['GT 8+8'])
-  assert.deepEqual(render(sites.get(5109192580)),[])
-  assert.deepEqual(render(sites.get(12987893975),{active:true,singleBoard:true}),[])
-  assert.deepEqual(render(sites.get(12809499468)),[])
+  assert.deepEqual(render(sites.get(5109192580)),['1'])
+  assert.deepEqual(render(sites.get(12987893975),alignSouth(sites.get(12987893975))),['1'])
+  assert.deepEqual(render(sites.get(12809499468)),['1'])
+  assert.deepEqual(render(sites.get(12988135161)),[])
+  assert.deepEqual(render(sites.get(12988012099)),[])
   assert.deepEqual(render(sites.get(12966870963)),['1'])
   assert.deepEqual(render(sites.get(12966870962)),['2 GT 8+8'])
   assert.deepEqual(render(sites.get(4434071429)),['1'])
