@@ -10,7 +10,11 @@ import { fanSign,vehicleDrawing } from './wayfinding.js'
 import { coupledVehicle } from '../vehicles/vehicle-layout.js'
 import { makeService, plannedService, shortestPath } from '../network/network.js'
 import { returnPath } from '../network/terminal-rails.js'
+import { modes } from '../world/world.js'
+import { contact, independent, introduction, projectDetails } from './project-info.js'
+import { mailDraft, tripReport } from './feedback.js'
 const duration=s=>Math.floor(s/60)+' min '+String(Math.floor(s%60)).padStart(2,'0')+' s'
+const web=typeof __WEB__!=='undefined'&&__WEB__
 export function menus(api){
   const menu=$('menu')
   let disposeMenu
@@ -105,6 +109,41 @@ export function menus(api){
     $('back').onclick=help
   }
   function schedule(){openSchedule(api,show,close)}
+  function project(){
+    show('Info &amp; Kontakt',`<div class="project"><p>${introduction}</p>${projectDetails}
+      <p>${independent}</p></div><button id="back">Zurück</button>`)
+    $('back').onclick=pause
+  }
+  function report(){
+    const {sim,world}=api
+    show('Fehler hier melden',`<div class="report">
+      <label for="description">Was stimmt an dieser Stelle nicht?</label>
+      <textarea id="description" rows="3" placeholder="Zum Beispiel fehlt hier eine Weiche …"></textarea>
+      <label for="reportText">Fahrtdaten</label>
+      <textarea id="reportText" rows="5"></textarea>
+      <p>Du kannst alle Angaben ändern. Erst im Mailprogramm sendest du den Bericht an <strong>${contact}</strong>.</p>
+      <a class="compose" id="compose">E-Mail vorbereiten ${icon('arrow')}</a>
+      <button id="copyReport">Bericht kopieren</button>
+      <p role="status" id="copyStatus"></p></div><button id="back">Zurück</button>`)
+    const field=$('reportText'),description=$('description'),status=$('copyStatus')
+    field.value=tripReport(sim,modes[world.mode],world.train.model)
+    const text=()=>[description.value,field.value].filter(Boolean).join('\n\n')
+    function updateDraft(){
+      $('compose').href=mailDraft(text())
+      status.textContent=''
+    }
+    field.oninput=description.oninput=updateDraft
+    updateDraft()
+    $('copyReport').onclick=async()=>{
+      try{
+        await navigator.clipboard.writeText(text())
+        status.textContent='Bericht kopiert.'
+      }catch{
+        status.textContent='Bitte kopiere die Angaben aus den Textfeldern manuell.'
+      }
+    }
+    $('back').onclick=pause
+  }
   function pause(){
     const {sim}=api
     show('Fahrt pausiert',`<div class="trainLegend">${vehicleDrawing(api.world.train.model)}
@@ -121,7 +160,14 @@ export function menus(api){
       <button id="guide">${icon('help')} Steuerung</button></div>
       <button id="switchTrain" ${sim.v||api.world.walk||!['open','closed'].includes(sim.doorMode)?'disabled':''}>${icon('train')}${sim.service.sprint?'Zurück zum Linienfahrzeug':'Sprint 320 · Freie Fahrt'}</button>
       <button id="reset">${icon('reset')} Fahrt neu starten</button>
+      <div class="support">
+        <button id="report">${icon('pin')} Fehler hier melden</button>
+        ${web?'<a id="info" href="/info" target="_blank" rel="noopener">Info &amp; Kontakt ↗</a>':
+          `<button id="info">${icon('info')} Info &amp; Kontakt</button>`}
+      </div>
       <button class="subtle" id="sources">Datenquellen · Stadt Karlsruhe · © OpenStreetMap</button>`)
+    $('report').onclick=report
+    if(!web)$('info').onclick=project
     if($('planPause'))$('planPause').onclick=schedule
     $('visitPause').onclick=()=>routes(false,true)
     $('resume').onclick=api.resume;$('choose').onclick=()=>routes()

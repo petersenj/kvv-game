@@ -71,7 +71,9 @@ export class Simulation {
     return !!this.doors&&this.doorMask!==(1<<doorCentersFor(this.service).length)-1
   }
   get platformRef(){
-    const stop=this.next||this.here
+    return this.platformRefAt(this.next||this.here)
+  }
+  platformRefAt(stop){
     if(stop.virtual)return ''
     return stop.railRef||boardingEdge(this.track,stop)?.ref||stop.platformCode
   }

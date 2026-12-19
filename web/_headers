@@ -11,6 +11,8 @@
   Cache-Control: public, no-cache, no-transform
 /hbf
   Cache-Control: public, no-cache, no-transform
+/info
+  Cache-Control: public, no-cache, no-transform
 /version.txt
   Cache-Control: no-store
 /assets/*

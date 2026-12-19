@@ -64,6 +64,14 @@ try{
   await click('planResume')
   await press('Escape')
   await page.waitForSelector('#menu[open] #resume')
+  if(!live){
+    await click('info')
+    assert.equal(await page.getAttribute('.project .address','href'),'mailto:tin@tin.codes')
+    await click('back')
+    await click('report')
+    assert.match(await page.inputValue('#reportText'),/Durlacher Tor/)
+    await click('back')
+  }
   await press('Escape')
   await page.waitForSelector('#menu:not([open])',{state:'attached'})
   await capture('initial')

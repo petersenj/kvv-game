@@ -21,6 +21,8 @@
 #rail-progress i:first-child{left:-4px}
 #rail-foot{display:flex;align-items:baseline;justify-content:space-between;gap:8px;line-height:1.4;color:#a6bbc9;font-size:clamp(11px,1vw,14px)}
 #rail-foot a{color:inherit;text-underline-offset:2px;text-align:right}
+#rail-foot a:first-child{color:var(--gold);font-weight:700;white-space:nowrap}
+@media(max-width:550px){#rail-foot span{display:none}}
 #rail-retry{padding:10px 20px;color:#0b1720;background:var(--gold);border-radius:4px;font-size:16px;font-weight:700;margin-bottom:12px}
 #loader.rail-resume{background:rgba(4,12,22,.58)}
 #loader.rail-resume #rail-art,#loader.rail-resume #rail-foot{display:none}

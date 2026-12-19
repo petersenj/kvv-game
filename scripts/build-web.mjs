@@ -8,6 +8,7 @@ import {buildGame, bundleOptions, read, styles, template} from './build-common.m
 import {writeWebBuild} from './build-output.mjs'
 import {districtKey, layers} from '../web/regions.js'
 import {starts} from '../web/starts.js'
+import {infoPage} from '../web/info.js'
 
 async function buildSurvey(asset) {
   const groups = new Map(), core = {}, districts = {}
@@ -91,6 +92,11 @@ async function generate(out) {
   }
   for (const start of starts) {
     const cover = await screenshot(start.wide, start.image)
+    if (start.path === 'hbf') {
+      const css = (await read('web/info.css')).replace('inter.woff2', fonts.inter.url)
+      const style = await asset('info', 'css', css)
+      await write('info.html', infoPage({cover, alt: start.alt, style: style.url}))
+    }
     const portrait = await screenshot(start.tall, start.image + '-hoch')
     const values = {...start, cover, portrait, width: 1600, height: 900, font: fonts.barlow.url, game: game.url, style: style.url}
     const fill = markup => markup.replace(/\{(\w+)\}/g, (_, name) => {

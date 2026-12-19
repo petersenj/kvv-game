@@ -26,7 +26,7 @@ assert(!offline.includes('<script src='), 'Externes Skript in der Offlinefassung
 const pages = starts.map(s => (s.path || 'index') + '.html')
 const staticFiles = ['icon.svg', '_headers']
 const entries = await readdir(root, {withFileTypes: true})
-assert.deepEqual(entries.map(e => e.name).sort(), [...pages, ...staticFiles, 'assets'].sort())
+assert.deepEqual(entries.map(e => e.name).sort(), [...pages, ...staticFiles, 'assets', 'info.html'].sort())
 for (const e of entries) assert(e.name === 'assets' ? e.isDirectory() : e.isFile(), e.name)
 for (const file of staticFiles) {
   assert((await readFile(join(root, file))).equals(await readFile(join('web', file))), file)
@@ -41,8 +41,12 @@ function references(text) {
 for (const name of pages) {
   const page = await readFile(join(root, name), 'utf8')
   checkPage(name, page)
+  assert(page.includes('href="/info"'), name + ' · Link zur Infoseite fehlt')
   references(page)
 }
+const info = await readFile(join(root, 'info.html'), 'utf8')
+assert(info.includes('href="mailto:tin@tin.codes"') && !info.includes('<script'))
+references(info)
 const dir = join(root, 'assets')
 for (const name of referenced) {
   const match = name.match(/-([a-f0-9]{20})\.(js|css|json|jpg|woff2)$/)

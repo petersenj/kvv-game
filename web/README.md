@@ -9,6 +9,8 @@ Die Onlinefassung läuft auf [kvv.tin.codes](https://kvv.tin.codes/). Für die O
 | [Bretten](https://kvv.tin.codes/bretten) | S4 am Bahnhof in Bretten |
 | [Hauptbahnhof](https://kvv.tin.codes/hbf) | Linie 2 auf dem Bahnhofsvorplatz in Karlsruhe |
 
+Die Seite [Info & Kontakt](https://kvv.tin.codes/info) ist ohne JavaScript und WebGL lesbar. Unter **Pause → Fehler hier melden** kannst du deine Beobachtung und die Fahrtdaten bearbeiten. Kopiere den Bericht oder öffne ihn als Entwurf im Mailprogramm. Das Spiel verschickt keine Nachrichten.
+
 Mit **T** schließt du die Türen. Halte **W** zum Fahren oder **S** zum Bremsen. **G** schaltet die freie Fahrt um. **Z** wechselt im Stand zum Sprint. In der freien Fahrt startet **V** die Dauerfahrt und schließt offene Türen. **Q** und **E** stellen die nächste Weiche. Mit **L** öffnest du den Netzplan und mit **O** die Gleiswahl.
 
 ## Streckenlimits

@@ -5,6 +5,7 @@ import {modes} from '../world/world.js'
 import {canWalk} from '../simulation/walk.js'
 import {timetableTime,preciseClock,countdown,punctuality} from '../simulation/timetable.js'
 const paths={
+ info:'M22 12a10 10 0 11-20 0 10 10 0 0120 0ZM12 11v6M12 7v.25',
  schedule:'M4 5h16v15H4zM4 10h16M9 10v10M4 15h16M8 3v4m8-4v4',
  walk:'M15 5a1.65 1.65 0 1 1 0-3.3A1.65 1.65 0 0 1 15 5ZM5 12l1.5-3 5.3-2.2 3.8 4.7L19 13M12 7l-2 7 4 3 1 5M10 14l-2 5-4 2',
  left:'M15 5l-7 7 7 7',
