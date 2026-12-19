@@ -2,7 +2,6 @@ import {strFromU8} from 'fflate'
 import {decodeBase64, inflateBytes} from '../shared/packed-data.js'
 import { runningRef } from '../network/berths.js'
 import { platformCode } from '../network/platform-codes.js'
-import { stopTarget } from './boarding.js'
 import feed from '../data/timetable-data.json' with {type:'json'}
 
 // Service time is local civil time, independent of the browser's clock or
@@ -117,6 +116,11 @@ export function scheduledDepartures(id,{time=0,ref='',next,prev,limit=3,horizon=
 
 // The player's service can be diverted, reverse or use a manually selected
 // platform. Its presence comes from the simulation, never from a fake ETA.
+export function hasDeparted(sim,stop){
+  // Static station previews have no live track or vehicle selection.
+  return sim.s>(sim.stopTarget?.(stop)??stop.pos)+8
+}
+
 export function departureRows(route,other,stop,ref='',sim={},limit=3){
   if(!stop)return []
   const stops=route?.stops||[]
@@ -133,7 +137,7 @@ export function departureRows(route,other,stop,ref='',sim={},limit=3){
   const board=ref||(other?displayTrack(stop.id,current.oppositeCode):active)||''
   const correct=!board||!active||platformMatch(board,active)
   const playerTrack=i>=0&&!other&&correct&&!stop.background&&(sim.free||!current.nonstop)
-  const left=sim.s>stopTarget(sim.track,current)+8
+  const left=hasDeparted(sim,current)
   const time=timetableTime(sim)
   const plan=board||next||prev?scheduledDepartures(stop.id,{ref:board,next,prev,time,limit:limit+1}):[]
   // Keep the same-minute duplicate hidden after the train has left the

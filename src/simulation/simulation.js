@@ -234,7 +234,8 @@ export class Simulation {
     return stops[i]
   }
   get next() { return this.call() }
-  get remaining() { return this.next ? stopTarget(this.track,this.next) - this.s : 0 }
+  stopTarget(stop) { return stopTarget(this.track,stop) }
+  get remaining() { return this.next ? this.stopTarget(this.next) - this.s : 0 }
   get speed() { return this.v * 3.6 }
   get limit() { return this.track.speeds.at(this.s).limit }
   get limitEstimated() { return this.track.speeds.at(this.s).estimated }

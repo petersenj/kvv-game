@@ -1,8 +1,7 @@
 import * as T from 'three'
 import { Batch, S, canvas } from '../../rendering/geometry.js'
 import { kiosk, makeSigns, stationClock } from '../../rendering/signage.js'
-import { departureRows,scheduledDepartures,timetableClock,timetableDate,timetableTime,lineColours } from '../../simulation/timetable.js'
-import { stopTarget } from '../../simulation/boarding.js'
+import { departureRows,hasDeparted,scheduledDepartures,timetableClock,timetableDate,timetableTime,lineColours } from '../../simulation/timetable.js'
 import { roofProfile } from './regional-platforms-structures.js'
 import { hasProfile } from './platform-profile.js'
 import { slabHeight } from './regional-platform-grade.js'
@@ -707,7 +706,7 @@ export function makeFixtures(mat,station){
   function update(sim){
     const tick=Math.floor(timetableTime(sim))
     if(clock && tick!==second){stationClock(tick,clock);second=tick}
-    const passed=stop&&sim.s>stopTarget(sim.track,stop)+8
+    const passed=stop&&hasDeparted(sim,stop)
     if(refresh && (sim.service!==service||minute!==Math.floor(tick/60)||passed!==departed)){
       service=sim.service
       minute=Math.floor(tick/60)

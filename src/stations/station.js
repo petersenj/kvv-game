@@ -10,8 +10,8 @@ export { hallStart,hallEnd } from './tunnel/station-tunnel.js'
 import { S,glow,place } from '../rendering/geometry.js'
 import { StationBatch,stationFrame,platformRecess } from './station-geometry.js'
 import { stationBoard,stationClock,trackNumber,departureBoard,poster,lineMap,kiosk,makeSigns } from '../rendering/signage.js'
-import { timetableTime } from '../simulation/timetable.js'
-import { estimatedBoardOffset,platformSignalZ,stopBoardLead,stopBoardOffset,stopBoardSources,stopTarget } from '../simulation/boarding.js'
+import { hasDeparted,timetableTime } from '../simulation/timetable.js'
+import { estimatedBoardOffset,platformSignalZ,stopBoardLead,stopBoardOffset,stopBoardSources } from '../simulation/boarding.js'
 
 const steel=0x9ca8af, graphite=0x273342
 export const platformHeight=.375
@@ -150,7 +150,7 @@ export function buildStation(track,stop,mat) {
       stationClock(tick,clock)
       second=tick
     }
-    const changed=route!==sim.service,now=Math.floor(tick/60),passed=sim.s>stopTarget(track,stop)+8
+    const changed=route!==sim.service,now=Math.floor(tick/60),passed=hasDeparted(sim,stop)
     if(changed||minute!==now||passed!==departed){
       route=sim.service
       minute=now;departed=passed
