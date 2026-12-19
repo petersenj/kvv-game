@@ -1,0 +1,39 @@
+/* Compact dispatch desk on short screens, including landscape phones. */
+#walkBar{background:#101b23e6;border-block-start:2px solid var(--accent)}
+#walkBar #leaveWalk{text-shadow:none;border-radius:2px}
+#speed:has(.triple) #limit{right:-.45em}
+#trackline .future{background:#0d141b}
+@media(min-width:1101px) and (max-width:1450px){
+  body:has(#junction:not([hidden])) #viewName{display:none}
+  body:has(#junction:not([hidden])) #view{width:44px;padding:0}
+  #junction{max-width:31vw}
+}
+@media (max-height:680px){
+  dialog:has(#resume) .dialogHead{padding-block:14px;margin-bottom:12px}
+  dialog:has(#resume) .trainLegend{margin-block:0 6px}
+  dialog:has(#resume) .pauseSummary{padding-block:7px 12px}
+  dialog:has(#resume) button{min-height:39px}
+  dialog:has(#resume) #sources{min-height:18px}
+}
+@media (orientation:landscape) and (max-height:612px){
+  dialog:has(#resume)[open]{width:min(96vw,790px);display:grid;grid-template-columns:42% 1fr;height:auto;column-gap:20px;align-items:center;padding-bottom:12px}
+  dialog:has(#resume) .dialogHead{grid-column:span 2;font-size:12px;padding:10px 18px 13px;margin-bottom:9px}
+  dialog:has(#resume) .dialogHead h2{font-size:21px}
+  dialog:has(#resume) .dialogHead .fanSign{height:31px;width:31px}
+  dialog:has(#resume) .trainLegend{grid-area:2/1/4/2;gap:4px;padding-top:7px}
+  dialog:has(#resume) .pauseSummary{grid-area:4/1/5/2}
+  .pauseSummary b{font-size:17px}
+  .pauseSummary span{font-size:11px}
+  dialog:has(#resume) #resume{grid-area:5/1/6/2;margin:0}
+  dialog:has(#resume) #sources{grid-area:6/1/7/2;margin:0;font-size:10px;justify-content:center;text-align:center;padding:0}
+  dialog:has(#resume)>:is(#choose,#planPause,#visitPause,.menuGrid,#switchTrain,#reset){grid-column:2}
+  dialog:has(#resume) button{min-height:36px;font-size:12px;padding-block:6px;gap:7px}
+  dialog:has(#resume) .menuGrid button{font-size:12px;min-height:32px}
+  dialog:has(#resume) .dialogHead small{font-size:9px}
+}
+@media (max-width:361px){
+  #next{width:55vw}
+  #stop{font-size:16px}
+  #controls button#doors{font-size:11px}
+  #speed:has(.triple) #limit{top:-.55em}
+}

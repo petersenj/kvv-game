@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Simulation,lines,route} from '../src/simulation.js'
-import {doorCentersFor,regionalDoors,regionalVehicle,vehicleLength} from '../src/vehicle-layout.js'
+import {Simulation,lines,route} from '../src/simulation/simulation.js'
+import {doorCentersFor,regionalDoors,regionalVehicle,vehicleLength} from '../src/vehicles/vehicle-layout.js'
 
 test('Line 6 uses the two-cab train at every stop and after changing ends',()=>{
   const line=lines.findIndex(l=>l.id==='6')

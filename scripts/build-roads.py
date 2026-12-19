@@ -49,7 +49,7 @@ def options():
     p.add_argument('--paths', type=Path, help='Projected KVV stop-to-stop polylines from rails.py')
     p.add_argument('--city', type=Path, help='Karlsruhe city limits as projected GeoJSON')
     p.add_argument('--cache', type=Path, help='Optional directory for intermediate extracts')
-    p.add_argument('--out', type=Path, default=ROOT / 'src/roads-data.json')
+    p.add_argument('--out', type=Path, default=ROOT / 'src/data/roads-data.json')
     return p.parse_args()
 
 
@@ -326,8 +326,8 @@ def simulated_rails():
     Rendering itself only reads the results baked into the object positions.
     """
     script = """
-        import {Track,lines,route} from './src/simulation.js'
-        import {choices,makeService} from './src/network.js'
+        import {Track,lines,route} from './src/simulation/simulation.js'
+        import {choices,makeService} from './src/network/network.js'
         const seen=new Set()
         function trace(service){
           let track=new Track(service)

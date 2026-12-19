@@ -1,11 +1,11 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {railDirections,railChoice} from '../src/rail-drive.js'
-import {lines,makeService,route} from '../src/network.js'
-import {Track,Simulation} from '../src/simulation.js'
-import {boardingEdge,doorRelease} from '../src/regional-platforms-data.js'
-import {unitDoorCentersFor as doorCentersFor} from '../src/vehicle-layout.js'
-import {scheduledDepartures} from '../src/timetable.js'
+import {railDirections,railChoice} from '../src/network/rail-drive.js'
+import {lines,makeService,route} from '../src/network/network.js'
+import {Track,Simulation} from '../src/simulation/simulation.js'
+import {boardingEdge,doorRelease} from '../src/stations/regional/regional-platforms-data.js'
+import {unitDoorCentersFor as doorCentersFor} from '../src/vehicles/vehicle-layout.js'
+import {scheduledDepartures} from '../src/simulation/timetable.js'
 
 const town=['1736','1735','1734','1714','1731','1723'].map(id=>'07334:'+id)
 const [rathaus,park,halle,meisterei,bahnhof,west]=town

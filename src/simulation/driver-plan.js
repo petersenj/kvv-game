@@ -1,0 +1,61 @@
+import { label } from '../network/network.js'
+import { Track } from '../track/track.js'
+import { dwell, stopZone } from './boarding.js'
+
+const passengerStopSeconds = 10
+export const graceSeconds = 4
+
+function runningBudget(track, from, stop, speedCap) {
+  const tunnel = track.route.curves.some(curve => curve.leg === from.index && curve.underground)
+  const scheduled = (stop.pos - from.pos) / 14 + (tunnel ? 25 : 17)
+  const minimum = track.speeds.runningTime(from.pos, stop.pos, speedCap) + 2
+  return Math.ceil(Math.max(scheduled, minimum))
+}
+
+// Capture the original position and time even if the table is opened later.
+// Changing daylight shifts the displayed clock, never these deadlines.
+export function planStart(sim) {
+  if (sim.free || sim.boardingLoop) return null
+  const midway = sim.v > 0 || sim.s > sim.here.pos + stopZone
+  const wait = midway || sim.here.technical ? 0 : passengerStopSeconds
+  return {stop: sim.here, pos: sim.s, midway, time: Math.ceil(sim.time) + wait}
+}
+
+function scheduledWait(stop) {
+  if (!stop.technical) return passengerStopSeconds
+  return stop.id === 'special:leichtsand-siding' ? Math.ceil(dwell) : 0
+}
+
+// Index by service stop so skipped express calls and repeated visits to
+// the same platform keep distinct identities.
+export function makePlan(sim, start) {
+  const {service, maxSpeed} = sim
+  const rows = []
+  let track = sim.track
+  let from = start.stop
+  let departure = start.time
+  if (start.midway) from = {...from, pos: start.pos}
+  else rows[from.index] = {stop: from, departure}
+
+  for (const stop of service.stops.slice(from.index + 1)) {
+    if (stop.nonstop) continue
+    if (stop.index > track.high) track = new Track(service, null, undefined, from.index)
+    const arrival = departure + runningBudget(track, from, stop, maxSpeed)
+    departure = arrival + scheduledWait(stop)
+    rows[stop.index] = {stop, arrival, departure: stop === service.stops.at(-1) ? null : departure}
+    from = stop
+  }
+  return rows
+}
+
+export function arrivalResult(sim, error) {
+  const row = sim.schedule?.[sim.next.index]
+  if (row) row.actual = Math.floor(sim.time)
+  // Free driving retains the individual leg score without a timetable.
+  const delay = row
+    ? row.actual - row.arrival
+    : Math.round(sim.legTime - runningBudget(sim.track, sim.here, sim.next, sim.maxSpeed))
+  const latePenalty = Math.max(0, delay - graceSeconds) * .8
+  const score = Math.max(0, Math.round(100 - error * 6 - latePenalty - sim.penalty))
+  return {name: label(sim.next), error, score, delay, planned: row?.arrival}
+}

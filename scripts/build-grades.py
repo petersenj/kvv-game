@@ -21,7 +21,7 @@ from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 from height_raster import ROOT,Raster,railways
 
-SRC=ROOT/'src'
+SRC=ROOT/'src/data'
 DATUM=115.
 TRAM,BRIDGE,BORE=1,32,32768
 WIRE=8
@@ -232,8 +232,8 @@ def tram_stops(xy,idx,edge,flags):
     # boarding zone independently, without flattening the whole street.
     import subprocess
     data=subprocess.check_output(['node','--input-type=module','-e',"""
-import {route,lines,Track} from './src/simulation.js'
-import {hasRegionalPlatforms} from './src/regional-platforms-data.js'
+import {route,lines,Track} from './src/simulation/simulation.js'
+import {hasRegionalPlatforms} from './src/stations/regional/regional-platforms-data.js'
 const stops=new Map()
 for(const [i,l] of lines.entries())for(const rev of [false,true]){
   const t=new Track(route(i,rev))

@@ -1,9 +1,9 @@
 // Sweep the upper street's actual deck thickness across the openings
 // below it. All positions are in world metres. Relative knot indices
 // are inclusive and correspond to the solver in street_profiles.py.
-import {roadTunnels,crossingProfile,tileCuttings}from '../src/road-tunnels-profile.js'
-import {kerbs}from '../src/road-decks-layout.js'
-import {applyStreetGrade}from '../src/street-grades.js'
+import {roadTunnels,crossingProfile,tileCuttings}from '../src/world/roads/road-tunnels-profile.js'
+import {kerbs}from '../src/world/roads/road-decks-layout.js'
+import {applyStreetGrade}from '../src/track/street-grades.js'
 import {Vector2}from 'three'
 import {writeFileSync}from 'node:fs'
 import {execFileSync}from 'node:child_process'

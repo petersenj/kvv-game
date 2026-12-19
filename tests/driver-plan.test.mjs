@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Simulation,lines,route} from '../src/simulation.js'
-import {preciseClock,punctuality} from '../src/timetable.js'
+import {Simulation,lines,route} from '../src/simulation/simulation.js'
+import {preciseClock,punctuality} from '../src/simulation/timetable.js'
 
 function release(sim,time){
   sim.time=time

@@ -1,14 +1,14 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {DoubleSide,Group,MeshBasicMaterial,Raycaster,Vector3} from 'three'
-import {lines,makeService,route} from '../src/network.js'
-import {Simulation,Track} from '../src/simulation.js'
-import {dispose,place} from '../src/geometry.js'
-import {buildSection} from '../src/track.js'
-import {buildSidetracks} from '../src/sidetracks.js'
-import {stationProfiles} from '../src/station-profile.js'
-import {StationBatch,stationFrame} from '../src/station-geometry.js'
-import {yorckCrossing} from '../src/station-yorck.js'
+import {lines,makeService,route} from '../src/network/network.js'
+import {Simulation,Track} from '../src/simulation/simulation.js'
+import {dispose,place} from '../src/rendering/geometry.js'
+import {buildSection} from '../src/track/track-mesh.js'
+import {buildSidetracks} from '../src/track/infrastructure/sidetracks.js'
+import {stationProfiles} from '../src/stations/tram/station-profile.js'
+import {StationBatch,stationFrame} from '../src/stations/station-geometry.js'
+import {yorckCrossing} from '../src/stations/tram/station-yorck.js'
 
 function approach(line,back=false){
   const i=lines.findIndex(l=>l.id===line)

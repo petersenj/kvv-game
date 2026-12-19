@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {MeshBasicMaterial} from 'three'
-import {buildForbachShed} from '../src/depot-buildings-forbach.js'
-import {Track,lines,route} from '../src/simulation.js'
-import {getRailGraph} from '../src/sidetracks-graph.js'
+import {buildForbachShed} from '../src/stations/regional/depot-buildings-forbach.js'
+import {Track,lines,route} from '../src/simulation/simulation.js'
+import {getRailGraph} from '../src/network/sidetracks-graph.js'
 
 test('The Forbach trainshed covers active tracks and the log faces the S8 track',()=>{
   const main=new MeshBasicMaterial()

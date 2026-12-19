@@ -1,8 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Simulation,lines,route} from '../src/simulation.js'
-import {railChoice,railDirections} from '../src/rail-drive.js'
-import {doorCentersFor,vehicleLength} from '../src/vehicle-layout.js'
+import {Simulation,lines,route} from '../src/simulation/simulation.js'
+import {railChoice,railDirections} from '../src/network/rail-drive.js'
+import {doorCentersFor,vehicleLength} from '../src/vehicles/vehicle-layout.js'
 
 const s4=lines.findIndex(l=>l.id==='S4')
 const start='de:08215:1550:1:1'

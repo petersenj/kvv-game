@@ -1,7 +1,7 @@
 // Sample the same metre grid as the cab. The denominator counts service
 // visits, including shared corridors on different lines and variants.
 import assert from 'node:assert/strict'
-import {lines,route,Track} from '../src/simulation.js'
+import {lines,route,Track} from '../src/simulation/simulation.js'
 
 let runs=0,samples=0,mapped=0
 const legs=new Map()

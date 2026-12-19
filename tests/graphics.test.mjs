@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {graphicsSettings,presets,renderPlan} from '../src/graphics.js'
+import {graphicsSettings,presets,renderPlan} from '../src/rendering/graphics.js'
 
 const gpu={edge:8192,samples:4,filtering:16,mobile:false}
 const size=p=>[p.width,p.height,p.sceneWidth,p.sceneHeight]

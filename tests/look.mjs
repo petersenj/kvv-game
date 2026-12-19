@@ -2,7 +2,7 @@
 // line id, stop id, distance after the stop, zero-based camera, pan, tilt, reverse, weather.
 import {join} from 'node:path'
 import {inspectUrl,launchBrowser} from '../scripts/browser.mjs'
-import {lines} from '../src/network.js'
+import {lines} from '../src/network/network.js'
 const browser=await launchBrowser()
 const folder=process.env.CAPTURES||'dist/captures'
 const page=await browser.newPage({viewport:{width:Number(process.env.W||1440),height:Number(process.env.H||840)}})

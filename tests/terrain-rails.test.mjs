@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { railProfile } from '../src/terrain-rails.js'
-import { lineTunnelAt } from '../src/line-tunnels-path.js'
-import { Track,route } from '../src/simulation.js'
-import { lines } from '../src/network.js'
+import { railProfile } from '../src/world/terrain/terrain-rails.js'
+import { lineTunnelAt } from '../src/world/tunnels/line-tunnels-path.js'
+import { Track,route } from '../src/simulation/simulation.js'
+import { lines } from '../src/network/network.js'
 
 function ribbons(field,sim){
   const {x,z}=sim.track.frame(sim.s)

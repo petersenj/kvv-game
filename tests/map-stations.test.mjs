@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {boardingChoice,departures} from '../src/visits.js'
-import {stationDiagram,nearbyRails} from '../src/map-station.js'
-import {focusAccess,hitStation,stationView,transferView} from '../src/map-station-draw.js'
-import {localZ,toPlan} from '../src/plaza-survey.js'
+import {boardingChoice,departures} from '../src/ui/visits.js'
+import {stationDiagram,nearbyRails} from '../src/ui/map/map-station.js'
+import {focusAccess,hitStation,stationView,transferView} from '../src/ui/map/map-station-draw.js'
+import {localZ,toPlan} from '../src/stations/hbf/plaza-survey.js'
 
 function choose(id,key,ref){
   const trip=departures(id).find(t=>(!key||t.key===key)&&(!ref||boardingChoice(t).refs.includes(ref)))

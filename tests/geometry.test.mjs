@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { lines,route,chooseBranch,makeService } from '../src/network.js'
-import { Track } from '../src/simulation.js'
+import { lines,route,chooseBranch,makeService } from '../src/network/network.js'
+import { Track } from '../src/simulation/simulation.js'
 
 test('Weinbrennerplatz approaches remain straight in both directions',()=>{
   const cases=[

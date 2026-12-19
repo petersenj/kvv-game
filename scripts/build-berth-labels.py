@@ -17,7 +17,7 @@ from pyproj import Transformer
 from scipy.optimize import linear_sum_assignment
 from shapely import Point, LineString
 
-src = Path(__file__).resolve().parents[1] / 'src'
+src = Path(__file__).resolve().parents[1] / 'src/data'
 platform_code = runpy.run_path(str(Path(__file__).with_name('build-platform-codes.py')))['platform_code']
 
 

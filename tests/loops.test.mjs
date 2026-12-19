@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { lines,makeService,shortestPath } from '../src/network.js'
-import { Simulation } from '../src/simulation.js'
-import { boardingChoice,departures } from '../src/visits.js'
-import turns from '../src/terminal-rails.json' with {type:'json'}
+import { lines,makeService,shortestPath } from '../src/network/network.js'
+import { Simulation } from '../src/simulation/simulation.js'
+import { boardingChoice,departures } from '../src/ui/visits.js'
+import turns from '../src/data/terminal-rails.json' with {type:'json'}
 
 function overrun(sim,metres){
   const frame=(d)=>sim.track.frame(sim.s-d)

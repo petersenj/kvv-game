@@ -1,10 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {lines,makeService,stations} from '../src/network.js'
-import {Simulation} from '../src/simulation.js'
-import {localSites} from '../src/vicinity.js'
-import {scheduledDepartures} from '../src/timetable.js'
-import {canWalk} from '../src/walk.js'
+import {lines,makeService,stations} from '../src/network/network.js'
+import {Simulation} from '../src/simulation/simulation.js'
+import {localSites} from '../src/world/vicinity.js'
+import {scheduledDepartures} from '../src/simulation/timetable.js'
+import {canWalk} from '../src/simulation/walk.js'
 
 // KVV's Gritznerstraße area plan shows the Pforzheimer Straße siding
 // separately from the tracks towards Friedrichschule. No passenger island

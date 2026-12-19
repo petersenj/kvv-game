@@ -26,14 +26,14 @@ BOUND = 32
 
 
 def railways():
-    records = orjson.loads((ROOT/'src/sidetracks-data.json').read_bytes())
+    records = orjson.loads((ROOT/'src/data/sidetracks-data.json').read_bytes())
     rails = [np.cumsum(np.reshape(p[1:],(-1,2)),0)/records['scale'] for p in records['paths']]
     return np.array([sh.LineString(x) for x in rails]), np.array([p[0] for p in records['paths']]), records
 
 
 def requests_for_network():
     lines, flags, _ = railways()
-    main = orjson.loads((ROOT/'src/rail-data.json').read_bytes())
+    main = orjson.loads((ROOT/'src/data/rail-data.json').read_bytes())
     service = [sh.LineString(x) for x in main.values()]
     all_lines = np.concatenate((lines,service))
     indices = set()
@@ -209,7 +209,7 @@ class Raster:
 
 def rp_network():
     from scipy.spatial import cKDTree
-    stations=orjson.loads((ROOT/'src/surface-data.json').read_bytes())['index']
+    stations=orjson.loads((ROOT/'src/data/surface-data.json').read_bytes())['index']
     pts=np.array([v[:2]for v in stations.values()])
     selected=np.array([k.removeprefix('de:').startswith('07') for k in stations])
     lines,_,_=railways()

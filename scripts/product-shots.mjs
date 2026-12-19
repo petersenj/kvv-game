@@ -3,7 +3,7 @@
 import {inspectUrl,launchBrowser} from './browser.mjs'
 import {mkdir} from 'node:fs/promises'
 import {join} from 'node:path'
-import {lines} from '../src/network.js'
+import {lines} from '../src/network/network.js'
 const dir=process.env.CAPTURES||'dist/produktbilder'
 const proof=!!process.env.PROOF
 await mkdir(dir,{recursive:true})

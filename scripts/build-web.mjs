@@ -12,7 +12,7 @@ import {starts} from '../web/starts.js'
 async function buildSurvey(asset) {
   const groups = new Map(), core = {}, districts = {}
   for (const [i, name] of layers.entries()) {
-    const data = JSON.parse(await read('src/' + name + '.json'))
+    const data = JSON.parse(await read('src/data/' + name + '.json'))
     for (const [key, value] of Object.entries(data.tiles)) {
       const area = districtKey(...key.split(',').map(Number))
       if (!groups.has(area)) groups.set(area, layers.map(() => ({})))
@@ -25,7 +25,7 @@ async function buildSurvey(asset) {
     districts[id] = await asset('bezirk', 'json', JSON.stringify(parts))
   }
   for (const name of ['roads-data', 'surface-data', 'terrain-data', 'sidetracks-data', 'traffic-data']) {
-    core[name] = await asset(name, 'json', await readFile('src/' + name + '.json'))
+    core[name] = await asset(name, 'json', await readFile('src/data/' + name + '.json'))
   }
   return {core, districts}
 }

@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {Batch} from '../src/geometry.js'
-import {passenger,writePose,seatedRider,crowd} from '../src/passengers.js'
+import {Batch} from '../src/rendering/geometry.js'
+import {passenger,writePose,seatedRider,crowd} from '../src/passengers/passengers.js'
 
 function pose(model,settings={}){
   const person={model,offset:0,scale:1,floor:0,contact:new Float32Array(8),...settings}

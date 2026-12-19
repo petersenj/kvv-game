@@ -24,8 +24,8 @@ from urllib.request import urlopen
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / 'src/terrain-data.json'
-ROOFS = ROOT / 'src/terrain-roofs.json'
+OUTPUT = ROOT / 'src/data/terrain-data.json'
+ROOFS = ROOT / 'src/data/terrain-roofs.json'
 ORIGIN = (-61440, -73728)
 WIDTH, HEIGHT = 180224, 172032
 STEP, BLOCK = 64, 16  # 1,024 m blocks of 16 by 16 samples
@@ -132,7 +132,7 @@ def classify(layers):
 
 def blocks():
     # Keep the 64 m layer in a corridor around all mapped rail segments.
-    lines = json.loads((ROOT / 'src/rail-data.json').read_bytes())
+    lines = json.loads((ROOT / 'src/data/rail-data.json').read_bytes())
     rails = shapely.STRtree([shapely.LineString(line) for line in lines.values()])
     size = STEP * BLOCK
     x, z = np.meshgrid(np.arange(WIDTH // size) * size + ORIGIN[0],
@@ -195,7 +195,7 @@ def buildings(directory):
     region = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(region)
     region.RADIUS = 1550
-    rails, digest = region.tracks(ROOT / 'src/rail-data.json')
+    rails, digest = region.tracks(ROOT / 'src/data/rail-data.json')
     samples = shapely.get_coordinates(shapely.segmentize(rails.geometries, 32))
     tree = cKDTree(samples)
     data = json.loads(OUTPUT.read_bytes())
@@ -265,7 +265,7 @@ def buildings(directory):
 def check():
     """Verify the exact source version as well as the current geometry."""
     from hashlib import sha256
-    digest = sha256((ROOT / 'src/rail-data.json').read_bytes()).hexdigest()
+    digest = sha256((ROOT / 'src/data/rail-data.json').read_bytes()).hexdigest()
     roofs = json.loads(ROOFS.read_bytes())
     if roofs['pathsSHA256'] != digest:
         raise ValueError('Regenerate hillside buildings after a track change')

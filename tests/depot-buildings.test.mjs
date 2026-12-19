@@ -1,15 +1,15 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {MeshBasicMaterial} from 'three'
-import {buildCityTile} from '../src/city.js'
-import {regionalBuildings} from '../src/region.js'
+import {buildCityTile} from '../src/world/buildings/city.js'
+import {regionalBuildings} from '../src/world/buildings/region.js'
 import {buildStationBuildings,hasStationBuildings,suppressStationBuilding,
-  suppressCityStationBuilding} from '../src/depot-buildings.js'
-import data from '../src/depot-buildings-data.json' with {type:'json'}
-import durlach from '../src/depot-buildings-durlach.json' with {type:'json'}
-import {getRailGraph} from '../src/sidetracks-graph.js'
-import {dispose} from '../src/geometry.js'
-import {reliefDrop} from '../src/relief.js'
+  suppressCityStationBuilding} from '../src/stations/regional/depot-buildings.js'
+import data from '../src/data/depot-buildings-data.json' with {type:'json'}
+import durlach from '../src/data/depot-buildings-durlach.json' with {type:'json'}
+import {getRailGraph} from '../src/network/sidetracks-graph.js'
+import {dispose} from '../src/rendering/geometry.js'
+import {reliefDrop} from '../src/world/terrain/relief.js'
 
 const tiles={...data.tiles,'24,1':[...(data.tiles['24,1']||[]),durlach]}
 const models=Object.values(tiles).flat()

@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { stations,network } from '../src/network.js'
-import { stationName,stationList,matchStation,searchStations,departures,boardingChoice } from '../src/visits.js'
-import { Simulation } from '../src/simulation.js'
-import { surfaceBins } from '../src/surfaces.js'
-import atlas from '../src/surface-data.json' with {type:'json'}
+import { stations,network } from '../src/network/network.js'
+import { stationName,stationList,matchStation,searchStations,departures,boardingChoice } from '../src/ui/visits.js'
+import { Simulation } from '../src/simulation/simulation.js'
+import { surfaceBins } from '../src/world/terrain/surfaces.js'
+import atlas from '../src/data/surface-data.json' with {type:'json'}
 
 test('The search finds every boarding point by name and allows starting a drive there',()=>{
   assert.equal(stationList.length,Object.keys(stations).length)

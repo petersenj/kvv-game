@@ -13,7 +13,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-NETWORK = json.loads((ROOT/'src/network-data.json').read_text())
+NETWORK = json.loads((ROOT/'src/data/network-data.json').read_text())
 ALIASES = {'k6':'go','k1001':'du','k1002':'kr','k1003':'ka','k1004':'eu',
            'k39':'mu','k1011':'py','k1012':'et','k1013':'ko','k74':'au'}
 
@@ -85,7 +85,7 @@ def build(source):
             overrides = {l:c for l,c in values.items() if l and c != values['']}
             row[direction] = {'':values[''], **overrides} if overrides else values['']
         packed[station] = row
-    dest=ROOT/'src/platform-codes.json'
+    dest=ROOT/'src/data/platform-codes.json'
     dest.write_text(json.dumps(packed, separators=(',',':'), ensure_ascii=False))
     print(len(ids),'KVV groups,',len(set(trips.values())),'line names,',len(packed),'stops with platform labels,',dest.stat().st_size,'bytes')
 

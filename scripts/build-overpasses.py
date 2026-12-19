@@ -21,7 +21,7 @@ from pyproj import Transformer
 import shapely as geo
 from height_raster import ROOT, railways
 
-SRC=ROOT/'src'
+SRC=ROOT/'src/data'
 OUTPUT=SRC/'overpasses-data.json'
 BRIDGE=32
 spec=importlib.util.spec_from_file_location('rivers',Path(__file__).with_name('build-river-bridges.py'))

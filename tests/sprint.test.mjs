@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as T from 'three'
-import { createSprint } from '../src/sprint.js'
-import { doorCentersFor,vehicleLength } from '../src/vehicle-layout.js'
-import { dispose } from '../src/geometry.js'
+import { createSprint } from '../src/vehicles/sprint/sprint.js'
+import { doorCentersFor,vehicleLength } from '../src/vehicles/vehicle-layout.js'
+import { dispose } from '../src/rendering/geometry.js'
 
 // The display raster is checked in a browser. In Node record the actual
 // strings written on a destination change, without a DOM dependency.

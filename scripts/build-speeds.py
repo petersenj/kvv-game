@@ -20,7 +20,7 @@ from pyproj import Transformer
 import shapely as geo
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / 'src'
+SRC = ROOT / 'src/data'
 OUT = SRC / 'speeds-data.json'
 REGIONS = ('karlsruhe', 'stuttgart', 'freiburg', 'tuebingen', 'rheinland-pfalz')
 PROJECT = Transformer.from_crs(4326, 25832, always_xy=True).transform
@@ -87,7 +87,7 @@ def read_rails(folder, bounds):
 def graph():
     # Include exactly the cuts at crossings, subdivisions and corrections
     # used by the game. A graph change must invalidate the old speed file.
-    js = """import {getRailGraph} from './src/sidetracks-graph.js'
+    js = """import {getRailGraph} from './src/network/sidetracks-graph.js'
     console.log(JSON.stringify(getRailGraph().edges.map(e=>e.points)))"""
     paths = orjson.loads(subprocess.check_output(
         ['node', '--input-type=module', '-e', js], cwd=ROOT))

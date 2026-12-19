@@ -1,8 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {chooseBranch,lines,plannedService,route} from '../src/network.js'
-import {Simulation} from '../src/simulation.js'
-import loops from '../src/short-loops.json' with {type:'json'}
+import {chooseBranch,lines,plannedService,route} from '../src/network/network.js'
+import {Simulation} from '../src/simulation/simulation.js'
+import loops from '../src/data/short-loops.json' with {type:'json'}
 
 test('Q/E can select and cancel a short turn before each active loop',()=>{
   const seen=new Set()

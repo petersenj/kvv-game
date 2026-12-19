@@ -3,11 +3,11 @@
 // and the rendered terrain triangles. Skip openings cut for tunnel portals.
 import assert from 'node:assert/strict'
 import {ShaderMaterial} from 'three'
-import {Details} from '../src/scenery-atlas.js'
-import {S} from '../src/geometry.js'
-import {buildRoadTile} from '../src/roads.js'
-import {reliefTile} from '../src/relief.js'
-import roads from '../src/roads-data.json' with {type:'json'}
+import {Details} from '../src/world/scenery-atlas.js'
+import {S} from '../src/rendering/geometry.js'
+import {buildRoadTile} from '../src/world/roads/roads.js'
+import {reliefTile} from '../src/world/terrain/relief.js'
+import roads from '../src/data/roads-data.json' with {type:'json'}
 
 // Decorative decals need a browser canvas and contain no road surfaces.
 Details.prototype.finish=()=>{}

@@ -1,16 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { Batch } from '../src/geometry.js'
-import { hasProfile,profileHeight,profileCuts } from '../src/platform-profile.js'
-import { profileEvidence } from '../src/platform-profile-sources.js'
-import { platformSlab } from '../src/regional-platforms-structures.js'
-import { alignedSurvey,boardingEdge,platformLevel } from '../src/regional-platforms-data.js'
-import { Simulation } from '../src/simulation.js'
-import { railDirections,railChoice } from '../src/rail-drive.js'
-import { departures } from '../src/visits.js'
-import { walkSurface } from '../src/walk-surface.js'
-import survey from '../src/regional-platforms-data.json' with {type:'json'}
+import { Batch } from '../src/rendering/geometry.js'
+import { hasProfile,profileHeight,profileCuts } from '../src/stations/regional/platform-profile.js'
+import { profileEvidence } from '../src/stations/regional/platform-profile-sources.js'
+import { platformSlab } from '../src/stations/regional/regional-platforms-structures.js'
+import { alignedSurvey,boardingEdge,platformLevel } from '../src/stations/regional/regional-platforms-data.js'
+import { Simulation } from '../src/simulation/simulation.js'
+import { railDirections,railChoice } from '../src/network/rail-drive.js'
+import { departures } from '../src/ui/visits.js'
+import { walkSurface } from '../src/simulation/walk-surface.js'
+import survey from '../src/data/regional-platforms-data.json' with {type:'json'}
 
 const platforms=new Map(Object.values(survey.stops).flatMap(s=>s.platforms.map(p=>[p.osm,p])))
 const near=(a,b,tolerance=1e-5)=>assert.ok(Math.abs(a-b)<tolerance,`${a} vs ${b}`)

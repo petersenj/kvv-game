@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {vehicleNumber} from '../src/train.js'
+import {vehicleNumber} from '../src/vehicles/train.js'
 
 test('Short trains use 2xx vehicle numbers while Citylinks remain in the 3xx range',()=>{
   for(const id of ['1','5','S2']){

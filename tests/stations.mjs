@@ -5,7 +5,7 @@ import {mkdtemp,mkdir,writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {inspectUrl,launchBrowser} from '../scripts/browser.mjs'
-import {lines,network,stations} from '../src/network.js'
+import {lines,network,stations} from '../src/network/network.js'
 
 const folder=process.env.CAPTURES||await mkdtemp(join(tmpdir(),'vbk-stations-'))
 const byStop=new Map()

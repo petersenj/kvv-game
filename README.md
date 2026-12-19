@@ -88,7 +88,7 @@ Nach einem erfolgreichen Push auf `main` im Originalprojekt veröffentlicht Clou
 
 Der eigene Programmcode steht unter der [MIT-Lizenz](LICENSE). Du kannst ihn zum Beispiel für eine andere Stadt anpassen und weitergeben. Behalte bei der Weitergabe von Kopien oder wesentlichen Teilen den Copyright-Hinweis und den Lizenztext bei.
 
-Für mitgelieferte Daten, Texturen, Bibliotheken und Schriften gelten die jeweiligen Bedingungen der Quellen. Das gilt auch für aufbereitete Daten in `src/`.
+Für mitgelieferte Daten, Texturen, Bibliotheken und Schriften gelten die jeweiligen Bedingungen der Quellen. Das gilt auch für aufbereitete Daten in [src/data](src/data/).
 
 | Inhalt | Quelle und Lizenz |
 | --- | --- |
@@ -96,11 +96,11 @@ Für mitgelieferte Daten, Texturen, Bibliotheken und Schriften gelten die jeweil
 | Sollfahrplan und Haltestellen | [KVV GTFS](https://www.kvv.de/fahrplan/fahrplaene/open-data.html), CC0 |
 | 3D-Gebäudemodell Karlsruhe | [Stadt Karlsruhe](https://transparenz.karlsruhe.de/dataset/3d-gebaudemodell-der-stadt-karlsruhe), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Gebäudemodelle, Luftbilder und Höhen | [LGL Baden-Württemberg](https://opengeodata.lgl-bw.de/) und © [GeoBasis-DE / LVermGeoRP](https://geoshop.rlp.de/opendata-geb3dlo.html) 2026, bearbeitet, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
-| Bahnsteigangaben | [NVBW / MobiData BW](https://www.nvbw.de/fileadmin/user_upload/service/open_data/haltestellen/SPNV/BFRK_Haltesteig.csv), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0). Für ergänzende Angaben von AVG und DB InfraGO siehe [Quellen im Spiel](src/menus.js). |
+| Bahnsteigangaben | [NVBW / MobiData BW](https://www.nvbw.de/fileadmin/user_upload/service/open_data/haltestellen/SPNV/BFRK_Haltesteig.csv), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0). Für ergänzende Angaben von AVG und DB InfraGO siehe [Quellen im Spiel](src/ui/menus.js). |
 | Fernsicht und Landbedeckung | [Mapzen Terrain Tiles / EU-DEM](https://registry.opendata.aws/terrain-tiles/) mit Copernicus-Daten der EU. [ESA WorldCover 2021](https://doi.org/10.5281/zenodo.7254221) unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). |
 | Bibliotheken | [Three.js](https://github.com/mrdoob/three.js/blob/r180/LICENSE) und [fflate](https://github.com/101arrowz/fflate/blob/master/LICENSE), jeweils MIT |
 | Schriften | Inter und Barlow Condensed, [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/) |
 
 Die komprimierten Bodentexturen stammen von [Poly Haven](https://polyhaven.com/en/license) unter CC0. Verwendet werden [Gravel Floor 02](https://polyhaven.com/a/gravel_floor_02), [Leafy Grass](https://polyhaven.com/a/leafy_grass), [Concrete Floor 01](https://polyhaven.com/a/concrete_floor_01), [Asphalt 02](https://polyhaven.com/a/asphalt_02), [Rock Face 04](https://polyhaven.com/a/rock_face_04) und [Old Stone Wall 02](https://polyhaven.com/a/old_stone_wall_02).
 
-In beiden Builds findest du unter **Pause → Datenquellen** die Lizenztexte für Code und Schriften sowie die [Quellen und Bearbeitungshinweise](src/menus.js). Fahrzeiten, Fahrzeuge, Signale und Teile der Umgebung sind simuliert.
+In beiden Builds findest du unter **Pause → Datenquellen** die Lizenztexte für Code und Schriften sowie die [Quellen und Bearbeitungshinweise](src/ui/menus.js). Fahrzeiten, Fahrzeuge, Signale und Teile der Umgebung sind simuliert.

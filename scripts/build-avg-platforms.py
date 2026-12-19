@@ -11,8 +11,8 @@ import pypdf
 
 SOURCE = 'https://www.avg.info/fileadmin/user_upload/avg/Dateien/Geschaeftskunden/Infrastruktur/AVG_Stationen_Ausstattungsmerkmale_Stand_261013.pdf'
 ROOT = Path(__file__).resolve().parents[1]
-stops = orjson.loads((ROOT/'src/network-data.json').read_bytes())['stops']
-platforms = orjson.loads((ROOT/'src/regional-platforms-data.json').read_bytes())['stops']
+stops = orjson.loads((ROOT/'src/data/network-data.json').read_bytes())['stops']
+platforms = orjson.loads((ROOT/'src/data/regional-platforms-data.json').read_bytes())['stops']
 
 
 def parse(text):

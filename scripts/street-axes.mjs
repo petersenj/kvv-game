@@ -1,7 +1,7 @@
 // Export the same decoded centre lines as the renderer, in the same order.
 // Fragments share end nodes in sixteenths of a metre, including tile cuts.
-import {reader} from '../src/roads-reader.js'
-import tiles from '../src/roads-data.json' with {type:'json'}
+import {reader} from '../src/world/roads/roads-reader.js'
+import tiles from '../src/data/roads-data.json' with {type:'json'}
 const paths=[]
 for(const [key,data] of Object.entries(tiles)){
   const [ix,iz]=key.split(',').map(Number)

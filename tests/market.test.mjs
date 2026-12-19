@@ -1,11 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DoubleSide,MeshBasicMaterial,Raycaster,Vector3 } from 'three'
-import { Simulation,Track } from '../src/simulation.js'
-import { makeService } from '../src/network.js'
-import { marketRoutes,marketSpans } from '../src/market-layout.js'
-import { buildMarketChamber } from '../src/market-chamber.js'
-import { baySide,bayDepth } from '../src/pyramid.js'
+import { Simulation,Track } from '../src/simulation/simulation.js'
+import { makeService } from '../src/network/network.js'
+import { marketRoutes,marketSpans } from '../src/stations/tunnel/market-layout.js'
+import { buildMarketChamber } from '../src/stations/tunnel/market-chamber.js'
+import { baySide,bayDepth } from '../src/track/pyramid.js'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,a.y-b.y)
 const neighbor={ka:'eu',py:'et',kr:'du'}

@@ -1,7 +1,7 @@
 // Production HTML and the diagnostic build share their game, CSS and notices.
 import {build} from 'esbuild'
 import {readFile} from 'node:fs/promises'
-import {lines, route} from '../src/network.js'
+import {lines, route} from '../src/network/network.js'
 
 export const read = path => readFile(path, 'utf8')
 export const bundleOptions = {
@@ -33,7 +33,13 @@ export async function styles(fontUrl) {
     inter: '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
     barlow: '@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2'
   }
-  let css = await read('src/styles.css')
+  // Keep the cascade explicit. Both distributions inline the same CSS.
+  const sections = [
+    'base', 'hud', 'dialogs', 'compact', 'planner',
+    'stations', 'switches', 'graphics', 'cab', 'schedule'
+  ]
+  const files = await Promise.all(sections.map(name => read(`src/styles/${name}.css`)))
+  let css = files.join('\n')
   for (const [name, path] of Object.entries(fonts)) {
     const url = await fontUrl(name, await readFile('node_modules/' + path))
     css = css.replace(name + '.woff2', () => url)

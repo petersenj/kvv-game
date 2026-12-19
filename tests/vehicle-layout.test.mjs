@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {coupledVehicle,shortVehicle,shortLength,couplerGap,unitLength,vehicleLength,doorCentersFor,unitDoorCentersFor,shortLengths,shortPitch} from '../src/vehicle-layout.js'
+import {coupledVehicle,shortVehicle,shortLength,couplerGap,unitLength,vehicleLength,doorCentersFor,unitDoorCentersFor,shortLengths,shortPitch} from '../src/vehicles/vehicle-layout.js'
 
 test('Services 1, 5 and S2 run short GT6 vehicles of 29.9 m plus articulation gaps',()=>{
   for(const id of ['1','5','S2']){

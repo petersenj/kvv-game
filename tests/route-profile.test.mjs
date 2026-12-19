@@ -1,8 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Track,lines,route} from '../src/simulation.js'
-import {plannedService,shortestPath} from '../src/network.js'
-import {routeProfile,adjacentStop,locationAt} from '../src/route-profile.js'
+import {Track,lines,route} from '../src/simulation/simulation.js'
+import {plannedService,shortestPath} from '../src/network/network.js'
+import {routeProfile,adjacentStop,locationAt} from '../src/ui/map/route-profile.js'
 
 const index=code=>lines.findIndex(l=>l.id===code)
 test('The profile matches the driver at all scheduled calls including after a change of cab',()=>{

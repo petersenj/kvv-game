@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { Batch,S } from '../src/geometry.js'
-import { walkSurface } from '../src/walk-surface.js'
-import { walkCamera,canWalk } from '../src/walk.js'
+import { Batch,S } from '../src/rendering/geometry.js'
+import { walkSurface } from '../src/simulation/walk-surface.js'
+import { walkCamera,canWalk } from '../src/simulation/walk.js'
 
 function island(side=1){
   const sim={s:100,here:{id:'walk-test',pos:100},current:0,v:0,doorMode:'open',platformSide:side,

@@ -23,7 +23,7 @@ from scipy import ndimage
 import warnings
 
 warnings.filterwarnings('ignore', category=NotGeoreferencedWarning)
-SRC = Path(__file__).resolve().parents[1] / 'src'
+SRC = Path(__file__).resolve().parents[1] / 'src/data'
 OUT = SRC / 'surface-data.json'
 BW = ('https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C?', 'IMAGES_DOP_20_RGB')
 RP = ('https://geo4.service24.rlp.de/wms/rp_dop20.fcgi?', 'rp_dop20')

@@ -26,7 +26,7 @@ from bridge_elevations import download, SOURCE
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'src/relief-data.json'
+OUT = ROOT / 'src/data/relief-data.json'
 STEP = 2
 TILE = 192
 SIDE = 1 + TILE//STEP
@@ -39,7 +39,7 @@ def load_vectors(args):
     # export is cached only during development, outside the project.
     cache = args.heights/'water-roads-2.json'
     if not cache.exists() or args.refresh:
-        paths = orjson.loads((ROOT/'src/rail-data.json').read_bytes())
+        paths = orjson.loads((ROOT/'src/data/rail-data.json').read_bytes())
         city = sh.from_geojson(args.city.read_text())
         geo,tags = R['load_features'](args,np.array([sh.LineString(v) for v in paths.values()]),city)
         shapes = []
@@ -71,13 +71,13 @@ def load_vectors(args):
     indices = {}
     for kind,shape in orjson.loads(cache.read_bytes()):
         indices.setdefault(kind,[]).append(sh.from_wkb(bytes.fromhex(shape)))
-    program = """import {getRailGraph} from './src/sidetracks-graph.js'
+    program = """import {getRailGraph} from './src/network/sidetracks-graph.js'
 console.log(JSON.stringify(getRailGraph().edges.filter(e=>!(e.flags&(32|32768))).map(e=>e.points)))"""
     rails = orjson.loads(subprocess.check_output(['node','--input-type=module','-e',program],cwd=ROOT))
     indices['track'] = [sh.LineString(p) for p in rails]
     # The rail surface and all of the passenger platforms stay at the
     # model datum. Keep the terrain up to them outside the bridge decks.
-    for station in orjson.loads((ROOT/'src/regional-platforms-data.json').read_bytes())['stops'].values():
+    for station in orjson.loads((ROOT/'src/data/regional-platforms-data.json').read_bytes())['stops'].values():
         for p in station['platforms']:
             if not sh.Polygon(p['outline']).is_valid:
                 continue

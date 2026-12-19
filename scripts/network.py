@@ -270,4 +270,4 @@ for a,l in graph.items():
         if a>b: continue
         d=math.hypot((stops[a][1]-stops[b][1])*111000,(stops[a][2]-stops[b][2])*73000)
         if d<125 or d>7500:print('distance',a,b,stops[a][0],stops[b][0],round(d))
-with open('src/network-data.json','w') as f:json.dump(dict(version=data['version'],stops=stops,lines=lines,serviceOptions=service_options,destinationNames=destination_names,returns=returns,technical=technical),f,ensure_ascii=False,indent=1)
+with open('src/data/network-data.json','w') as f:json.dump(dict(version=data['version'],stops=stops,lines=lines,serviceOptions=service_options,destinationNames=destination_names,returns=returns,technical=technical),f,ensure_ascii=False,indent=1)

@@ -1,15 +1,16 @@
-import {cabInput} from './cab-input.js'
-import {menus} from './menus.js'
-import {punctuality} from './timetable.js'
-import {groundTextures} from './ground-textures.js'
-import {loadSurfaces} from './surfaces.js'
-import {walkSurface} from './walk-surface.js'
-import {bindJoystick,canWalk,walkCamera,walkingKeys} from './walk.js'
-import {Simulation,clamp} from './simulation.js'
-import {Sound} from './audio.js'
-import {initialRoute,route,lines,linePath,makeService} from './network.js'
-import {World,modes} from './world.js'
-import {$,icon,initUI,setupRoute,updateUI,write} from './ui.js'
+import {cabInput} from './vehicles/cab/cab-input.js'
+import {menus} from './ui/menus.js'
+import {punctuality} from './simulation/timetable.js'
+import {groundTextures} from './rendering/ground-textures.js'
+import {loadSurfaces} from './world/terrain/surfaces.js'
+import {walkSurface} from './simulation/walk-surface.js'
+import {bindJoystick,canWalk,walkCamera,walkingKeys} from './simulation/walk.js'
+import { clamp } from './shared/math.js'
+import { Simulation } from './simulation/simulation.js'
+import {Sound} from './simulation/audio.js'
+import {initialRoute,route,lines,linePath,makeService} from './network/network.js'
+import {World,modes} from './world/world.js'
+import {$,icon,initUI,setupRoute,updateUI,write} from './ui/ui.js'
 
 initUI()
 let sim,world,input={},paused=false,invalid=true,lastTime=0,noticeTimer
@@ -231,6 +232,32 @@ function bind(){
     el.onlostpointercapture=el.onpointercancel=el.onpointerup=()=>{input[k]=false;invalid=true}
   }
   const bindings={KeyW:'power',ArrowUp:'power',KeyS:'brake',ArrowDown:'brake',Space:'emergency'}
+  const shortcuts={
+    Digit1:()=>camera(0), Digit2:()=>camera(1), Digit3:()=>camera(2),
+    Digit4:()=>camera(3), Digit5:()=>camera(4), Digit6:()=>camera(5),
+    KeyC:view,
+    KeyD:()=>{if(!world.walk)focusDesk()},
+    KeyH:()=>document.body.classList.toggle('hide-hud'),
+    KeyF:()=>$('full').click(),
+    KeyM:()=>$('sound').click(),
+    KeyN:()=>weather('night'),
+    KeyJ:()=>weather('rain'),
+    KeyA:toggleAuto,
+    KeyG:toggleFree,
+    KeyZ:toggleSprint,
+    KeyV:cruise,
+    KeyQ:()=>sim.switch(-1),
+    KeyE:()=>sim.switch(1),
+    KeyX:()=>sim.reverse(),
+    KeyB:()=>sound.bell(),
+    KeyT:doors,
+    KeyR:()=>sim.recover(),
+    KeyI:dialogs.schedule,
+    KeyL:routes,
+    KeyO:()=>dialogs.routes(false,true),
+    Escape:pause,
+    KeyP:pause
+  }
   window.addEventListener('keydown',e=>{
     if(paused || waiting || e.metaKey || e.ctrlKey || e.altKey)return
     if(world.walk){
@@ -252,11 +279,8 @@ function bind(){
     if(action||e.code==='KeyO'||e.code==='KeyG'||e.code==='Escape')e.preventDefault()
     if(['+','-','='].includes(e.key) && !e.repeat){time(rate*(e.key==='-'?.5:2));return}
     if(e.repeat)return
-    if(e.code==='KeyD'&&!world.walk)focusDesk()
-    else if(e.code==='KeyI')dialogs.schedule()
-    else if(e.code==='KeyZ')toggleSprint()
-    else if(action)press(action)
-    else ({Digit1:()=>camera(0),Digit2:()=>camera(1),Digit3:()=>camera(2),Digit4:()=>camera(3),Digit5:()=>camera(4),Digit6:()=>camera(5),KeyV:cruise,KeyH:()=>document.body.classList.toggle('hide-hud'),KeyN:()=>weather('night'),KeyJ:()=>weather('rain'),KeyG:toggleFree,KeyQ:()=>sim.switch(-1),KeyE:()=>sim.switch(1),KeyX:()=>sim.reverse(),KeyB:()=>sound.bell(),KeyT:doors,KeyR:()=>sim.recover(),KeyC:view,Escape:pause,KeyP:pause,KeyF:()=>$('full').click(),KeyA:toggleAuto,KeyL:routes,KeyO:()=>dialogs.routes(false,true),KeyM:()=>$('sound').click()})[e.code]?.()
+    if(action)press(action)
+    else shortcuts[e.code]?.()
   })
   window.addEventListener('keyup',e=>{
     world.walk?.keys.delete(e.code)

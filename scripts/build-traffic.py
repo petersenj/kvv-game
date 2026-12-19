@@ -40,9 +40,9 @@ def options():
     p.add_argument('source', type=Path)
     p.add_argument('--cache', type=Path)
     p.add_argument('--city', type=Path)
-    p.add_argument('--roads', type=Path, default=ROOT / 'src/roads-data.json')
-    p.add_argument('--paths', type=Path, default=ROOT / 'src/rail-data.json')
-    p.add_argument('--out', type=Path, default=ROOT / 'src/traffic-data.json')
+    p.add_argument('--roads', type=Path, default=ROOT / 'src/data/roads-data.json')
+    p.add_argument('--paths', type=Path, default=ROOT / 'src/data/rail-data.json')
+    p.add_argument('--out', type=Path, default=ROOT / 'src/data/traffic-data.json')
     return p.parse_args()
 
 
@@ -320,10 +320,10 @@ def exclusions(paths):
     # widths and lengths differ by stop and by direction. Take the union of
     # the real profiles, without closing adjacent lanes to a fixed radius.
     draw = """
-        import {Track,lines,route} from './src/simulation.js'
-        import {choices,makeService} from './src/network.js'
-        import {stationProfiles} from './src/station-profile.js'
-        import {fromPlan} from './src/plaza-survey.js'
+        import {Track,lines,route} from './src/simulation/simulation.js'
+        import {choices,makeService} from './src/network/network.js'
+        import {stationProfiles} from './src/stations/tram/station-profile.js'
+        import {fromPlan} from './src/stations/hbf/plaza-survey.js'
         // Cover the complete paved footprint of plazaGround in plaza.js,
         // including both approach aprons and the western platform ramps.
         const plaza=[[-130,-62],[116,-62],[116,1.9],[-130,1.9]].map(fromPlan)
@@ -382,7 +382,7 @@ def exclusions(paths):
             guards.append(sh.Polygon(np.asarray(shape) / 100).buffer(1.43, quad_segs=4))
     # The long-distance stops also have surveyed islands and side platforms
     # whose footprints may extend well past the end of the player train.
-    stations = orjson.loads((ROOT / 'src/regional-platforms-data.json').read_bytes())['stops']
+    stations = orjson.loads((ROOT / 'src/data/regional-platforms-data.json').read_bytes())['stops']
     for stop in stations.values():
         for platform in stop['platforms']:
             outline = np.asarray(platform['outline']) + stop['origin']

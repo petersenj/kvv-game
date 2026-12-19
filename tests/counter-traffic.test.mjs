@@ -1,8 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {counterServices,lines} from '../src/network.js'
-import {counterOffset,counterPeriod,counterSpeed,createCounterTraffic,maxCounterLength} from '../src/counter-traffic.js'
-import {TrafficFlow} from '../src/traffic-motion.js'
+import {counterServices,lines} from '../src/network/network.js'
+import {counterOffset,counterPeriod,counterSpeed,createCounterTraffic,maxCounterLength} from '../src/simulation/counter-traffic.js'
+import {TrafficFlow} from '../src/world/traffic/traffic-motion.js'
 
 function encounter(ids=['du','kr']){
   const stops=ids.map((id,i)=>({id,pos:i*500}))

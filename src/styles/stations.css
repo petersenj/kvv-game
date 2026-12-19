@@ -1,0 +1,57 @@
+/* Search, directions and station signs share the route palette. */
+.endpoint label{cursor:text}
+.stationResults{font-size:13px;font-weight:550;touch-action:pan-y;scrollbar-width:thin}
+.stationResults button{touch-action:pan-y}
+.stationResults button:not(:last-child){border-bottom:1px solid #e6eaeb}
+.stationResults button small{display:flex;align-items:center;gap:3px;letter-spacing:0;max-width:none;flex-shrink:0}
+.stationResults .numberPlate{min-width:24px;padding:0 3px;height:18px;font-size:11px}
+.directionField{display:block;position:relative}
+#visitDirection{appearance:none;cursor:pointer;color:transparent}
+#visitDirection option{color:var(--ink)}
+#directionSign{position:absolute;inset:0;display:flex;align-items:center;gap:9px;pointer-events:none;padding:0 11px 0 8px;font-size:15px;letter-spacing:-.02em;font-weight:650}
+#directionSign span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#directionSign svg:last-child{margin-left:auto;width:15px}
+#trackSelect:not(.manyTracks) select{display:none}
+#trackSelect.manyTracks #trackPlates{display:none}
+#trackPlates{display:flex;gap:6px;max-width:100%}
+#trackPlates button{font:650 17px Inter,sans-serif;letter-spacing:-.04em;min-height:38px;min-width:0;max-width:48px;flex:auto;padding:0 2px;background:#102e42;color:#fff;border-bottom:3px solid #0e2230}
+#trackPlates button:hover{background:#356282}
+#trackPlates button[aria-pressed=true]{color:var(--ink);background:var(--accent);border-bottom-color:#cf9706}
+#trackPlates button:disabled{opacity:1}
+#boardSpace{display:none}
+.visiting #boardSpace{display:block;grid-area:board;container:available / size;margin:0 var(--gap);min-height:0}
+#stationBoard{background:var(--ink);color:#fff;font-variant-numeric:tabular-nums;padding:2px 12px 6px}
+#stationBoard p,#stationBoard div{display:flex;align-items:center;gap:10px;padding:0;font:560 13px Inter,sans-serif;min-height:31px;letter-spacing:-.02em;border-bottom:1px solid #ffffff24}
+#stationBoard p{font-size:11px;margin:0;font-weight:680;justify-content:space-between;color:#efeff0;letter-spacing:.015em}
+#stationBoard p time{font-weight:500;color:#bbc7cc}
+#stationBoard div:last-child{border:0}
+#stationBoard div time{font-weight:730;font-variant-numeric:tabular-nums;letter-spacing:.01em;color:var(--accent)}
+#stationBoard span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stationBoard b{font-size:11px;font-weight:650;flex-shrink:0;margin-left:auto}
+#stationBoard .numberPlate{min-width:29px;height:19px;padding:0 3px;font-size:12px}
+@container available (height < 164px){#stationBoard div:nth-of-type(4){display:none}}
+@container available (height < 133px){#stationBoard div:nth-of-type(3){display:none}}
+@container available (height < 102px){#stationBoard{display:none}}
+@media(max-width:760px) and (orientation:portrait){
+ .visiting #boardSpace{display:none}
+ #trackSelect:not(.manyTracks) select{display:block}
+ #trackPlates{display:none}
+ .pair .stationResults{top:auto;bottom:calc(100% + 1px);max-height:34dvh}
+}
+@media(max-width:760px),(max-height:584px){
+ #directionSign{font-size:13px;gap:6px;padding:0 6px}
+ #directionSign .numberPlate{font-size:12px;min-width:27px;height:21px;padding:0 3px}
+ #trackPlates button{font-size:14px;min-height:30px}
+ .stationResults .numberPlate{font-size:10px;min-width:20px}
+}
+@media(max-height:650px){
+ .visiting .visitOptions{gap:9px}
+ .visiting .visitSearch{margin-block:10px}
+ .visiting #visitStatus{gap:4px;padding-block:6px;margin-top:8px}
+ .visitOptions small{margin-bottom:4px}
+}
+@media(forced-colors:active){
+ #visitDirection{appearance:auto;color:CanvasText}
+ #directionSign{display:none}
+ #trackPlates button[aria-pressed=true]{outline:3px solid Highlight;outline-offset:-3px}
+}

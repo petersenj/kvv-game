@@ -1,14 +1,14 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {getRailGraph} from '../src/sidetracks-graph.js'
-import {railElevation} from '../src/gradients.js'
-import {reliefDrop} from '../src/relief.js'
-import {lines,route,Track} from '../src/simulation.js'
-import {deckStreets} from '../src/road-decks-layout.js'
-import {applyStreetGrade} from '../src/street-grades.js'
-import {fitRoadProfile} from '../src/roads-portals.js'
-import {Batch} from '../src/geometry.js'
-import roads from '../src/roads-data.json' with {type:'json'}
+import {getRailGraph} from '../src/network/sidetracks-graph.js'
+import {railElevation} from '../src/track/gradients.js'
+import {reliefDrop} from '../src/world/terrain/relief.js'
+import {lines,route,Track} from '../src/simulation/simulation.js'
+import {deckStreets} from '../src/world/roads/road-decks-layout.js'
+import {applyStreetGrade} from '../src/track/street-grades.js'
+import {fitRoadProfile} from '../src/world/roads/roads-portals.js'
+import {Batch} from '../src/rendering/geometry.js'
+import roads from '../src/data/roads-data.json' with {type:'json'}
 
 const graph=getRailGraph()
 const ground=(x,z,layer=0)=>-reliefDrop(x,z,layer)

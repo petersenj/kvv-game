@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { departureRows,scheduledDepartures,timetableClock,timetableDate,timetableVersion } from '../src/timetable.js'
-import { initialRoute,lines,network,route } from '../src/network.js'
-import { Simulation } from '../src/simulation.js'
+import { departureRows,scheduledDepartures,timetableClock,timetableDate,timetableVersion } from '../src/simulation/timetable.js'
+import { initialRoute,lines,network,route } from '../src/network/network.js'
+import { Simulation } from '../src/simulation/simulation.js'
 
 const row=q=>[q.line,q.target,q.ref,q.wait]
 

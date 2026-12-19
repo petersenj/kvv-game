@@ -8,7 +8,7 @@ import shapely as sh
 import orjson
 from height_raster import ROOT,railways
 
-SRC=ROOT/'src'
+SRC=ROOT/'src/data'
 BRIDGE=32
 BORE=32768
 WIRE=8

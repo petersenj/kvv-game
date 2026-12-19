@@ -19,7 +19,7 @@ import zipfile
 import zlib
 
 ROOT=Path(__file__).resolve().parents[1]
-OUTPUT=ROOT/'src/timetable-data.json'
+OUTPUT=ROOT/'src/data/timetable-data.json'
 # Share the platform importer's station ID handling and local aliases.
 codes=runpy.run_path(str(ROOT/'scripts/build-platform-codes.py'))
 NETWORK=codes['NETWORK']

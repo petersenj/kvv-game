@@ -1,0 +1,194 @@
+/* Stationary controls use the proportions of a platform sign. */
+dialog{--ink:#131f2a;--paper:#f7f6f1;--muted:#53606b;--rule:#c5cacf;--gap:24px;
+  margin:auto;position:fixed;inset:0;max-height:94dvh;max-width:96vw;
+  padding:0 var(--gap) var(--gap);border:0;border-radius:4px;
+  width:min(484px,94vw);background:var(--paper);color:var(--ink);
+  color-scheme:light;box-shadow:0 28px 78px #050b1359;
+  touch-action:pan-y;scrollbar-width:thin;overscroll-behavior:contain}
+dialog::backdrop{background:#010a12a3;backdrop-filter:blur(7px)}
+dialog p{font-size:14px;line-height:1.55;font-weight:470}
+dialog summary{cursor:pointer;font-size:14px;font-weight:650;padding:8px 0}
+#licenseText{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:13px/1.5 monospace}
+dialog a{color:#14506b;text-underline-offset:2px}
+dialog button{gap:9px;min-height:44px;background:transparent;padding:9px 13px;width:100%;margin:0;border-radius:2px;font-weight:640}
+dialog button:not(.confirm):hover{background:#d9e0e1}
+dialog svg{height:19px;width:19px}
+dialog :is(button,input,select){touch-action:manipulation;min-width:0}
+dialog :is(button,input,select):focus-visible{outline:2px solid #197594;outline-offset:-2px}
+dialog input,dialog select{font:inherit;font-weight:570;letter-spacing:-.02em;color:var(--ink);height:45px;padding:0 11px;background:#fff;border:1px solid var(--rule);border-radius:2px;width:100%}
+dialog input:focus,dialog select:focus{border-color:var(--ink)}
+dialog button:disabled{opacity:.42;cursor:default}
+dialog button.confirm{min-height:47px;font-weight:740;background:var(--accent);color:var(--ink);justify-content:space-between;font-size:16px;padding:0 17px}
+dialog button.confirm:hover{background:#ffe067}
+dialog button.confirm svg{stroke-width:2.5}
+dialog small{font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:690}
+.dialogHead{display:flex;align-items:center;margin:0 calc(-1*var(--gap)) 17px;padding:19px var(--gap);gap:14px;color:#fff;background:var(--ink);position:relative}
+.dialogHead:after{content:"";position:absolute;inset:auto 0 0;height:4px;background:linear-gradient(110deg,var(--red) 0%,var(--red) 24%,var(--accent) 24%,var(--accent) 100%)}
+.dialogHead h2{color:#fff;font-size:26px;letter-spacing:-.045em;line-height:1.1;margin:3px 0 0;font-weight:700}
+.dialogHead small{color:#c6cfd1;letter-spacing:.17em;font-size:10px;display:block}
+.dialogHead .fanSign{width:37px;height:39px;color:var(--accent)}
+#dismiss,#swap{margin:0;flex-shrink:0;width:39px;min-height:0;height:39px;padding:0}
+#dismiss{margin-left:auto}
+#dismiss svg{width:23px;height:23px}
+#dismiss:is(:hover,:focus-visible),#visits:is(:hover,:focus-visible){background:#ffffff1a;outline:1px solid #ffffff50}
+#swap{border:1px solid var(--rule);height:45px;width:45px;background:#fff}
+#swap:hover{background:#e7e9e9}
+#visits{width:auto;margin:0 0 0 auto;padding:5px 12px;font-size:14px}
+#visits+#dismiss{margin:0}
+.trainLegend{display:flex;flex-flow:row wrap;justify-content:space-between;font-size:13px;font-weight:650;gap:7px;align-items:baseline;color:#293d49;margin:7px 0 13px}
+.trainLegend span:last-child{text-align:right;font-size:12px;color:var(--muted);font-weight:550}
+.vehicleDrawing{display:block;width:100%;height:auto}
+.pauseSummary{padding:10px 0 17px;display:flex;gap:13px;align-items:center}
+.pauseSummary .badge{height:42px;min-width:43px;font-size:24px}
+.pauseSummary b{font-size:20px;letter-spacing:-.045em}
+.pauseSummary span{color:var(--muted);display:block;margin-top:3px;font-size:13px}
+#resume{justify-content:center;margin-bottom:9px}
+dialog:not(.wide)>button:not(.confirm,.subtle),.menuGrid button{text-align:left;justify-content:flex-start;border-radius:0;border-bottom:1px solid var(--rule);padding-inline:7px}
+.menuGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:9px}
+.menuGrid button{font-size:13.5px}
+#sources{color:var(--muted);min-height:24px;padding-bottom:0;font-size:11px;font-weight:500;margin-top:7px}
+.spacer{flex:1}
+.segments{display:flex;align-items:stretch;gap:1px;border-radius:2px;background:#c9ced0;border:1px solid #c9ced0;overflow:hidden}
+.segments button{margin:0;font-size:13px;flex:1;background:#fff;white-space:nowrap;min-height:40px;padding:0 10px;border-radius:0}
+dialog .segments button[aria-pressed=true]{color:white;background:var(--ink)}
+.settings{display:grid;gap:7px;margin:0 0 19px}
+.settings small{margin-top:5px}
+.keyTable{display:grid;grid-template-columns:auto 1fr;gap:7px 13px;align-items:center;font-size:13px;margin:13px 0 19px}
+.keyTable kbd{width:100%;padding:0 4px;font-size:12px;border-color:#90999e}
+.result strong{color:var(--ink);font-size:48px;margin-right:10px}
+.stops{max-height:36vh;overflow-y:auto;scrollbar-width:thin;margin-bottom:24px}
+.stops>div{display:grid;grid-template-columns:1fr 65px 40px;gap:6px;border-bottom:1px solid var(--rule);padding:9px 3px}
+.stops span{color:var(--muted)}
+.stops b{text-align:right}
+
+dialog.wide[open]{--column:clamp(332px,29vw,396px);padding:0;width:min(1200px,94vw);height:clamp(548px,79dvh,786px);
+ display:grid;grid-template-columns:var(--column) minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto;align-content:stretch;
+ grid-template-areas:"head head" "line map" "pair map" "distance map" "quick map" "start map"}
+.wide .dialogHead{grid-area:head;margin:0}
+.planTop{grid-area:line;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin:21px var(--gap) 16px}
+.planTop label{grid-column:span 2}
+.pair{grid-area:pair;display:grid;gap:6px;margin:0 var(--gap)}
+.pair .endpoint{position:relative;display:grid;min-width:0;gap:4px;grid-template-columns:52px minmax(0,1fr);align-items:center}
+.pair input{height:38px;border:0;border-bottom:1px solid var(--rule);background:transparent;padding:0 0 0 3px}
+.pair .endpoint:before{content:"";position:absolute;left:0;top:calc(50% - 5px);height:7px;width:7px;border-radius:50%;border:2px solid var(--ink);background:var(--paper)}
+.pair .endpoint:first-child:after{content:"";position:absolute;left:4px;top:calc(50% + 6px);height:33px;width:3px;background:var(--ink)}
+.pair .picking:before{background:var(--accent)}
+.endpoint label small{padding-left:17px;font-size:12px;text-transform:none;letter-spacing:-.02em}
+#tripSummary{grid-area:distance;font-size:12px;line-height:1.5;color:var(--muted);padding:13px var(--gap) 19px;font-weight:530}
+.quick{grid-area:quick;margin:0 var(--gap);padding-top:15px;border-top:1px solid var(--rule);min-height:0;overflow:auto;scrollbar-width:thin}
+.quick>div{display:grid;gap:0;margin:6px 0}
+.quick button{padding:0;min-height:clamp(28px,4.0dvh,42px);gap:12px;font-size:14px;margin:0;justify-content:flex-start;text-align:left;font-weight:575}
+.quick button strong{display:grid;place-items:center;min-width:32px;height:20px;color:#111a23;font-size:13px;letter-spacing:-.04em;font-weight:810;border-radius:1px}
+.quick button svg{margin-left:auto;width:15px;height:15px;color:#637481}
+.quick button:hover{background:transparent!important;color:#934215}
+.quick button:hover svg{color:var(--ink);transform:translateX(2px)}
+.planFoot{grid-area:start;display:grid;gap:10px;padding:15px var(--gap) var(--gap)}
+#mapPane{grid-area:map;height:100%;overflow:hidden;min-height:0}
+.wide.visiting[open]{grid-template-areas:"head head" "search map" "options map" "info map" "board map" "start map"}
+.visitSearch,.visitOptions,#visitStatus,.visiting :is(.quick,.planTop,.pair,#tripSummary){display:none}
+.visiting .visitSearch{grid-area:search;display:block;position:relative;z-index:5;margin:22px var(--gap) 18px}
+.visitSearch label{display:block;margin-bottom:8px;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:690}
+.visiting .visitOptions{grid-area:options;display:grid;gap:15px;margin:0 var(--gap);min-width:0}
+.visitOptions label{min-width:0}
+.visitOptions small{display:block;margin-bottom:7px}
+#modeSelect:has(#railMode:not([hidden])) button{padding-inline:5px;font-size:12px}
+.visiting #visitStatus{grid-area:info;display:grid;gap:12px;padding:16px 0;border-top:1px solid var(--rule);font-size:13px;line-height:1.48;font-weight:510;margin:18px var(--gap) 0;color:var(--muted)}
+.visiting #visitStatus span+span{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.stationResults{position:absolute;z-index:6;left:0;top:calc(100% + 2px);width:100%;padding:4px;max-height:min(37dvh,322px);overflow:auto;border:1px solid #c9cecf;background:#fff;box-shadow:0 12px 32px #0002;overscroll-behavior:contain}
+.stationResults button{width:100%;display:flex;justify-content:space-between;text-align:left;min-height:40px;padding:8px 10px;background:transparent;margin:0;font-size:13px}
+.stationResults button:is(:hover,[aria-selected=true]){background:#ffdf72;color:var(--ink)}
+.stationResults button small{color:var(--muted);max-width:36%;text-align:right;font-size:10px;letter-spacing:0;flex-shrink:0}
+#mapPane .km-group,#mapPane .km-group button{border-radius:2px}
+@media(min-width:761px) and (max-height:852px){
+ dialog.wide[open]{--gap:19px;height:92dvh}
+ .wide .dialogHead{padding-block:14px}
+ .planTop{margin-top:13px;margin-bottom:8px;gap:5px}
+ .pair input{height:35px}
+ #tripSummary{padding-top:7px;padding-bottom:10px}
+ .quick{padding-top:8px}
+ .quick button{min-height:28px;font-size:13px}
+ .planFoot{padding-top:9px;gap:7px}
+}
+@media(min-width:761px) and (min-height:853px) and (max-height:920px){
+ dialog.wide[open]{height:86dvh}
+}
+
+@media(max-width:760px) and (orientation:portrait){
+ dialog{--gap:15px}
+ dialog.wide[open]{width:min(96vw,565px);height:min(95dvh,966px);max-height:96dvh;
+  grid-template-areas:"head" "line" "map" "pair" "distance" "quick" "start";grid-template-columns:100%;grid-template-rows:auto auto minmax(155px,1fr) auto auto auto auto}
+ .wide .dialogHead,.dialogHead{padding-block:14px;gap:8px}
+ .dialogHead .fanSign{width:26px;height:28px}
+ .dialogHead h2{font-size:21px}
+ .dialogHead small{font-size:8px;letter-spacing:.11em}
+ #dismiss{height:32px;width:32px}
+ #visits{gap:6px;min-height:32px;padding:4px 6px;font-size:12px}
+ #visits svg{width:17px}
+ .planTop{margin:11px var(--gap)}
+ .planTop select,.visitSearch input{font-size:13px;height:38px}
+ #swap{width:38px;height:38px}
+ .pair{margin-top:7px;gap:0}
+ .pair input{font-size:13px;height:35px}
+ .pair .endpoint:first-child:after{height:24px}
+ #tripSummary{font-size:11px;padding:5px var(--gap) 9px}
+ .quick{padding:9px 0 0}
+ .quick>div{grid-template-columns:1fr 1fr;gap:0 6px;margin:2px 0 0}
+ .quick button{font-size:12px;min-height:29px;gap:7px}
+ .quick button strong{height:18px;min-width:24px;font-size:11px}
+ .quick button svg,.planTop label{display:none}
+ .planFoot{padding-top:8px;gap:6px}
+ .planFoot .confirm{min-height:43px}
+ .planFoot .segments button{min-height:34px}
+ .wide.visiting[open]{grid-template-areas:"head" "search" "map" "options" "info" "start";grid-template-rows:auto auto minmax(173px,1fr) auto auto auto}
+ .visiting .visitSearch{margin:10px var(--gap)}
+ .visitSearch label{display:none}
+ .visiting .visitOptions{display:flex;align-items:end;gap:8px;margin-top:12px}
+ .visitOptions label{flex:1}
+ .visitOptions select{height:37px;font-size:13px}
+ #trackSelect{flex:0 1 88px}
+ .visiting #visitStatus{padding:9px 0 3px;margin:9px var(--gap) 0;gap:5px;font-size:12px}
+ .segments button{font-size:12px;padding:0 7px}
+ .menuGrid button{font-size:12px}
+ .menuGrid button svg{height:15px;width:15px}
+}
+@media(max-width:370px) and (orientation:portrait){
+ dialog{--gap:11px}
+ .dialogHead .fanSign,#visits svg,.quick>small{display:none}
+ .quick button{font-size:11px;gap:5px;min-height:26px}
+ .quick button strong{min-width:21px}
+ .pair input{height:31px}
+ .pair .endpoint:first-child:after{height:20px}
+ #tripSummary{font-size:10px}
+ #visits{padding:0 4px;line-height:1.02}
+ #modeSelect:has(#railMode:not([hidden])) button{font-size:11px}
+}
+@media(orientation:landscape) and (max-width:760px),(orientation:landscape) and (max-height:584px){
+ dialog{--gap:12px}
+ dialog.wide[open]{--column:clamp(244px,43vw,345px);height:96dvh;max-height:96dvh;max-width:98vw;width:98vw;
+ grid-template-areas:"head map" "line map" "pair map" "distance map" "quick map" "start map"}
+ .wide .dialogHead{padding:7px var(--gap) 10px;gap:5px;min-width:0}
+ .wide .dialogHead h2{font-size:17px;margin:0}
+ .wide .dialogHead .fanSign,.wide .dialogHead small,#visits svg,.quick>small,.planTop label,.quick button svg{display:none}
+ #visits,#dismiss{min-height:25px;height:25px;padding:0 4px;font-size:11px}
+ #dismiss{width:26px}
+ #dismiss svg{width:18px}
+ .planTop{margin:7px var(--gap) 2px}
+ .wide :is(input,select),#swap{height:30px;font-size:12px;padding:0 6px}
+ #swap{width:33px}
+ .pair{gap:0}
+ .pair .endpoint:first-child:after{height:19px}
+ #tripSummary{padding:6px var(--gap);font-size:11px}
+ .quick{padding-top:5px}
+ .quick>div{display:grid;grid-template-columns:1fr 1fr;gap:0 6px;margin:0}
+ .quick button{font-size:11px;min-height:24px;gap:5px;letter-spacing:-.03em}
+ .quick button strong{min-width:21px;height:16px;font-size:10px}
+ .planFoot{gap:6px;padding:6px var(--gap) 9px}
+ .planFoot .segments button{min-height:29px}
+ .planFoot .confirm{min-height:32px;font-size:13px}
+ .wide.visiting[open]{grid-template-areas:"head map" "search map" "options map" "info map" "board map" "start map"}
+ .visiting .visitOptions{gap:9px}
+ .visiting .visitSearch{margin:8px var(--gap)}
+ .visiting .visitSearch label{display:none}
+ .visiting #visitStatus{font-size:11px;margin:10px var(--gap) 0;padding:7px 0;gap:5px}
+ .stationResults button{padding:3px 4px;font-size:11px;min-height:31px}
+}

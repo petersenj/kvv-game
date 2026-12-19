@@ -30,7 +30,7 @@ from pyproj import Transformer
 
 TILE = 192
 EAST, NORTH = 456000, 5428000
-SRC = Path(__file__).resolve().parents[1] / 'src'
+SRC = Path(__file__).resolve().parents[1] / 'src/data'
 project = Transformer.from_crs(4326, 25832, always_xy=True).transform
 stats = Counter()
 

@@ -14,7 +14,7 @@ node_modules/
 /*.zip
 /Reddit-*.md
 
-# Optional geodata imports and caches. Keep prepared src/*.json in the project.
+# Optional geodata imports and caches. Keep prepared src/data/*.json in the project.
 /.local/
 /.cache/
 /raw-data/
