@@ -19,6 +19,7 @@ Die Datei enthält Spiel, Schriften und Karten. Du kannst sie einzeln kopieren u
 Im Linienbetrieb sind GT6-70D/N, [GT8-70D/N](https://de.wikipedia.org/wiki/GT8-70D/N) und NET 2012 im Spiel auf 80 km/h begrenzt, der [ET 2010](https://www.avg.info/index.php?id=1791) auf 100 km/h. Der Bremsassistent berücksichtigt zusätzlich die Streckenlimits. In der freien Fahrt sind mit den Linienfahrzeugen 160 km/h möglich.
 
 Die Modelle des [GT6-70D/N](https://de.wikipedia.org/wiki/GT6-70D/N) und GT8-70D/N sind 29,686 m beziehungsweise 39,686 m lang (über Kupplung). Wagenkästen, Fenster und Türen sind anhand einer [GT6-Zeichnung](https://www.trampicturebook.de/tram/astolfi/karlsruhe/gt670dn-X800.gif) geschätzt; der mittlere Wagenkasten des GT8 ist eine Näherung.
+Beide Fahrzeuge haben nur rechts Türen; an einem linken Bahnsteig bleiben sie geschlossen.
 
 In der Linienfahrt öffnest du mit **I** oder einem Klick auf den Fahrplan alle Halte. Die Zeit pausiert, solange die Übersicht offen ist. Der Spielplan berücksichtigt Streckenlänge, Tempolimits und Haltezeiten. Die angezeigten Zeiten sind keine Auskunft für echte KVV-Fahrten.
 

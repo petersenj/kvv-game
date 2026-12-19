@@ -44,6 +44,7 @@ export function vehicleType(service){
 export const regionalVehicle=service=>vehicleType(service.sprint?{...service,sprint:false}:service)==='regional'
 export const shortVehicle=service=>vehicleType(service)==='short'
 export const longVehicle=service=>vehicleType(service)==='long'
+export const rightSideOnly=service=>shortVehicle(service)||longVehicle(service)
 export const coupledVehicle=service=>!service.sprint&&fleet.coupledLines.includes(codeOf(service))
 export function vehicleMaxSpeed(service){
   const type=vehicleType(service),speed=fleet.types[type]?.maxSpeed

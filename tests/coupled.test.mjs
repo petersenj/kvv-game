@@ -4,6 +4,7 @@ import * as T from 'three'
 import {makeTrain} from '../src/vehicles/train.js'
 import {dispose} from '../src/rendering/geometry.js'
 import {Simulation,lines,route} from '../src/simulation/simulation.js'
+import {stopTarget} from '../src/simulation/boarding.js'
 import {counterFits,vehicleLength,doorCentersFor,shortLengths,shortLength,longLengths,longLength,longPitch} from '../src/vehicles/vehicle-layout.js'
 import {canWalk} from '../src/simulation/walk.js'
 import {vehicleDrawing} from '../src/ui/wayfinding.js'
@@ -118,14 +119,77 @@ test('GT6 and GT8 end-section windows follow the reference proportions',()=>{
     const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture()}
     const train=vehicle(id,mat,traffic),car=train.cars[0]
     const pos=car.children.filter(child=>child.isMesh&&child.material===mat.glazing).at(-1).geometry.attributes.position
-    const vertices=traffic?4:20
+    const vertices=traffic?4:20,x=traffic?1.285:1.315
+    const right=[]
+    for(let i=0;i<pos.count;i++)if(Math.abs(pos.getX(i)-x)<.0001)right.push(pos.getZ(i))
     for(const [i,[start,end]] of expected.entries()){
-      const z=Array.from({length:vertices},(_,j)=>pos.getZ(i*vertices+j))
+      const z=right.slice(i*vertices,(i+1)*vertices)
+      assert.equal(z.length,vertices,`${id} window ${i+1}`)
       assert.ok(Math.abs(Math.min(...z)-start)<.05,`${id} window ${i+1}`)
       assert.ok(Math.abs(Math.max(...z)-end)<.05,`${id} window ${i+1}`)
     }
     dispose(train.group)
   }
+})
+
+test('GT6 and GT8 have doors only on their right side, including counter traffic',()=>{
+  for(const [id,doors] of [
+    ['5',[[0,6.7],[0,10.96],[2,1.833],[2,6.093]]],
+    ['1',[[0,6.7],[0,10.96],[2,1.833],[2,6.093],[3,6.7],[3,10.96],[5,1.833],[5,6.093]]],
+    ['2',[[0,6.7],[0,10.96],[2,2.95],[4,1.833],[4,6.093]]]
+  ])for(const traffic of [false,true]){
+    let leaves
+    const mat={main:new T.MeshBasicMaterial({side:T.DoubleSide}),glazing:new T.MeshBasicMaterial({side:T.DoubleSide}),
+      flare:new T.Texture(),doorLight:doors=>{leaves=doors}}
+    const train=vehicle(id,mat,traffic)
+    train.move({at:s=>[0,0,s]},100,0,0,false,1,-1)
+    train.group.updateMatrixWorld(true)
+    const hits=(car,side,z)=>{
+      const meshes=[]
+      car.traverse(child=>{if(child.isMesh&&(child.material===mat.main||child.material===mat.glazing))meshes.push(child)})
+      const origin=new T.Vector3(side*3,1.65,z-.02).applyMatrix4(car.matrixWorld)
+      const direction=new T.Vector3(-side,0,0).transformDirection(car.matrixWorld)
+      return new T.Raycaster(origin,direction,0,1.81).intersectObjects(meshes,false)
+    }
+    for(const [section,z] of doors){
+      const car=train.cars[section],left=hits(car,-1,z),right=hits(car,1,z)
+      assert.ok(left.some(hit=>hit.object.material===mat.glazing),`${id} left window ${section}, traffic=${traffic}`)
+      assert.ok(!left.some(hit=>hit.object.material===mat.main),`${id} left door ${section}, traffic=${traffic}`)
+      assert.ok(right.some(hit=>hit.object.material===mat.main),`${id} right door ${section}, traffic=${traffic}`)
+    }
+    if(!traffic){
+      assert.ok(leaves.every(({leaf})=>leaf.position.x>0),id)
+      train.move({at:s=>[0,0,s]},100,1,0,false,-1,-1)
+      assert.ok(leaves.every(({leaf,locked})=>leaf.position.x>0&&locked),id)
+    }
+    dispose(train.group)
+  }
+})
+
+test('GT6 and GT8 do not release doors at left-side platforms',()=>{
+  for(const id of ['1','2'])for(const free of [false,true]){
+    const service=route(lines.findIndex(line=>line.id===id))
+    service.stops[0].platformSide=-1
+    const sim=new Simulation(service,free)
+    assert.equal(sim.doorMode,'closed',id)
+    assert.ok(sim.events.some(event=>event.type==='hint'&&event.detail.includes('nur rechts')))
+    sim.s=stopTarget(sim.track,sim.next)
+    sim.next.platformSide=-1
+    sim.toggleDoors()
+    assert.equal(sim.doorMode,'closed',id)
+    assert.equal(sim.current,0,id)
+    sim.doors=1
+    assert.equal(sim.doorMask,0,id)
+    sim.doors=0
+    sim.next.platformSide=1
+    sim.toggleDoors()
+    assert.equal(sim.doorMode,'opening',id)
+  }
+  const sim=new Simulation(route(lines.findIndex(line=>line.id==='3')))
+  sim.s=stopTarget(sim.track,sim.next);sim.doors=0;sim.doorMode='closed'
+  sim.next.platformSide=-1
+  sim.toggleDoors()
+  assert.equal(sim.doorMode,'opening')
 })
 
 test('GT6 and GT8 windows have openings through the body on both sides',()=>{
@@ -231,7 +295,7 @@ test('GT6, GT8, NET and ET bodies and couplers follow both curves and grades',()
       train.group.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite),id))
       assert.equal(leaves.length,count*2)
       assert.ok(leaves.slice(0,-2).every(leaf=>leaf.locked))
-      assert.ok(leaves.slice(-2).every(leaf=>!leaf.locked))
+      assert.ok(leaves.slice(-2).every(leaf=>leaf.locked===(reverse&&(id==='5'||id==='2'||id==='1'||id==='S2'))))
       const link=train.group.getObjectByName('Kupplung')
       if(id==='5'||id==='2'){assert.equal(link,undefined);continue}
       const rear=new T.Vector3(0,.63,0).applyMatrix4(train.cars[3].matrixWorld)
