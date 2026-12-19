@@ -530,3 +530,25 @@ test('S7 changes direction at Baden-Baden track 1 without jumping tracks',()=>{
   assert.ok(Math.hypot(after.x-before.x,after.z-before.z)<.1)
   assert.ok(Math.cos(after.a-before.a)<-.999)
 })
+
+test('Nordstadt, Schillerstraße and Heilbronn stop targets keep every scheduled door at the platform',()=>{
+  const reviewed=new Set(['k7003','k5','k8','k12','k7009','k40','k602',
+    '08121:31002','08121:31001','08121:31003','08121:31004','08121:31501'])
+  const visits=new Set()
+  for(const line of lines)for(const ids of [line.stops,line.back]){
+    if(!ids.some(id=>reviewed.has(id)))continue
+    const service=makeService(ids,line.id,0,ids===line.back),track=new Track(service)
+    const doors=doorCentersFor(service)
+    for(const stop of service.stops.filter(s=>reviewed.has(s.id))){
+      const label=line.id+' '+stop.name+' towards '+service.destination
+      const profile=stationProfiles(track,stop,regionalVehicle(service)).active
+      const target=stopTarget(track,stop),offset=target-stop.pos
+      assert.equal(releaseAt(track,stop,target,doors,platformSide(track,stop)),(1<<doors.length)-1,label)
+      const signal=platformSignalZ(profile)
+      assert.ok(Math.abs(offset+(signal===null?profile.minZ+2:signal+stopBoardLead))<.01,label)
+      assert.ok(vehicleLength(service)-offset<=profile.maxZ,label)
+      visits.add(stop.id)
+    }
+  }
+  assert.deepEqual(visits,reviewed)
+})
