@@ -3,6 +3,11 @@ import assert from 'node:assert/strict'
 import { lines,makeService,shortestPath } from '../src/network/network.js'
 import { Simulation } from '../src/simulation/simulation.js'
 import { boardingChoice,departures } from '../src/ui/visits.js'
+import { closest } from '../src/network/berths.js'
+import { releaseAt } from '../src/simulation/boarding.js'
+import { boardingEdge } from '../src/stations/regional/regional-platforms-data.js'
+import { getRailGraph } from '../src/network/sidetracks-graph.js'
+import { doorCentersFor } from '../src/vehicles/vehicle-layout.js'
 import turns from '../src/data/terminal-rails.json' with {type:'json'}
 
 function overrun(sim,metres){
@@ -34,6 +39,82 @@ test('Rolling over a terminal follows its physical loop without moving the car t
     assert.equal(sim.here.id,id)
     assert.equal(sim.next.id,d.next)
     assert.ok(Math.abs(sim.s-(7.13-d.length))<.001)
+  }
+})
+
+test('S1 approaches Bad Herrenalb clockwise and leaves on the same platform track, unlike FEX',()=>{
+  const loopPoints=[[2848.08,22332.76],[2844.58,22374.11],[2813.03,22433.89],[2788.71,22399.62]]
+  const graph=getRailGraph()
+  for(const key of ['S1','S1 Neureut - Bad Herrenalb']){
+    const line=lines.find(l=>l.id===key)
+    const service=makeService(line.stops,key)
+    const leg=service.legs.at(-1),stop=service.stops.at(-1)
+    const sim=new Simulation(service,true)
+    let previous=0
+    for(const point of loopPoints){
+      const hit=closest(leg,point)
+      assert.ok(hit.d<.1,key+' reaches '+point)
+      assert.ok(hit.at>previous,key+' follows the clockwise circuit')
+      previous=hit.at
+      const frame=sim.track.frame(service.stops.at(-2).pos+hit.at)
+      assert.ok(graph.nearby(frame.x,frame.z,2).length,key+' follows a mapped rail')
+    }
+    assert.equal(stop.railRef,'1')
+    sim.current=service.stops.length-2
+    assert.equal(boardingEdge(sim.track,stop)?.side,sim.platformSide)
+    const doors=doorCentersFor(service)
+    assert.equal(releaseAt(sim.track,stop,stop.pos,doors,sim.platformSide),(1<<doors.length)-1)
+    const rear=sim.track.frame(service.end+7.13-74.9)
+    overrun(sim,7.13)
+    assert.equal(sim.next.id,'08235:9711')
+    assert.equal(sim.here.railRef,'1')
+    const after=sim.track.frame(sim.s-74.9)
+    assert.ok(Math.hypot(after.x-rear.x,after.z-rear.z)<.075)
+    assert.ok(closest(sim.service.legs[0],loopPoints[2]).d>70)
+  }
+  for(const key of ['FEX Menzingen','FEX Odenheim']){
+    const line=lines.find(l=>l.id===key),service=makeService(line.stops,key)
+    assert.equal(service.stops.at(-1).loop,undefined)
+    assert.ok(closest(service.legs.at(-1),loopPoints[2]).d>70)
+    const stop=service.stops.at(-1),sim=new Simulation(service,true)
+    const frame=sim.track.frame(stop.pos)
+    assert.ok(Math.hypot(frame.x-2808.4,frame.z-22357.05)<.5)
+    assert.equal(boardingEdge(sim.track,stop)?.side,-1)
+  }
+})
+
+test('Ittersbach Rathaus services enter the loop before reaching the departure platform',()=>{
+  const loopPoints=[[8091.47,15312.54],[8044.1,15285.5],[8018.83,15312.54],[8050.24,15334.73]]
+  const graph=getRailGraph()
+  for(const key of ['S11','S11 Neureut - Ittersbach','S12']){
+    const line=lines.find(l=>l.id===key),service=makeService(line.stops,key)
+    const sim=new Simulation(service,true),stop=service.stops.at(-1),leg=service.legs.at(-1)
+    sim.current=service.stops.length-2
+    let previous=0
+    for(const point of loopPoints){
+      const hit=closest(leg,point)
+      assert.ok(hit.d<.1,key+' reaches '+point)
+      assert.ok(hit.at>previous,key+' follows the loop towards the platform')
+      previous=hit.at
+      const frame=sim.track.frame(service.stops.at(-2).pos+hit.at)
+      assert.ok(graph.nearby(frame.x,frame.z,2).length,key+' follows a mapped rail')
+    }
+    sim.s=stop.pos
+    assert.equal(boardingEdge(sim.track,stop)?.side,sim.platformSide)
+    const doors=doorCentersFor(service)
+    assert.equal(releaseAt(sim.track,stop,stop.pos,doors,sim.platformSide),(1<<doors.length)-1)
+    const rear=sim.track.frame(service.end+7.13-74.9)
+    overrun(sim,7.13)
+    assert.equal(sim.here.id,'08215:1410')
+    assert.equal(sim.next.id,'08215:1409')
+    const after=sim.track.frame(sim.s-74.9)
+    assert.ok(Math.hypot(after.x-rear.x,after.z-rear.z)<.075)
+    assert.ok(closest(sim.service.legs[0],loopPoints[2]).d>70)
+    const trip=departures('08215:1410',key).find(q=>q.key===key)
+    const starting=new Simulation(boardingChoice(trip).service)
+    const departure=starting.track.frame(starting.s),arrival=sim.track.frame(sim.here.pos)
+    assert.ok(Math.hypot(departure.x-arrival.x,departure.z-arrival.z)<.1)
+    assert.ok(Math.cos(departure.a-arrival.a)>.999)
   }
 })
 

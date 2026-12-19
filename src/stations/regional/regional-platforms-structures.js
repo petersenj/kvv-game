@@ -619,32 +619,47 @@ export function canopy(b,glass,roof,record,pillars=[]){
       b.bar(point(x,s,-thickness-.039),point(edge,s,-thickness-.043),.098,trim,S.steel,4)
     }
   }
-  const mapped=[],first=pillars.length
-  for(const p of record.platforms)for(const [kind,u,v] of p.fixtures||[]){
-    if(kind!=='column')continue
-    const x=frame.across([u,v]),s=frame.along([u,v])
-    const xs=crossSection(ring,s)
-    for(let k=0;k+1<xs.length;k+=2)if(x>xs[k]&&x<xs[k+1]){
-      support(x,s,[xs[k],xs[k+1]],p,true)
-      mapped.push(s)
+  const first=pillars.length
+  if(roof.columns){
+    const {count,inset,platforms}=roof.columns
+    for(let i=0;i<count;i++){
+      const s=from+.2+(to-from-.4)*i/(count-1),xs=crossSection(ring,s)
+      const mid=(xs[0]+xs[1])/2
+      for(const [side,osm] of platforms.entries()){
+        const platform=record.platforms.find(p=>p.osm===osm)
+        if(!platform)throw Error(`Missing canopy support platform ${osm}`)
+        const x=side?xs[1]-inset:xs[0]+inset
+        support(x,s,side?[mid,xs[1]]:[xs[0],mid],platform,true)
+      }
     }
-  }
-  const bays=Math.max(1,Math.round((to-from)/10.25))
-  for(let j=0;j<bays;j++){
-    const s0=from+(to-from)*(j+.5)/bays
-    if(mapped.some(s=>Math.abs(s-s0)<6.5))continue
-    find:for(const view of [3.8,2.4,.52])for(const move of [0,1.15,-1.15,2.4,-2.4,3.8,-3.8,4.6,-4.6,1.92,-1.92]){
-      const s=s0+move,xs=crossSection(ring,s)
-      for(let k=0;k+1<xs.length;k+=2){
-        const lo=xs[k],hi=xs[k+1],mid=(lo+hi)/2
-        for(const offset of [0,.084,-.084,.26,-.26,.351,-.351]){
-          const x=mid+offset*(hi-lo)
-          const platform=freeColumn(record,frame,x,s,view)
-          if(!platform)continue
-          const [u,,v]=at(x,0,s)
-          if(pillars.some(([a,c])=>Math.hypot(u-a,v-c)<1.9))continue
-          support(x,s,[lo,hi],platform)
-          break find
+  }else{
+    const mapped=[]
+    for(const p of record.platforms)for(const [kind,u,v] of p.fixtures||[]){
+      if(kind!=='column')continue
+      const x=frame.across([u,v]),s=frame.along([u,v])
+      const xs=crossSection(ring,s)
+      for(let k=0;k+1<xs.length;k+=2)if(x>xs[k]&&x<xs[k+1]){
+        support(x,s,[xs[k],xs[k+1]],p,true)
+        mapped.push(s)
+      }
+    }
+    const bays=Math.max(1,Math.round((to-from)/10.25))
+    for(let j=0;j<bays;j++){
+      const s0=from+(to-from)*(j+.5)/bays
+      if(mapped.some(s=>Math.abs(s-s0)<6.5))continue
+      find:for(const view of [3.8,2.4,.52])for(const move of [0,1.15,-1.15,2.4,-2.4,3.8,-3.8,4.6,-4.6,1.92,-1.92]){
+        const s=s0+move,xs=crossSection(ring,s)
+        for(let k=0;k+1<xs.length;k+=2){
+          const lo=xs[k],hi=xs[k+1],mid=(lo+hi)/2
+          for(const offset of [0,.084,-.084,.26,-.26,.351,-.351]){
+            const x=mid+offset*(hi-lo)
+            const platform=freeColumn(record,frame,x,s,view)
+            if(!platform)continue
+            const [u,,v]=at(x,0,s)
+            if(pillars.some(([a,c])=>Math.hypot(u-a,v-c)<1.9))continue
+            support(x,s,[lo,hi],platform)
+            break find
+          }
         }
       }
     }

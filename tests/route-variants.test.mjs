@@ -7,13 +7,24 @@ import {Simulation,Track} from '../src/simulation/simulation.js'
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
 import {coupledVehicle,regionalVehicle,vehicleLength} from '../src/vehicles/vehicle-layout.js'
 import {passages} from '../src/network/calls.js'
-import {linePaint} from '../src/network/line-colors.js'
+import {linePaint,paintStyle} from '../src/network/line-colors.js'
+
+test('5, 6, E, S1, S11, S12, S31, S32 and FEX use white line-sign text',()=>{
+  for(const key of ['5','6','E','S1','S1 Neureut - Bad Herrenalb','S11','S12','S31','S32','FEX Menzingen','FEX Odenheim']){
+    assert.equal(linePaint(key).ink,'#fff',key)
+    assert.ok(paintStyle(key).endsWith('color:#fff'),key)
+    const [r,g,b]=linePaint(key).fill.slice(1).match(/../g).map(hex=>parseInt(hex,16)/255)
+      .map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4)
+    assert.ok(1.05/(.05+.2126*r+.7152*g+.0722*b)>=4.5,key)
+  }
+  assert.equal(linePaint('4').ink,'#050d12')
+})
 
 test('Line 5 Durlach Bahnhof–Rheinhafen uses the requested stops forwards and backwards',()=>{
   const key='5'
   const line=lines.find(item=>item.id===key)
   assert.ok(line,key+' exists')
-  assert.equal(linePaint('5').ink.toLowerCase(),'#ffffff')
+  assert.equal(linePaint('5').ink.toLowerCase(),'#fff')
   const expected=[
     'k802','k10','k9','k7','k624','k623','k622','k85','k71','k61e','k61','k62w',
     'k508','k507','k603','k505','k504','k503','k51s','k51w','k58','k501'

@@ -4,9 +4,12 @@ import * as T from 'three'
 import { Batch } from '../src/rendering/geometry.js'
 import { hasProfile,profileHeight,profileCuts } from '../src/stations/regional/platform-profile.js'
 import { profileEvidence } from '../src/stations/regional/platform-profile-sources.js'
-import { platformSlab } from '../src/stations/regional/regional-platforms-structures.js'
+import { canopy,platformSlab,roofProfile } from '../src/stations/regional/regional-platforms-structures.js'
 import { alignedSurvey,boardingEdge,platformLevel } from '../src/stations/regional/regional-platforms-data.js'
-import { Simulation } from '../src/simulation/simulation.js'
+import { stationLayout } from '../src/stations/regional/regional-platforms-layout.js'
+import { fitRegionalGrades } from '../src/stations/regional/regional-platforms-height.js'
+import { lines,makeService } from '../src/network/network.js'
+import { Simulation,Track } from '../src/simulation/simulation.js'
 import { railDirections,railChoice } from '../src/network/rail-drive.js'
 import { departures } from '../src/ui/visits.js'
 import { walkSurface } from '../src/simulation/walk-surface.js'
@@ -14,6 +17,66 @@ import survey from '../src/data/regional-platforms-data.json' with {type:'json'}
 
 const platforms=new Map(Object.values(survey.stops).flatMap(s=>s.platforms.map(p=>[p.osm,p])))
 const near=(a,b,tolerance=1e-5)=>assert.ok(Math.abs(a-b)<tolerance,`${a} vs ${b}`)
+
+test('Bad Herrenalb canopy has seven supports per side and clears both approaches',()=>{
+  const source=survey.stops['08235:9558']
+  for(const key of ['S1','FEX Menzingen']){
+    const line=lines.find(l=>l.id===key)
+    const service=makeService(line.stops.slice(-2),key)
+    const track=new Track(service),stop=service.stops.at(-1)
+    const survey=alignedSurvey(track,stop),station=stationLayout(survey)
+    const edge=boardingEdge(track,stop)
+    fitRegionalGrades(station,track,stop,station.platforms[survey.platforms.indexOf(edge.platform)])
+    assert.deepEqual(station.platforms.map(p=>p.height),source.platforms.map(p=>p.height))
+    const solid=new Batch(),glass=new Batch(),root=new T.Group(),pillars=[]
+    canopy(solid,glass,station.roofs[0],station,pillars)
+    const material=new T.MeshBasicMaterial({side:T.DoubleSide})
+    solid.mesh(material,root)
+    glass.mesh(material,root)
+    root.updateMatrixWorld(true)
+    const ray=new T.Raycaster(),[ox,oz]=station.origin
+    const {frame,from,to,half}=roofProfile(station.roofs[0],station)
+    assert.equal(pillars.length,14)
+    for(const side of [-1,1]){
+      const platform=station.platforms.find(p=>p.osm===(side<0?'w819186416':'w1432785238'))
+      const row=pillars.filter(([x,z])=>Math.sign(frame.across([x,z]))===side)
+        .sort((a,b)=>frame.along(a)-frame.along(b))
+      assert.equal(row.length,7)
+      const positions=row.map(([x,z])=>frame.along([x,z]))
+      near(positions[0]-from,.2)
+      near(to-positions.at(-1),.2)
+      for(let i=1;i<row.length;i++)near(positions[i]-positions[i-1],(to-from-.4)/6)
+      for(const [x,z] of row){
+        assert.ok(Math.abs(frame.across([x,z]))>half-1.3)
+        let inside=false
+        for(let i=0,j=platform.outline.length-1;i<platform.outline.length;j=i++){
+          const [a,b]=platform.outline[i],[c,d]=platform.outline[j]
+          if((b>z)!==(d>z)&&x<a+(z-b)*(c-a)/(d-b))inside=!inside
+        }
+        assert.ok(inside,'pole must stand on its platform')
+        ray.set(new T.Vector3(x-.5,1.5,z),new T.Vector3(1,0,0))
+        assert.ok(ray.intersectObject(root,true).some(hit=>hit.distance<.5),'missing rendered pole')
+      }
+    }
+    let hits=0
+    for(let s=stop.pos-110;s<=stop.pos+100;s+=2){
+      const f=track.frame(s)
+      for(const offset of [-1.25,0,1.25]){
+        ray.set(new T.Vector3(f.x+offset*f.c-ox,-1,f.z+offset*f.b-oz),new T.Vector3(0,1,0))
+        const hit=ray.intersectObject(root,true)[0]
+        if(!hit)continue
+        hits++
+        // The high-voltage overhead support wire reaches 6.323 m above
+        // the 11.5 m track datum.
+        const clearance=hit.point.y-(f.y-track.height(stop.pos))
+        assert.ok(clearance>=6.5,`${key}: ${clearance} m at ${s-stop.pos}, ${offset}`)
+      }
+    }
+    assert.ok(hits>40,key+' crosses the canopy')
+    root.traverse(node=>node.geometry?.dispose())
+    material.dispose()
+  }
+})
 
 test('Every height override belongs to a documented, surveyed station polygon',()=>{
   const known=new Set()

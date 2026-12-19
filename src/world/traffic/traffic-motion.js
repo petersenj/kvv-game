@@ -6,6 +6,7 @@ import { vehicles } from './traffic-vehicles.js'
 import { roadPoint } from './traffic-roads.js'
 import { counterFits,vehicleLength } from '../../vehicles/vehicle-layout.js'
 import { counterOffset,counterRange,counterSpeed,maxCounterLength } from '../../simulation/counter-traffic.js'
+import { terminalAt } from '../../network/terminal-rails.js'
 
 // This file has no renderer state. Distances are in metres, time in simulated
 // seconds. Reversing the tram does not reverse or reset the road vehicles.
@@ -19,6 +20,46 @@ const carColors=[0xf1f1ec,0x29323d,0xc3c6c6,0xf6f5ee,0x252b31,0xb6bbb9,0x787e85,
   0xcdc6ba,0x90999c,0x44484c,0x1d2932,0xe29d44,0x598ab4,0x2d4d40,0x712c39,0xc65d29]
 const vans=[0xf8f8f2,0xeeeede,0xe2e5e3,0xe4e9e9,0x315275,0x9ca7a9,0xf4bf25,0xbb382e]
 const pick=(r,items)=>items[Math.floor(r()*items.length)]
+
+// Traffic was surveyed before the Bad Herrenalb loop was added. Derive its
+// missing reservations from the same rail geometry used by S1 arrivals.
+const loop=terminalAt(['08235:9711','08235:9558'],1,'S1').arrive
+const loopRadius=4.5
+const loopBounds={
+  minX:Math.min(...loop.map(p=>p[0]))-loopRadius,maxX:Math.max(...loop.map(p=>p[0]))+loopRadius,
+  minZ:Math.min(...loop.map(p=>p[1]))-loopRadius,maxZ:Math.max(...loop.map(p=>p[1]))+loopRadius
+}
+function loopCrossings(lane,bounds){
+  if(bounds.maxX<loopBounds.minX||bounds.minX>loopBounds.maxX||
+      bounds.maxZ<loopBounds.minZ||bounds.minZ>loopBounds.maxZ)return []
+  function nearLoop({x,z}){
+    if(x<loopBounds.minX||x>loopBounds.maxX||z<loopBounds.minZ||z>loopBounds.maxZ)return false
+    for(let i=1;i<loop.length;i++){
+      const [a,b]=loop[i-1],[u,v]=loop[i],dx=u-a,dz=v-b
+      const t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz),0,1)
+      if(sq(x-a-t*dx)+sq(z-b-t*dz)<=sq(loopRadius))return true
+    }
+    return false
+  }
+  const gates=[]
+  function add(from,to){
+    const end=Math.min(lane.length,to+1)
+    // Keep train checks close together along roads that run beside the track.
+    for(let lo=Math.max(0,from-1);lo<end;lo+=12){
+      const hi=Math.min(lo+12,end)
+      gates.push({lo,hi,id:0,...crossingPoint(lane,(lo+hi)*.5)})
+    }
+  }
+  let start
+  for(let s=0;s<lane.length+1;s++){
+    const at=Math.min(s,lane.length)
+    if(nearLoop(pointAt(lane,at))){
+      if(start===undefined)start=at
+    }else if(start!==undefined){add(start,at);start=undefined}
+  }
+  if(start!==undefined)add(start,lane.length)
+  return gates
+}
 
 // The compressed block is decoded once, on the first above-ground trip.
 // Only lane sections in nearby cells ever get a simulation or a vehicle.
@@ -36,9 +77,10 @@ function roadNetwork(){
   const n=uint(),lights=uint()
   for(let id=1;id<=n;id++){
     const count=uint(),group=byte(),width=byte()/50,nSpeed=uint(),nZones=uint()
-    const points=new Float64Array(count*3),limits=[],zones=[]
+    const points=new Float64Array(count*3),limits=[],zones=[],gates=[]
     const lane={id,rank:group&7,passing:group>=8,width,points,limits,zones,length:0}
     let x=int()/16,z=int()/16,s=0
+    const bounds={minX:x,maxX:x,minZ:z,maxZ:z}
     points[0]=x;points[1]=z
     for(let i=3;i<points.length;i+=3){
       const dx=short()/16,dz=short()/16,a=x+dx,b=z+dz
@@ -53,6 +95,8 @@ function roadNetwork(){
         }
       }
       points[i]=x=a;points[i+1]=z=b;points[i+2]=s=end
+      bounds.minX=Math.min(bounds.minX,x);bounds.maxX=Math.max(bounds.maxX,x)
+      bounds.minZ=Math.min(bounds.minZ,z);bounds.maxZ=Math.max(bounds.maxZ,z)
     }
     lane.length=s
     for(let i=0;i<nSpeed;i++)limits.push({s:uint()*.25,v:byte()/3.6})
@@ -60,6 +104,11 @@ function roadNetwork(){
       const lo=uint()*.25,hi=uint()*.25,id=uint(),code=byte(),mask=uint()
       const center=crossingPoint(lane,(lo+hi)*.5)
       const gate={lo,hi,id,bit:1<<(code&15),phase:(code>>4)&1,light:!!(code&32),mask,...center}
+      gates.push(gate)
+    }
+    gates.push(...loopCrossings(lane,bounds))
+    for(const gate of gates.sort((a,b)=>a.lo-b.lo)){
+      const {lo,hi,id}=gate
       // One stop line serves the whole crossing, including any immediately
       // adjacent signal. There is no waiting space between the running
       // rails and the exit to the street, even for the longest bus.

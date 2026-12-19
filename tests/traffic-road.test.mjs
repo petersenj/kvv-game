@@ -1,12 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Track,lines,route} from '../src/simulation/simulation.js'
+import {makeService} from '../src/network/network.js'
 import {Group,Mesh,BufferGeometry,Matrix4,Vector3,MeshBasicMaterial,ShaderMaterial,DoubleSide} from 'three'
 import {registerRoad,roadPoint,signalDrop} from '../src/world/traffic/traffic-roads.js'
 import {roadPose} from '../src/world/traffic/traffic-chassis.js'
 import {pavementPatch} from '../src/world/traffic/traffic-shadows.js'
 import {vehicles,wheelOffset} from '../src/world/traffic/traffic-vehicles.js'
-import {TrafficFlow} from '../src/world/traffic/traffic-motion.js'
+import {TrafficFlow,pointAt} from '../src/world/traffic/traffic-motion.js'
 import {buildTraffic} from '../src/world/traffic/traffic.js'
 import {buildRoadTile} from '../src/world/roads/roads.js'
 import {Details} from '../src/world/scenery-atlas.js'
@@ -169,6 +170,60 @@ test('Both trams stop traffic only at grade, in either vertical order',()=>{
       assert.ok(crossingRun(23.5,options)>=98,'road below train')
     }
   }finally{release()}
+})
+
+test('Bad Herrenalb loop crossings reserve every road lane and release traffic when clear',t=>{
+  t.mock.method(Details.prototype,'finish',()=>{})
+  const mat={main:new ShaderMaterial({side:DoubleSide}),shared:new Set()}
+  const tile=buildRoadTile(14,116,mat)
+  t.after(()=>{
+    tile.traverse(o=>o.geometry?.dispose())
+    mat.main.dispose()
+    for(const m of mat.shared)m.dispose()
+  })
+  const line=lines.find(l=>l.id==='S1')
+  const service=makeService(line.stops.slice(-2),'S1'),track=new Track(service)
+  const flow=new TrafficFlow()
+  flow.update({s:service.end-120,track,time:0,v:0,travel:0})
+  const lanes=new Map([...flow.streams.keys()].map(lane=>[lane.id,lane]))
+  for(const [id,from,to] of [[4006,69,76],[4006,116,125],[4006,148,167],
+    [4007,1,7],[4008,92,98],[4061,106,112]]){
+    const lane=lanes.get(id)
+    assert.ok(lane,`missing lane ${id}`)
+    for(let s=from;s<=to;s++){
+      const p=pointAt(lane,s)
+      assert.ok(lane.zones.some(q=>q.lo<=s&&q.hi>=s&&
+        q.rails.some(r=>Math.hypot(r.x-p.x,r.z-p.z)<10)),`lane ${id} is unprotected at ${s} m`)
+    }
+  }
+  const lane=lanes.get(4006)
+  for(const [x,z] of [[2811,22433],[2838,22394],[2846,22350]]){
+    const zone=lane.zones.find(q=>q.rails.some(r=>Math.hypot(r.x-x,r.z-z)<9))
+    assert.ok(zone,`missing crossing near ${x}, ${z}`)
+    let s=0,best=Infinity
+    for(let at=service.end-400;at<=service.end;at++){
+      const p=track.frame(at),d=Math.hypot(p.x-x,p.z-z)
+      if(d<best){best=d;s=at}
+    }
+    assert.ok(best<5,'crossing must be on the S1 track')
+    const pavement=roadPoint(x,z,1,0)
+    assert.ok(pavement.mapped&&Math.abs(pavement.height-track.frame(s).y)<3,'crossing must be at grade')
+    const c={...car(vehicles[0],zone.lo-22),lane,v:8,zone:0,passes:new Set(),
+      half:2.06,pace:1,accel:2,factor:1}
+    const stream={lane,cars:[c],start:{...pointAt(lane,0),dx:1,dz:0},
+      end:{...pointAt(lane,lane.length),dx:1,dz:0},lo:0,hi:lane.length,entry:0,wait:200,spacing:60}
+    const traffic=new TrafficFlow()
+    traffic.streams.set(lane,stream)
+    traffic.center=track.frame(s)
+    traffic.time=0
+    for(let i=1;i<=100;i++)traffic.update({s,track,v:0,time:i/10,travel:0})
+    assert.ok(c.s+c.half<zone.lo,`car did not stop for train near ${x}, ${z}`)
+    assert.equal(c.v,0)
+    s=service.end-650
+    traffic.center=track.frame(s)
+    for(let i=101;i<=180;i++)traffic.update({s,track,v:0,time:i/10,travel:0})
+    assert.ok(c.s+c.half>zone.lo,`car did not resume near ${x}, ${z}`)
+  }
 })
 
 test('Road traffic reservations conflict only when the junction movements share a level',()=>{

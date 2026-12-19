@@ -4,6 +4,12 @@ import { wayfinding } from './regional-wayfinding.js'
 // The platform may carry a shorter name than the transport group's
 // bus/rail interchange. Bretten's photographed sign reads "Bretten Bf".
 const localNames={'08215:1551':'Bretten Bf',k90:'Karlsruhe Hbf',k801:'Karlsruhe-Durlach'}
+// The mapped Bad Herrenalb canopy spans the running tracks. Its default
+// height would intersect the trains and their overhead wires. The two
+// outer platforms carry seven evenly spaced supports each.
+const roofOverrides={w64797644:{height:8,columns:{
+  count:7,inset:1.1,platforms:['w819186416','w1432785238']
+}}}
 export function stationName(stop){
   const name=localNames[stop.id]||furniture.names[stop.id]||stop.name
   return name.replace(/(\S)\(/g,'$1 (').replace(/\s+/g,' ').trim()
@@ -64,7 +70,9 @@ export function stationLayout(source){
     return wayfinding({...p,fixtures,refs,surface:f.surface,flights:flights?.filter(visible),
       stairs:stairs?.filter(visible),openings,lifts})
   })
-  const roofs=source.roofs?.filter(r=>!bridge?.replaced?.includes(r.osm)).map(r=>({...r,...furniture.roofs[r.osm]}))
+  const roofs=source.roofs?.filter(r=>!bridge?.replaced?.includes(r.osm)).map(r=>({
+    ...r,...furniture.roofs[r.osm],...roofOverrides[r.osm]
+  }))
   return {...source,platforms,roofs,bridge}
 }
 
