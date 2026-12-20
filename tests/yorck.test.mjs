@@ -67,11 +67,8 @@ test('Both westbound paths share the Kaiserallee switch before the platforms',()
     assert.ok(Math.hypot(f.x+1542.14,f.z+851.52)<.15,line+' switch position')
     sim.s=point.pos-2.1
     const old=sim.track
-    for(let n=0;n<2;n++){
-      const current=sim.switchInfo
-      const selected=sim.service.ids[current.stationIndex+1]
-      const target=current.options.findIndex(o=>o.id===(selected==='k44'?'k1101':'k44'))
-      sim.switch(target-current.index)
+    for(const turn of [-1,1]){
+      sim.switch(turn)
       const {track,next:stop}=sim
       assert.equal(sim.switchInfo.pos,point.pos)
       const through=sim.service.ids[stop.index+1]==='k44'
@@ -91,7 +88,7 @@ test('Both westbound paths share the Kaiserallee switch before the platforms',()
 test('Starting at Yorckstraße cannot switch behind the train, eastbound choices stay available',()=>{
   for(const [to,line] of [['k44','3'],['k1101','2']]){
     const sim=new Simulation(makeService(['k41',to],line),true)
-    assert.notEqual(sim.switchInfo?.title,'Yorckstraße')
+    assert.equal(sim.switchInfo,null)
   }
   const sim=approach('2',true)
   sim.s=sim.next.pos

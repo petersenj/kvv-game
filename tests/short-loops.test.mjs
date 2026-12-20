@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {chooseBranch,lines,makeService,plannedService,route} from '../src/network/network.js'
+import {chooseBranch,lines,plannedService,route} from '../src/network/network.js'
 import {Simulation,Track} from '../src/simulation/simulation.js'
 import {atPlatform,stopBoardOffset,stopTarget} from '../src/simulation/boarding.js'
 import {stationProfiles} from '../src/stations/tram/station-profile.js'
@@ -40,45 +40,6 @@ test('Q/E can select and cancel a short turn before each active loop',()=>{
     }
   }
   assert.deepEqual(seen,new Set(['08215:1133','08215:1235','08215:32033','k1106','k1115','k206','k3013','k306','k403','k409']))
-})
-
-test('A trip initially ending at a short loop can continue and restore its endpoint',()=>{
-  const seen=new Set()
-  for(const key of ['3','4','S1','S11','S2'])for(const reverse of [false,true]){
-    const through=route(lines.findIndex(l=>l.id===key),reverse)
-    for(const branch of through.branches.filter(b=>b.kind==='loop')){
-      const i=branch.stationIndex,id=through.ids[i]
-      if(seen.has(id))continue
-      seen.add(id)
-      const end=makeService(through.ids.slice(0,i+1),through.key,through.first,through.reverse)
-      const sim=new Simulation(end,true)
-      sim.current=i-1
-      sim.s=end.stops[i-1].pos+1
-      let choice=sim.switchInfo
-      while(choice&&choice.stationIndex!==i){
-        sim.s=choice.pos+3
-        choice=sim.switchInfo
-      }
-      assert.equal(choice?.kind,'extension',id)
-      const next=choice.options.findIndex(o=>o.id===through.ids[i+1])
-      assert.ok(next>0,id)
-      assert.equal(choice.options[next].side,'Geradeaus',id)
-      sim.s=choice.pos-3
-      const before=sim.track
-      sim.switch(next-choice.index)
-      assert.equal(sim.service.ids[i+1],through.ids[i+1],id)
-      for(const d of [0,20,75]){
-        const a=before.frame(sim.s-d),b=sim.track.frame(sim.s-d)
-        assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.01,id+' at '+d)
-      }
-      sim.switch(-next)
-      assert.equal(sim.service.ids.at(-1),id)
-      assert.equal(sim.service.stops.at(-1).loop,allLoops[id])
-      sim.s=choice.pos+3
-      assert.notEqual(sim.switchInfo?.kind,'extension',id+' decision passed')
-    }
-  }
-  assert.equal(seen.size,10)
 })
 
 test('Return trips follow the entire loop and board before leaving the terminus',()=>{

@@ -194,11 +194,10 @@ export function updateUI(sim,input,mode) {
     turnout(junction)
     write('pointsDistance',meters(junction.distance))
     const platform=junction.kind==='platform'||junction.kind==='bay'
-    $('pointsInfo').querySelector('small').textContent=platform?'Gleiswahl':
-      junction.kind==='extension'?'Fahrtziel':'Weiche'
+    $('pointsInfo').querySelector('small').textContent=platform?'Gleiswahl':'Weiche'
     write('pointsTarget',platform?junction.title.replace(' Bahnhof','')+' · '+junction.target:junction.target)
     $('junction').classList.toggle('imminent',junction.distance<180)
-    $('pointsInfo').title=(junction.kind==='extension'?'Fahrtziel ':'Weiche ')+junction.title+' · '+junction.options.map(o=>o.name).join(' / ')
+    $('pointsInfo').title='Weiche '+junction.title+' · '+junction.options.map(o=>o.name).join(' / ')
   }
   let state=sim.auto?'Autopilot':input.brake?'Bremsen':input.power?'Beschleunigen':speed>.1?'Rollen':'Fahrbereit'
   if(sim.cruise)state='Dauerfahrt'

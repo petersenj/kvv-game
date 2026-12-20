@@ -4,7 +4,6 @@ import { atPlatform,releaseAt,stopTarget,stopZone,doorDuration,dwell } from './b
 import { returnPath } from '../network/terminal-rails.js'
 import { switchRail,reverseRail,growRail } from '../network/rail-drive.js'
 import { initialRoute, chooseBranch, makeService, label } from '../network/network.js'
-import { freeChoice } from '../network/free-choices.js'
 import { insideKarlsruhe } from '../world/karlsruhe-boundary.js'
 import { nextNightTime } from './timetable.js'
 import { clamp } from '../shared/math.js'
@@ -82,14 +81,7 @@ export class Simulation {
     return stop.railRef||boardingEdge(this.track,stop)?.ref||stop.platformCode
   }
   get switchInfo(){
-    let b=this.service.branches.find(b=>b.pos>this.s+2 && b.pos<this.service.stops[this.track.high].pos)
-    if(this.free&&!this.service.rail){
-      const selected=this.freeSwitch
-      if(selected&&selected.pos>this.s+2&&selected.pos<this.service.stops[this.track.high].pos){
-        if(!b||selected.pos<=b.pos)b=selected
-      }else b=freeChoice(this.service,this.track,b,this.current,this.s)
-    }
-    if(b&&(b.pos<=this.s+2||b.pos>=this.service.stops[this.track.high].pos))return null
+    const b=this.service.branches.find(b=>b.pos>this.s+2 && b.pos<this.service.stops[this.track.high].pos)
     if(!b)return null
     return {...b,distance:b.pos-this.s}
   }
@@ -139,17 +131,12 @@ export class Simulation {
       return
     }
     this.setRoute(chooseBranch(this.service,b,turn),b.pos)
-    if(b.kind==='extension'){
-      const index=(b.index+turn+b.options.length)%b.options.length
-      this.freeSwitch={...b,index,target:b.options[index].name}
-    }
-    this.emit('points',this.freeSwitch||this.service.branches.find(n=>n.stationIndex===b.stationIndex&&n.kind===b.kind))
+    this.emit('points',this.service.branches.find(n=>n.stationIndex===b.stationIndex&&n.kind===b.kind))
   }
 
   setRoute(service,from){
     const changed=this.service!==service
     if(this.service.sprint)service={...service,sprint:true}
-    this.freeSwitch=null
     this.service=service
     this.track=new Track(service,this.track,from,this.current)
     if(changed)this.resetPlan()
