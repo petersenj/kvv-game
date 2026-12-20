@@ -57,6 +57,6 @@ export function arrivalResult(sim, error) {
     ? row.actual - row.arrival
     : Math.round(sim.legTime - runningBudget(sim.track, sim.here, sim.next, sim.maxSpeed))
   const latePenalty = Math.max(0, delay - graceSeconds) * .8
-  const score = Math.max(0, Math.round(100 - error * 6 - latePenalty - sim.penalty))
+  const score = Math.max(0, Math.round(100 - Math.max(0, error - 1) * 6 - latePenalty - sim.penalty))
   return {name: label(sim.next), error, score, delay, planned: row?.arrival}
 }
