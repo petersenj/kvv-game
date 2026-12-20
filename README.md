@@ -20,7 +20,7 @@ Im Linienbetrieb fahren GT6-70D/N und NET 2012 bis zu 80 km/h ([KIT, Tabelle 3.1
 
 In der Linienfahrt öffnest du mit **I** oder einem Klick auf den Fahrplan alle Halte. Die Zeit pausiert, solange die Übersicht offen ist. Der Spielplan berücksichtigt Streckenlänge, Tempolimits und Haltezeiten. Die angezeigten Zeiten sind keine Auskunft für echte KVV-Fahrten.
 
-An Fahrgasthalten zählt die Türfreigabe als Ankunft. Bis zu vier Sekunden Verspätung bleiben ohne Abzug. Früh ankommen kostet keine Punkte. Die Sollzeiten bleiben fest, also kannst du Verspätung aufholen. Der Autopilot wartet bei offenen Türen bis kurz vor der geplanten Abfahrt. Du selbst darfst nach dem Fahrgastwechsel früher losfahren.
+An Fahrgasthalten zählt die Türfreigabe als Ankunft. Bis zu einem Meter Abweichung von der Halteposition und bis zu vier Sekunden Verspätung bleiben ohne Abzug. Früh ankommen kostet keine Punkte. Die Sollzeiten bleiben fest, also kannst du Verspätung aufholen. Der Autopilot wartet bei offenen Türen bis kurz vor der geplanten Abfahrt. Du selbst darfst nach dem Fahrgastwechsel früher losfahren.
 
 Beim Umschalten auf Nacht springt die Fahrplanuhr auf 02:00 Uhr der nächsten Nacht und läuft danach weiter. Beim Umschalten auf Tag gilt wieder die ursprüngliche Fahrplanuhr.
 
