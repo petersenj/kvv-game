@@ -135,8 +135,10 @@ export function platformShell(b,plan,side){
   const mid=(at(edge)+at(wall))*.5
   const len=2*half,v=z(0)
   b.box(mid,.091,v,wall-edge,.547,len,0xb1b1aa,wallStone)
-  b.quad([at(edge),floor,z(-half)],[at(wall),floor,z(-half)],
-    [at(wall),floor,z(half)],[at(edge),floor,z(half)],stoneFloor,stone)
+  const cuts=[edge,edge+3.8,edge+4.4,wall]
+  for(let i=1;i<cuts.length;i++)
+    b.quad([at(cuts[i-1]),floor,z(-half)],[at(cuts[i]),floor,z(-half)],
+      [at(cuts[i]),floor,z(half)],[at(cuts[i-1]),floor,z(half)],stoneFloor,stone)
   b.box(at(edge+.006),.296,v,.021,.153,len,0xd7d5d0,wallStone)
   b.box(at(edge+.015),.362,v,.033,.02,len,0xc0c0ba,S.matte)
   b.box(at(edge+.753),.378,v,.302,.008,len,0x404347,S.tactile)
@@ -150,10 +152,10 @@ export function platformShell(b,plan,side){
   }
   // Cut actual openings. Fronts, rails and adjacent wall panels use the
   // same longitudinal intervals, so reversing a trip cannot close a stair.
-  const cuts=side.flights.map(a=>[a.d-a.rise*3.44,a.d+a.rise*a.run].sort((a,b)=>a-b))
+  const openings=side.flights.map(a=>[a.d-a.rise*3.44,a.d+a.rise*a.run].sort((a,b)=>a-b))
   for(const [d,r] of side.lifts){
     if(r+1.06<=wall)continue
-    cuts.push([d-1.186,d+1.186])
+    openings.push([d-1.186,d+1.186])
     b.box(at(r+1.157),2.223,z(d),.16,3.737,2.47,0x818a8c,S.concrete)
     const w=r+1.09-wall
     b.box(at(wall+w*.5),.316,z(d),w,.105,2.41,0x939b9c,S.steel)
@@ -168,7 +170,7 @@ export function platformShell(b,plan,side){
     cove(b,side,plan,a,c,false)
   }
   let d=-half
-  for(const [a,c] of cuts.sort((p,q)=>p[0]-q[0])){
+  for(const [a,c] of openings.sort((p,q)=>p[0]-q[0])){
     build(d,a)
     d=Math.max(d,c)
   }

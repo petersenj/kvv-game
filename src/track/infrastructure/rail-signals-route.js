@@ -1,6 +1,7 @@
 import data from '../../data/rail-signals-data.json' with {type:'json'}
 import { hasRegionalPlatforms } from '../../stations/regional/regional-platforms-data.js'
 import { stopBoardSources,stopTarget } from '../../simulation/boarding.js'
+import { tramGroundBoard,tramGroundBoardPole,tramStopBoards } from '../../data/tram-stop-boards.js'
 
 // One tile index shared by all sessions. The OSM node is on the centreline.
 // Preserve it separately from the pole, whose inferred offset is signed in
@@ -13,7 +14,8 @@ let tiles
 export function signalTiles(){
   if(tiles)return tiles
   tiles=new Map()
-  for(const [id,x,z,a,offset,base,kind,ref='',flags=0] of data.items){
+  for(const [id,x,z,a,offset,base,kind,ref='',flags=0] of [...data.items,...tramStopBoards]){
+    if((flags&tramGroundBoard)&&!(flags&tramGroundBoardPole))continue
     const c=Math.cos(a/10000),b=Math.sin(a/10000)
     const u=(x+c*offset)/100,v=(z+b*offset)/100
     const key=tileKey(grid(u),grid(v))
@@ -83,6 +85,7 @@ export function signalAlignment(track){
       for(const q of refine(range)){
         trackGap=Math.min(trackGap,gap2(q,x,z))
         if(trackGap<minGap(kind)**2)return null
+        if(kind==='sh7'&&q.opposing)continue
         const t=project(q,axisX,axisZ),d=gap2(q,axisX,axisZ,t)
         if(d>=best)continue
         best=d
@@ -93,7 +96,7 @@ export function signalAlignment(track){
     // Lights are game scenery only. A change of switch or a reversal
     // creates a new Track and re-evaluates the facing direction. Do not
     // command a display aspect absent on a recorded stop-only signal.
-    const active=facing&&best<1.38**2&&!(site.flags&64)
+    const active=facing&&best<(kind==='sh7'?2.3:1.38)**2&&!(site.flags&64)
     const near=best<6.4**2
     if(near){
       const f=track.frame(at)
@@ -102,7 +105,8 @@ export function signalAlignment(track){
         const sources=stopBoardSources(track,stop)
         if(sources?.sites.some(source=>source.id===site.id)){
           return {active,trackGap:Math.sqrt(trackGap),at,
-            stopBoard:kind!=='ne5',singleBoard:sources.single?.id===site.id&&sources.coupled?.id!==site.id}
+            stopBoard:kind!=='ne5'&&kind!=='sh7',
+            singleBoard:!sources.byVehicle&&sources.single?.id===site.id&&sources.coupled?.id!==site.id}
         }
       }
       // The stop target already has one H board. Nearby long-train marks
@@ -111,7 +115,7 @@ export function signalAlignment(track){
         const d=at-stopTarget(track,stop)
         if(Math.abs(d)>65)continue
         if(!hasRegionalPlatforms(stop)&&best<2.8**2&&d>-6&&d<38)return null
-        if(kind==='ne5'&&active&&Math.abs(d-2.21)<(site.ref?3:12))return null
+        if((kind==='ne5'||kind==='sh7')&&active&&Math.abs(d-2.21)<(site.ref?3:12))return null
         if(Math.abs(d-2.21)<1.07&&best<1.55**2)return null
       }
       // The dynamic route-arrow boards stay in place when a switch changes.

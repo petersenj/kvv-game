@@ -5,7 +5,7 @@ import {preciseClock,punctuality} from '../src/simulation/timetable.js'
 
 function release(sim,time){
   sim.time=time
-  sim.s=sim.next.pos
+  sim.s=sim.stopTarget(sim.next)
   sim.doors=0
   sim.doorMode='closed'
   sim.toggleDoors()

@@ -17,6 +17,7 @@
 // lateral displacement]. Lanes are stairs (s) or escalators (e). Separate
 // glass shafts are [centre, distance out from the running rail, door face,
 // optional OSM lift house ID for the cars that continue to street level].
+export const pyramidWall=7.46
 const plans={
   du:{
     height:9.55,bridges:[[-36,6.6,-.26],[42,8,.27]],
@@ -53,7 +54,7 @@ const plans={
   py:{
     height:9.86,bridges:[[-35,18.5,0],[43.5,9,0]],
     exits:['Schloss · Umstieg Kaiserstraße','Marktplatz · Rathaus'],
-    plus:{wall:7.46,bay:true,bayEdge:12.698,flights:[[-16.2,-1,'ee',5.04,13.7],[-24,-1,'s',8.55,14.4],[26,1,'s',5.67,15.6]],
+    plus:{wall:pyramidWall,bay:true,bayEdge:12.698,flights:[[-16.2,-1,'ee',5.04,13.7],[-24,-1,'s',8.55,14.4],[26,1,'s',5.67,15.6]],
       lifts:[[-35.2,5.93,1]],names:[-45,44],seats:[-7.4,5.6],posters:[-21],routes:[31]},
     minus:{wall:8.2,flights:[[-16.1,-1,'s',6.91,12.41],[-29,-1,'e',5.08,13.8],[26,1,'s',6.42,15.6]],
       lifts:[[-22.87,5.49,-1,610022555]],names:[-42,-7,15,37],seats:[-8.15,-5.85,13.85,16.15,35.85,38.15],posters:[3],routes:[-34.4]}

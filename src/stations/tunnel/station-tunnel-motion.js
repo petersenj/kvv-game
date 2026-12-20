@@ -11,14 +11,14 @@ export const liftPhase=osm=>((osm%577)*.61803399)%1
 // animates the whole station without uploading new vertex buffers each frame.
 export function stationMotion(frame){
   const first=new Batch(),next=new Batch(),rates=[]
-  function stairs(pt,start,width,run,height,up){
+  function stairs(pt,start,width,run,height,up,baseOffset=0){
     const count=Math.ceil(height/.184),step=run/count,rise=height/count
     const drift=pt(0,0,run)[0]-pt(0,0,0)[0]
     const rate=(up?.5:-.5)*count/Math.hypot(run,height,drift)
     const clip=q=>Math.min(count,Math.max(0,q))
     function pose(b,i){
       const a=step*clip(i),c=step*clip(i+1)
-      const low=floor+rise*clip(i),high=floor+rise*clip(i+1)
+      const low=floor+baseOffset+rise*clip(i),high=floor+baseOffset+rise*clip(i+1)
       const ll=pt(start,low,a),lr=pt(start+width,low,a)
       const ul=pt(start,high,a),ur=pt(start+width,high,a)
       b.quad(ll,lr,ur,ul,0x414956,S.steel)
@@ -33,13 +33,13 @@ export function stationMotion(frame){
     }
     while(rates.length<first.p.length/3)rates.push(rate)
   }
-  function lift(x,z,sign,roof,phase,transform){
-    const height=2.344,travel=roof-floor-height-.335
+  function lift(x,z,sign,roof,phase,transform,baseOffset=0){
+    const height=2.344,travel=roof-floor-baseOffset-height-.335
     const rim=0xc4c9c7,metal=0xa7adb0,guide=0x46525b
     function pose(b,y){
       const start=b.p.length
       const skin=transform?S.window:S.glass
-      const base=floor+y+.119
+      const base=floor+baseOffset+y+.119
       const top=base+height
       const door=z+sign*.831,rear=z-sign*.847
       b.box(x,base-.06,z,1.854,.12,1.891,metal,S.steel)
@@ -69,8 +69,8 @@ export function stationMotion(frame){
   }
   function finish(mat,root){
     if(!rates.length)return
-    frame?.bend(first.p)
-    frame?.bend(next.p)
+    frame?.bend(first.p,()=>0)
+    frame?.bend(next.p,()=>0)
     const motion=new Float32Array(4*rates.length)
     const origin=new Float32Array(first.p)
     for(let i=0;i<rates.length;i++){

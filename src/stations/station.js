@@ -7,16 +7,34 @@ import { surfacePlatform,lawn } from './tram/station-surface.js'
 import { polePlate } from './station-pole.js'
 import { buildTunnel } from './tunnel/station-tunnel.js'
 export { hallStart,hallEnd } from './tunnel/station-tunnel.js'
-import { S,glow,place } from '../rendering/geometry.js'
+import { S,canvas,decal,glow,place } from '../rendering/geometry.js'
 import { StationBatch,stationFrame,platformRecess } from './station-geometry.js'
 import { stationBoard,stationClock,trackNumber,departureBoard,poster,lineMap,kiosk,makeSigns } from '../rendering/signage.js'
 import { hasDeparted,timetableTime } from '../simulation/timetable.js'
 import { estimatedBoardOffset,platformSignalZ,stopBoardLead,stopBoardOffset,stopBoardSources } from '../simulation/boarding.js'
+import { tramGroundBoard,tramMainSignal } from '../data/tram-stop-boards.js'
 
 const steel=0x9ca8af, graphite=0x273342
 export const platformHeight=.375
 
-export function buildStation(track,stop,mat) {
+export function trackStopMarkers(root,frame,markings){
+  for(const {source,text,x,yaw,point} of markings){
+    const map=canvas(512,128,g=>{
+      g.fillStyle='#eeeeea';g.fillRect(0,0,512,128)
+      g.fillStyle='#151b20';g.textAlign='center';g.textBaseline='middle'
+      g.font='bold 92px Arial';g.fillText(text,256,68)
+    })
+    const p=point||frame.project(x,-source.offset,yaw)
+    const marker=decal(root,map,[p.x,p.y+.025+.055*Math.SQRT1_2,p.z],.52,.11,p.yaw,
+      -Math.PI/4+(yaw?-p.pitch:p.pitch),false)
+    marker.material.side=T.FrontSide
+    marker.add(new T.Mesh(marker.geometry,new T.MeshBasicMaterial({color:0x000000,side:T.BackSide})))
+    marker.name=text
+    marker.userData.sourceId=source.id
+  }
+}
+
+export function buildStation(track,stop,mat,trainTrack=track) {
   const root=place(new T.Group(),track,stop.pos)
   root.rotation.x=0
   const doors=doorCentersFor(track.route)
@@ -74,9 +92,10 @@ export function buildStation(track,stop,mat) {
   root.userData.marker = new T.Group()
   root.add(root.userData.marker)
   const h=new StationBatch(frame)
-  const offset=stopBoardOffset(track,stop,active)
-  const sources=stopBoardSources(track,stop)
-  const fallback=sources&&sources.single&&sources.coupled?null:
+  const offset=stopBoardOffset(trainTrack,stop,active)
+  const sources=stopBoardSources(trainTrack,stop)
+  const positionSources=sources?.single?.kind==='position'&&sources?.coupled?.kind==='position'
+  const fallback=sources&&(sources.single&&sources.coupled||bay&&offset!==null)?null:
     offset!==null?estimatedBoardOffset(track,stop,active):null
   const signalX=bay?.signalX??side*1.963
   const signalZ=bay?.signalZ??active.signalZ??(surface?active.minZ+1.18:-32)
@@ -85,15 +104,43 @@ export function buildStation(track,stop,mat) {
   const markerX=attached?signalX:bay?.markerX??side*1.71
   const markerZ=attached?signalZ:fallback!==null?-stopBoardLead-fallback:bay?.markerZ??active.markerZ??-stopBoardLead
   const markerY=attached?2.245:2.515
-  if(!sources||fallback!==null){
+  if(positionSources)trackStopMarkers(root.userData.marker,frame,[
+    {source:sources.single,text:'NF',x:0,yaw:0},
+    {source:sources.coupled,text:'2S',x:0,yaw:0},
+    {source:sources.opposite.single,text:'NF',x:-separation,yaw:Math.PI},
+    {source:sources.opposite.coupled,text:'2S',x:-separation,yaw:Math.PI}
+  ])
+  if(surface&&sources){
+    const markings=[]
+    for(const [items,x,yaw] of [[sources.sites,0,0],[sources.oppositeGround||[],-separation,Math.PI]]){
+      for(const source of new Map(items.filter(site=>site.flags&tramGroundBoard).map(site=>[site.id,site])).values()){
+        markings.push({source,text:source.ref||'H',x,yaw,
+          point:frame.project(x,-source.offset-stopBoardLead,yaw)})
+      }
+    }
+    trackStopMarkers(root.userData.marker,frame,markings)
+  }
+  if(bay&&sources?.coupled?.kind==='position'){
+    const source=sources.coupled,base=track.frame(stop.pos),at=stop.pos+source.offset
+    const f=trainTrack.frame(at),dx=f.x-base.x,dz=f.z-base.z
+    const point={x:dx*base.c+dz*base.b,z:dz*base.c-dx*base.b,y:f.y-base.y,
+      pitch:Math.atan(trainTrack.grade(at)),yaw:base.a-f.a+(stop.index===0?Math.PI:0)}
+    trackStopMarkers(root.userData.marker,frame,[{source,text:'2S',x:0,yaw:stop.index===0?Math.PI:0,point}])
+  }
+  if(!sources||fallback!==null||bay&&offset===null){
     if(!attached)h.box(markerX,1.575,markerZ,.064,2.4,.064,0x636e74,S.steel)
     h.box(markerX,markerY,markerZ,.463,.476,.084,0x1a232f)
     h.box(markerX,markerY,markerZ+.058,.388,.396,.019,0xf4f4ee,S.light)
     h.box(markerX,markerY,markerZ+.076,.236,.064,.016,graphite)
     for(const k of [-1,1])h.box(markerX+k*.099,markerY,markerZ+.076,.054,.283,.019,graphite)
+    if(fallback!==null&&sources&&!sources.byVehicle&&!sources.single&&sources.coupled&&
+      Math.abs(fallback-sources.coupled.offset)>.5){
+      h.box(markerX,markerY-.39,markerZ+.058,.2,.2,.019,0xf4f4ee,S.light)
+      h.box(markerX,markerY-.39,markerZ+.076,.035,.15,.016,graphite)
+    }
     if(!active.signOnly||offset!==null)h.mesh(mat.main,root.userData.marker)
   }
-  if(!bay?.arrival&&!active.signOnly){
+  if(!bay?.arrival&&!active.signOnly&&!(sources?.single?.flags&tramMainSignal)){
     b.box(signalX,1.62,signalZ,.115,2.65,.115,steel,S.steel)
     b.box(signalX,2.91,signalZ,.433,.72,.272,0x141b1f)
     b.bar([signalX,2.768,signalZ+.15],[signalX,2.768,signalZ+.17],.121,0x50ffab,S.light,16)
@@ -115,7 +162,7 @@ export function buildStation(track,stop,mat) {
   if(tunnel&&mat.tunnel){
     // Retain the grid before bending geometry around the station alignment.
     // 1/400 m steps cover the hall plus its 7 m tunnel sleeves.
-    const raw=Int16Array.from(b.p,x=>Math.round(x*400))
+    const raw=Int16Array.from(b.p.concat(b.fixed?.p||[]),x=>Math.round(x*400))
     const shell=b.mesh(mat.tunnel,root)
     shell.geometry.setAttribute('room',new T.BufferAttribute(raw,3))
   }else{
@@ -138,8 +185,11 @@ export function buildStation(track,stop,mat) {
   const passengers=crowd(root,mat,stop,bay?[]:doors,benchSpots,layout)
   // The main tracks still have waiting passengers. Board only the doors
   // opening towards the other face of the Pyramide island on a bay trip.
-  const boarding=bay&&crowd(root,mat,stop,doors,[],bay.layout(frame,bay.side===1?
-    getDoorOffsets:(track,s)=>getDoorOffsets(track,s,-1).map(d=>({...d,x:-d.x}))))
+  const bayDoorOffsets=bay&&(bay.side===1?
+    getDoorOffsets:(track,s)=>getDoorOffsets(track,s,-1).map(d=>({...d,x:-d.x})))
+  const bayLayout=bay&&bay.layout(frame,bayDoorOffsets)
+  if(bayLayout&&offset!==null)bayLayout.doorPositions=plannedDoorPositions(trainTrack,stop,bayDoorOffsets)
+  const boarding=bay&&crowd(root,mat,stop,doors,[],bayLayout)
   let second=0,minute=-1,departed=false
   root.userData.update=sim=>{
     passengers(sim)
