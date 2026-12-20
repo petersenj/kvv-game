@@ -1,4 +1,5 @@
 import data from '../data/sidetracks-data.json' with {type:'json'}
+import { hausBethlehemLoop } from './haus-bethlehem-loop.js'
 
 // Coordinates are in the same local metres as alignment.js. Edges are
 // undirected. An oriented traversal is {id, reverse}, with s measured from
@@ -83,7 +84,7 @@ export function getRailGraph(){
       }
       x+=dx;z+=dz
     }
-    if(inactive)return
+    if(inactive)return edge
     attach(from,points[0],id)
     if(to!==from)attach(to,points.at(-1),id)
     edges.push(edge)
@@ -92,6 +93,12 @@ export function getRailGraph(){
   // Visible sidings outside service are excluded from route planning,
   // stationary train placement and the track continuation search.
   for(const [ref,path] of data.inactive||[])indexRail(path,[null,null,ref],true)
+  // The mapped loop is absent from the rail graph; retain its surveyed
+  // outer curve as scenery without introducing navigable graph edges.
+  const loop=hausBethlehemLoop.link.slice(3,-3).map(p=>p.map(v=>Math.round(v*data.scale)))
+  const loopEdge=indexRail([9,...loop[0],...loop.slice(1).flatMap((p,i)=>[p[0]-loop[i][0],p[1]-loop[i][1]])],
+    [null,null,''],true)
+  loopEdge.hausBethlehemLoop=true
 
   function ranges(ix,iz){return tiles.get(tileKey(ix,iz))}
   function nearby(x,z,radius){

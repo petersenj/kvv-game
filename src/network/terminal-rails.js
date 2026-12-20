@@ -2,6 +2,9 @@ import shortLoops from '../data/short-loops.json' with {type:'json'}
 import terminals from '../data/terminal-rails.json' with {type:'json'}
 import schedule from '../data/network-data.json' with {type:'json'}
 import { platformCode } from './platform-codes.js'
+import { hausBethlehemLoop } from './haus-bethlehem-loop.js'
+
+const shortTurnAt=id=>id==='k1106'?hausBethlehemLoop:shortLoops[id]
 
 // Bad Herrenalb track 1: the S1 enters the clockwise circuit from the
 // northeast and reaches the platform facing the departing direction.
@@ -62,7 +65,7 @@ const ittersbach={
 export function terminalAt(ids,index,key,selected){
   const turn=ids[index]==='08215:1410'?ittersbach:
     ids[index]==='08235:9558'&&key.split(' ')[0]==='S1'?herrenalb:
-    terminals[ids[index]]??shortLoops[ids[index]]
+    terminals[ids[index]]??shortTurnAt(ids[index])
   if(!turn)return
   if(ids[index]==='k501'){
     // Both arms share the same rails beside Honsellstraße. Trips to
@@ -125,11 +128,11 @@ export function returnPath(ids,key){
 // Offer the short turn before the alignment splits. It is only valid
 // when approaching from the side that feeds this one-way loop.
 export function shortTurn(ids,i,pos){
-  const loop=shortLoops[ids[i]]
+  const loop=shortTurnAt(ids[i])
   if(!loop||ids[i-1]!==loop.previous||!ids[i+1])return
   const options=[{id:ids[i+1],name:schedule.stops[ids[i+1]][0],yaw:0,side:'Geradeaus'},
     {id:'loop',name:'Wendeschleife',yaw:.65}]
-  return {kind:'loop',stationIndex:i,pos:pos-loop.join-95,title:schedule.stops[ids[i]][0],
+  return {kind:'loop',stationIndex:i,pos:pos-(loop.decision??loop.join+95),title:schedule.stops[ids[i]][0],
     options,index:0,target:options[0].name}
 }
 

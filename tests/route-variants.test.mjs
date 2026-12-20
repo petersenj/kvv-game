@@ -214,7 +214,7 @@ test('S1 and S11 use reviewed boards and platform signals for each vehicle lengt
         assert.notEqual(mask,0,id+' has a usable door')
         if(i===1&&id==='08215:1131')assert.equal(mask,0x3ff,id)
         if(i===1&&!reverse&&id==='k1110')assert.equal(mask,0x3fe,id)
-        if(i===1&&!reverse&&id==='k1106')assert.equal(mask,0x1f,id)
+        if(i===1&&!reverse&&id==='k1106')assert.equal(mask,0x3ff,id)
         if(stop.index){
           sim.current=stop.index-1;sim.s=target;sim.v=0;sim.doors=0;sim.doorMode='closed'
           sim.toggleDoors()
