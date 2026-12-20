@@ -134,7 +134,7 @@ function carriageMap() {
     }
   })
 }
-export function addSalon(group,b,sign,car,start,end,openings,bays) {
+export function addSalon(group,b,sign,car,start,end,openings,bays,rightOnly=false) {
   // Keep the five entrances, including the middle car's single central
   // doorway, free of seats and vertical handrails. The front and rear
   // seating bays sit above their respective bogies.
@@ -155,6 +155,7 @@ export function addSalon(group,b,sign,car,start,end,openings,bays) {
     b.box(0,.436,z,.743,.006,.007,0x31373b,S.cab)
   }
   for(const d of [-1,1]){
+    const sideOpenings=rightOnly&&d<0?[]:openings
     b.box(d*.422,.437,mid,.022,.005,len,0x96a1a1,S.cab)
     b.box(d*.756,2.681,mid,.469,.036,len,aluminium,S.cab)
     b.box(d*.764,2.656,mid,.213,.026,len-.15,light,S.light)
@@ -165,7 +166,7 @@ export function addSalon(group,b,sign,car,start,end,openings,bays) {
     if(chart) decal(group,chart,[d*1.065,2.519,mid],1.72,.276,-d*Math.PI/2,.686,false)
     const a=car===0?1.744:start+.1,c=car===2?end-.79:end-.085
     b.bar([d*.631,2.351,a],[d*.631,2.351,c],.019,rail,S.cab)
-    for(const z of openings) {
+    for(const z of sideOpenings) {
       // The centre of each doorway remains clear for boarding.
       b.box(d*.836,.436,z,.84,.008,1.434,0x72787a,S.cab)
       b.box(d*1.171,.443,z,.106,.014,1.425,rail,S.cab)
@@ -180,7 +181,7 @@ export function addSalon(group,b,sign,car,start,end,openings,bays) {
       }
     }
     for(const [center,rows] of banks)for(const z of [center-rows*.39,center,center+rows*.39]){
-      if(openings.some(entry=>Math.abs(entry-z)<1.07))continue
+      if(sideOpenings.some(entry=>Math.abs(entry-z)<1.07))continue
       if(z!==center){
         handRail(b,d===-1?-.294:.709,z)
         b.bar([d===-1?-.294:.61,2.35,z],[d*1.188,2.35,z],.018,rail,S.cab,8)

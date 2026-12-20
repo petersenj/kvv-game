@@ -4,21 +4,24 @@ import { smooth } from '../shared/math.js'
 import { driverFootwell, fitDriver } from './train-driver.js'
 import { addRegionalSalon, addSalon, passengerDisplay } from './train-salon.js'
 import { doorOffsets, slidingSteps, trainFollower } from './train-running.js'
-import { TrafficBatch, trafficBody, trafficCab } from './train-traffic.js'
+import { TrafficBatch, trafficBody, trafficCab, windowWallSpans, closedDoorWindows } from './train-traffic.js'
 import { regionalDoors, regionalLengths, regionalPitch, avgMark, regionalFront, regionalGear, regionalSide, regionalWiper } from './train-regional.js'
+import fleet from '../data/vehicle-types.json' with {type:'json'}
 
 const yellow=0xffbd05, red=0xc21b24, black=0x080e15, rubber=0x0d1116, rim=0x707c85
 const side=1.285
-import { doorCenters, localLengths, localPitch, regionalVehicle, shortVehicle, shortLengths, shortPitch, shortLength, shortDoors, coupledVehicle, couplerGap, sideDisplay, doorCentersFor, sprintDoors } from './vehicle-layout.js'
+import { doorCenters, localLengths, localPitch, vehicleType, shortLengths, shortPitch, shortLength, shortDoors, longLengths, longPitch, longLength, longDoors, gt6Windows, gt8Windows, coupledVehicle, couplerGap, sideDisplay, doorCentersFor, sprintDoors } from './vehicle-layout.js'
 export { doorCenters,doorCentersFor } from './vehicle-layout.js'
-// Seat bays of the GT6-70D/N: pairs between the doors, a four-seat bay in the 5 m centre section.
-const shortBanks=[[[2.9,2],[7,2],[11.1,2]],[[2.5,4]],[[.98,2],[5.08,2],[9.18,2]]]
+// Both types share end sections and the short single-window section.
+const longBanks=[[[3,2],[4.8,2],[8.83,2]],[[1.45,2]],[[1.1,2],[4.8,2]],[[1.45,2]],[[3.963,2],[7.993,2],[9.793,2]]]
+const shortBanks=[longBanks[0],longBanks[1],longBanks[4]]
 const unitLayouts={
-  local:{regional:false,model:'NET 2012',lengths:localLengths,pitch:localPitch,length:37.2,centers:doorCenters},
-  short:{regional:false,model:'GT6-70D/N',banks:shortBanks,lengths:shortLengths,pitch:shortPitch,length:shortLength,centers:shortDoors},
-  regional:{regional:true,model:'ET 2010',lengths:regionalLengths,pitch:regionalPitch,length:37,centers:regionalDoors}
+  local:{regional:false,model:fleet.types.local.model,lengths:localLengths,pitch:localPitch,length:37.2,centers:doorCenters},
+  short:{regional:false,rightOnly:true,model:fleet.types.short.model,banks:shortBanks,windows:gt6Windows,lengths:shortLengths,pitch:shortPitch,length:shortLength,centers:shortDoors},
+  long:{regional:false,rightOnly:true,model:fleet.types.long.model,banks:longBanks,windows:gt8Windows,lengths:longLengths,pitch:longPitch,length:longLength,centers:longDoors},
+  regional:{regional:true,model:fleet.types.regional.model,lengths:regionalLengths,pitch:regionalPitch,length:37,centers:regionalDoors}
 }
-// A coupled consist repeats the three-section unit. `pitch` is the
+// A coupled consist repeats the unit. `pitch` is the
 // articulation gap inside a unit, `gaps` also holds the coupler gap.
 function consist(unit,units,centers){
   const lengths=[],gaps=[],starts=[]
@@ -29,13 +32,13 @@ function consist(unit,units,centers){
     at+=len+gap
   })
   gaps.pop()
-  return {...unit,lengths,gaps,starts,units,centers,length:units*unit.length+(units-1)*couplerGap}
+  return {...unit,lengths,gaps,starts,units,sections:unit.lengths.length,centers,length:units*unit.length+(units-1)*couplerGap}
 }
 const sprintLayout={model:'Sprint 320',lengths:[20],pitch:0,gaps:[],starts:[0],length:20,units:1,centers:sprintDoors}
 const layouts=new Map()
 function layoutFor(service){
   if(service.sprint)return sprintLayout
-  const kind=shortVehicle(service)?'short':regionalVehicle(service)?'regional':'local'
+  const kind=vehicleType(service)
   const units=coupledVehicle(service)?2:1,key=kind+units
   if(!layouts.has(key))layouts.set(key,consist(unitLayouts[kind],units,doorCentersFor(service)))
   return layouts.get(key)
@@ -44,7 +47,13 @@ export const getDoorOffsets=(track,s,side=1)=>doorOffsets(track,s,side,layoutFor
 
 export function vehicleNumber(service,traffic=false){
   const route=String(service.id).split('').reduce((n,c)=>n+c.charCodeAt(0),traffic?17:0)
-  return String(service.number??(regionalVehicle(service)?923+route%42:shortVehicle(service)?200+route%100:traffic?326+route%39:({1:337,2:344})[service.id]||349))
+  const type=vehicleType(service),[min,max]=fleet.types[type].numberRange
+  const [reservedMin,reservedMax]=fleet.types.long.numberRange
+  if(service.number!=null&&type!=='long'&&service.number>=reservedMin&&service.number<=reservedMax)
+    throw Error('Vehicle number '+service.number+' is reserved for '+fleet.types.long.model)
+  if(service.number!=null&&type==='long'&&(service.number<min||service.number>max))
+    throw Error('Vehicle number '+service.number+' is outside the range for '+fleet.types.long.model)
+  return String(service.number??min+route%(max-min+1))
 }
 
 function drawSign(g,code,dest) {
@@ -426,7 +435,7 @@ function doorLeaf(mat,sgn,regional){
   return {group,indicate}
 }
 
-function bodySide(b,glass,group,car,d,start,end,openings,sign,logos){
+function bodySide(b,glass,group,car,d,start,end,openings,sign,logos,windows,displayOpenings=openings){
   const x=d*side,z0=start,z1=end,mid=(z0+z1)/2,len=z1-z0
   const sideRings=[
     [2.611,1.293],[2.637,1.31],[2.712,1.313],[3.046,1.302],
@@ -471,9 +480,13 @@ function bodySide(b,glass,group,car,d,start,end,openings,sign,logos){
     b.box(d*1.312,.56,cz,.014,.012,size,0x9b720c,S.body)
     b.box(d*1.312,1.093,cz,.014,.009,size,0x9c6e0e,S.body)
     const count=Math.max(1,Math.round(size/1.98))
-    for(let j=0;j<count;j++){
-      const cabPiece=(car===0&&a===start&&j===0)||(car===2&&end===z1&&j===count-1)
-      const w=size/count,zc=a+(j+.5)*w
+    const panes=windows?windows.filter(([lo,hi])=>lo>=a-.001&&hi<=end+.001):
+      Array.from({length:count},(_,j)=>[a+j*size/count,a+(j+1)*size/count,
+        (car===0&&a===start&&j===0)||(car===2&&end===z1&&j===count-1)])
+    if(windows)for(const [lo,hi] of windowWallSpans(a,end,panes))
+      b.box(x-d*.071,1.887,(lo+hi)/2,.1,1.36,hi-lo,black,S.rubber)
+    for(let j=0;j<panes.length;j++){
+      const [lo,hi,cabPiece]=panes[j],w=hi-lo,zc=(lo+hi)/2
       sidePane(b,glass,d*1.309,1.877,zc,w,1.364,d,.063,cabPiece?S.window:S.glass)
       if(!cabPiece) {
         b.box(d*1.32,2.31,zc,.026,.031,w-.065,0x0d1318,S.rubber)
@@ -503,23 +516,24 @@ function bodySide(b,glass,group,car,d,start,end,openings,sign,logos){
   }
   for(const c of [-1,1]){
     const z=mid+c*1.42
+    if(z-.929/2<z0||z+.929/2>z1)continue
     b.box(d*1.309,2.976,z,.014,.149,.929,0x8e6716,S.body)
     for(let j=0;j<5;j++)b.box(d*1.321,2.917+j*.029,z,.013,.018,.914,0xf8b92e,S.paint)
   }
-  const display=sideDisplay(car,start,end,openings)
+  const display=sideDisplay(car,start,end,displayOpenings)
   if(display!==null){
     b.box(d*1.328,2.399,display,.04,.312,1.528,0x0c1116,S.rubber)
     decal(group,sign,[d*1.356,2.398,display],1.427,.244,d*Math.PI/2,0,false)
     decal(group,logos.wordmark,[d*1.328,.918,display],.543,.244,d*Math.PI/2)
   }
-  if(openings.length)decal(group,logos.serial,[d*1.328,.94,openings[0]+1.039],.241,.108,d*Math.PI/2)
+  if(displayOpenings.length)decal(group,logos.serial,[d*1.328,.94,displayOpenings[0]+1.039],.241,.108,d*Math.PI/2)
 }
 
-function bogies(b,len,car,short) {
+function bogies(b,len,car,short,suspended=false) {
   // The GT6 has one bogie under each section. Approximate the end pivots
   // ahead of the first door and behind the last, clear of the low floor.
   const inset=short?2.75:4.08
-  const pivots=car===1?(short?[len/2]:[2.36,len-2.36]):[car===0?inset:len-inset]
+  const pivots=suspended?[]:car===1?(short?[len/2]:[2.36,len-2.36]):[car===0?inset:len-inset]
   for(const z of pivots) {
     for(const d of [-1,1]) {
       b.box(d*.807,.538,z,.407,.238,2.68,0x535960,S.cab)
@@ -541,7 +555,8 @@ function roof(b,start,end,car) {
   b.box(0,3.078,mid,2.467,.492,len,0x656a69,S.steel)
   b.box(0,3.305,mid,2.11,.107,len,0x535f67,S.steel)
   b.box(0,3.459,mid,1.88,.225,len*.456,0x626e76,S.steel)
-  for(let i=-9;i<=9;i++) b.box(0,3.581,mid+.18*i,1.713,.034,.091,0x22292c,S.rubber)
+  const vents=Math.min(9,Math.floor((len/2-.05)/.18))
+  for(let i=-vents;i<=vents;i++) b.box(0,3.581,mid+.18*i,1.713,.034,.091,0x22292c,S.rubber)
   for(const d of [-1,1]){
     b.bar([d*.963,3.402,start+.315],[d*.963,3.402,end-.27],.034,0x191f26,S.rubber)
     for(let k=0;k<4;k++){
@@ -573,24 +588,30 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
   const Body=info?Batch:TrafficBatch
   const group=new T.Group(),b=new Body(),glass=new Batch()
   const {lengths,starts,centers,regional}=layout
-  // Each coupled unit is a complete three-section vehicle.
-  const car=index%3
+  const section=index%layout.sections
+  const car=section===0?0:section===layout.sections-1?2:1
   const len=lengths[index],cabEnd=regional?2.206:1.048
   const z0=car===0?cabEnd:0,z1=car===2?len-cabEnd:len
   const offset=starts[index]
   const openings=centers.filter(z=>z>offset&&z<offset+len).map(d=>d-offset)
-  if(!info)trafficBody(group,b,glass,car,z0,z1,openings,regional,sign)
+  const windows=layout.windows?.[section]
+  if(!info)trafficBody(group,b,glass,car,z0,z1,openings,regional,sign,windows,layout.rightOnly)
   else {
     if(regional)regionalGear(b,car,z0,z1,len)
     else {
-      bogies(b,len,car,layout.model==='GT6-70D/N')
+      bogies(b,len,car,layout.model===fleet.types.short.model||layout.model===fleet.types.long.model,
+        layout.sections===5&&section===2)
       roof(b,z0,z1,car)
     }
     const salon=regional?addRegionalSalon:addSalon
-    salon(group,b,info.panel,car,z0,z1,openings,layout.banks?.[car])
+    salon(group,b,info.panel,car,z0,z1,openings,layout.banks?.[section],layout.rightOnly)
     for(const d of [-1,1]){
       if(regional)regionalSide(b,glass,group,car,d,z0,z1,openings,sign,logos,sidePane)
-      else bodySide(b,glass,group,car,d,z0,z1,openings,sign,logos)
+      else {
+        const noDoors=layout.rightOnly&&d<0
+        bodySide(b,glass,group,car,d,z0,z1,noDoors?[]:openings,sign,logos,
+          noDoors?closedDoorWindows(windows,openings):windows,openings)
+      }
     }
     // Only the opening side needs individual moving leaves. Bake the other
     // side into two meshes, then reflect both sets at a left-hand platform.
@@ -606,18 +627,18 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
         steps.push(step)
       }
       for(const sgn of [-1,1]){
-        leafGeometry(fixed,fixedGlass,-1,sgn,-side,z+sgn*.353,regional)
+        if(!layout.rightOnly)leafGeometry(fixed,fixedGlass,-1,sgn,-side,z+sgn*.353,regional)
         const leaf=leaves[sgn].group.clone()
         group.add(leaf);doors.push({leaf,z,sgn})
       }
     }
-    if(openings.length){
+    if(openings.length&&!layout.rightOnly){
       opposite.push(fixed.mesh(mat.main,group),fixedGlass.mesh(mat.glazing,group))
     }
   }
   function cab(body,windows,parent,tail){
     if(regional)regionalFront(body,windows,parent,mat,sign,logos,tail,info?cabin:trafficCab,!info)
-    else front(body,windows,parent,mat,sign,logos.id,tail,!info,layout.model==='GT6-70D/N')
+    else front(body,windows,parent,mat,sign,logos.id,tail,!info,layout.model===fleet.types.short.model||layout.model===fleet.types.long.model)
   }
   if(car===0){
     cab(b,glass,group,false)
@@ -746,20 +767,21 @@ function buildVehicle(mat,service,traffic) {
     elapsed=sim.rain?(elapsed+dt)%cycle:Math.max(0,Math.min(elapsed,cycle-elapsed)-dt)
     wipe(.5-.5*Math.cos(Math.PI*2*elapsed/cycle))
   }
-  const links=lengths.flatMap((len,i)=>i%3===2?[]:[bellows(mat,cars[i],cars[i+1],len,pitch,regional)])
-  if(layout.units===2)links.push(coupling(mat,group,cars[2],lengths[2],cars[3]))
+  const links=lengths.flatMap((len,i)=>i%layout.sections===layout.sections-1?[]:[bellows(mat,cars[i],cars[i+1],len,pitch,regional)])
+  if(layout.units===2)links.push(coupling(mat,group,cars[layout.sections-1],lengths[layout.sections-1],cars[layout.sections]))
   group.add(...cars)
   const place=trainFollower(cars,lengths,layout.gaps)
   const extend=steps.length?slidingSteps(steps):null
   function move(track,pos,openness=0,x=0,reverse=false,platformSide=1,mask=-1){
     place(track,pos,x,reverse)
     for(const update of links)update()
-    const d=platformSide===-1?-1:1
+    const d=layout.rightOnly?1:platformSide===-1?-1:1
+    const allowed=!layout.rightOnly||platformSide!==-1
     for(const fixed of opposite)fixed.scale.x=d
     extend?.(track,pos,d,smooth(openness*3),mask)
     for(let i=0;i<doors.length;i++){
       const {leaf,z,sgn}=doors[i]
-      const enabled=!!(mask&(1<<(i>>1)))
+      const enabled=allowed&&!!(mask&(1<<(i>>1)))
       const open=enabled?openness:0
       doors[i].locked=!enabled
       const width=.353+smooth((open-.13)/.87)*.719

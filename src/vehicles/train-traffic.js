@@ -13,6 +13,21 @@ export class TrafficBatch extends Batch {
   }
 }
 
+export function windowWallSpans(start,end,windows){
+  const spans=[]
+  let at=start
+  for(const [from,to] of windows){
+    const lo=Math.max(start,from),hi=Math.min(end,to)
+    if(lo>at)spans.push([at,lo])
+    at=Math.max(at,hi)
+  }
+  if(at<end)spans.push([at,end])
+  return spans
+}
+
+export const closedDoorWindows=(windows,openings)=>
+  [...windows,...openings.map(z=>[z-.72,z+.72])].sort((a,b)=>a[0]-b[0])
+
 export function trafficCab(b,tail){
   b.box(0,1.671,1.723,2.351,2.128,.074,0x293540,S.cab)
   b.box(0,2.588,1.063,2.071,.074,1.243,0x303b43,S.cab)
@@ -31,7 +46,7 @@ export function trafficCab(b,tail){
   }
 }
 
-export function trafficBody(group,b,glass,car,a,c,openings,regional,sign){
+export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows=null,rightOnly=false){
   const mid=(c+a)/2,len=c-a,h=regional?.2:0
   const sill=regional?1.445:1.168,rail=regional?2.894:2.603
   const roof=regional?3.336:3.309,redLine=regional?.789:.51
@@ -42,10 +57,11 @@ export function trafficBody(group,b,glass,car,a,c,openings,regional,sign){
   b.box(0,rail+.214,mid,2.528,.329,len,0xbbbdbb,S.cab)
   b.box(0,roof+.023,mid,2.217,.143,len,0x57616a,S.steel)
   b.box(0,roof+.156,mid,1.776,.186,len*.63,0x657077,S.steel)
-  // The short vehicle has no room in its 5 m section, so the sign sits between the doors of an end section (its end sections are shorter than the Citylink's).
-  const display=car===1?(len>8?mid:null):!regional&&len<11.5?sideDisplay(car,a,c,openings):null
-  const segments=[a,...openings.flatMap(z=>[z-.721,z+.721]),c]
+  const display=car===1?(len>8?mid:null):!regional&&(windows||len<11.5)?sideDisplay(car,a,c,openings):null
   for(const d of [-1,1]){
+    const sideOpenings=rightOnly&&d<0?[]:openings
+    const sideWindows=rightOnly&&d<0?closedDoorWindows(windows,openings):windows
+    const segments=[a,...sideOpenings.flatMap(z=>[z-.721,z+.721]),c]
     const box=(x,y,z,w,dy,dz,color,m=S.paint)=>b.box(x*d,y,z,w,dy,dz,color,m)
     box(1.249,(.247+redLine)*.5,mid,.121,redLine-.247,len,red)
     box(1.253,(sill+redLine)*.5,mid,.109,sill-redLine,len,yellow)
@@ -56,21 +72,26 @@ export function trafficBody(group,b,glass,car,a,c,openings,regional,sign){
     const edge=[[1.306,rail],[1.317,rail+.034],[1.298,roof-.126],[1.197,roof],[1.028,roof+.019]]
     b.loft([a,c].map(z=>edge.map(([w,y])=>[d*w,y,z])),yellow,S.paint,false)
     const x=1.285*d
-    glass.quad([x,sill,a],[x,rail,a],[x,rail,c],[x,sill,c],0x172731,S.glass)
+    if(!sideWindows)glass.quad([x,sill,a],[x,rail,a],[x,rail,c],[x,sill,c],0x172731,S.glass)
     for(let i=0;i<segments.length-1;i+=2){
       const lo=segments[i],hi=segments[i+1],n=Math.max(1,Math.round((hi-lo)/1.59))
       box(1.298,rail-.28,(lo+hi)/2,.027,.02,hi-lo,rim,S.rubber)
-      for(let j=0;j<=n;j++){
-        const z=lo+(hi-lo)*j/n
-        box(1.263,(sill+rail)*.5,z,.108,rail-sill,.074,rim,S.rubber)
-        if(j===0)continue
-        const u=z-(hi-lo)/n*.5
+      const panes=sideWindows?sideWindows.filter(([from,to])=>from>=lo-.001&&to<=hi+.001):
+        Array.from({length:n},(_,j)=>[lo+(hi-lo)*j/n,lo+(hi-lo)*(j+1)/n])
+      if(sideWindows)for(const [from,to] of windowWallSpans(lo,hi,panes))
+        box(1.235,(sill+rail)*.5,(from+to)/2,.06,rail-sill,to-from,rim,S.rubber)
+      for(const [j,[from,to]] of panes.entries()){
+        if(sideWindows)glass.quad([x,sill,from],[x,rail,from],[x,rail,to],[x,sill,to],0x172731,S.glass)
+        if(sideWindows||j===0)box(1.263,(sill+rail)*.5,from,.108,rail-sill,.074,rim,S.rubber)
+        box(1.263,(sill+rail)*.5,to,.108,rail-sill,.074,rim,S.rubber)
+        const u=(from+to)/2
         box(.934,1.076+h,u,.434,.732,.112,regional?0xaa3031:0x255674,S.cab)
         if(regional)box(.934,1.547+h,u,.329,.184,.131,0xc83531,S.cab)
         box(.604,1.533+h,u,.033,2.144,.033,regional?0xb7babe:0xf5bb20,S.cab)
       }
     }
-    for(const z of openings){
+    for(const z of sideOpenings){
+      if(sideWindows)glass.quad([x,sill,z-.721],[x,rail,z-.721],[x,rail,z+.721],[x,sill,z+.721],0x172731,S.glass)
       for(const k of [-1,0,1]){
         box(1.314,1.508+h,z+.702*k,.037,2.15,k===0?.049:.072,rim,S.rubber)
       }

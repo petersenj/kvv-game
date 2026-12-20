@@ -6,6 +6,7 @@ import {passenger,writePose,seatedRider,crowd,plannedDoorPositions} from '../src
 import {lines,route,Simulation} from '../src/simulation/simulation.js'
 import {stopTarget} from '../src/simulation/boarding.js'
 import {doorCentersFor,getDoorOffsets} from '../src/vehicles/train.js'
+import {unitDoorCentersFor} from '../src/vehicles/vehicle-layout.js'
 import {platformSide} from '../src/stations/regional/regional-platforms-data.js'
 
 function pose(model,settings={}){
@@ -109,7 +110,7 @@ test('A station shares one mesh for people and one for the contact shadows, thro
 
 test('Boarding passengers wait at the planned doors without sliding when doors open',()=>{
   for(const [line,vehicles,ids] of [
-    ['S2',['S2','5'],['k206','08215:210','k231','08215:32704']],
+    ['S2',['S2','2','5'],['k206','08215:210','k231','08215:32704']],
     ['S1',['S1','S12'],['08215:1124','08215:1122','08215:1131','k1115']]
   ])for(const reverse of [false,true])for(const vehicle of vehicles){
     const sim=new Simulation({...route(lines.findIndex(item=>item.id===line),reverse),vehicle})
@@ -128,7 +129,7 @@ test('Boarding passengers wait at the planned doors without sliding when doors o
           project:(x,z,yaw=0)=>{if(x>2.7)samples.push(z);return {x,z,y:0,yaw}}}
         const root=new T.Group()
         const update=crowd(root,{shadow:null},stop,centers,[],layout)
-        const perUnit=vehicle==='S2'||vehicle==='5'?4:5
+        const perUnit=unitDoorCentersFor(sim.service).length
         const waiting=centers.flatMap((_,i)=>i%perUnit===1||perUnit===4&&i%perUnit===3?
           [planned[i]+1.04]:[])
         for(const z of waiting)assert.ok(samples.some(v=>Math.abs(v-z)<1e-4),id+' initial position')
