@@ -264,7 +264,9 @@ export function initialRoute(){
 }
 export function chooseBranch(service,branch,turn) {
   const {stationIndex:i,options,index}=branch
-  const opt=options[(index+turn+options.length)%options.length]
+  const selectedIndex=(index+turn+options.length)%options.length
+  const opt=options[selectedIndex]
+  if(branch.kind==='extension')return branch.routes[selectedIndex]
   if(branch.kind==='loop'){
     if(opt.id!=='loop')return service.through
     const end=makeService(service.ids.slice(0,i+1),service.key,service.first,service.reverse,
