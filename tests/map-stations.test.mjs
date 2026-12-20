@@ -22,6 +22,9 @@ test('Station diagrams place each train and its departure path at the selected s
     ['08215:1122','S11',['S11','S12']],
     ['08215:1131','S1',['S1','S12']],
     ['k1115','S1',['S1','S12']],
+    ['go','1',['5','2','S12','6','ET2010']],
+    ['du','1',['1','2','6','ET2010']],
+    ['k3','3',['3','6']],
     ['k1101','S1',['S1']]
   ])for(const reverse of [false,true])for(const vehicle of vehicles){
     const trip=departures(id).find(t=>t.key===key&&t.reverse===reverse)
@@ -47,6 +50,15 @@ test('Station diagrams place each train and its departure path at the selected s
     choice.service.vehicle='S12'
     const single=stationDiagram(id,choice)
     assert.ok(Math.hypot(single.nose[0]-coupled.nose[0],single.nose[1]-coupled.nose[1])>minDistance,id)
+  }
+  for(const id of ['go','du'])for(const reverse of [false,true]){
+    const trip=departures(id).find(t=>t.key==='1'&&t.reverse===reverse)
+    const choice=boardingChoice(trip)
+    choice.service.vehicle='2'
+    const low=stationDiagram(id,choice)
+    choice.service.vehicle='6'
+    const regional=stationDiagram(id,choice)
+    assert.ok(Math.hypot(low.nose[0]-regional.nose[0],low.nose[1]-regional.nose[1])>15)
   }
 })
 

@@ -16,6 +16,29 @@ verified real-world sign locations.
 Check each direction and document estimates; do not treat generated scenery
 as evidence of a real-world sign.
 
+### Mapped signs and stop positions
+
+- Use the mapped positions of **DE-BOStrab:sh7** and **DE-ESO:ne5** boards
+  and show their additional captions when available. Choose the appropriate
+  stop target for each vehicle or unit length according to the markings below.
+- A `public_transport=stop_position` node with `tram=yes` is a candidate
+  low-floor stop; one with `light_rail=yes` is a candidate regional stop.
+  At Marktplatz (Kaiserstraße U), `train=yes` with `tram=no` identifies
+  the regional candidates, while `tram=yes` identifies low-floor candidates.
+  This vehicle mapping is a game convention, not a general OSM definition.
+  Check its track, direction and station association before using it. Nodes
+  with both tags or without enough information require separate review.
+- A stop-position node does not by itself prove a physical sign or that the
+  point marks the train's nose. Where a track-centre ground marking is
+  confirmed, place it at the corresponding position and incline it 45 degrees
+  towards the approaching train. Otherwise document any illustrative marker
+  and the uncertainty.
+
+For later reviews, `scripts/build-stop-markers.py` exports candidate Sh 7
+and Ne 5 boards and tram/light-rail/train stop-position nodes from the OSM
+extracts. It retains mode tags, captions and attached track context, including
+underground tracks. The export does not automatically alter the game.
+
 ### Board markings
 
 - **H 1** or **H + GT 8** is for a single unit.
@@ -24,6 +47,11 @@ as evidence of a real-world sign.
   or H + GT 8 is present, the unmarked H is also a coupled-unit stop.
   Without a separate shorter-unit mark, it can serve both lengths.
 - A board with both 1 and 2 markings applies to both lengths.
+- **NF** marks the stop for low-floor GT6, GT8 and NET 2012 vehicles;
+  **2S** marks the stop for regional vehicles (currently ET 2010).
+- **ST** is a shared stop for all vehicles.
+- **1T** and **2T** distinguish one and two units respectively. A
+  **1T/2xGT6** caption also permits a coupled GT6 at the shorter stop.
 
 Use the appropriate mapped position for each length. A missing caption in
 the source does not prove that the real board is unmarked. Where a separate
@@ -39,16 +67,125 @@ On reviewed platforms, waiting passengers are positioned for the planned
 doors. Any remaining stopping error is adjusted during boarding rather than
 making passengers slide instantly when the doors open.
 
+## Durlacher Tor
+
+All four surface platforms use mapped Sh 7 stopping boards, shared by all
+vehicles. Platforms 4 and 6 have ST captions; the mapped boards on platforms
+3 and 5 are uncaptioned. Platform 4's board is mounted on the mapped signal.
+The surface platforms have no high-floor section.
+
+| Surface platform | Direction | OpenStreetMap board |
+| --- | --- | --- |
+| 3 | Towards Kronenplatz | [11255985334](https://www.openstreetmap.org/node/11255985334) |
+| 4 | Towards Karl-Wilhelm-Platz | [31263270](https://www.openstreetmap.org/node/31263270) |
+| 5 | Towards Kronenplatz | [8781009489](https://www.openstreetmap.org/node/8781009489) |
+| 6 | Towards Gottesauer Platz | [13263981899](https://www.openstreetmap.org/node/13263981899) |
+
+At Durlacher Tor (U), the fixed high-floor sections use the mapped
+[westbound](https://www.openstreetmap.org/way/1122435482) and
+[eastbound](https://www.openstreetmap.org/way/1122435486) outlines. Low-floor
+and regional vehicles use separate mapped stop-position nodes, respectively:
+[3234308897](https://www.openstreetmap.org/node/3234308897) and
+[3234308899](https://www.openstreetmap.org/node/3234308899) westbound;
+[402621777](https://www.openstreetmap.org/node/402621777) and
+[10265764875](https://www.openstreetmap.org/node/10265764875) eastbound.
+These nodes are stop-position references, not mapped H-board locations.
+Both positions are shown as track-centre ground markings: NF for trams and
+2S for regional vehicles, inclined 45 degrees towards approaching trains.
+Their lettering follows the user's observation; the appearance is an estimate.
+
+## Other underground stations
+
+The Karlsruhe OSM extract dated 19 December 2026 provides separate low-floor
+and regional stop-position nodes for both through tracks at each station below.
+The game uses those positions for the respective train targets and plans waiting
+passengers for those targets. NF and 2S ground markings are illustrative here:
+the stop-position nodes alone do not prove their physical appearance.
+
+| Station | Westbound/northbound: NF, 2S | Eastbound/southbound: NF, 2S |
+| --- | --- | --- |
+| Kronenplatz | [12529534374](https://www.openstreetmap.org/node/12529534374), [9332240335](https://www.openstreetmap.org/node/9332240335) | [9332240334](https://www.openstreetmap.org/node/9332240334), [12529534373](https://www.openstreetmap.org/node/12529534373) |
+| Marktplatz Kaiserstraße | [9458813662](https://www.openstreetmap.org/node/9458813662), [3234308913](https://www.openstreetmap.org/node/3234308913) | [9458813716](https://www.openstreetmap.org/node/9458813716), [9332104960](https://www.openstreetmap.org/node/9332104960) |
+| Europaplatz | [10075788813](https://www.openstreetmap.org/node/10075788813), [3234308919](https://www.openstreetmap.org/node/3234308919) | [9933781958](https://www.openstreetmap.org/node/9933781958), [5083348340](https://www.openstreetmap.org/node/5083348340) |
+| Marktplatz Pyramide | [2640942878](https://www.openstreetmap.org/node/2640942878), [12529534370](https://www.openstreetmap.org/node/12529534370) | [12529534369](https://www.openstreetmap.org/node/12529534369), [9332104958](https://www.openstreetmap.org/node/9332104958) |
+| Ettlinger Tor | [10309544062](https://www.openstreetmap.org/node/10309544062), [12529534366](https://www.openstreetmap.org/node/12529534366) | [12529534365](https://www.openstreetmap.org/node/12529534365), [10309544063](https://www.openstreetmap.org/node/10309544063) |
+| Kongresszentrum | [9348363487](https://www.openstreetmap.org/node/9348363487), [12529534371](https://www.openstreetmap.org/node/12529534371) | [9348363488](https://www.openstreetmap.org/node/9348363488), [12529534372](https://www.openstreetmap.org/node/12529534372) |
+
+At Marktplatz Kaiserstraße westbound, the two IFOPT descriptions conflict
+with their vehicle tags and plain-language descriptions. The assignment above
+uses `tram=yes` and the low-floor description for NF, and `tram=no`,
+`train=yes` and the regional description for 2S.
+
+The raised sections follow mapped platform outlines where available. At
+Kronenplatz their extent is estimated from the two stopping positions.
+At Europaplatz westbound, the regional front door is on the transition into
+the mapped raised section in the model.
+
+Marktplatz Pyramide's terminal track 5 has a regional stop-position node
+[9332104959](https://www.openstreetmap.org/node/9332104959); no separate
+low-floor position was found. The game places a 2S marking there. At this
+target the model does not fit every door of a coupled ET 2010 on the bay
+platform, so those doors remain disabled. The model's bay tracks also differ
+between travel directions, causing a visible shift at one end of a coupled
+train when it reverses.
+
+## Gottesauer Platz
+
+Both directions use mapped BOStrab Sh 7 boards: NF for low-floor vehicles and
+2S for regional vehicles, regardless of whether units are coupled. The
+positions and captions are from OpenStreetMap nodes
+[3547526591](https://www.openstreetmap.org/node/3547526591),
+[3547526694](https://www.openstreetmap.org/node/3547526694),
+[4109319608](https://www.openstreetmap.org/node/4109319608) and
+[13263987748](https://www.openstreetmap.org/node/13263987748). These four
+tram boards are included separately from the railway signal snapshot; their
+lateral placement is adjusted to the simulated track.
+
+## Line 1: Mühlburger Tor (Grashofstraße)–Neureut-Heide
+
+Both directions were checked against the Karlsruhe OSM extract dated
+19 December 2026. The mapped Sh 7 positions and captions are used for
+the stop targets. Uncaptioned boards are treated as shared. Mast offsets
+are adjusted to the simulated tracks.
+
+| Station | Towards Neureut-Heide | Towards the city |
+| --- | --- | --- |
+| Mühlburger Tor (Grashofstraße) | [1T](https://www.openstreetmap.org/node/12971882152), [2T](https://www.openstreetmap.org/node/1627140145) | [Uncaptioned](https://www.openstreetmap.org/node/4066395754) |
+| Kunstakademie/Hochschule | [Uncaptioned](https://www.openstreetmap.org/node/12971882177) | [1T/2xGT6](https://www.openstreetmap.org/node/12971882179), [2T](https://www.openstreetmap.org/node/12971882178) |
+| Synagoge | [Uncaptioned](https://www.openstreetmap.org/node/12972087003) | [Uncaptioned](https://www.openstreetmap.org/node/12972087002) |
+| Lilienthalstraße | [Uncaptioned](https://www.openstreetmap.org/node/12972087004) | [1T](https://www.openstreetmap.org/node/12972087005), [2T](https://www.openstreetmap.org/node/12972087006) |
+| Duale Hochschule | [Uncaptioned](https://www.openstreetmap.org/node/12972087008) | [Uncaptioned](https://www.openstreetmap.org/node/12972087007) |
+| Heidehof | [Uncaptioned](https://www.openstreetmap.org/node/12972087010) | [Uncaptioned](https://www.openstreetmap.org/node/12972087009) |
+| Neureut-Heide | Estimated | Estimated |
+
+No Sh 7 or Ne 5 board was found at Neureut-Heide in the extract. Its
+stop-position nodes do not establish physical board locations. The game
+therefore uses the simulated platform-end signal or a separate board if
+there is no signal, as specified by the placement rule.
+
+At Mühlburger Tor the mapped 2T board towards Heide is beyond the mapped
+platform outline. Both Grashofstraße platforms have been extended in the
+game to approximately that board, as requested. At the mapped stop targets,
+a coupled GT6 fits and all its doors can open in both directions. The
+extended platform outlines are estimates, not verified OSM outlines.
+
 ## S1/S11: Knielinger Allee–Hochstetten
 
 Both directions have been reviewed. Mapped H boards and platform-end light
 signals use their OpenStreetMap positions from the bundled signal snapshot.
+The estimated approaches were additionally checked against the Karlsruhe
+OSM extract dated 19 December 2026 for Sh 7 and Ne 5 boards.
+On 20 December, a second scan of explicitly in-track signals near simulated
+S1/S11 stops found no additional Sh 7 or Ne 5 signs. The scan matched nodes
+within 2.2 m of the simulated track and 85 m along it from a stop; unmapped
+signs or signs outside that range still need separate verification.
 Where separate marks are mapped, the single- and coupled-unit trains use
 their respective targets. Boards labelled for level crossings (Bü) are not
 treated as regular platform stopping marks.
 GT 8+8 captions were found at Neureut Kirchfeld, Eggenstein Süd,
-Eggenstein Spöcker Weg, Leopoldshafen Viermorgen and Linkenheim
-Friedrichstraße. No GT 8-only caption was found in the bundled snapshot
+Eggenstein Spöcker Weg, Eggenstein Schweriner Straße, Leopoldshafen
+Viermorgen, Linkenheim Friedrichstraße and Linkenheim Schulzentrum.
+No GT 8-only caption was found in the bundled snapshot
 on this stretch. Towards Hochstetten at Neureut Kirchfeld, the mapped
 signal is used for single units and the GT 8+8 board for coupled units.
 
@@ -64,75 +201,115 @@ marking needs checking.
 
 Estimated boards are attached to simulated signals where these are rendered,
 and otherwise placed separately at the platform end. Those signals and board
-positions are not verified real-world infrastructure. At Eggenstein Schweriner
-Straße towards Hochstetten the single-unit board is mapped; the coupled-unit
-mark is estimated.
+positions are not verified real-world infrastructure. Where only the
+longer-unit board was found, an estimated single-unit board is labelled
+with an inferred 1 to distinguish it.
 
 Several modelled platforms do not contain the whole 75.3 m coupled train at
 the selected target. In particular, doors are restricted at Haus Bethlehem
-and Neureut Welschneureuter Straße towards Karlsruhe. At Leopoldshafen
+and Neureut Welschneureuter Straße towards Karlsruhe. At the newly mapped
+targets, some doors are also restricted at Knielinger Allee and
+August-Bebel-Straße towards Karlsruhe. At Leopoldshafen
 Viermorgen, the GT 8+8 boards are used for coupled trains and all doors
 are released in both directions. These are model results, not verified
 real-world platform dimensions.
 
 | Station | Towards Hochstetten | Towards Karlsruhe |
 | --- | --- | --- |
-| Knielinger Allee | Estimated | Estimated |
-| August-Bebel-Straße | Estimated | Estimated |
-| Kurt-Schumacher-Straße | Estimated | Estimated |
+| Knielinger Allee | Estimated | Estimated single; mapped [2T](https://www.openstreetmap.org/node/6302002975) |
+| August-Bebel-Straße | Estimated | Mapped [Sh 7](https://www.openstreetmap.org/node/5200824950) |
+| Kurt-Schumacher-Straße | Estimated | Mapped [Sh 7](https://www.openstreetmap.org/node/5200824951) |
 | Haus Bethlehem | Estimated | Estimated |
 | Neureut Welschneureuter Straße | Estimated | Mapped signal |
 | Neureut Bärenweg | Mapped H board | Mapped H board |
-| Neureut Adolf-Ehrmann-Bad | Estimated | Mapped H board |
+| Neureut Adolf-Ehrmann-Bad | Mapped [Ne 5](https://www.openstreetmap.org/node/12922888994) | Mapped H board |
 | Neureut Kirchfeld | Mapped H board and signal | Mapped H board |
 | Eggenstein Süd | Estimated | Mapped length-specific H boards |
 | Eggenstein | Mapped signal | Mapped length-specific H boards |
 | Eggenstein Spöcker Weg | Mapped length-specific H boards | Mapped signal |
-| Eggenstein Schweriner Straße | Mapped H board and estimated board | Mapped signal |
+| Eggenstein Schweriner Straße | Mapped [1](https://www.openstreetmap.org/node/12974152621) and [2 GT 8+8](https://www.openstreetmap.org/node/12974152620) | Mapped signal |
 | Leopoldshafen Viermorgen | Mapped H boards | Mapped H boards |
 | Leopoldshafen Leopoldstraße | Mapped H board | Mapped H board |
 | Leopoldshafen Frankfurter Straße | Mapped length-specific H boards | Mapped signal |
 | Linkenheim Süd | Mapped H board | Mapped length-specific H boards |
 | Linkenheim Friedrichstraße | Mapped H board | Mapped length-specific H boards |
 | Linkenheim Rathaus | Estimated | Estimated |
-| Linkenheim Schulzentrum | Estimated | Estimated |
-| Hochstetten Grenzstraße | Estimated | Estimated |
+| Linkenheim Schulzentrum | Mapped [1](https://www.openstreetmap.org/node/3516724890) and [2 GT 8+8](https://www.openstreetmap.org/node/2029712196) | Estimated |
+| Hochstetten Grenzstraße | Mapped [1](https://www.openstreetmap.org/node/1656976639) and [2 GT 8+8](https://www.openstreetmap.org/node/12964773898) | Mapped [Sh 7](https://www.openstreetmap.org/node/12964773894) |
 | Hochstetten Altenheim | Estimated | Estimated |
-| Hochstetten | Estimated | Estimated |
+| Hochstetten | Mapped [Ne 5](https://www.openstreetmap.org/node/662432420) | Mapped [Ne 5](https://www.openstreetmap.org/node/662432420) |
 
 ## S2: Hagsfeld Süd–Spöck Richard-Hecht-Schule
 
-The bundled OpenStreetMap signal snapshot has no mapped stop boards on this
-stretch. Each direction has one shared, unnumbered H board attached to the
-existing simulated platform signal. Both vehicle lengths use that stop target.
-These signal and board positions are estimates, not verified real-world signs.
+The 19 December 2026 Karlsruhe OSM extract contains Sh 7 and Ne 5 boards on
+some approaches. Mapped boards and captions determine the targets below;
+other approaches retain the estimated platform-end signal and board.
+
+At Geroldsäcker towards Spöck, the user reports a ground marking. OSM
+has a [tram stop-position node](https://www.openstreetmap.org/node/1137311902)
+on that track, but does not tag it as a physical sign. Its relationship
+to the observed marking remains to be verified; the target is still estimated.
+An in-track Sh 7 is shown as an inclined ground marking with its mapped
+caption, without an added H, following the observed underground style.
+For uncaptioned in-track signs an H remains an illustrative placeholder;
+OSM does not specify their lettering or exact appearance. The
+[Hagsfeld Süd citybound node](https://www.openstreetmap.org/node/3559404009)
+is tagged both `right` and `in_track`; the game shows both, but the tags
+do not establish whether these are two physical signs.
+
+Several other signs are tagged `right` (or `left` relative to the OSM
+way), rather than `in_track`; this alone does not establish their height
+or appearance. The [Hagsfeld Bahnhof 1T Ne 5](https://www.openstreetmap.org/node/13081641644)
+has a note saying it hangs from the shelter roof. The switch-signal nodes
+below have no position tag. Missing physical details cannot establish
+whether all other S2 signs are ground markings, and estimated approaches
+do not establish where such markings would be.
+
+The Sh 7/switch-signal nodes at Reitschulschlag towards Spöck, Blankenloch
+Nord and Friedrichstal St-Riquier-Platz towards Spöck do not specify a
+signal direction; the game uses the direction of their mapped track and
+shows a simplified board. Their exact orientation needs confirmation.
 
 | Station | Towards Spöck | Towards Karlsruhe |
 | --- | --- | --- |
-| Hagsfeld Süd | Reworked (estimated) | Reworked (estimated) |
-| Hagsfeld Bahnhof | Reworked (estimated) | Reworked (estimated) |
+| Hagsfeld Süd | Mapped [in-track Sh 7](https://www.openstreetmap.org/node/4109319616) | Mapped [Sh 7](https://www.openstreetmap.org/node/3559404009) |
+| Hagsfeld Bahnhof | Mapped [in-track 1T](https://www.openstreetmap.org/node/3220574468), [1T board](https://www.openstreetmap.org/node/13081641644) and [longer-unit Sh 7](https://www.openstreetmap.org/node/13194407404) | Mapped [ST](https://www.openstreetmap.org/node/13081636780) |
 | Hagsfeld Geroldsäcker | Reworked (estimated) | Reworked (estimated) |
-| Hagsfeld Jenaer Straße | Reworked (estimated) | Reworked (estimated) |
-| Hagsfeld Reitschulschlag | Reworked (estimated) | Reworked (estimated) |
-| Büchig | Reworked (estimated) | Reworked (estimated) |
+| Hagsfeld Jenaer Straße | Mapped [1T](https://www.openstreetmap.org/node/12656282643) and [2T](https://www.openstreetmap.org/node/12656282642) | Reworked (estimated) |
+| Hagsfeld Reitschulschlag | Mapped [Sh 7](https://www.openstreetmap.org/node/11255627584) | Mapped [Sh 7](https://www.openstreetmap.org/node/5182171606) |
+| Büchig | Mapped [Ne 5](https://www.openstreetmap.org/node/12974386476) | Mapped [Ne 5](https://www.openstreetmap.org/node/12974386477) |
 | Blankenloch Süd | Reworked (estimated) | Reworked (estimated) |
 | Blankenloch Tolna-Platz | Reworked (estimated) | Reworked (estimated) |
 | Blankenloch Kirche | Reworked (estimated) | Reworked (estimated) |
 | Blankenloch Mühlenweg | Reworked (estimated) | Reworked (estimated) |
-| Blankenloch Nord | Reworked (estimated) | Reworked (estimated) |
-| Friedrichstal St-Riquier-Platz | Reworked (estimated) | Reworked (estimated) |
+| Blankenloch Nord | Mapped [Sh 7](https://www.openstreetmap.org/node/11255740839) | Reworked (estimated) |
+| Friedrichstal St-Riquier-Platz | Mapped [Sh 7](https://www.openstreetmap.org/node/11255452891) | Estimated single; mapped [in-track 2T](https://www.openstreetmap.org/node/3522517945) |
 | Friedrichstal Mitte | Reworked (estimated) | Reworked (estimated) |
 | Friedrichstal Nord | Reworked (estimated) | Reworked (estimated) |
 | Spöck Hochhaus | Reworked (estimated) | Reworked (estimated) |
 | Spöck Richard-Hecht-Schule | Reworked (estimated) | Reworked (estimated) |
 
+## S2: Sinsheimer Straße
+
+OSM maps in-track Sh 7 signs towards the city
+([1T](https://www.openstreetmap.org/node/3559343368),
+[2T](https://www.openstreetmap.org/node/3559343362)) and
+[towards Spöck](https://www.openstreetmap.org/node/4176889543).
+These nodes were last changed in 2016, before the platforms modelled in
+the game reopened on 23 November 2026. Their locations are inconsistent
+with the relocated platforms, so they have not been used as stop targets
+pending confirmation that they still exist.
+
 ## S2: Rheinhafenstraße–Mörsch Bach-West
 
-The bundled OpenStreetMap signal snapshot has no mapped stop boards on this
-stretch. Each direction now has one shared, unnumbered H board attached to the
-existing simulated platform signal. The game uses the same stop target for
-single and coupled units. The signal and platform geometry are estimates; the
-boards and their positions are not verified against actual signs.
+The Karlsruhe OSM extract contains one mapped Sh 7 board on this stretch.
+Other approaches retain shared estimated boards attached to simulated signals;
+their positions are not verified against actual signs.
+OSM also contains tram stop-position nodes along the stretch, but they do
+not establish physical ground markings, and some positions may be misleading.
+Further confirmation is needed before using them as board locations.
+The 20 December scan described in the S1/S11 section found no additional
+explicitly in-track Sh 7 or Ne 5 nodes on this stretch.
 
 At Narzissenstraße the modelled platforms are shorter than the 60.7 m S2
 coupled train in both directions. The train cannot fit completely; doors
@@ -152,7 +329,7 @@ outside the platform remain disabled.
 | Mörsch Rösselsbrünnle | Reworked (estimated) | Reworked (estimated) |
 | Mörsch Narzissenstraße | Reworked (estimated) | Reworked (estimated) |
 | Mörsch Römerstraße | Reworked (estimated) | Reworked (estimated) |
-| Mörsch Rheinaustraße | Reworked (estimated) | Reworked (estimated) |
+| Mörsch Rheinaustraße | Reworked (estimated) | Mapped [Sh 7](https://www.openstreetmap.org/node/14088302330) |
 | Mörsch Merkurstraße | Reworked (estimated) | Reworked (estimated) |
 | Mörsch Am Hang | Reworked (estimated) | Reworked (estimated) |
 | Mörsch Bach-West | Reworked (estimated) | Reworked (estimated) |
@@ -164,12 +341,8 @@ has no H boards at these stops. The game places a shared board at the
 simulated signal or near the platform end when there is no signal. All
 positions are estimates.
 
-- Karlsruhe Nordstadt branch — Kunstakademie, Synagoge, Lilienthalstraße,
-  Duale Hochschule and Heidehof.
 - Karlsruhe Weststadt — Schillerstraße and Sophienstraße.
 - Heilbronn — Theater, Technisches Schulzentrum, Industrieplatz,
   Hans-Rießer-Straße and Kaufland.
 
-The model now fits all eight doors of the coupled line 1 train at Duale
-Hochschule in both directions and at Synagoge towards the city. The two
-split-height Harmonie platforms are outside this review.
+The two split-height Harmonie platforms are outside this review.

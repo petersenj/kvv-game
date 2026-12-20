@@ -15,12 +15,25 @@ import { yorckProfiles } from './station-yorck.js'
 import { terminalSiding,turmbergProfiles } from './station-siding.js'
 import { crossoverSite } from './station-crossovers.js'
 import { biomeAt } from '../../network/network.js'
+import { tramStopBoards } from '../../data/tram-stop-boards.js'
 import { reliefDrop } from '../../world/terrain/relief.js'
 import { clamp, smooth } from '../../shared/math.js'
 
 // OSM grass areas intersect the mapped tram alignment at these stops.
 const lawnStops=new Set(['au','go','k13','k203','k204','k205','k206','k238','k239','k240','k3017','k310','k313','k314','k4494','k4495','k5','k5003','k621','k6218','k622','k623','k624','k626','k64','k65','k7003','k71','k8'])
 const stairsByStop={du:[-19,36],kr:[-27,49],ka:[-15,37],eu:[-25,40],py:[-22,34],et:[-24,45],ko:[-15,38]}
+const [,grashofEndX,grashofEndZ]=tramStopBoards.find(row=>row[0]===1627140145)
+// Endpoints of the raised platform edges in OSM; Kronenplatz is estimated
+// from its separate low-floor and regional stop positions.
+const tunnelSections={
+  du:[[[1333.831,-625.906],[1352.692,-622.009]],[[1406.430,-599.134],[1426.313,-595.024]]],
+  kr:[[[838,-663.9],[851,-663.2]],[[918,-655.0],[931,-654.0]]],
+  ka:[[[267.53,-707.65],[280.92,-706.54]],[[340.95,-694.29],[358.55,-692.84]]],
+  eu:[[[-330.17,-752.36],[-320.39,-751.60]],[[-261.90,-741.10],[-248.02,-740.02]]],
+  py:[[[391.96,-567.44],[392.09,-585.06]],[[399.87,-647.14],[399.80,-635.23]]],
+  et:[[[371.27,-200.76],[370.10,-186.04]],[[384.50,-284.42],[383.26,-269.49]]],
+  ko:[[[341.63,142.09],[342.69,126.96]],[[354.18,52.81],[355.76,30.31]]]
+}
 const flatRoofs=new Set(['k61e','k71','k621','k622','k7n','k237','k238','k239','k240','08121:23','08121:24'])
 const plainPaving=new Set(['k61e','k71','k503','k504','k505','k237','k238','k239','k240','08121:23','08121:24'])
 const site=stop=>stop.id.replace(/^(k\d+)[wens]$/,'$1')
@@ -101,6 +114,11 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
     // crossing. Stop it ahead of the points instead of extending past it.
     if(dir===1)maxZ=Math.min(maxZ,42.8)
     else minZ=Math.max(minZ,-42.8)
+  }
+  if(stop.id==='mu'&&stop.north&&['3','4'].includes(row?.ref)){
+    const end=locate(track,stop,grashofEndX/100,grashofEndZ/100).along
+    if(end<centre)minZ=Math.max(-front,Math.min(minZ,end-1))
+    else maxZ=Math.min(rear,Math.max(maxZ,end+1))
   }
   if(row?.apron){
     // At a staggered stop the shelter can be beyond the ends of the train.
@@ -188,7 +206,18 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   const transition=.5*(lo+hi),slope=Math.max(4,(hi-lo)*section)
   const extraLevel=extra?.cm ? .01*extra.cm+.07 : .62
   const splitPath=row?.splitPath
+  let tunnelRaised
+  if(tunnelSections[stop.id]&&row){
+    const distance=points=>Math.abs(row.lateral-locate(track,stop,
+      (points[0][0]+points[1][0])*.5,(points[0][1]+points[1][1])*.5).lateral)
+    tunnelRaised=[...tunnelSections[stop.id]].sort((a,b)=>distance(a)-distance(b))[0]
+      .map(([x,z])=>locate(track,stop,x,z).along).sort((a,b)=>a-b)
+  }
   const level=z=>{
+    if(tunnelRaised){
+      const [a,b]=tunnelRaised
+      return base+(.62-base)*smooth((z-a)*.22+.5)*smooth((b-z)*.22+.5)
+    }
     if(railway){
       // Durlach 11 and 12 still have a 15 cm lip on the southwestern
       // 30 m and 38 cm on the longer northeastern part. The 34/55 cm
@@ -462,6 +491,7 @@ export function stationProfiles(track,stop,regional) {
     // the wall. Keep the ceiling, signal heads and suspension cables level.
     if(y>1.8)return 0
     const local=side.at(x)
+    if(tunnelSections[stop.id])return (side.height(z)-.375)*clamp((side.edge+4.4-local)/.6,0,1)
     return (side.height(z)-.375)*clamp((side.outer-local)/side.width,0,1)
   }
   const at=(x,dir)=>{
