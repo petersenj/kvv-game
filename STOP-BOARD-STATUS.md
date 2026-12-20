@@ -31,8 +31,8 @@ as evidence of a real-world sign.
 - A stop-position node does not by itself prove a physical sign or that the
   point marks the train's nose. Where a track-centre ground marking is
   confirmed, place it at the corresponding position and incline it 45 degrees
-  towards the approaching train. Otherwise document any illustrative marker
-  and the uncertainty.
+  towards the approaching train. Its reverse is an opaque black rectangle.
+  Otherwise document any illustrative marker and the uncertainty.
 
 For later reviews, `scripts/build-stop-markers.py` exports candidate Sh 7
 and Ne 5 boards and tram/light-rail/train stop-position nodes from the OSM

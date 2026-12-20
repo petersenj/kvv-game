@@ -1,4 +1,5 @@
 import { S } from '../../rendering/geometry.js'
+import { StationBatch } from '../station-geometry.js'
 import { liftPhase } from './station-tunnel-motion.js'
 import { floor,ceilingAt,stone,wallStone,acoustic,skylight } from './station-tunnel-plan.js'
 
@@ -6,6 +7,10 @@ const stainless=0xb3b6b7,handrail=0x303337,lining=0xe3e3df
 const light=0xfffaf0,graphite=0x43484d
 const tread=0xd5d1c8
 const escalatorWidth=1.38,stairsWidth=2.49
+
+function landingBatch(batch,offset){
+  return new StationBatch({bend:vertices=>batch.frame.bend(vertices,()=>offset)})
+}
 
 export function tactileBranch(b,side,position,to,from=2.132){
   const {at}=side
@@ -40,9 +45,9 @@ function fixedStairs(b,pt,start,width,run,height){
   }
 }
 
-function lane(b,glass,pt,start,width,run,height,moving,up,motion){
+function lane(b,glass,pt,start,width,run,height,moving,up,motion,baseOffset){
   if(moving){
-    motion.stairs(pt,start,width,run,height,up)
+    motion.stairs(pt,start,width,run,height,up,baseOffset)
     const plate=(a,c,y,color)=>b.quad(pt(start,y,a),pt(start+width,y,a),
       pt(start+width,y,c),pt(start,y,c),color,S.steel)
     plate(-.44,0,floor+.015,0x9ca5a8)
@@ -87,7 +92,9 @@ export function staircase(b,glass,plan,side,a,shadow,motion){
   const {d,rise,lanes,inside,run,drift}=a
   const widths=Array.from(lanes,c=>c==='e'?escalatorWidth:stairsWidth)
   const width=widths.reduce((x,y)=>x+y,0)+.16
-  const height=daylight?6.74:6.19
+  const baseOffset=side.bay&&inside>side.wall?0:side.profile.height(z(d))-floor
+  const upperHeight=daylight?6.74:6.19
+  const height=upperHeight-baseOffset
   const pt=(r,y,q)=>[at(inside+r+drift*Math.max(0,q)/run),y,z(d+rise*q)]
   const outer=Math.max(inside+width+.13,side.wall+.18)
   const rear=-3.44
@@ -119,7 +126,7 @@ export function staircase(b,glass,plan,side,a,shadow,motion){
   b.box(at(inside+startWidth*.5),(top+liningHeight)*.5,z(d),startWidth,top-liningHeight,.208,lining,acoustic)
   b.box(at(inside+width*.5),4.056,z(d+rise*.154),width,.073,.48,graphite,S.steel)
   b.box(at(inside+width*.5),4.012,z(d+rise*.146),width-.08,.018,.041,light,S.light)
-  const topNear=height+3.06
+  const topNear=upperHeight+3.06
   b.quad(pt(0,liningHeight,.052),pt(width,liningHeight,.052),
     pt(width,topNear,run),pt(0,topNear,run),0x777677,S.concrete)
   for(const r of [0,width]){
@@ -161,10 +168,13 @@ export function staircase(b,glass,plan,side,a,shadow,motion){
     b.bar([x,y,v],[x,y-.048,v],.156,light,S.light,8)
   }
   let x=.08
+  const steps=landingBatch(b,baseOffset),stepGlass=landingBatch(glass,baseOffset)
   widths.forEach((value,i)=>{
-    lane(b,glass,pt,x+.085,value-.17,run,height,lanes[i]==='e',i===lanes.indexOf('e'),motion)
+    lane(steps,stepGlass,pt,x+.085,value-.17,run,height,lanes[i]==='e',i===lanes.indexOf('e'),motion,baseOffset)
     x+=value
   })
+  steps.appendTo(b)
+  stepGlass.appendTo(glass)
   const foot=inside+Math.min(width*.5,1.7)
   const zz=z(d-rise*1.45)
   tactileBranch(b,side,zz,foot,side.bay&&inside>side.wall?side.bayEdge-.75:2.132)
@@ -177,12 +187,16 @@ export function staircase(b,glass,plan,side,a,shadow,motion){
 export function lift(b,glass,plan,side,position,shadow,motion){
   const [d,r,face,osm]=position,{at}=side
   const x=at(r),z=plan.z(d),sgn=plan.forward*face
-  const width=2.08,depth=2.35,h=ceilingAt(plan,d)
+  const baseOffset=side.bay&&r>side.wall?0:side.profile.height(z)-floor
+  const platform=b,platformGlass=glass,roof=ceilingAt(plan,d)
+  b=landingBatch(platform,baseOffset)
+  glass=landingBatch(platformGlass,baseOffset)
+  const width=2.08,depth=2.35,h=roof-baseOffset
   const z1=z+sgn*depth*.5,z2=z-sgn*depth*.5
   const front=zz=>z1+sgn*zz
   const stile=0xa7b0b1,pane=0x729da8
   const phase=osm?liftPhase(osm):Math.abs(d*.0513+side.location*.157)%1
-  motion.lift(x,z,sgn,h,phase)
+  motion.lift(x,z,sgn,roof,phase,undefined,baseOffset)
   b.box(x,.439,z,width,.103,depth,0x6a7375,S.steel)
   b.box(x,h-.087,z,width,.172,depth,stile,S.steel)
   b.box(x,1.678,z2,.974,2.447,.066,0x1f292f,S.rubber)
@@ -218,7 +232,9 @@ export function lift(b,glass,plan,side,position,shadow,motion){
   b.box(x,2.728,front(.173),.055,.058,.013,0xff6339,S.light)
   b.box(x+.806,1.58,front(.096),.135,.338,.046,graphite,S.steel)
   for(const s of [-1,1])b.bar([x+.806,1.58+s*.055,front(.124)],[x+.806,1.58+s*.055,front(.14)],.026,s===1?0x7fe3ff:stile,s===1?S.light:S.steel,8)
+  b.appendTo(platform)
+  glass.appendTo(platformGlass)
   shadow(x,z,width+1.01,depth+1.01)
-  tactileBranch(b,side,front(1.165),r)
-  b.box(x,.382,front(.539),.309,.011,1.11,0x444649,stone)
+  tactileBranch(platform,side,front(1.165),r)
+  platform.box(x,.382,front(.539),.309,.011,1.11,0x444649,stone)
 }

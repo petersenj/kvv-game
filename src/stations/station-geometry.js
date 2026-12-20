@@ -112,14 +112,14 @@ export function stationFrame(track,stop,height=()=>0,recess=null,separation=0,fi
   }
   // Apply once to the static batches before normals are computed. Signs and
   // people are rigid, so they use the frame at their anchor instead.
-  function bend(vertices){
+  function bend(vertices,heightAt=height){
     for(let i=0;i<vertices.length;i+=3) {
       const x=vertices[i],nominal=vertices[i+2]
       const z=along?along(x,nominal):nominal
       sample(z)
       const width=lateral(fit?fit(x,z):x)+(recess?recess(x,z):0)
       vertices[i]=u+width*c
-      vertices[i+1]+=level+height(x,nominal,vertices[i+1])
+      vertices[i+1]+=level+heightAt(x,nominal,vertices[i+1])
       vertices[i+2]=v+width*s
     }
   }

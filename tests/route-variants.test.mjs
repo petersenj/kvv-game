@@ -14,6 +14,7 @@ import {hasRegionalPlatforms,platformSide} from '../src/stations/regional/region
 import {stationProfiles} from '../src/stations/tram/station-profile.js'
 import {StationBatch,stationFrame} from '../src/stations/station-geometry.js'
 import {buildStation,trackStopMarkers} from '../src/stations/station.js'
+import {tunnelPlan} from '../src/stations/tunnel/station-tunnel-plan.js'
 import {dispose} from '../src/rendering/geometry.js'
 import {tramGroundBoard,tramStopBoards} from '../src/data/tram-stop-boards.js'
 import {signalAlignment,signalTiles} from '../src/track/infrastructure/rail-signals-route.js'
@@ -414,20 +415,34 @@ test('Durlacher Tor underground displays both mapped track-centre markings on ea
       const normal=new T.Vector3(0,0,1).applyQuaternion(marker.quaternion)
       const approach=new T.Vector3(Math.sin(p.yaw),0,Math.cos(p.yaw))
       assert.ok(normal.dot(approach)>.70,'marking faces the approaching train')
+      assert.equal(marker.material.side,T.FrontSide)
+      const back=marker.children[0]
+      assert.ok(back?.isMesh,'marking has a solid reverse side')
+      assert.equal(back.material.side,T.BackSide)
+      assert.equal(back.material.color.getHex(),0)
+      assert.equal(back.material.transparent,false)
+      assert.equal(back.material.depthWrite,true)
+      marker.updateWorldMatrix(true,true)
+      const center=marker.getWorldPosition(new T.Vector3())
+      for(const [sign,expected] of [[1,marker],[-1,back]]){
+        const direction=normal.clone().multiplyScalar(-sign)
+        const origin=center.clone().addScaledVector(normal,sign)
+        const hits=new T.Raycaster(origin,direction).intersectObject(marker,true)
+        assert.ok(hits.length)
+        assert.ok(hits.every(hit=>hit.object===expected),'each side exposes only its own face')
+      }
       assert.ok(marker.position.distanceTo(new T.Vector3(p.x,p.y+.025+.055*Math.SQRT1_2,p.z))<1e-8)
       const bottom=new T.Vector3(0,-.055,0).applyQuaternion(marker.quaternion).add(marker.position)
       assert.ok(Math.abs(bottom.y-p.y-.025)<.01,'lower edge stays at track level')
       const f=sim.track.frame(stop.pos+source.offset),gap=opposite?2*sim.track.railOffset(stop.pos+source.offset):0
       const [x,z]=points.get(source.id)
       assert.ok(Math.hypot(f.x-gap*f.c-x,f.z-gap*f.b-z)<.2,'marking matches mapped position')
-      marker.geometry.dispose();marker.material.map.dispose();marker.material.dispose()
     }
+    dispose(root)
     const single=new T.Group()
     trackStopMarkers(single,frame,markings.slice(0,1))
     assert.equal(single.children.length,1,'individual markings can be placed independently')
-    single.children[0].geometry.dispose()
-    single.children[0].material.map.dispose()
-    single.children[0].material.dispose()
+    dispose(single)
   }
 })
 
@@ -467,6 +482,25 @@ test('Other underground through platforms use their mapped vehicle-specific stop
       const level=local.active.height(doors[0]+stop.pos-target)
       if(regionalVehicle(sim.service))assert.ok(level>.42,id+' regional first door')
       else assert.ok(level<.43,id+' low-floor first door')
+    }
+  }
+})
+
+test('Underground raised sections remain level across the full platform to the wall',()=>{
+  for(const [id,line] of [['du','1'],['kr','1'],['ka','1'],['eu','1'],
+    ['py','S1'],['et','S1'],['ko','S1']])for(const reverse of [false,true]){
+    const sim=new Simulation(route(lines.findIndex(item=>item.id===line),reverse),true)
+    const stop=sim.service.stops.find(s=>s.id===id),profiles=stationProfiles(sim.track,stop,false)
+    const plan=tunnelPlan(sim.track,stop,profiles)
+    for(const side of plan.sides){
+      const z=Array.from({length:131},(_,i)=>i-65).find(d=>side.profile.height(d)>.61)
+      assert.notEqual(z,undefined,id+' raised section')
+      const rise=side.profile.height(z)-.375
+      for(const r of [side.edge+.2,(side.edge+side.wall)*.5,side.wall]){
+        assert.ok(Math.abs(profiles.height(side.at(r),z,0)-rise)<1e-8,id+' level up to wall')
+        assert.equal(profiles.height(side.at(r),z,2),0,id+' keeps the upper hall level')
+      }
+      if(side.bay)assert.equal(profiles.height(side.at(side.bayEdge+.5),z,0),0,id+' bay track')
     }
   }
 })

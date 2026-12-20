@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DoubleSide,MeshBasicMaterial,Raycaster,Vector3 } from 'three'
+import { DoubleSide,Group,MeshBasicMaterial,Raycaster,Vector3 } from 'three'
 import { Simulation,Track } from '../src/simulation/simulation.js'
 import { makeService } from '../src/network/network.js'
 import { marketRoutes,marketSpans } from '../src/stations/tunnel/market-layout.js'
@@ -9,6 +9,9 @@ import { baySide,bayDepth } from '../src/track/pyramid.js'
 import { stopTarget,stopBoardSources,releaseAt } from '../src/simulation/boarding.js'
 import { doorCentersFor,vehicleLength } from '../src/vehicles/vehicle-layout.js'
 import { buildStation } from '../src/stations/station.js'
+import { StationBatch } from '../src/stations/station-geometry.js'
+import { staircase,lift } from '../src/stations/tunnel/station-tunnel-access.js'
+import { stationMotion } from '../src/stations/tunnel/station-tunnel-motion.js'
 import { dispose } from '../src/rendering/geometry.js'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,a.y-b.y)
@@ -108,6 +111,9 @@ test('Pyramide bay renders its regional marker at the mapped position',()=>{
       main:material,tunnel:material,glazing:material,shadow:null,flare:null
     },sim.track)
     station.updateMatrixWorld(true)
+    const shell=station.children.find(child=>child.geometry?.getAttribute('room'))
+    assert.ok(shell)
+    assert.equal(shell.geometry.getAttribute('room').count,shell.geometry.getAttribute('position').count)
     const markers=station.userData.marker.children
     assert.equal(markers.length,1)
     assert.equal(markers[0].name,'2S')
@@ -120,6 +126,43 @@ test('Pyramide bay renders its regional marker at the mapped position',()=>{
     if(previousDocument===undefined)delete globalThis.document
     else globalThis.document=previousDocument
   }
+})
+
+test('Underground stairs and lifts meet a raised landing without bending their machinery',()=>{
+  const rise=z=>.245*Math.max(0,1-Math.abs(z)/6)
+  const frame={bend(vertices,height=(x,z,y)=>y>1.8?0:rise(z)){
+    for(let i=0;i<vertices.length;i+=3)vertices[i+1]+=height(vertices[i],vertices[i+2],vertices[i+1])
+  }}
+  const plan={z:d=>d,forward:1,height:9.5},side={
+    at:x=>x,wall:7,edge:1.382,bay:false,location:1,
+    profile:{height:z=>.375+rise(z)}
+  }
+  const material=new MeshBasicMaterial()
+  try{
+    const stairs=new StationBatch(frame),panes=new StationBatch(frame)
+    const motion=stationMotion(frame),root=new Group()
+    staircase(stairs,panes,plan,side,{d:0,rise:1,lanes:'e',inside:5.5,run:12,drift:0},()=>{},motion)
+    const plate=stairs.fixed.p
+    assert.ok(Math.abs(plate[1]-(.375+.245+.015))<1e-8,'lower comb plate meets landing')
+    assert.ok(Math.abs(plate[25]-(.375+6.19+.019))<1e-8,'upper comb plate stays at the upper hall')
+    motion.finish({main:material,tunnelMotion:material},root)
+    const moving=root.children[0].geometry
+    assert.ok(Math.abs(moving.attributes.position.array[1]-(.375+.245))<1e-6,
+      'moving treads start at the same raised landing')
+    dispose(root,new Set([material]))
+
+    const shaft=new StationBatch(frame),glass=new StationBatch(frame),carMotion=stationMotion(frame),cars=new Group()
+    lift(shaft,glass,plan,side,[0,6,1],()=>{},carMotion)
+    const vertices=shaft.fixed.p
+    assert.ok(Math.abs(vertices[1]-(.439-.103/2+.245))<1e-8,'lift base meets landing')
+    assert.ok(Math.abs(vertices[4]-vertices[1]-.103)<1e-8,'lift base remains rigid')
+    assert.ok(Math.abs(Math.max(...vertices.filter((_,i)=>i%3===1))-9.5)<.01,'lift roof stays at ceiling')
+    carMotion.finish({main:material,tunnelMotion:material},cars)
+    const car=cars.children[0].geometry
+    assert.ok(Math.abs(car.attributes.position.array[1]-(.375+.245-.001))<1e-6)
+    assert.ok(Math.abs(car.attributes.motion.array[1]-(9.5-.375-.245-2.344-.335))<1e-6)
+    dispose(cars,new Set([material]))
+  }finally{material.dispose()}
 })
 
 test('Pyramide bay overrun is clamped relative to its mapped target',()=>{

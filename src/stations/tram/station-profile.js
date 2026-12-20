@@ -14,6 +14,7 @@ import { albtalProfiles,albtalSpans } from './station-albtal.js'
 import { yorckProfiles } from './station-yorck.js'
 import { terminalSiding,turmbergProfiles } from './station-siding.js'
 import { crossoverSite } from './station-crossovers.js'
+import { pyramidWall } from '../tunnel/station-tunnel-plan.js'
 import { biomeAt } from '../../network/network.js'
 import { tramStopBoards } from '../../data/tram-stop-boards.js'
 import { reliefDrop } from '../../world/terrain/relief.js'
@@ -482,16 +483,19 @@ export function stationProfiles(track,stop,regional) {
     if(!stop.background)active.northStops=track.frame(stop.pos)
   }
   const fit=(right.fit||left.fit)?(x,z)=>(x>0?right:left).fit?.(x,z)??x:null
+  const baySide=stop.id==='py'?Math.sign(track.frame(stop.pos).c)||1:0
   const height=(x,z,y=0)=>{
     const side=x>0?right:left
     if(x<1.28&&x>-separation-1.28)return 0
     if(side.signOnly)return side.base+(side.sidewalk-side.base)*smooth((side.at(x)-1.44)/1.07)-.375
     if(stop.surface)return side.height(z)-.375
-    // The local raised strip for the first Stadtbahn door runs out towards
-    // the wall. Keep the ceiling, signal heads and suspension cables level.
+    // Keep the upper hall level while extending the boarding height to the wall.
     if(y>1.8)return 0
     const local=side.at(x)
-    if(tunnelSections[stop.id])return (side.height(z)-.375)*clamp((side.edge+4.4-local)/.6,0,1)
+    if(tunnelSections[stop.id]){
+      const rise=side.height(z)-.375
+      return side.dir===baySide?rise*clamp((pyramidWall+.5-local)*2,0,1):rise
+    }
     return (side.height(z)-.375)*clamp((side.outer-local)/side.width,0,1)
   }
   const at=(x,dir)=>{

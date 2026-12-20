@@ -27,6 +27,8 @@ export function trackStopMarkers(root,frame,markings){
     const p=point||frame.project(x,-source.offset,yaw)
     const marker=decal(root,map,[p.x,p.y+.025+.055*Math.SQRT1_2,p.z],.52,.11,p.yaw,
       -Math.PI/4+(yaw?-p.pitch:p.pitch),false)
+    marker.material.side=T.FrontSide
+    marker.add(new T.Mesh(marker.geometry,new T.MeshBasicMaterial({color:0x000000,side:T.BackSide})))
     marker.name=text
     marker.userData.sourceId=source.id
   }
@@ -160,7 +162,7 @@ export function buildStation(track,stop,mat,trainTrack=track) {
   if(tunnel&&mat.tunnel){
     // Retain the grid before bending geometry around the station alignment.
     // 1/400 m steps cover the hall plus its 7 m tunnel sleeves.
-    const raw=Int16Array.from(b.p,x=>Math.round(x*400))
+    const raw=Int16Array.from(b.p.concat(b.fixed?.p||[]),x=>Math.round(x*400))
     const shell=b.mesh(mat.tunnel,root)
     shell.geometry.setAttribute('room',new T.BufferAttribute(raw,3))
   }else{
