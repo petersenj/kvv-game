@@ -85,6 +85,16 @@ function vehicle(id,mat,traffic=false){
   }
 }
 
+test('Player and traffic variants of each vehicle model construct their carriages',()=>{
+  for(const id of ['3','5','2','S4'])for(const traffic of [false,true]){
+    const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture(),doorLight:()=>{}}
+    const train=vehicle(id,mat,traffic)
+    for(const car of train.cars)
+      assert.ok(car.children.some(child=>child.isMesh),`missing carriage geometry for ${id}, traffic=${traffic}`)
+    dispose(train.group)
+  }
+})
+
 test('GT6 and GT8 short sections have one wide window per side, including counter traffic',()=>{
   for(const [id,sections] of [['1',[1,4]],['2',[1,3]]])for(const traffic of [false,true]){
     const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture()}

@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import fleet from '../src/data/vehicle-types.json' with {type:'json'}
+import fleet from '../src/data/vehicle-types.js'
 import {lines,route} from '../src/network/network.js'
 import {coupledVehicle,shortVehicle,longVehicle,vehicleType,vehicleMaxSpeed,shortLength,longLength,longLengths,longPitch,longDoors,couplerGap,unitLength,vehicleLength,doorCentersFor,unitDoorCentersFor,shortLengths,shortPitch,shortDoors} from '../src/vehicles/vehicle-layout.js'
 

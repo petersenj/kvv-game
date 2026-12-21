@@ -95,7 +95,7 @@ function sidePane(b,glass,x,y,z,w,h,d,r=.054,style=S.glass){
   glass.fan(pane,0x1b2b31,style)
 }
 
-function leafGeometry(b,glass,dir,sgn,x=0,z=0,regional=false,gt100c=false){
+function leafGeometry(b,glass,dir,sgn,x=0,z=0,regional=false){
   const body=b.p.length,pane=glass.p.length
   const plane=x+dir*.024
   b.box(x,.639,z,.059,.433,.701,0x0b1216,S.rubber)
@@ -172,8 +172,8 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
         layout.sections===5&&section===2)
       roof(b,z0,z1,car)
     }
-    const salon=regional?addRegionalSalon:addSalon
-    salon(group,b,info.panel,car,z0,z1,openings,layout.banks?.[section],layout.rightOnly)
+    if(regional)addRegionalSalon(group,b,info.panel,car,z0,z1,openings,seatedRider)
+    else addSalon(group,b,info.panel,car,z0,z1,openings,layout.banks?.[section],layout.rightOnly,seatedRider)
     for(const d of [-1,1]){
       if(regional)regionalSide(b,glass,group,car,d,z0,z1,openings,sign,logos,sidePane)
       else {
@@ -206,8 +206,8 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
     }
   }
   function cab(body,windows,parent,tail){
-    if(regional)regionalFront(body,windows,parent,mat,sign,logos,tail,info?cabin:trafficCab,!info)
-    else front(body,windows,parent,mat,sign,logos.id,tail,!info,layout.model===fleet.types.short.model||layout.model===fleet.types.long.model)
+    if(regional)regionalFront(body,windows,parent,mat,sign,logos,tail,info?regionalCabin:trafficCab,!info)
+    else front(body,windows,parent,mat,sign,logos.id,tail,!info,layout.model===fleet.types.short.model||layout.model===fleet.types.long.model,trafficCab)
   }
   if(car===0){
     cab(b,glass,group,false)
