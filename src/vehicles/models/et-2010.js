@@ -1,29 +1,20 @@
 import * as T from 'three'
-import { Batch, S, canvas, decal, glow } from '../rendering/geometry.js'
+import { Batch, S, decal, glow } from '../../rendering/geometry.js'
+import { seat } from './salon-shared.js'
+import { driverFootwell } from '../train-driver.js'
+import { lampBulb } from './lamp-bulb.js'
+
+export const key='regional'
+export const model='ET 2010'
 
 // Nominal ET 2010 length and door count from https://www.avg.info/index.php?id=1791
 // A three-section, middle-floor Stadtbahn. Vehicle coordinates are metres
 // aft of the front coupler, measured separately in each articulated section.
 export const regionalLengths=[12.69,10.6,12.69]
 export const regionalPitch=.51
-export { regionalDoors } from './vehicle-layout.js'
+export const regionalDoors=[5.51,10.74,26.26,31.49]
 const yellow=0xffaf02,red=0xc41121,black=0x0b121a
 const graphite=0x242c33,chrome=0x8c979d
-
-export function avgMark(dark=false){
-  return canvas(512,250,g=>{
-    g.fillStyle=dark?'#15242c':'#f9ffff'
-    g.transform(1,0,-.28,1,71,0)
-    g.font='900 158px Inter';g.fillText('AVG',7,218,341)
-    g.beginPath()
-    g.moveTo(6,76);g.lineTo(112,67);g.quadraticCurveTo(202,48,243,9)
-    g.lineTo(302,9);g.quadraticCurveTo(269,47,197,72)
-    g.lineTo(440,72);g.lineTo(440,97);g.lineTo(6,97);g.fill()
-    g.beginPath()
-    g.moveTo(442,119);g.lineTo(442,148);g.quadraticCurveTo(383,157,353,216)
-    g.lineTo(313,216);g.quadraticCurveTo(354,137,442,119);g.fill()
-  })
-}
 
 // The lower fairing and the headlight panel flare towards the belt line.
 // The windscreen is recessed, tilted and wider at the top than at its base.
@@ -176,12 +167,7 @@ export function regionalFront(b,glass,parent,mat,sign,logos,tail,fitCab,traffic)
     for(const [j,[x,y,r]] of [[.694,1.08,.044],[.844,1.08,.05],[.867,1.222,.047],[.897,1.376,.051]].entries()){
       const on=tail?j===3:j===1||j===2
       const color=on?(tail?0xff3020:0xf7fbff):j===3?0x822020:0x1f2c36
-      const slice=(z,q,r,c,m=S.steel)=>b.bar(f(x,y,z),f(x,y,q),r,c,m,16)
-      slice(.021,.035,r+.011,0x5c6972)
-      slice(.035,.047,r+.003,0xaab3b5)
-      slice(.047,.051,r,0x172129,S.rubber)
-      slice(.051,.055,r*.85,color,S.light)
-      slice(.055,.058,r*.66,on?0xfffdf1:0x54636e,S.light)
+      lampBulb(b,depth=>f(x,y,depth),r,color,on?0xfffdf1:0x54636e)
       if(tail?j===3:j===1){
         glow(parent,mat.flare,f(x,y,.085),1.04,1.1,tail?0xff3d1c:0xe9f7ff,.94)
         if(!traffic)glow(parent,mat.flare,f(x,y,.09),1.83,.112,tail?0xff3d1c:0xd9eaff,.65)
@@ -389,4 +375,134 @@ export function regionalGear(b,car,start,end,len){
       b.bar([d*.751,4.732,z],[d*.905,4.601,z],.021,graphite,S.steel,8)
     }
   }
+}
+
+const light=0xf7eed9
+
+// The ET has a raised deck above the end bogies, opposing pairs of seats,
+// steel grab rails and a continuously accessible central gangway.
+export function addRegionalSalon(group,b,sign,car,start,end,openings,seatedRider){
+  const first=b.p.length
+  const ivory=0xe5dfcf,slate=0x5c6166,steel=0xa2adb3
+  const mid=(start+end)/2,len=end-start
+  b.box(0,.37,mid,2.528,.121,len,slate,S.cab)
+  b.box(0,.43,mid,.686,.008,len,0x515555,S.cab)
+  b.box(0,2.82,mid,2.54,.146,len,ivory,S.cab)
+  for(const d of [-1,1]){
+    b.box(d*.419,2.719,mid,.027,.063,len,0x6a6f6f,S.steel)
+    b.box(d*.581,2.728,mid,.291,.051,len,0xb7b9b3,S.cab)
+    b.box(d*.738,2.717,mid,.028,.052,len,0x5e686d,S.steel)
+    b.box(d*.515,2.686,mid,.016,.018,len,0x919999,S.steel)
+    for(let i=0;i<Math.floor(len/1.065);i++){
+      const z=start+.545+i*1.065
+      b.box(d*.609,2.697,z,.163,.023,.998,light,S.light)
+      b.bar([d*.517,2.692,z],[d*.517,2.466,z],.017,steel,S.steel)
+      b.box(d*.344,.437,z,.012,.008,1.063,0xa0a5a2,S.cab)
+    }
+    b.bar([d*.517,2.464,start+.033],[d*.517,2.464,end-.033],.021,steel,S.steel)
+    b.loft([start,end].map(z=>[[d*.738,2.72,z],[d*1.024,2.694,z],[d*1.23,2.525,z]]),ivory,S.cab,false)
+    for(const z of openings){
+      b.box(d*.872,.437,z,.828,.012,1.407,0x6f7776,S.cab)
+      b.box(d*1.224,.441,z,.105,.014,1.426,0xf5c62a,S.cab)
+      for(const s of [-1,1]){
+        const v=z+s*.739
+        b.box(d*1.181,1.552,v,.082,2.223,.087,ivory,S.cab)
+        b.bar([d*1.061,.446,v],[d*1.061,2.659,v],.024,steel,S.steel)
+        b.bar([d*1.061,2.464,v],[d*.517,2.464,v],.019,steel,S.steel)
+        b.bar([d*1.061,1.248,v],[d*.563,1.248,v],.021,steel,S.steel)
+        b.bar([d*.563,.445,v],[d*.563,1.248,v],.023,steel,S.steel)
+        b.box(d*1.057,1.439,v,.093,.162,.094,0x393e42,S.cab)
+        b.box(d*1.008,1.466,v,.032,.073,.065,0xe6b528,S.cab)
+        b.box(d*.99,1.466,v,.012,.032,.037,0xb62123,S.cab)
+      }
+    }
+  }
+  const banks=car===1?[[mid-2.389,4],[mid+2.389,4]]:[[car===0?3.428:end-1.217,2],[(openings[0]+openings[1])/2,4]]
+  let row=0
+  for(const [center,count] of banks){
+    const upper=car!==1&&count===2
+    const base=upper?.188:0
+    if(upper){
+      b.box(0,.524,center,2.491,.188,2.437,slate,S.cab)
+      b.box(0,.621,center+(car===0?1:-1)*1.163,2.497,.011,.078,0xfddc47,S.cab)
+    }
+    for(let i=0;i<count;i++,row++){
+      const z=center+(i-(count-1)/2)*(upper?1.294:.849),dir=i<count/2?1:-1
+      const from=b.p.length
+      for(const d of [-1,1]){
+        for(const x of [.541,.979])seat(b,d*x,z,dir,true)
+        if((row*3+car+d+5)%7===0){
+          const p=b.attr.length
+          seatedRider(b,d*.979,z-dir*.073,dir*Math.PI/2,(car*5+row)%12)
+          for(let n=p+3;n<b.attr.length;n+=4)if(b.attr[n]===S.matte)b.attr[n]=S.cab
+        }
+      }
+      if(upper)for(let k=from+1;k<b.p.length;k+=3)b.p[k]+=base
+    }
+  }
+  for(const z of [start,end]){
+    const facing=z===start?1:-1
+    if((car===0&&facing===1)||(car===2&&facing===-1))continue
+    for(const d of [-1,1]){
+      b.box(d*.969,1.528,z,.596,2.231,.117,ivory,S.cab)
+      b.box(d*.668,1.527,z+.061*facing,.069,2.212,.096,steel,S.steel)
+      b.bar([d*.728,.439,z+.196*facing],[d*.728,2.467,z+.196*facing],.025,steel,S.steel)
+      b.box(d*.873,1.866,z+.089*facing,.092,.183,.042,0xb93c23,S.cab)
+    }
+    b.box(0,2.604,z,1.493,.281,.169,ivory,S.cab)
+  }
+  const dz=car===1?mid:(openings[0]+openings[1])/2
+  b.box(0,2.426,dz,1.032,.349,.144,0x232b30,S.cab)
+  for(const d of [-1,1]){
+    b.bar([d*.389,2.571,dz],[d*.389,2.756,dz],.024,steel,S.steel)
+    decal(group,sign,[0,2.619,dz+d*.076],.975,.274,d===1?0:Math.PI,0,false)
+  }
+  if(car!==1){
+    const z=car===0?start:end,d=car===0?1:-1
+    b.box(0,1.554,z,2.471,2.286,.062,ivory,S.cab)
+    b.box(0,1.649,z+d*.05,.87,2.074,.039,0x6d777e,S.cab)
+    b.panel(0,1.835,z+d*.078,.712,1.088,.055,0x24353d,S.glass)
+    b.box(.287,1.258,z+d*.112,.152,.036,.048,steel,S.steel)
+  }
+  for(let i=first+1;i<b.p.length;i+=3)b.p[i]+=.2
+}
+
+export function regionalCabin(b,tail) {
+  const panel=0x46525b,trim=0x252f35,dash=0x6a777d,black=0x080e15,rim=0x707c85
+  b.box(0,.633,1.061,2.094,.15,1.324,0x272e35)
+  b.box(0,2.646,1.099,2.301,.049,1.254,trim)
+  b.box(0,1.715,1.711,2.431,2.047,.062,trim)
+  b.panel(0,1.997,1.673,.654,1.084,.034,0x0b161b,S.glass)
+  b.box(0,2.483,.578,2.055,.179,.048,0x3e464e)
+  b.box(0,2.401,.556,2.061,.022,.03,black,S.rubber)
+  for(const d of [-1,1]){
+    b.box(d*.706,2.601,1.008,.056,.024,1.006,0xd4e7eb,S.light)
+    b.box(d*.746,1.805,1.664,.557,1.618,.034,0x323d46)
+    b.box(d*.904,1.793,1.627,.024,.725,.033,0x7d8e97,S.steel)
+    b.box(d*1.194,1.037,1.19,.079,.394,1.073,panel)
+    b.box(d*1.133,1.348,1.274,.189,.119,.82,trim)
+    b.box(d*.923,2.216,.747,.239,.366,.111,0x0a0c11,S.rubber)
+    b.box(d*.918,2.215,.687,.204,.322,.028,0x34454e,S.window)
+    for(let i=0;i<5;i++)b.box(d*.817,2.172-i*.033,.669,.015,.016,.014,i===4?0x65b554:trim,S.light)
+    b.bar([d*.907,2.521,.765],[d*.907,2.347,.765],.019,trim,S.steel,6)
+  }
+  if(tail){
+    b.box(0,1.242,.607,1.995,.417,.774,panel)
+    b.box(0,1.426,.63,2.018,.102,.794,0x3b474f)
+  }else driverFootwell(b,panel)
+  b.box(0,1.465,.68,2.043,.038,.685,0x667480,S.cab)
+  b.box(0,1.464,.7,1.895,.012,.691,0x171d24,S.cab)
+  b.box(0,1.34,.383,2.021,.067,.31,0x19232b)
+  b.box(0,1.379,.306,1.934,.012,.166,rim,S.steel)
+  b.box(0,1.498,.77,1.772,.05,.403,0x232e36)
+  b.loft([1.511,1.705].map((y,i)=>[[-.618+i*.067,y,.374+i*.11],[.553-i*.067,y,.374+i*.11]]),dash,S.cab,false)
+  b.loft([.484,.528].map(z=>[[-.55,1.705,z],[.487,1.705,z]]),0x2e3740,S.cab,false)
+  for(let i=0;i<11;i++)b.box(-.25+i*.045,1.6,.416,.024,.09,.014,0x222e37)
+  b.box(.68,1.566,.55,.219,.124,.173,trim)
+  b.bar([.683,1.566,.55],[.683,1.681,.55],.046,0x8e3030)
+  b.bar([-.636,1.53,.809],[-.636,1.668,.739],.016,trim,S.steel)
+  b.bar([-.689,1.684,.739],[-.583,1.684,.739],.031,0x202429,S.rubber)
+  b.box(0,1.279,1.279,.494,.125,.432,0x132129)
+  b.panel(0,1.657,1.473,.539,.835,.115,0x161b23)
+  b.sphere(0,1.977,1.451,.199,.225,.079,0x1b262f,S.cab)
 }

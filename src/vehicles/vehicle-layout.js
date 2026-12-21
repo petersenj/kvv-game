@@ -1,25 +1,29 @@
-import fleet from '../data/vehicle-types.json' with {type:'json'}
+import fleet from '../data/vehicle-types.js'
+import { lengths as localLengthsModel,pitch as localPitchModel,doors as doorCentersModel } from './models/net-2012.js'
+import { regionalDoors as regionalDoorsModel } from './models/et-2010.js'
+import { lengths as shortLengthsModel,pitch as shortPitchModel,length as shortLengthModel,doors as shortDoorsModel } from './models/gt6-70d-n.js'
+import { lengths as longLengthsModel,pitch as longPitchModel,length as longLengthModel,doors as longDoorsModel } from './models/gt8-70d-n.js'
 
 // Metres aft of the front coupler. All door, passenger and platform
 // calculations share these centres, including the short request stops.
 // VBK Citylink, side elevation on p. 25. The drawing is scaled to
 // the published 37.2 m length. Offsets and articulation gaps are estimates.
-export const localLengths=[12.9,10.66,12.9]
-export const localPitch=.37
-export const doorCenters=[6.73,10.85,18.6,26.35,30.47]
-export const regionalDoors=[5.51,10.74,26.26,31.49]
+export const localLengths=localLengthsModel
+export const localPitch=localPitchModel
+export const doorCenters=doorCentersModel
+export const regionalDoors=regionalDoorsModel
 export const sprintDoors=[5.2,14.8]
 // Estimated from the GT6 side elevation and fitted to the published lengths
 // over couplers. The GT8's door-bearing middle section is an estimate.
 // https://www.trampicturebook.de/tram/astolfi/karlsruhe/gt670dn-X800.gif
-export const longLengths=[12.793,2.9,5.9,2.9,12.793]
-export const longPitch=.6
-export const longLength=39.686
-export const longDoors=[6.7,10.96,19.843,28.726,32.986]
-export const shortLengths=[longLengths[0],longLengths[1],longLengths[4]]
-export const shortPitch=longPitch
-export const shortLength=29.686
-export const shortDoors=[6.7,10.96,18.726,22.986]
+export const longLengths=longLengthsModel
+export const longPitch=longPitchModel
+export const longLength=longLengthModel
+export const longDoors=longDoorsModel
+export const shortLengths=shortLengthsModel
+export const shortPitch=shortPitchModel
+export const shortLength=shortLengthModel
+export const shortDoors=shortDoorsModel
 // Local window edges in each section, from front to rear.
 const gtEndWindows=[[1.048,1.87,true],[2.29,3.9],[4.08,5.68],[7.68,9.97],[11.96,12.72]]
 const gtRearWindows=gtEndWindows.map(([a,b,cab])=>[longLengths[4]-b,longLengths[4]-a,cab]).reverse()
