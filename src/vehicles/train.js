@@ -9,7 +9,7 @@ import { TrafficBatch, trafficBody, trafficCab, windowWallSpans, closedDoorWindo
 import { regionalDoors, regionalLengths, regionalPitch, regionalFront, regionalGear, regionalSide, regionalWiper, regionalCabin, addRegionalSalon } from './models/et-2010.js'
 import { avgMark, makeLettering } from './train-branding.js'
 import { front, exteriorWipers, bodySide, bogies, roof, addSalon } from './models/net-2012.js'
-import { gtFront, gtWiper } from './models/gt-70-nose.js'
+import { gt70Front, gt70Wiper } from './models/gt-70-nose.js'
 import fleet from '../data/vehicle-types.js'
 
 const yellow=0xffbd05, red=0xc21b24, black=0x080e15, rubber=0x0d1116
@@ -158,7 +158,7 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
   const Body=info?Batch:TrafficBatch
   const group=new T.Group(),b=new Body(),glass=new Batch()
   const {lengths,starts,centers,regional}=layout
-  const gt=layout.rightOnly
+  const gt70=layout.rightOnly
   const section=index%layout.sections
   const car=section===0?0:section===layout.sections-1?2:1
   const len=lengths[index],cabEnd=regional?2.206:1.048
@@ -209,7 +209,7 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
   }
   function cab(body,windows,parent,tail){
     if(regional)regionalFront(body,windows,parent,mat,sign,logos,tail,info?regionalCabin:trafficCab,!info)
-    else if(gt)gtFront(body,windows,parent,mat,sign,logos.id,tail,!info,trafficCab)
+    else if(gt70)gt70Front(body,windows,parent,mat,sign,logos.id,tail,!info,trafficCab)
     else front(body,windows,parent,mat,sign,logos.id,tail,!info,trafficCab)
   }
   if(car===0){
@@ -315,7 +315,7 @@ function buildVehicle(mat,service,traffic) {
   // Reuse two leaf meshes for every opening, including the button lights.
   const leaves=traffic?null:{'-1':doorLeaf(mat,-1,regional),1:doorLeaf(mat,1,regional)}
   const cars=lengths.map((_,i)=>carriage(mat,i,sign,logos,mechanisms,info,leaves,layout))
-  const wipe=traffic?null:regional?regionalWiper(cars[0],mat):layout.rightOnly?gtWiper(cars[0],mat):exteriorWipers(cars[0],mat)
+  const wipe=traffic?null:regional?regionalWiper(cars[0],mat):layout.rightOnly?gt70Wiper(cars[0],mat):exteriorWipers(cars[0],mat)
   const cycle=1.83
   let elapsed=0,previousTime=0,lean=0,pitchMotion=0,bounce=0
   function updateDisplays(sim) {

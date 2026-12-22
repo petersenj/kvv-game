@@ -8,7 +8,7 @@ import {stopTarget} from '../src/simulation/boarding.js'
 import {counterFits,vehicleLength,doorCentersFor,shortLengths,shortLength,longLengths,longLength,longPitch} from '../src/vehicles/vehicle-layout.js'
 import {canWalk} from '../src/simulation/walk.js'
 import {vehicleDrawing} from '../src/ui/wayfinding.js'
-import {gtWiper} from '../src/vehicles/models/gt-70-nose.js'
+import {gt70Wiper} from '../src/vehicles/models/gt-70-nose.js'
 
 function approach(id,stop,remaining,free=true,reverse=false){
   const sim=new Simulation(route(lines.findIndex(l=>l.id===id),reverse),free)
@@ -122,7 +122,7 @@ test('GT cabs have a glazed windscreen above a solid nose at both ends',()=>{
 
 test('GT windscreen wiper sweeps and returns to its original position',()=>{
   const car=new T.Group(),mat={main:new T.MeshBasicMaterial()}
-  const wipe=gtWiper(car,mat),position=car.children[0].geometry.attributes.position
+  const wipe=gt70Wiper(car,mat),position=car.children[0].geometry.attributes.position
   const rest=position.array.slice()
   wipe(1)
   assert.notDeepEqual(position.array,rest)

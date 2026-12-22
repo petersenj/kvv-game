@@ -3,21 +3,22 @@ import { Batch, S, glow } from '../../rendering/geometry.js'
 import { driverFootwell } from '../train-driver.js'
 import { makeLettering } from '../train-branding.js'
 
-const yellow=0xffbd05, rubber=0x10171c, dark=0x30383e
+const yellow=0xffbd05, red=0xc21b24, rubber=0x10171c
 
-// The mostly flat front leans back towards the roof. Depth increases into the car.
+// The front leans back towards the roof and curves gently across its width.
 function depth(y){
   if(y<1.17)return .075+(1.17-y)*.06
   return .075+(y-1.17)*.23
 }
-const point=(x,y,out=0)=>[x,y,depth(y)-out]
+const surfaceDepth=(x,y)=>depth(y)+.065*x*x
+const point=(x,y,out=0)=>[x,y,surfaceDepth(x,y)-out]
 
-function label(parent,texture,y,width,height){
-  const geometry=new T.PlaneGeometry(width,height)
+function label(parent,texture,x,y,width,height,out=.018){
+  const geometry=new T.PlaneGeometry(width,height,24,2)
   const positions=geometry.attributes.position
   for(let i=0;i<positions.count;i++){
-    const x=-positions.getX(i),v=y+positions.getY(i)
-    positions.setXYZ(i,...point(x,v,.018))
+    const u=x-positions.getX(i),v=y+positions.getY(i)
+    positions.setXYZ(i,...point(u,v,out))
   }
   const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({map:texture,transparent:true,side:T.DoubleSide,depthWrite:false}))
   mesh.renderOrder=2
@@ -28,12 +29,18 @@ function wiper(b,angle){
   const pivot=[.76,1.235]
   const tip=[pivot[0]-.98*Math.cos(angle),pivot[1]+.98*Math.sin(angle)]
   const blade=[tip[0]-.42*Math.cos(angle),tip[1]+.42*Math.sin(angle)]
-  b.bar(point(...pivot,.045),point(...tip,.045),.013,rubber,S.rubber,6)
-  b.bar(point(...tip,.047),point(...blade,.047),.018,0x151d22,S.rubber,6)
+  const curvedBar=(a,c,r,color,out)=>{
+    for(let i=0;i<8;i++){
+      const at=t=>point(a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t,out)
+      b.bar(at(i/8),at((i+1)/8),r,color,S.rubber,6)
+    }
+  }
+  curvedBar(pivot,tip,.013,rubber,.045)
+  curvedBar(tip,blade,.018,0x151d22,.047)
   b.bar(point(...pivot,.015),point(...pivot,.06),.033,0x30383c,S.steel,10)
 }
 
-export function gtWiper(car,mat){
+export function gt70Wiper(car,mat){
   const b=new Batch()
   wiper(b,.10)
   const geometry=b.mesh(mat.main,car).geometry
@@ -44,7 +51,7 @@ export function gtWiper(car,mat){
     for(let i=0;i<rest.length;i+=3){
       const x=rest[i]-.76,y=rest[i+1]-1.235
       const u=.76+x*c+y*s,v=1.235-x*s+y*c
-      position.setXYZ(i/3,u,v,rest[i+2]+depth(v)-depth(rest[i+1]))
+      position.setXYZ(i/3,u,v,rest[i+2]+surfaceDepth(u,v)-surfaceDepth(rest[i],rest[i+1]))
     }
     position.needsUpdate=true
   }
@@ -65,12 +72,38 @@ function cabin(b,tail){
   b.sphere(0,1.977,1.451,.199,.225,.079,0x1b262f,S.cab)
 }
 
-export function gtFront(b,glass,parent,mat,sign,number,tail,traffic,trafficCab){
-  const face=(y0,y1,w0,w1,color,material=S.paint,buf=b)=>{
-    buf.loft([[point(-w0,y0),point(w0,y0)],[point(-w1,y1),point(w1,y1)]],color,material,false)
+export function gt70Front(b,glass,parent,mat,sign,number,tail,traffic,trafficCab){
+  const strip=(x0,x1,y0,y1,color,material=S.paint,out=0,buf=b)=>{
+    buf.loft([y0,y1].map(y=>Array.from({length:17},(_,i)=>point(x0+(x1-x0)*i/16,y,out))),
+      color,material,false)
   }
-  face(.20,.40,1.14,1.19,0x42494d,S.rubber)
-  face(.40,1.17,1.19,1.17,yellow)
+  const face=(y0,y1,w0,w1,color,material=S.paint,buf=b)=>{
+    buf.loft([[y0,w0],[y1,w1]].map(([y,w])=>
+      Array.from({length:33},(_,i)=>point((i/16-1)*w,y))),color,material,false)
+  }
+  face(.20,.40,1.14,1.19,red)
+  // The broader lower bumper blends into the red skirt and the lamp bumper.
+  const lowerRows=[
+    [.40,1.19,0,0],[.42,1.20,.055,.01],[.47,1.22,.095,.025],
+    [.71,1.22,.095,.025],[.77,1.20,.08,.01],[.80,1.18,.065,0]
+  ]
+  const lowerPoint=(row,x)=>point(x,row[0],row[2]-row[3]*x*x)
+  b.loft(lowerRows.map(row=>Array.from({length:33},(_,i)=>
+    lowerPoint(row,(i/16-1)*row[1]))),yellow,S.paint,false)
+  for(const d of [-1,1])
+    b.loft(lowerRows.map(row=>[lowerPoint(row,d*row[1]),point(d*1.19,row[0])]),
+      yellow,S.paint,false)
+  // The shallow projecting bumper has openings, not lamps mounted on its face.
+  const bumper=.065,lo=.89,hi=1.07
+  for(const [a,c] of [[.80,lo],[hi,1.17]])strip(-1.18,1.18,a,c,yellow,S.paint,bumper)
+  for(const [a,c] of [[-1.18,-1.08],[-.60,.60],[1.08,1.18]])
+    strip(a,c,lo,hi,yellow,S.paint,bumper)
+  for(const y of [.80,1.17]){
+    b.loft([0,bumper].map(out=>Array.from({length:33},(_,i)=>point((i/16-1)*1.18,y,out))),
+      yellow,S.paint,false)
+  }
+  for(const x of [-1.18,1.18])
+    b.loft([0,bumper].map(out=>[point(x,.80,out),point(x,1.17,out)]),yellow,S.paint,false)
   face(1.17,1.23,1.17,1.17,rubber,S.rubber)
   face(2.98,3.04,1.15,1.15,rubber,S.rubber)
   for(const d of [-1,1]){
@@ -80,36 +113,46 @@ export function gtFront(b,glass,parent,mat,sign,number,tail,traffic,trafficCab){
   face(1.23,2.98,1.04,1.05,0x233640,S.window,glass)
   face(3.04,3.17,1.15,1.11,yellow)
   face(3.17,3.34,1.11,1.02,0x4b5357,S.paint)
-  b.loft([[point(-1.02,3.34),point(1.02,3.34)],[[-1.02,3.35,1.048],[1.02,3.35,1.048]]],0x4b5357,S.paint,false)
+  b.loft([Array.from({length:33},(_,i)=>point((i/16-1)*1.02,3.34)),
+    Array.from({length:33},(_,i)=>[(i/16-1)*1.02,3.35,1.048])],0x4b5357,S.paint,false)
 
   for(const d of [-1,1]){
     const p=(x,y,z)=>[d*x,y,z]
-    // Narrow angled corner panels connect the flat windscreen to the side windows.
-    for(const [a,c,color,material] of [[.20,.40,0x42494d,S.rubber],[.40,1.17,yellow,S.paint],
+    // Narrow corner panels connect the curved windscreen to the side windows.
+    for(const [a,c,color,material] of [[.20,.40,red,S.paint],[.40,1.17,yellow,S.paint],
       [1.17,1.24,rubber,S.rubber],[2.59,3.04,rubber,S.rubber],
       [3.04,3.17,yellow,S.paint],[3.17,3.34,0x4b5357,S.paint]]){
       const w=y=>y<.40?1.14:y<1.17?1.19:y<3.04?1.17:y<3.17?1.15:1.11
-      b.loft([[p(w(a),a,depth(a)),p(1.285,a,1.048)],
-        [p(w(c),c,depth(c)),p(1.285,c,1.048)]],color,material,false)
+      b.loft([[p(w(a),a,surfaceDepth(w(a),a)),p(1.285,a,1.048)],
+        [p(w(c),c,surfaceDepth(w(c),c)),p(1.285,c,1.048)]],color,material,false)
     }
-    glass.loft([[p(1.18,1.24,depth(1.24)+.05),p(1.287,1.24,1.045)],
-      [p(1.16,2.59,depth(2.59)+.05),p(1.287,2.59,1.045)]],0x233640,S.window,false)
+    glass.loft([[p(1.18,1.24,surfaceDepth(1.18,1.24)+.05),p(1.287,1.24,1.045)],
+      [p(1.16,2.59,surfaceDepth(1.16,2.59)+.05),p(1.287,2.59,1.045)]],0x233640,S.window,false)
     b.bar(p(1.19,2.66,.47),p(1.47,2.66,.65),.027,rubber,S.rubber)
     b.bar(p(1.47,2.66,.65),p(1.47,2.42,.65),.025,rubber,S.rubber)
     b.box(d*1.47,2.34,.65,.16,.29,.12,0x171e22,S.rubber)
 
-    // Rectangular lamp clusters, with separate white and red lenses.
-    const x=d*.84,z=depth(.96)
-    b.box(x,.96,z-.018,.49,.19,.035,0x181b1b,S.rubber)
-    b.box(d*.93,.96,z-.039,.18,.115,.012,tail?0x672022:0xfff1cb,S.light)
-    b.box(d*.76,.96,z-.039,.10,.115,.012,tail?0xef3021:0x5f2020,S.light)
-    if(!traffic)glow(parent,mat.flare,[d*.93,.96,z-.065],.7,.45,tail?0xff3020:0xfff3d9,.55)
+    // Recessed rectangular clusters with separate white and red lenses.
+    const left=d<0?-1.08:.60,right=d<0?-.60:1.08
+    strip(left,right,lo,hi,0x181b1b,S.rubber,.022)
+    for(const y of [lo,hi])
+      b.loft([bumper,.022].map(out=>Array.from({length:9},(_,i)=>point(left+(right-left)*i/8,y,out))),
+        yellow,S.paint,false)
+    for(const x of [left,right])
+      b.loft([[point(x,lo,bumper),point(x,hi,bumper)],[point(x,lo,.022),point(x,hi,.022)]],yellow,S.paint,false)
+    strip(Math.min(d*.84,d*1.02),Math.max(d*.84,d*1.02),.925,1.035,
+      tail?0x672022:0xfff1cb,S.light,.027)
+    strip(Math.min(d*.68,d*.78),Math.max(d*.68,d*.78),.925,1.035,
+      tail?0xef3021:0x5f2020,S.light,.027)
+    if(!traffic)glow(parent,mat.flare,point(d*.93,.96,.08),.7,.45,tail?0xff3020:0xfff3d9,.55)
   }
   // The destination display is part of the upper windscreen.
   face(2.66,2.96,1.02,1.02,0x101512,S.rubber)
-  label(parent,sign,2.81,1.91,.25)
-  label(parent,makeLettering(number,false),1.01,.35,.15)
-  b.bar(point(-1.03,1.20,.018),point(1.03,1.20,.018),.018,rubber,S.rubber)
+  label(parent,sign,0,2.81,1.91,.25)
+  label(parent,makeLettering(null,false),0,1.01,.30,.13,bumper+.018)
+  label(parent,makeLettering(number),-.88,.30,.24,.10)
+  b.loft([1.19,1.21].map(y=>Array.from({length:33},(_,i)=>point((i/16-1)*1.03,y,.018))),
+    rubber,S.rubber,false)
   if(tail||traffic)wiper(b,.10)
   b.box(0,.19,.31,.52,.15,.35,0x252b30,S.steel)
   if(traffic)trafficCab(b,tail)
