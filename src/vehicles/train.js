@@ -96,18 +96,19 @@ function sidePane(b,glass,x,y,z,w,h,d,r=.054,style=S.glass){
   glass.fan(pane,0x1b2b31,style)
 }
 
-function leafGeometry(b,glass,dir,sgn,x=0,z=0,regional=false){
+function leafGeometry(b,glass,dir,sgn,x=0,z=0,regional=false,gt70=false){
   const body=b.p.length,pane=glass.p.length
   const plane=x+dir*.024
-  b.box(x,.639,z,.059,.433,.701,0x0b1216,S.rubber)
+  b.box(x,gt70?.8085:.639,z,.059,gt70?.773:.433,.701,0x0b1216,S.rubber)
   b.box(x,2.526,z,.062,.105,.701,0x0e171c,S.rubber)
-  b.box(x+dir*.034,regional?.881:.703,z,.011,regional?.758:.327,.676,regional?0xffaf02:yellow,S.paint)
-  b.box(x+dir*.035,regional?.502:.485,z,.013,regional?.173:.096,.676,regional?0xc41121:red,S.paint)
+  b.box(x+dir*.034,regional?.881:gt70?.9225:.703,z,.011,regional?.758:gt70?.545:.327,.676,regional?0xffaf02:yellow,S.paint)
+  if(gt70)b.box(x+dir*.035,.536,z,.013,.228,.676,red,S.paint)
+  else b.box(x+dir*.035,regional?.502:.485,z,.013,regional?.173:.096,.676,regional?0xc41121:red,S.paint)
   b.box(x-dir*.036,.717,z,.015,.278,.681,0x656c71,S.cab)
   if(regional) {
     b.box(x,1.039,z,.064,.441,.701,0xbdb9ae,S.cab)
     sidePane(b,glass,plane,1.876,z,.705,1.254,dir,.05,S.window)
-  }else sidePane(b,glass,plane,1.671,z,.705,1.671,dir,.044,S.window)
+  }else sidePane(b,glass,plane,gt70?1.877:1.671,z,.705,gt70?1.364:1.671,dir,.044,S.window)
   b.box(plane+dir*.018,1.508,z-sgn*.327,.029,2.141,.036,0x1c252b,S.rubber)
   b.box(plane+dir*.009,1.232,z,.015,.028,.644,0xd1c288,S.steel)
   b.box(plane-dir*.089,1.236,z,.026,.021,.681,aluminium,S.steel)
@@ -127,9 +128,11 @@ function leafGeometry(b,glass,dir,sgn,x=0,z=0,regional=false){
     const zz=z+s*.32
     b.bar([x-dir*.063,.873,zz],[x-dir*.063,2.492,zz],.014,0x505c60,S.steel,5)
   }
-  b.box(plane+dir*.014,.974,z,.013,.091,.178,0x19232a,S.rubber)
-  b.box(plane+dir*.026,.987,z,.009,.019,.123,0xd2c7af,S.cab)
-  b.box(plane+dir*.026,.955,z,.009,.008,.088,0xd2c7af,S.cab)
+  if(!gt70){
+    b.box(plane+dir*.014,.974,z,.013,.091,.178,0x19232a,S.rubber)
+    b.box(plane+dir*.026,.987,z,.009,.019,.123,0xd2c7af,S.cab)
+    b.box(plane+dir*.026,.955,z,.009,.008,.088,0xd2c7af,S.cab)
+  }
   if(regional){
     for(let i=body+1;i<b.p.length;i+=3)b.p[i]+=.2
     for(let i=pane+1;i<glass.p.length;i+=3)glass.p[i]+=.2
@@ -137,11 +140,16 @@ function leafGeometry(b,glass,dir,sgn,x=0,z=0,regional=false){
   return {start,end}
 }
 const aluminium=0x9ca5a6
-function doorLeaf(mat,sgn,regional){
+function doorLeaf(mat,sgn,regional,gt70){
   const b=new Batch(),glass=new Batch(),group=new T.Group()
-  const {start,end}=leafGeometry(b,glass,1,sgn,0,0,regional)
+  const {start,end}=leafGeometry(b,glass,1,sgn,0,0,regional,gt70)
   const tone=b.mesh(mat.main,group).geometry.attributes.tone
   glass.mesh(mat.glazing,group)
+  if(gt70){
+    const skirt=new Batch()
+    skirt.box(.035,.311,0,.013,.222,.676,red,S.paint)
+    skirt.mesh(mat.main,group).name='gt70-door-skirt'
+  }
   let previous
   function indicate(state) {
     if(state===previous)return
@@ -181,7 +189,7 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
       else {
         const noDoors=layout.rightOnly&&d<0
         bodySide(b,glass,group,car,d,z0,z1,noDoors?[]:openings,sign,logos,
-          noDoors?closedDoorWindows(windows,openings):windows,openings,sidePane,windowWallSpans,sideDisplay)
+          noDoors?closedDoorWindows(windows,openings):windows,openings,sidePane,windowWallSpans,sideDisplay,gt70)
       }
     }
     // Only the opening side needs individual moving leaves. Bake the other
@@ -200,7 +208,8 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
       for(const sgn of [-1,1]){
         if(!layout.rightOnly)leafGeometry(fixed,fixedGlass,-1,sgn,-side,z+sgn*.353,regional)
         const leaf=leaves[sgn].group.clone()
-        group.add(leaf);doors.push({leaf,z,sgn})
+        const skirt=gt70?leaf.getObjectByName('gt70-door-skirt'):null
+        group.add(leaf);doors.push({leaf,z,sgn,skirt})
       }
     }
     if(openings.length&&!layout.rightOnly){
@@ -308,12 +317,12 @@ function buildVehicle(mat,service,traffic) {
     logos.whiteNumber=makeLettering(id)
   }
   if(!traffic){
-    logos.wordmark=regional?avgMark(true):makeLettering(null,false)
+    if(!layout.rightOnly)logos.wordmark=regional?avgMark(true):makeLettering(null,false)
     logos.serial=makeLettering(id,regional)
   }
   const info=traffic?null:passengerDisplay(service,regional)
   // Reuse two leaf meshes for every opening, including the button lights.
-  const leaves=traffic?null:{'-1':doorLeaf(mat,-1,regional),1:doorLeaf(mat,1,regional)}
+  const leaves=traffic?null:{'-1':doorLeaf(mat,-1,regional,layout.rightOnly),1:doorLeaf(mat,1,regional,layout.rightOnly)}
   const cars=lengths.map((_,i)=>carriage(mat,i,sign,logos,mechanisms,info,leaves,layout))
   const wipe=traffic?null:regional?regionalWiper(cars[0],mat):layout.rightOnly?gt70Wiper(cars[0],mat):exteriorWipers(cars[0],mat)
   const cycle=1.83
@@ -352,10 +361,11 @@ function buildVehicle(mat,service,traffic) {
     for(const fixed of opposite)fixed.scale.x=d
     extend?.(track,pos,d,smooth(openness*3),mask)
     for(let i=0;i<doors.length;i++){
-      const {leaf,z,sgn}=doors[i]
+      const {leaf,z,sgn,skirt}=doors[i]
       const enabled=allowed&&!!(mask&(1<<(i>>1)))
       const open=enabled?openness:0
       doors[i].locked=!enabled
+      if(skirt)skirt.visible=open===0
       const width=.353+smooth((open-.13)/.87)*.719
       leaf.scale.x=d
       leaf.position.set(d*(side+smooth(open*5)*.117),0,z+sgn*width)

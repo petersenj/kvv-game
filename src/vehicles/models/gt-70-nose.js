@@ -75,7 +75,15 @@ function cabin(b){
 function rearSalon(b){
   b.box(0,.363,1.02,2.35,.134,1.05,0x595c5e,S.cab)
   b.box(0,.43,1.02,.765,.006,1.05,0x4c5256,S.cab)
-  for(const x of [-.70,-.23,.23,.70])seat(b,x,1.02,1)
+  for(const side of [-1,1])for(const z of [.78,1.25]){
+    const start=b.p.length,x=side*.87
+    seat(b,0,0,1)
+    for(let i=start;i<b.p.length;i+=3){
+      const u=b.p[i],v=b.p[i+2]
+      b.p[i]=x-side*v
+      b.p[i+2]=z+side*u
+    }
+  }
 }
 
 function rearCoupler(b){
@@ -146,13 +154,17 @@ export function gt70Front(b,glass,parent,mat,sign,number,tail,traffic,trafficCab
   for(const d of [-1,1]){
     const p=(x,y,z)=>[d*x,y,z]
     // Narrow corner panels connect the curved windscreen to the side windows.
-    for(const [a,c,color,material] of [[.20,.40,red,S.paint],[.40,1.17,yellow,S.paint],
+    for(const [a,c,color,material] of [[.20,.40,red,S.paint],
       [1.17,1.24,rubber,S.rubber],[2.59,3.04,rubber,S.rubber],
       [3.04,3.17,yellow,S.paint],[3.17,3.34,0x4b5357,S.paint]]){
       const w=y=>y<.40?1.14:y<1.17?1.19:y<3.04?1.17:y<3.17?1.15:1.11
       b.loft([[p(w(a),a,surfaceDepth(w(a),a)),p(1.285,a,1.048)],
         [p(w(c),c,surfaceDepth(w(c),c)),p(1.285,c,1.048)]],color,material,false)
     }
+    const front=(y)=>p(1.19,y,surfaceDepth(1.19,y))
+    b.loft([[front(.40),p(1.285,.40,1.048)],[front(.40),p(1.285,.65,1.048)]],red,S.paint,false)
+    b.loft([[front(.40),p(1.285,.65,1.048)],
+      [p(1.17,1.17,surfaceDepth(1.17,1.17)),p(1.285,1.17,1.048)]],yellow,S.paint,false)
     glass.loft([[p(1.18,1.24,surfaceDepth(1.18,1.24)+.05),p(1.287,1.24,1.045)],
       [p(1.16,2.59,surfaceDepth(1.16,2.59)+.05),p(1.287,2.59,1.045)]],0x233640,S.window,false)
     b.bar(p(1.19,2.66,.47),p(1.47,2.66,.65),.027,rubber,S.rubber)

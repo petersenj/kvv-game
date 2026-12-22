@@ -49,7 +49,7 @@ export function trafficCab(b,tail){
 export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows=null,rightOnly=false){
   const mid=(c+a)/2,len=c-a,h=regional?.2:0
   const sill=regional?1.445:1.168,rail=regional?2.894:2.603
-  const roof=regional?3.336:3.309,redLine=regional?.789:.51
+  const roof=regional?3.336:3.309,redLine=regional?.789:rightOnly?.65:.51
   const yellow=regional?0xffaf02:0xffbd05,red=regional?0xc41121:0xc21b24
   const rim=0x171e23,dark=0x263039
   b.box(0,.333+h,mid,2.532,.171,len,0x383e44,S.cab)
@@ -63,9 +63,10 @@ export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows
     const sideWindows=rightOnly&&d<0?closedDoorWindows(windows,openings):windows
     const segments=[a,...sideOpenings.flatMap(z=>[z-.721,z+.721]),c]
     const box=(x,y,z,w,dy,dz,color,m=S.paint)=>b.box(x*d,y,z,w,dy,dz,color,m)
-    box(1.249,(.247+redLine)*.5,mid,.121,redLine-.247,len,red)
+    const redBottom=rightOnly?.20:.247
+    box(1.249,(redBottom+redLine)*.5,mid,.121,redLine-redBottom,len,red)
     box(1.253,(sill+redLine)*.5,mid,.109,sill-redLine,len,yellow)
-    if(!regional)box(1.309,.671,mid,.014,.049,len,red)
+    if(!regional&&!rightOnly)box(1.309,.671,mid,.014,.049,len,red)
     box(1.261,sill+.026,mid,.093,.074,len,rim,S.rubber)
     box(1.262,rail-.042,mid,.098,.095,len,rim,S.rubber)
     box(.724,rail+.033,mid,.234,.035,len-.237,0xf5ebd6,S.light)
@@ -95,7 +96,7 @@ export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows
       for(const k of [-1,0,1]){
         box(1.314,1.508+h,z+.702*k,.037,2.15,k===0?.049:.072,rim,S.rubber)
       }
-      box(1.316,.432+h,z,.059,.067,1.458,0x828f98,S.steel)
+      box(rightOnly?1.216:1.316,.432+h,z,.059,.067,1.458,0x828f98,S.steel)
       box(1.314,1.232+h,z,.023,.024,1.352,0xb5b0a7,S.steel)
       box(1.31,rail-.061,z,.056,.117,1.449,rim,S.rubber)
       box(1.349,rail-.032,z,.013,.022,1.349,0xf6f5da,S.light)

@@ -75,7 +75,7 @@ test('The opposing train needs double track and a valid route under its rear uni
 function vehicle(id,mat,traffic=false){
   const prev=globalThis.document
   globalThis.document={createElement(){
-    const canvas={getContext:()=>({canvas,save(){},restore(){},fillRect(){},fillText(){},transform(){},
+    const canvas={text:[],getContext:()=>({canvas,save(){},restore(){},fillRect(){},fillText(text){canvas.text.push(text)},transform(){},
       beginPath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},fill(){},arc(){}})}
     return canvas
   }}
@@ -130,6 +130,136 @@ test('GT windscreen wiper sweeps and returns to its original position',()=>{
   wipe(0)
   assert.deepEqual(position.array,rest)
   dispose(car)
+})
+
+test('GT red side band continues across sections and moves with the doors',()=>{
+  for(const id of ['5','2'])for(const traffic of [false,true]){
+    let leaves=[]
+    const mat={main:new T.MeshBasicMaterial({side:T.DoubleSide}),
+      glazing:new T.MeshBasicMaterial({side:T.DoubleSide}),flare:new T.Texture(),
+      doorLight:doors=>{leaves=doors}}
+    const train=vehicle(id,mat,traffic)
+    train.move({at:s=>[0,0,s]},100,0,0,false,1,-1)
+    train.group.updateMatrixWorld(true)
+    const color=(mesh,origin,direction)=>{
+      const hit=new T.Raycaster(origin,direction,0,1.9).intersectObjects(mesh)[0]
+      assert.ok(hit,`${id}, traffic=${traffic}`)
+      const tone=hit.object.geometry.attributes.tone,i=hit.face.a
+      return [tone.getX(i),tone.getY(i),tone.getZ(i)]
+    }
+    const expectColor=(actual,expected,context)=>actual.forEach((value,i)=>
+      assert.ok(Math.abs(value-expected[i]/255)<.001,`${context}: ${actual} expected ${expected}`))
+    for(const car of train.cars)for(const side of [-1,1]){
+      const meshes=[]
+      car.traverse(child=>{if(child.isMesh&&child.material===mat.main)meshes.push(child)})
+      for(const z of [1.25,...(car===train.cars[0]&&side===1?[6.9]:[])]){
+        for(const [y,expected] of [[.22,[0xc2,0x1b,0x24]],[.38,[0xc2,0x1b,0x24]],[.43,[0xc2,0x1b,0x24]],
+          [.55,[0xc2,0x1b,0x24]],[.63,[0xc2,0x1b,0x24]],[.72,[0xff,0xbd,0x05]]]){
+          const origin=new T.Vector3(side*3,y,z).applyMatrix4(car.matrixWorld)
+          const direction=new T.Vector3(-side,0,0).transformDirection(car.matrixWorld)
+          expectColor(color(meshes,origin,direction),expected,`${id}, traffic=${traffic}, section=${train.cars.indexOf(car)}, side=${side}, z=${z}, y=${y}`)
+        }
+      }
+    }
+    if(!traffic){
+      for(const openness of [0,1]){
+        train.move({at:s=>[0,0,s]},100,openness,0,false,1,-1)
+        train.group.updateMatrixWorld(true)
+        for(const {leaf} of leaves){
+          const meshes=[]
+          leaf.traverse(child=>{if(child.isMesh&&child.visible&&child.material===mat.main)meshes.push(child)})
+          for(const y of openness?[.43,.55,.63]:[.22,.38,.43,.55,.63]){
+            const origin=new T.Vector3(1,y,0).applyMatrix4(leaf.matrixWorld)
+            const direction=new T.Vector3(-1,0,0).transformDirection(leaf.matrixWorld)
+            expectColor(color(meshes,origin,direction),[0xc2,0x1b,0x24],`${id}, openness=${openness}, y=${y}`)
+          }
+          const origin=new T.Vector3(1,.974,0).applyMatrix4(leaf.matrixWorld)
+          const direction=new T.Vector3(-1,0,0).transformDirection(leaf.matrixWorld)
+          expectColor(color(meshes,origin,direction),[0xff,0xbd,0x05],`${id}, door panel`)
+          if(openness)for(const mesh of meshes){
+            mesh.geometry.computeBoundingBox()
+            assert.ok(mesh.geometry.boundingBox.min.y>=.42,`${id} open door extends below floor`)
+          }
+        }
+      }
+    }
+    dispose(train.group)
+  }
+})
+
+test('GT open entrances have no red band across the opening, including partial releases',()=>{
+  for(const id of ['5','2']){
+    let leaves=[]
+    const mat={main:new T.MeshBasicMaterial({side:T.DoubleSide}),
+      glazing:new T.MeshBasicMaterial({side:T.DoubleSide}),flare:new T.Texture(),
+      doorLight:doors=>{leaves=doors}}
+    const train=vehicle(id,mat),track={at:s=>[0,0,s]}
+    for(const [openness,mask] of [[0,-1],[1,-1],[1,1]]){
+      train.move(track,100,openness,0,false,1,mask)
+      train.group.updateMatrixWorld(true)
+      for(const {leaf,z,sgn,locked} of leaves){
+        if(sgn<0)continue
+        const car=leaf.parent,meshes=[]
+        car.traverse(child=>{if(child.isMesh&&child.visible&&child.material===mat.main)meshes.push(child)})
+        for(const y of [.46,.55,.63]){
+          const origin=new T.Vector3(1.6,y,z+.15).applyMatrix4(car.matrixWorld)
+          const direction=new T.Vector3(-1,0,0).transformDirection(car.matrixWorld)
+          const hit=new T.Raycaster(origin,direction,0,.4).intersectObjects(meshes)[0]
+          assert.equal(!!hit,!openness||locked,`${id}, door=${z}, y=${y}, mask=${mask}`)
+        }
+      }
+    }
+    dispose(train.group)
+  }
+})
+
+test('GT side panels have no VBK decals while NET side logos remain',()=>{
+  for(const [id,expected] of [['5',false],['2',false],['3',true]]){
+    const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture()}
+    const train=vehicle(id,mat)
+    let sideLogo=false
+    train.group.traverse(child=>{
+      if(child.isMesh&&Math.abs(Math.abs(child.rotation.y)-Math.PI/2)<.001&&
+        child.material.map?.image?.text?.includes('VBK'))sideLogo=true
+    })
+    assert.equal(sideLogo,expected,id)
+    dispose(train.group)
+  }
+})
+
+test('GT door windows match the height of the adjacent side windows',()=>{
+  for(const id of ['5','2'])for(const traffic of [false,true]){
+    let leaves=[]
+    const mat={main:new T.MeshBasicMaterial({side:T.DoubleSide}),
+      glazing:new T.MeshBasicMaterial({side:T.DoubleSide}),flare:new T.Texture(),
+      doorLight:doors=>{leaves=doors}}
+    const train=vehicle(id,mat,traffic)
+    train.move({at:s=>[0,0,s]},100,0,0,false,1,-1)
+    const car=train.cars[0]
+    const glass=car.children.find(child=>child.isMesh&&child.material===mat.glazing)
+    const pos=glass.geometry.attributes.position
+    const bounds=(min,max)=>{
+      const ys=[]
+      for(let i=0;i<pos.count;i++)if(Math.abs(pos.getX(i)-(traffic?1.285:1.315))<.0001&&
+        pos.getZ(i)>=min-.0001&&pos.getZ(i)<=max+.0001)ys.push(pos.getY(i))
+      assert.ok(ys.length,`${id}, traffic=${traffic}, ${min}-${max}`)
+      return [Math.min(...ys),Math.max(...ys)]
+    }
+    const window=bounds(2.29,3.9)
+    if(traffic){
+      const door=bounds(5.97,7.43)
+      for(let i=0;i<2;i++)assert.ok(Math.abs(door[i]-window[i])<.0001)
+    }else{
+      for(const {leaf} of leaves){
+        const pane=leaf.children.find(child=>child.isMesh&&child.material===mat.glazing)
+        const p=pane.geometry.attributes.position,ys=[]
+        for(let i=0;i<p.count;i++)ys.push(p.getY(i))
+        const door=[Math.min(...ys),Math.max(...ys)]
+        for(let i=0;i<2;i++)assert.ok(Math.abs(door[i]-window[i])<.0001)
+      }
+    }
+    dispose(train.group)
+  }
 })
 
 test('GT6 and GT8 short sections have one wide window per side, including counter traffic',()=>{

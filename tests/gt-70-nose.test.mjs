@@ -69,6 +69,26 @@ test('GT lower bumper projects beneath the lights and curves across its wider fa
   }
 })
 
+test('GT red band widens from the nose onto both sides',()=>{
+  for(const tail of [false,true])for(const traffic of [false,true]){
+    const {group,mat,hit}=nose(tail,traffic)
+    if(!tail){
+      const front=hit(.75,.55,mat.main)
+      const tone=front.object.geometry.attributes.tone,i=front.face.a
+      assert.ok(Math.abs(tone.getX(i)-1)<.001&&Math.abs(tone.getY(i)-0xbd/255)<.001)
+    }
+    const body=group.children.find(child=>child.isMesh&&child.material===mat.main)
+    for(const side of [-1,1]){
+      const edge=new T.Raycaster(new T.Vector3(side*3,.55,.99),new T.Vector3(-side,0,0),0,1.9)
+        .intersectObject(body)[0]
+      assert.ok(edge)
+      const tone=body.geometry.attributes.tone,i=edge.face.a
+      assert.ok(Math.abs(tone.getX(i)-0xc2/255)<.001&&Math.abs(tone.getY(i)-0x1b/255)<.001)
+    }
+    dispose(group)
+  }
+})
+
 test('GT rear has an exposed coupler and passenger seats instead of a cab and lower bumper',()=>{
   for(const traffic of [false,true]){
     const {group,mat,hit}=nose(true,traffic)
@@ -78,16 +98,14 @@ test('GT rear has an exposed coupler and passenger seats instead of a cab and lo
     assert.ok(recess.point.z>.3)
     assert.equal(hit(0,2,mat.main),undefined)
     const body=group.children.find(child=>child.isMesh&&child.material===mat.main)
-    const position=body.geometry.attributes.position,tone=body.geometry.attributes.tone
-    for(const x of [-.70,-.23,.23,.70]){
-      let found=false
-      for(let i=0;i<position.count;i++){
-        if(Math.abs(position.getX(i)-x)<.22&&position.getY(i)>.8&&position.getY(i)<1.5&&
-          position.getZ(i)>.5&&position.getZ(i)<1.4&&
-          Math.abs(tone.getX(i)-0xb5/255)<.001&&Math.abs(tone.getY(i)-0x26/255)<.001&&
-          Math.abs(tone.getZ(i)-0x30/255)<.001){found=true;break}
-      }
-      assert.ok(found,`rear seat at ${x}, traffic=${traffic}`)
+    const tone=body.geometry.attributes.tone
+    for(const side of [-1,1])for(const z of [.78,1.25]){
+      const seat=new T.Raycaster(new T.Vector3(0,1.30,z),new T.Vector3(side,0,0),0,1.25)
+        .intersectObject(body)[0]
+      assert.ok(seat,`rear seat at ${side}, ${z}, traffic=${traffic}`)
+      const vertex=seat.face.a
+      for(const [actual,expected] of [[tone.getX(vertex),0xb5/255],[tone.getY(vertex),0x26/255],[tone.getZ(vertex),0x30/255]])
+        assert.ok(Math.abs(actual-expected)<.001,`seat faces aisle at ${side}, ${z}`)
     }
     dispose(group)
   }
