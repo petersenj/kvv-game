@@ -8,6 +8,7 @@ import {stopTarget} from '../src/simulation/boarding.js'
 import {counterFits,vehicleLength,doorCentersFor,shortLengths,shortLength,longLengths,longLength,longPitch} from '../src/vehicles/vehicle-layout.js'
 import {canWalk} from '../src/simulation/walk.js'
 import {vehicleDrawing} from '../src/ui/wayfinding.js'
+import {gtWiper} from '../src/vehicles/models/gt-70-nose.js'
 
 function approach(id,stop,remaining,free=true,reverse=false){
   const sim=new Simulation(route(lines.findIndex(l=>l.id===id),reverse),free)
@@ -93,6 +94,42 @@ test('Player and traffic variants of each vehicle model construct their carriage
       assert.ok(car.children.some(child=>child.isMesh),`missing carriage geometry for ${id}, traffic=${traffic}`)
     dispose(train.group)
   }
+})
+
+test('GT cabs have a glazed windscreen above a solid nose at both ends',()=>{
+  for(const id of ['5','2'])for(const traffic of [false,true]){
+    const mat={main:new T.MeshBasicMaterial({side:T.DoubleSide}),
+      glazing:new T.MeshBasicMaterial({side:T.DoubleSide}),flare:new T.Texture()}
+    const train=vehicle(id,mat,traffic)
+    train.move({at:s=>[0,0,s]},100,0,0,false,1,-1)
+    for(const [car,tail] of [[train.cars[0],false],[train.cars.at(-1),true]]){
+      const cab=tail?car.children.find(child=>child.isGroup&&Math.abs(child.rotation.y-Math.PI)<.001):car
+      cab.updateWorldMatrix(true,true)
+      const meshes=[]
+      cab.traverse(child=>{if(child.isMesh&&(child.material===mat.main||child.material===mat.glazing))meshes.push(child)})
+      const hits=y=>new T.Raycaster(new T.Vector3(0,y,-1).applyMatrix4(cab.matrixWorld),
+        new T.Vector3(0,0,1).transformDirection(cab.matrixWorld),0,1.8).intersectObjects(meshes)
+      const window=hits(2)
+      const pane=window.find(hit=>hit.object.material===mat.glazing)
+      assert.ok(pane,`${id} windscreen, traffic=${traffic}, tail=${tail}`)
+      assert.ok(!window.some(hit=>hit.object.material===mat.main&&hit.distance<pane.distance+.04),
+        `${id} opaque windscreen, traffic=${traffic}, tail=${tail}`)
+      assert.ok(hits(.7).some(hit=>hit.object.material===mat.main),`${id} nose, traffic=${traffic}, tail=${tail}`)
+    }
+    dispose(train.group)
+  }
+})
+
+test('GT windscreen wiper sweeps and returns to its original position',()=>{
+  const car=new T.Group(),mat={main:new T.MeshBasicMaterial()}
+  const wipe=gtWiper(car,mat),position=car.children[0].geometry.attributes.position
+  const rest=position.array.slice()
+  wipe(1)
+  assert.notDeepEqual(position.array,rest)
+  assert.ok(position.array.every(Number.isFinite))
+  wipe(0)
+  assert.deepEqual(position.array,rest)
+  dispose(car)
 })
 
 test('GT6 and GT8 short sections have one wide window per side, including counter traffic',()=>{

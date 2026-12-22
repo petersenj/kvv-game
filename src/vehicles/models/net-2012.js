@@ -49,9 +49,7 @@ const citylinkProfile=[
   [3.377,.744,.871,-.038,1.102],
   [3.391,.927,.745,-.019,1.031]
 ]
-// The GT6-70D/N has a rounded yellow bump below a steeper windscreen; this sits between a flat face and the Citylink nose.
-const flatProfile=citylinkProfile.map(([y,z,w,drop,r],i)=>[y,(z+Math.max(z,Math.min(.09,.03+Math.max(0,1.5-y)*.03)))/2,w,drop*.6,r])
-let profile=citylinkProfile,bulge=.128
+const profile=citylinkProfile,bulge=.128
 const arc=(row,x)=>[x,row[0]+row[3]*(x/row[2])**4,row[1]+bulge*(x/row[2])**2]
 function facePoint(x,y,offset=0) {
   let i=1
@@ -105,8 +103,7 @@ export function exteriorWipers(car,mat) {
   }
 }
 
-export function front(b,glass,parent,mat,sign,number,tail,traffic,gt,trafficCab) {
-  profile=gt?flatProfile:citylinkProfile;bulge=gt?.095:.128
+export function front(b,glass,parent,mat,sign,number,tail,traffic,trafficCab) {
   const rows=(from,to,project)=>profile.slice(from,to+1).map((r,i)=>project(r,i+from))
   const strip=(from,to,c,m=S.paint)=>{
     const surface=rows(from,to,r=>Array.from({length:33},(_,i)=>arc(r,(i/16-1)*r[2])))
@@ -114,8 +111,8 @@ export function front(b,glass,parent,mat,sign,number,tail,traffic,gt,trafficCab)
   }
   strip(0,2,rubber,S.rubber)
   strip(2,7,yellow)
-  strip(7,8,gt?yellow:0x10161b)
-  strip(8,13,gt?yellow:black)
+  strip(7,8,0x10161b)
+  strip(8,13,black)
   strip(19,24,0x0c131a)
   strip(24,28,0x19212a)
   // The roof closes behind the curved cab face.
@@ -156,9 +153,8 @@ export function front(b,glass,parent,mat,sign,number,tail,traffic,gt,trafficCab)
         const from=lower?2:seam,to=lower?seam:7
         return transition(j+5,from+(to-from)*i/5)
       })),c,S.paint,false)
-    band(true,gt?0x4b5156:red);band(false,yellow)
-    // The GT6-70D/N has a painted yellow face below the windscreen.
-    cover(7,13,0,6,gt?yellow:black)
+    band(true,red);band(false,yellow)
+    cover(7,13,0,6,black)
     cover(7,13,6,14,yellow)
     cover(13,19,0,5,0x09111a)
     cover(13,19,5,6,yellow)
