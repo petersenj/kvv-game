@@ -56,8 +56,10 @@ test('GT lower bumper projects beneath the lights and curves across its wider fa
     const {group,mat,hit}=nose(tail,traffic)
     const centre=hit(0,.60,mat.main),left=hit(-.9,.60,mat.main),right=hit(.9,.60,mat.main)
     const outerLeft=hit(-1.20,.60,mat.main),outerRight=hit(1.20,.60,mat.main)
-    assert.ok(centre&&left&&right&&outerLeft&&outerRight)
-    assert.ok(centre.point.z<.03)
+    const upper=hit(0,1.10,mat.main),skirt=hit(0,.30,mat.main)
+    assert.ok(centre&&left&&right&&outerLeft&&outerRight&&upper&&skirt)
+    assert.ok(centre.point.z<upper.point.z-.035)
+    assert.ok(skirt.point.z<.015)
     assert.ok(left.point.z-centre.point.z>.06)
     assert.ok(Math.abs(left.point.z-right.point.z)<.001)
     assert.ok(outerLeft.point.z<.2&&outerRight.point.z<.2)
@@ -66,7 +68,7 @@ test('GT lower bumper projects beneath the lights and curves across its wider fa
 })
 
 test('GT front markings put the dark VBK logo on the bumper and white number on the red band',()=>{
-  const {group}=nose(false,true)
+  const {group,mat,hit}=nose(false,true)
   const markings=group.children.filter(child=>child.isMesh&&child.material.map?.image?.text)
   const logo=markings.find(mesh=>mesh.material.map.image.text.some(([text])=>text==='VBK'))
   const number=markings.find(mesh=>mesh.material.map.image.text.some(([text])=>text==='238'))
@@ -77,6 +79,13 @@ test('GT front markings put the dark VBK logo on the bumper and white number on 
   assert.ok(logo.geometry.boundingBox.min.y>.89)
   assert.ok(number.geometry.boundingBox.max.y<.40)
   assert.ok(number.geometry.boundingBox.max.x<-.7)
+  const position=number.geometry.attributes.position
+  for(const i of [0,Math.floor(position.count/2),position.count-1]){
+    const surface=hit(position.getX(i),position.getY(i),mat.main)
+    assert.ok(surface)
+    const offset=surface.point.z-position.getZ(i)
+    assert.ok(offset>.01&&offset<.03)
+  }
   dispose(group)
 })
 

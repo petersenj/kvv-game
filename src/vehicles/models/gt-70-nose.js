@@ -13,12 +13,12 @@ function depth(y){
 const surfaceDepth=(x,y)=>depth(y)+.065*x*x
 const point=(x,y,out=0)=>[x,y,surfaceDepth(x,y)-out]
 
-function label(parent,texture,x,y,width,height,out=.018){
+function label(parent,texture,x,y,width,height,out=.018,project=point){
   const geometry=new T.PlaneGeometry(width,height,24,2)
   const positions=geometry.attributes.position
   for(let i=0;i<positions.count;i++){
     const u=x-positions.getX(i),v=y+positions.getY(i)
-    positions.setXYZ(i,...point(u,v,out))
+    positions.setXYZ(i,...project(u,v,out))
   }
   const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({map:texture,transparent:true,side:T.DoubleSide,depthWrite:false}))
   mesh.renderOrder=2
@@ -81,18 +81,20 @@ export function gt70Front(b,glass,parent,mat,sign,number,tail,traffic,trafficCab
     buf.loft([[y0,w0],[y1,w1]].map(([y,w])=>
       Array.from({length:33},(_,i)=>point((i/16-1)*w,y))),color,material,false)
   }
-  face(.20,.40,1.14,1.19,red)
-  // The broader lower bumper blends into the red skirt and the lamp bumper.
+  // The lower bumper projects farther than the lamp bumper, including its red skirt.
+  const lowerOut=.15,lowerCurve=.025
   const lowerRows=[
-    [.40,1.19,0,0],[.42,1.20,.055,.01],[.47,1.22,.095,.025],
-    [.71,1.22,.095,.025],[.77,1.20,.08,.01],[.80,1.18,.065,0]
+    [.20,1.18,.115,lowerCurve],[.25,1.21,lowerOut,lowerCurve],
+    [.40,1.22,lowerOut,lowerCurve],[.47,1.22,lowerOut,lowerCurve],
+    [.71,1.22,lowerOut,lowerCurve],[.77,1.20,.09,.01],[.80,1.18,.065,0]
   ]
   const lowerPoint=(row,x)=>point(x,row[0],row[2]-row[3]*x*x)
-  b.loft(lowerRows.map(row=>Array.from({length:33},(_,i)=>
-    lowerPoint(row,(i/16-1)*row[1]))),yellow,S.paint,false)
-  for(const d of [-1,1])
-    b.loft(lowerRows.map(row=>[lowerPoint(row,d*row[1]),point(d*1.19,row[0])]),
-      yellow,S.paint,false)
+  for(const [rows,color] of [[lowerRows.slice(0,3),red],[lowerRows.slice(2),yellow]]){
+    b.loft(rows.map(row=>Array.from({length:33},(_,i)=>
+      lowerPoint(row,(i/16-1)*row[1]))),color,S.paint,false)
+    for(const d of [-1,1])
+      b.loft(rows.map(row=>[lowerPoint(row,d*row[1]),point(d*1.19,row[0])]),color,S.paint,false)
+  }
   // The shallow projecting bumper has openings, not lamps mounted on its face.
   const bumper=.065,lo=.89,hi=1.07
   for(const [a,c] of [[.80,lo],[hi,1.17]])strip(-1.18,1.18,a,c,yellow,S.paint,bumper)
@@ -150,7 +152,8 @@ export function gt70Front(b,glass,parent,mat,sign,number,tail,traffic,trafficCab
   face(2.66,2.96,1.02,1.02,0x101512,S.rubber)
   label(parent,sign,0,2.81,1.91,.25)
   label(parent,makeLettering(null,false),0,1.01,.30,.13,bumper+.018)
-  label(parent,makeLettering(number),-.88,.30,.24,.10)
+  label(parent,makeLettering(number),-.88,.30,.24,.10,.018,
+    (x,y,out)=>point(x,y,lowerOut-lowerCurve*x*x+out))
   b.loft([1.19,1.21].map(y=>Array.from({length:33},(_,i)=>point((i/16-1)*1.03,y,.018))),
     rubber,S.rubber,false)
   if(tail||traffic)wiper(b,.10)
