@@ -145,11 +145,6 @@ function doorLeaf(mat,sgn,regional,gt70){
   const {start,end}=leafGeometry(b,glass,1,sgn,0,0,regional,gt70)
   const tone=b.mesh(mat.main,group).geometry.attributes.tone
   glass.mesh(mat.glazing,group)
-  if(gt70){
-    const skirt=new Batch()
-    skirt.box(.035,.311,0,.013,.222,.676,red,S.paint)
-    skirt.mesh(mat.main,group).name='gt70-door-skirt'
-  }
   let previous
   function indicate(state) {
     if(state===previous)return
@@ -196,20 +191,20 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
     // side into two meshes, then reflect both sets at a left-hand platform.
     const fixed=new Batch(),fixedGlass=new Batch()
     for(const z of openings){
-      if(regional){
+      if(regional||gt70){
         const t=new Batch()
         t.box(0,.599,0,.409,.037,1.346,0x6a7579,S.steel)
         t.box(.186,.618,0,.035,.01,1.338,0xffd64b,S.cab)
         for(let n=0;n<6;n++)t.box(n*.045-.128,.62,0,.011,.009,1.292,0x383e42,S.rubber)
         const step=t.mesh(mat.main,group)
-        step.position.z=z
+        step.position.set(0,gt70?-.2:0,z)
+        if(gt70)step.name='Schiebetritt'
         steps.push(step)
       }
       for(const sgn of [-1,1]){
         if(!layout.rightOnly)leafGeometry(fixed,fixedGlass,-1,sgn,-side,z+sgn*.353,regional)
         const leaf=leaves[sgn].group.clone()
-        const skirt=gt70?leaf.getObjectByName('gt70-door-skirt'):null
-        group.add(leaf);doors.push({leaf,z,sgn,skirt})
+        group.add(leaf);doors.push({leaf,z,sgn})
       }
     }
     if(openings.length&&!layout.rightOnly){
@@ -352,20 +347,20 @@ function buildVehicle(mat,service,traffic) {
   if(layout.units===2)links.push(coupling(mat,group,cars[layout.sections-1],lengths[layout.sections-1],cars[layout.sections]))
   group.add(...cars)
   const place=trainFollower(cars,lengths,layout.gaps)
-  const extend=steps.length?slidingSteps(steps):null
+  // The GT step stops short of the 1.382 m underground platform edge.
+  const extend=steps.length?slidingSteps(steps,layout.rightOnly?1.35:undefined):null
   function move(track,pos,openness=0,x=0,reverse=false,platformSide=1,mask=-1){
     place(track,pos,x,reverse)
     for(const update of links)update()
     const d=layout.rightOnly?1:platformSide===-1?-1:1
     const allowed=!layout.rightOnly||platformSide!==-1
     for(const fixed of opposite)fixed.scale.x=d
-    extend?.(track,pos,d,smooth(openness*3),mask)
+    extend?.(track,pos,d,smooth(openness*3),allowed?mask:0)
     for(let i=0;i<doors.length;i++){
-      const {leaf,z,sgn,skirt}=doors[i]
+      const {leaf,z,sgn}=doors[i]
       const enabled=allowed&&!!(mask&(1<<(i>>1)))
       const open=enabled?openness:0
       doors[i].locked=!enabled
-      if(skirt)skirt.visible=open===0
       const width=.353+smooth((open-.13)/.87)*.719
       leaf.scale.x=d
       leaf.position.set(d*(side+smooth(open*5)*.117),0,z+sgn*width)

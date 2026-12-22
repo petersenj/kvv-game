@@ -295,6 +295,7 @@ export function bodySide(b,glass,group,car,d,start,end,openings,sign,logos,windo
   b.box(d*1.308,2.601,mid,.014,.013,len,0x333e47,S.steel)
   b.box(d*1.274,3.151,mid,.047,.015,len,0xad7e09,S.body)
   for(const z of openings) {
+    if(gt70)b.box(d*1.262,.29,z,.03,.18,1.382,0x6a7579,S.steel)
     b.box(x-(gt70?d*.1:0),.38,z,.142,.077,1.501,0x808689,S.steel)
     b.box(x*1.01-(gt70?d*.1:0),.421,z,.061,.014,1.488,0xfab53a,S.light)
     b.box(x,2.628,z,.12,.064,1.48,black,S.rubber)

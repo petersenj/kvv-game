@@ -64,7 +64,14 @@ export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows
     const segments=[a,...sideOpenings.flatMap(z=>[z-.721,z+.721]),c]
     const box=(x,y,z,w,dy,dz,color,m=S.paint)=>b.box(x*d,y,z,w,dy,dz,color,m)
     const redBottom=rightOnly?.20:.247
-    box(1.249,(redBottom+redLine)*.5,mid,.121,redLine-redBottom,len,red)
+    if(rightOnly&&sideOpenings.length){
+      box(1.249,(.422+redLine)*.5,mid,.121,redLine-.422,len,red)
+      for(let i=0;i<segments.length-1;i+=2){
+        const lo=segments[i],hi=segments[i+1]
+        box(1.249,(redBottom+.422)*.5,(lo+hi)/2,.121,.422-redBottom,hi-lo,red)
+      }
+      for(const z of sideOpenings)box(1.249,.311,z,.121,.222,1.442,0x6a7579,S.steel)
+    }else box(1.249,(redBottom+redLine)*.5,mid,.121,redLine-redBottom,len,red)
     box(1.253,(sill+redLine)*.5,mid,.109,sill-redLine,len,yellow)
     if(!regional&&!rightOnly)box(1.309,.671,mid,.014,.049,len,red)
     box(1.261,sill+.026,mid,.093,.074,len,rim,S.rubber)

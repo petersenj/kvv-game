@@ -9,6 +9,7 @@ import {counterFits,vehicleLength,doorCentersFor,shortLengths,shortLength,longLe
 import {canWalk} from '../src/simulation/walk.js'
 import {vehicleDrawing} from '../src/ui/wayfinding.js'
 import {gt70Wiper} from '../src/vehicles/models/gt-70-nose.js'
+import {stationProfiles} from '../src/stations/tram/station-profile.js'
 
 function approach(id,stop,remaining,free=true,reverse=false){
   const sim=new Simulation(route(lines.findIndex(l=>l.id===id),reverse),free)
@@ -132,7 +133,7 @@ test('GT windscreen wiper sweeps and returns to its original position',()=>{
   dispose(car)
 })
 
-test('GT red side band continues across sections and moves with the doors',()=>{
+test('GT red side band continues across sections and the upper doors',()=>{
   for(const id of ['5','2'])for(const traffic of [false,true]){
     let leaves=[]
     const mat={main:new T.MeshBasicMaterial({side:T.DoubleSide}),
@@ -152,8 +153,10 @@ test('GT red side band continues across sections and moves with the doors',()=>{
     for(const car of train.cars)for(const side of [-1,1]){
       const meshes=[]
       car.traverse(child=>{if(child.isMesh&&child.material===mat.main)meshes.push(child)})
-      for(const z of [1.25,...(car===train.cars[0]&&side===1?[6.9]:[])]){
-        for(const [y,expected] of [[.22,[0xc2,0x1b,0x24]],[.38,[0xc2,0x1b,0x24]],[.43,[0xc2,0x1b,0x24]],
+      for(const z of [car===train.cars.at(-1)?2.9:1.25,...(car===train.cars[0]&&side===1?[6.9]:[])]){
+        const doorway=car===train.cars[0]&&side===1&&z===6.9
+        const lower=doorway?[0x6a,0x75,0x79]:[0xc2,0x1b,0x24]
+        for(const [y,expected] of [[.22,lower],[.32,lower],[.43,[0xc2,0x1b,0x24]],
           [.55,[0xc2,0x1b,0x24]],[.63,[0xc2,0x1b,0x24]],[.72,[0xff,0xbd,0x05]]]){
           const origin=new T.Vector3(side*3,y,z).applyMatrix4(car.matrixWorld)
           const direction=new T.Vector3(-side,0,0).transformDirection(car.matrixWorld)
@@ -168,7 +171,7 @@ test('GT red side band continues across sections and moves with the doors',()=>{
         for(const {leaf} of leaves){
           const meshes=[]
           leaf.traverse(child=>{if(child.isMesh&&child.visible&&child.material===mat.main)meshes.push(child)})
-          for(const y of openness?[.43,.55,.63]:[.22,.38,.43,.55,.63]){
+          for(const y of [.43,.55,.63]){
             const origin=new T.Vector3(1,y,0).applyMatrix4(leaf.matrixWorld)
             const direction=new T.Vector3(-1,0,0).transformDirection(leaf.matrixWorld)
             expectColor(color(meshes,origin,direction),[0xc2,0x1b,0x24],`${id}, openness=${openness}, y=${y}`)
@@ -176,15 +179,59 @@ test('GT red side band continues across sections and moves with the doors',()=>{
           const origin=new T.Vector3(1,.974,0).applyMatrix4(leaf.matrixWorld)
           const direction=new T.Vector3(-1,0,0).transformDirection(leaf.matrixWorld)
           expectColor(color(meshes,origin,direction),[0xff,0xbd,0x05],`${id}, door panel`)
-          if(openness)for(const mesh of meshes){
+          for(const mesh of meshes){
             mesh.geometry.computeBoundingBox()
-            assert.ok(mesh.geometry.boundingBox.min.y>=.42,`${id} open door extends below floor`)
+            assert.ok(mesh.geometry.boundingBox.min.y>=.42,`${id} door extends below floor`)
           }
         }
       }
     }
     dispose(train.group)
   }
+})
+
+test('GT steps extend only for released right-side doors and retract on closing',()=>{
+  for(const [id,count] of [['5',4],['1',8],['2',5]]){
+    const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture()}
+    const train=vehicle(id,mat),track={at:s=>[0,0,s],get route(){throw Error('GT steps must not read platform data')}}
+    const steps=[]
+    train.group.traverse(child=>{if(child.name==='Schiebetritt')steps.push(child)})
+    assert.equal(steps.length,count,id)
+    const reach=step=>step.position.x+step.scale.x*.409/2
+    for(const step of steps){
+      step.geometry.computeBoundingBox()
+      const top=step.geometry.boundingBox.max.y+step.position.y
+      assert.ok(top>.42&&top<.43,`${id} step height: ${top}`)
+      assert.equal(step.position.y,-.2)
+    }
+    for(const [open,side,mask] of [[0,1,-1],[.1,1,1],[1,1,1],[1,1,1<<(count-1)],[1,-1,-1],[0,1,-1]]){
+      train.move(track,100,open,0,false,side,mask)
+      for(const [i,step] of steps.entries()){
+        const enabled=side===1&&!!(mask&(1<<i))
+        if(enabled&&open===1)assert.ok(Math.abs(reach(step)-1.35)<.00001,`${id} step ${i}`)
+        else if(enabled&&open>0)assert.ok(reach(step)>1.1985&&reach(step)<1.35,`${id} step ${i}`)
+        else assert.ok(Math.abs(reach(step)-1.1985)<.00001,`${id} step ${i}`)
+      }
+    }
+    dispose(train.group)
+    const traffic=vehicle(id,mat,true),trafficSteps=[]
+    traffic.group.traverse(child=>{if(child.name==='Schiebetritt')trafficSteps.push(child)})
+    assert.equal(trafficSteps.length,0,id)
+    dispose(traffic.group)
+  }
+})
+
+test('GT step ends just short of the Durlacher Tor underground platform',()=>{
+  const sim=new Simulation(route(lines.findIndex(line=>line.id==='1')))
+  const stop=sim.service.stops.find(s=>s.id==='du')
+  const edge=stationProfiles(sim.track,stop,false).active.edge
+  const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture()}
+  const train=vehicle('5',mat)
+  train.move(sim.track,stopTarget(sim.track,stop),1)
+  const step=train.cars.flatMap(car=>car.children).find(child=>child.name==='Schiebetritt')
+  const reach=step.position.x+step.scale.x*.409/2
+  assert.ok(edge-reach>.02&&edge-reach<.04,`gap: ${edge-reach} m`)
+  dispose(train.group)
 })
 
 test('GT open entrances have no red band across the opening, including partial releases',()=>{
