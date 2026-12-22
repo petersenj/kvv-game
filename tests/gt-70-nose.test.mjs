@@ -42,18 +42,20 @@ test('GT windscreen and projecting bumper curve across the front with recessed l
     const lip=hit(.90,1.10,mat.main),lamp=hit(.90,.98,mat.main)
     assert.ok(lip&&lamp)
     assert.ok(lamp.point.z-lip.point.z>.035)
-    const band=hit(.4,.30,mat.main)
-    assert.ok(band)
-    const tone=band.object.geometry.attributes.tone,vertex=band.face.a
-    for(const [actual,expected] of [[tone.getX(vertex),0xc2/255],[tone.getY(vertex),0x1b/255],[tone.getZ(vertex),0x24/255]])
-      assert.ok(Math.abs(actual-expected)<.001)
+    if(!tail){
+      const band=hit(.4,.30,mat.main)
+      assert.ok(band)
+      const tone=band.object.geometry.attributes.tone,vertex=band.face.a
+      for(const [actual,expected] of [[tone.getX(vertex),0xc2/255],[tone.getY(vertex),0x1b/255],[tone.getZ(vertex),0x24/255]])
+        assert.ok(Math.abs(actual-expected)<.001)
+    }
     dispose(group)
   }
 })
 
 test('GT lower bumper projects beneath the lights and curves across its wider face',()=>{
-  for(const tail of [false,true])for(const traffic of [false,true]){
-    const {group,mat,hit}=nose(tail,traffic)
+  for(const traffic of [false,true]){
+    const {group,mat,hit}=nose(false,traffic)
     const centre=hit(0,.60,mat.main),left=hit(-.9,.60,mat.main),right=hit(.9,.60,mat.main)
     const outerLeft=hit(-1.20,.60,mat.main),outerRight=hit(1.20,.60,mat.main)
     const upper=hit(0,1.10,mat.main),skirt=hit(0,.30,mat.main)
@@ -63,6 +65,30 @@ test('GT lower bumper projects beneath the lights and curves across its wider fa
     assert.ok(left.point.z-centre.point.z>.06)
     assert.ok(Math.abs(left.point.z-right.point.z)<.001)
     assert.ok(outerLeft.point.z<.2&&outerRight.point.z<.2)
+    dispose(group)
+  }
+})
+
+test('GT rear has an exposed coupler and passenger seats instead of a cab and lower bumper',()=>{
+  for(const traffic of [false,true]){
+    const {group,mat,hit}=nose(true,traffic)
+    const coupler=hit(0,.60,mat.main),recess=hit(.8,.55,mat.main)
+    assert.ok(coupler&&recess)
+    assert.ok(coupler.point.z<-.4)
+    assert.ok(recess.point.z>.3)
+    assert.equal(hit(0,2,mat.main),undefined)
+    const body=group.children.find(child=>child.isMesh&&child.material===mat.main)
+    const position=body.geometry.attributes.position,tone=body.geometry.attributes.tone
+    for(const x of [-.70,-.23,.23,.70]){
+      let found=false
+      for(let i=0;i<position.count;i++){
+        if(Math.abs(position.getX(i)-x)<.22&&position.getY(i)>.8&&position.getY(i)<1.5&&
+          position.getZ(i)>.5&&position.getZ(i)<1.4&&
+          Math.abs(tone.getX(i)-0xb5/255)<.001&&Math.abs(tone.getY(i)-0x26/255)<.001&&
+          Math.abs(tone.getZ(i)-0x30/255)<.001){found=true;break}
+      }
+      assert.ok(found,`rear seat at ${x}, traffic=${traffic}`)
+    }
     dispose(group)
   }
 })
@@ -87,6 +113,25 @@ test('GT front markings put the dark VBK logo on the bumper and white number on 
     assert.ok(offset>.01&&offset<.03)
   }
   dispose(group)
+})
+
+test('GT rear retains the VBK logo and shows the dark number on the yellow lamp bumper',()=>{
+  for(const traffic of [false,true]){
+    const {group,mat,hit}=nose(true,traffic)
+    const markings=group.children.filter(child=>child.isMesh&&child.material.map?.image?.text)
+    const logo=markings.find(mesh=>mesh.material.map.image.text.some(([text])=>text==='VBK'))
+    const number=markings.find(mesh=>mesh.material.map.image.text.some(([text])=>text==='238'))
+    assert.equal(logo.material.map.image.text[0][1],'#202b34')
+    assert.equal(number.material.map.image.text[0][1],'#202b34')
+    const positions=number.geometry.attributes.position
+    for(const i of [0,Math.floor(positions.count/2),positions.count-1]){
+      const x=positions.getX(i),y=positions.getY(i),surface=hit(x,y,mat.main)
+      assert.ok(y>.70&&y<.89&&x<-.7&&surface)
+      const offset=surface.point.z-positions.getZ(i)
+      assert.ok(offset>.01&&offset<.03)
+    }
+    dispose(group)
+  }
 })
 
 test('GT wiper follows the curved windscreen and returns to rest',()=>{

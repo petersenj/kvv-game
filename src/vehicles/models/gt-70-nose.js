@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch, S, glow } from '../../rendering/geometry.js'
 import { driverFootwell } from '../train-driver.js'
 import { makeLettering } from '../train-branding.js'
+import { seat } from './salon-shared.js'
 
 const yellow=0xffbd05, red=0xc21b24, rubber=0x10171c
 
@@ -57,19 +58,35 @@ export function gt70Wiper(car,mat){
   }
 }
 
-function cabin(b,tail){
+function cabin(b){
   b.box(0,.633,1.061,2.094,.15,1.324,0x272e35,S.cab)
   b.box(0,2.646,1.099,2.301,.049,1.254,0x252f35,S.cab)
   b.box(0,1.715,1.711,2.431,2.047,.062,0x252f35,S.cab)
   b.panel(0,1.997,1.673,.654,1.084,.034,0x0b161b,S.glass)
-  if(tail)b.box(0,1.242,.607,1.995,.417,.774,0x46525b,S.cab)
-  else driverFootwell(b,0x46525b)
+  driverFootwell(b,0x46525b)
   b.box(0,1.465,.68,2.043,.038,.685,0x667480,S.cab)
   b.box(0,1.498,.77,1.772,.05,.403,0x232e36,S.cab)
   b.loft([1.511,1.705].map((y,i)=>[[-.618+i*.067,y,.374+i*.11],[.553-i*.067,y,.374+i*.11]]),0x6a777d,S.cab,false)
   b.box(0,1.279,1.279,.494,.125,.432,0x132129,S.cab)
   b.panel(0,1.657,1.473,.539,.835,.115,0x161b23,S.cab)
   b.sphere(0,1.977,1.451,.199,.225,.079,0x1b262f,S.cab)
+}
+
+function rearSalon(b){
+  b.box(0,.363,1.02,2.35,.134,1.05,0x595c5e,S.cab)
+  b.box(0,.43,1.02,.765,.006,1.05,0x4c5256,S.cab)
+  for(const x of [-.70,-.23,.23,.70])seat(b,x,1.02,1)
+}
+
+function rearCoupler(b){
+  b.bar([0,.60,.48],[0,.60,-.27],.083,0x353c44,S.steel,10)
+  b.box(0,.60,-.28,.56,.27,.25,0x252c31,S.steel)
+  b.box(0,.60,-.414,.50,.23,.025,0x40484c,S.steel)
+  b.bar([0,.60,-.43],[0,.60,-.46],.11,0x252c31,S.steel,12)
+  for(const d of [-1,1]){
+    b.bar([d*.20,.52,.30],[d*.20,.43,-.20],.028,rubber,S.rubber,8)
+    b.bar([d*.20,.43,-.20],[d*.20,.46,-.36],.028,rubber,S.rubber,8)
+  }
 }
 
 export function gt70Front(b,glass,parent,mat,sign,number,tail,traffic,trafficCab){
@@ -81,31 +98,39 @@ export function gt70Front(b,glass,parent,mat,sign,number,tail,traffic,trafficCab
     buf.loft([[y0,w0],[y1,w1]].map(([y,w])=>
       Array.from({length:33},(_,i)=>point((i/16-1)*w,y))),color,material,false)
   }
-  // The lower bumper projects farther than the lamp bumper, including its red skirt.
   const lowerOut=.15,lowerCurve=.025
-  const lowerRows=[
-    [.20,1.18,.115,lowerCurve],[.25,1.21,lowerOut,lowerCurve],
-    [.40,1.22,lowerOut,lowerCurve],[.47,1.22,lowerOut,lowerCurve],
-    [.71,1.22,lowerOut,lowerCurve],[.77,1.20,.09,.01],[.80,1.18,.065,0]
-  ]
-  const lowerPoint=(row,x)=>point(x,row[0],row[2]-row[3]*x*x)
-  for(const [rows,color] of [[lowerRows.slice(0,3),red],[lowerRows.slice(2),yellow]]){
-    b.loft(rows.map(row=>Array.from({length:33},(_,i)=>
-      lowerPoint(row,(i/16-1)*row[1]))),color,S.paint,false)
-    for(const d of [-1,1])
-      b.loft(rows.map(row=>[lowerPoint(row,d*row[1]),point(d*1.19,row[0])]),color,S.paint,false)
+  if(tail){
+    strip(-1.08,1.08,.20,.70,0x1c2429,S.rubber,-.25)
+    for(const [x0,x1] of [[-1.19,-1.08],[1.08,1.19]]){
+      strip(x0,x1,.20,.40,red)
+      strip(x0,x1,.40,.70,yellow)
+    }
+    rearCoupler(b)
+  }else{
+    const lowerRows=[
+      [.20,1.18,.115,lowerCurve],[.25,1.21,lowerOut,lowerCurve],
+      [.40,1.22,lowerOut,lowerCurve],[.47,1.22,lowerOut,lowerCurve],
+      [.71,1.22,lowerOut,lowerCurve],[.77,1.20,.09,.01],[.80,1.18,.065,0]
+    ]
+    const lowerPoint=(row,x)=>point(x,row[0],row[2]-row[3]*x*x)
+    for(const [rows,color] of [[lowerRows.slice(0,3),red],[lowerRows.slice(2),yellow]]){
+      b.loft(rows.map(row=>Array.from({length:33},(_,i)=>
+        lowerPoint(row,(i/16-1)*row[1]))),color,S.paint,false)
+      for(const d of [-1,1])
+        b.loft(rows.map(row=>[lowerPoint(row,d*row[1]),point(d*1.19,row[0])]),color,S.paint,false)
+    }
   }
   // The shallow projecting bumper has openings, not lamps mounted on its face.
-  const bumper=.065,lo=.89,hi=1.07
-  for(const [a,c] of [[.80,lo],[hi,1.17]])strip(-1.18,1.18,a,c,yellow,S.paint,bumper)
+  const bumper=.065,lo=.89,hi=1.07,bottom=tail?.70:.80
+  for(const [a,c] of [[bottom,lo],[hi,1.17]])strip(-1.18,1.18,a,c,yellow,S.paint,bumper)
   for(const [a,c] of [[-1.18,-1.08],[-.60,.60],[1.08,1.18]])
     strip(a,c,lo,hi,yellow,S.paint,bumper)
-  for(const y of [.80,1.17]){
+  for(const y of [bottom,1.17]){
     b.loft([0,bumper].map(out=>Array.from({length:33},(_,i)=>point((i/16-1)*1.18,y,out))),
       yellow,S.paint,false)
   }
   for(const x of [-1.18,1.18])
-    b.loft([0,bumper].map(out=>[point(x,.80,out),point(x,1.17,out)]),yellow,S.paint,false)
+    b.loft([0,bumper].map(out=>[point(x,bottom,out),point(x,1.17,out)]),yellow,S.paint,false)
   face(1.17,1.23,1.17,1.17,rubber,S.rubber)
   face(2.98,3.04,1.15,1.15,rubber,S.rubber)
   for(const d of [-1,1]){
@@ -146,18 +171,22 @@ export function gt70Front(b,glass,parent,mat,sign,number,tail,traffic,trafficCab
       tail?0x672022:0xfff1cb,S.light,.027)
     strip(Math.min(d*.68,d*.78),Math.max(d*.68,d*.78),.925,1.035,
       tail?0xef3021:0x5f2020,S.light,.027)
-    if(!traffic)glow(parent,mat.flare,point(d*.93,.96,.08),.7,.45,tail?0xff3020:0xfff3d9,.55)
+    if(!traffic)glow(parent,mat.flare,point(d*(tail?.73:.93),.96,.08),.7,.45,tail?0xff3020:0xfff3d9,.55)
   }
   // The destination display is part of the upper windscreen.
   face(2.66,2.96,1.02,1.02,0x101512,S.rubber)
   label(parent,sign,0,2.81,1.91,.25)
   label(parent,makeLettering(null,false),0,1.01,.30,.13,bumper+.018)
-  label(parent,makeLettering(number),-.88,.30,.24,.10,.018,
+  if(tail)label(parent,makeLettering(number,false),-.93,.775,.20,.095,bumper+.018)
+  else label(parent,makeLettering(number),-.88,.30,.24,.10,.018,
     (x,y,out)=>point(x,y,lowerOut-lowerCurve*x*x+out))
   b.loft([1.19,1.21].map(y=>Array.from({length:33},(_,i)=>point((i/16-1)*1.03,y,.018))),
     rubber,S.rubber,false)
   if(tail||traffic)wiper(b,.10)
-  b.box(0,.19,.31,.52,.15,.35,0x252b30,S.steel)
-  if(traffic)trafficCab(b,tail)
-  else cabin(b,tail)
+  if(tail)rearSalon(b)
+  else {
+    b.box(0,.19,.31,.52,.15,.35,0x252b30,S.steel)
+    if(traffic)trafficCab(b,false)
+    else cabin(b)
+  }
 }

@@ -96,7 +96,7 @@ test('Player and traffic variants of each vehicle model construct their carriage
   }
 })
 
-test('GT cabs have a glazed windscreen above a solid nose at both ends',()=>{
+test('GT ends have glazing above the light bumper at both ends',()=>{
   for(const id of ['5','2'])for(const traffic of [false,true]){
     const mat={main:new T.MeshBasicMaterial({side:T.DoubleSide}),
       glazing:new T.MeshBasicMaterial({side:T.DoubleSide}),flare:new T.Texture()}
