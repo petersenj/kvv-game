@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {vehicleNumber} from '../src/vehicles/train.js'
 import {vehicleType} from '../src/vehicles/vehicle-layout.js'
 import {lines,route} from '../src/network/network.js'
-import fleet from '../src/data/vehicle-types.json' with {type:'json'}
+import fleet from '../src/data/vehicle-types.js'
 
 test('Generated numbers stay inside their configured non-overlapping ranges',()=>{
   for(const [type,config] of Object.entries(fleet.types)){

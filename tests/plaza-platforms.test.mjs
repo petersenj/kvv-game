@@ -7,7 +7,7 @@ import {plazaOutline,plazaSections,plazaLevel,plazaSurface,plazaRail} from '../s
 import {fromPlan,toPlan,localZ} from '../src/stations/hbf/plaza-survey.js'
 import {trainFollower} from '../src/vehicles/train-running.js'
 import {localLengths,localPitch,doorCenters} from '../src/vehicles/vehicle-layout.js'
-import {regionalLengths,regionalPitch} from '../src/vehicles/train-regional.js'
+import {regionalLengths,regionalPitch} from '../src/vehicles/models/et-2010.js'
 import {departures,boardingChoice} from '../src/ui/visits.js'
 import {Track} from '../src/simulation/simulation.js'
 import {stationDiagram} from '../src/ui/map/map-station.js'

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Simulation,lines,route} from '../src/simulation/simulation.js'
 import {railChoice,railDirections} from '../src/network/rail-drive.js'
 import {doorCentersFor,vehicleLength} from '../src/vehicles/vehicle-layout.js'
-import fleet from '../src/data/vehicle-types.json' with {type:'json'}
+import fleet from '../src/data/vehicle-types.js'
 
 const s4=lines.findIndex(l=>l.id==='S4')
 const start='de:08215:1550:1:1'

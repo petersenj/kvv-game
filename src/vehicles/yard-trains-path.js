@@ -4,7 +4,7 @@ import { getRailGraph,railTileSize } from '../network/sidetracks-graph.js'
 import { alignedSurvey,boardingEdge } from '../stations/regional/regional-platforms-data.js'
 import { buildRailMask } from '../track/infrastructure/sidetracks-mask.js'
 import { trainFollower } from './train-running.js'
-import { regionalLengths,regionalPitch } from './train-regional.js'
+import { regionalLengths,regionalPitch } from './models/et-2010.js'
 import { lengths,pitch } from './yard-trains-regio.js'
 
 // Illustrative services. The order of the platform numbers is a preference.
