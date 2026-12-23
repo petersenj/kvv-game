@@ -162,7 +162,11 @@ export function buildStation(track,stop,mat,trainTrack=track) {
     }
     if(!active.signOnly||offset!==null)h.mesh(mat.main,root.userData.marker)
   }
-  if(!bay?.arrival&&!active.signOnly&&!(sources?.single?.flags&tramMainSignal)){
+  // This light is scenery. Leave it out where it would stand in front of a
+  // mapped H board and hide it from the driver.
+  const hidesBoard=['go','k7','k7n'].includes(stop.id)&&sources?.sites.some(site=>
+    Math.abs(signalZ+site.offset+stopBoardLead-3)<5)
+  if(!bay?.arrival&&!active.signOnly&&!hidesBoard&&!(sources?.single?.flags&tramMainSignal)){
     b.box(signalX,1.62,signalZ,.115,2.65,.115,steel,S.steel)
     b.box(signalX,2.91,signalZ,.433,.72,.272,0x141b1f)
     b.bar([signalX,2.768,signalZ+.15],[signalX,2.768,signalZ+.17],.121,0x50ffab,S.light,16)

@@ -60,8 +60,7 @@ export const tramStopBoards=[
   [6302002979,-168462,-142263,332,278,0,'sh7','2T'],
   [6302002981,-169210,-135196,-30491,278,0,'sh7',''],
   [6301905057,-212726,-153444,-9635,278,0,'sh7',''],
-  // Moved to the far platform edge; the OSM node is about 14 m too early.
-  [6301905056,-208284,-149978,21847,278,0,'sh7',''],
+  [6301905056,-208215,-149937,21847,278,0,'sh7',''],
   [6301826865,-249190,-188143,-8746,278,0,'sh7',''],
   [6301826864,-246089,-185170,22682,278,0,'sh7',''],
   [6301826867,-274766,-209513,-8758,278,0,'sh7',''],
@@ -69,7 +68,13 @@ export const tramStopBoards=[
   [6301816252,-298668,-229471,-8710,278,0,'sh7',''],
   [6301816251,-296224,-227054,22680,278,0,'sh7',''],
   [6301816263,-352907,-275820,-7938,278,0,'sh7',''],
-  [6301816262,-350358,-272785,23585,278,0,'sh7','']
+  [6301816262,-350358,-272785,23585,278,0,'sh7',''],
+  [11255774184,244155,-30852,-12857,278,0,'sh7',''],
+  [1135823845,250188,-29071,-12716,278,0,'sh7','2S'],
+  [4210719696,249275,-29030,18454,278,0,'sh7','2T'],
+  [11255778574,256861,-26733,18763,278,0,'sh7',''],
+  [3665155931,242777,-42550,2001,365,0,'sh7','ST'],
+  [11255774183,240937,-35876,-29088,278,0,'sh7','']
 ]
 
 // These are stop positions, not surveyed locations of physical signs.
@@ -108,13 +113,20 @@ export const tunnelStopPositions=[
 // Generic tram and light-rail stop positions at surface platforms without a
 // mapped sign. The game shows them as white markings flat on the track.
 export const surfaceStopPositions=[
-  // Yorckstraße platforms 1 and 2 are corrected from local observation: low-floor
-  // at the start of the ramp to the raised section, high-floor at the platform edge.
-  [30030050,-167528,-86178,-14938,0,0,'position'],
+  // Yorckstraße platforms 1 and 2: low-floor at the start of the ramp to the
+  // raised section as mapped. The high-floor nodes are mapped 2.3 and 4.8 m past
+  // the platform; by local observation that stop is at the platform edge.
+  [30030050,-167733,-86196,-14938,0,0,'position'],
   [12529534387,-168973,-86290,-14935,0,0,'position'],
-  [1637997552,-161958,-85373,16547,0,0,'position'],
+  [1637997552,-161760,-85348,16547,0,0,'position'],
   [12529534386,-160397,-85243,16547,0,0,'position'],
   [1637997565,-168599,-86881,-14913,0,0,'position'],
+  [3170124330,-113714,-81905,-14965,0,0,'position'],
+  [2287858756,-121629,-82530,-14903,0,0,'position'],
+  [1637996711,-106430,-81030,16427,0,0,'position'],
+  // Moved 2.2 m ahead of the OSM node, so the last door of a coupled
+  // regional train also opens on the raised platform.
+  [2287858751,-115013,-81657,16529,0,0,'position'],
   [1744240422,-168612,-139194,611,0,0,'position'],
   [8176988996,-386901,-305810,-8428,0,0,'position'],
   [8176988997,-383762,-302623,22905,0,0,'position'],

@@ -141,7 +141,41 @@ positions and captions are from OpenStreetMap nodes
 [4109319608](https://www.openstreetmap.org/node/4109319608) and
 [13263987748](https://www.openstreetmap.org/node/13263987748). These four
 tram boards are included separately from the railway signal snapshot; their
-lateral placement is adjusted to the simulated track.
+lateral placement is adjusted to the simulated track. The decorative green
+light at the platform end is left out here, because it hid the 2S board.
+
+## Tullastraße/Alter Schlachthof
+
+Every regular platform has a mapped Sh 7 board (OSM data retrieved on
+23 December 2026). The platform section used by the service selects the board
+on the Durlacher Allee platforms. No separate single-unit position is mapped
+for platform 2a, so all trams use its 2T board. The depot tracks are not
+covered. The decorative light is left out where it would hide a board.
+
+| Platform | Board |
+| --- | --- |
+| 1a, westbound, 34 cm | [Uncaptioned](https://www.openstreetmap.org/node/11255774184) |
+| 1b, westbound, 55 cm | [2S](https://www.openstreetmap.org/node/1135823845) |
+| 2a, eastbound, 34 cm | [2T](https://www.openstreetmap.org/node/4210719696) |
+| 2b, eastbound, 55 cm | [Uncaptioned](https://www.openstreetmap.org/node/11255778574) |
+| 3, Tullastraße southbound | [Uncaptioned](https://www.openstreetmap.org/node/11255774183) |
+| 4, Tullastraße northbound | [ST](https://www.openstreetmap.org/node/3665155931) |
+
+## Mühlburger Tor (Kaiserallee)
+
+No Sh 7 or Ne 5 board is mapped on the east-west platforms, only stop
+positions. Trains stop with the nose at the position of their platform
+section, shown as a flat white marking. The captions are illustrative.
+
+| Platform | Position |
+| --- | --- |
+| 1a, westbound, 34 cm | [NF](https://www.openstreetmap.org/node/3170124330) |
+| 1b, westbound, 55 cm | [2S](https://www.openstreetmap.org/node/2287858756) |
+| 2a, eastbound, 34 cm | [NF](https://www.openstreetmap.org/node/1637996711) |
+| 2b, eastbound, 55 cm | [2S](https://www.openstreetmap.org/node/2287858751), moved 2.2 m ahead |
+
+At the mapped 2b position the last door of a coupled regional train would be
+about 2 m behind the raised platform, so the game's point is 2.2 m farther on.
 
 ## Line 1: Mühlburger Tor (Grashofstraße)–Neureut-Heide
 
@@ -211,20 +245,14 @@ At Moltkestraße platform 3 the board's 2T caption is entered in OSM's sign
 height tag; it is read as a caption. The first board on platform 1 shares its
 mast with a mapped signal.
 
-Some mapped positions are wrong according to the user's local knowledge and
-are corrected in the game data. The user has also submitted corrections to
-OSM, which were pending on 23 December 2026. Once they are live, compare the
-game's coordinates with the updated nodes. The offsets below refer to the
-data retrieved before that change:
-
-- Kußmaulstraße towards the city: the board stands at the far edge of the
-  platform, about 14 m beyond the OSM node.
-- Yorckstraße platforms 1 and 2: the low-floor stop is at the start of the
-  ramp to the raised section and the high-floor stop is at the platform edge.
-  The points are derived from the mapped 55 cm platform outlines
-  ([platform 1](https://www.openstreetmap.org/way/1062049942),
-  [platform 2](https://www.openstreetmap.org/way/1062049943)) and the modelled
-  ramp. They lie about 3 m to 13 m beyond the OSM nodes.
+The user corrected five of these nodes in OSM on 23 December 2026. The game
+uses the corrected nodes for Kußmaulstraße towards the city (far edge of the
+platform) and for the low-floor stops at Yorckstraße platforms 1 and 2 (start
+of the ramp to the raised section). The two high-floor nodes at Yorckstraße
+are mapped 2.3 m and 4.8 m past the 55 cm platform outlines
+([platform 1](https://www.openstreetmap.org/way/1062049942),
+[platform 2](https://www.openstreetmap.org/way/1062049943)). By local
+observation that stop is at the platform edge, so the game stops there.
 
 Platform 3 has no mapped raised section and keeps its OSM position. With
 these corrections, all doors of the scheduled trains are released at every

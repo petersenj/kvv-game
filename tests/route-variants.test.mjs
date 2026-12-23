@@ -612,7 +612,7 @@ test('Yorckstraße to Knielingen Nord uses mapped Sh 7 boards and stop positions
     const {active}=stationProfiles(sim.track,stop,false),nose=stop.pos-target
     if(id==='k41'&&sources.byVehicle){
       if(high)assert.ok(Math.abs(nose-active.minZ)<.6,label+' at the platform edge')
-      else assert.ok(active.height(nose)<.43&&active.height(nose-4)>.55,label+' at the start of the ramp')
+      else assert.ok(active.height(nose+3)<.43&&active.height(nose-4)>.55,label+' at the start of the ramp')
     }
   }
 })
@@ -630,6 +630,7 @@ test('Surface stop positions are white markings lying flat on each track',t=>{
     ['2',false,'k41',{30030050:'NF',12529534387:'2S',1637997552:'NF',12529534386:'2S',1637997565:'H'}],
     ['3',true,'k41',{30030050:'NF',12529534387:'2S',1637997552:'NF',12529534386:'2S',1637997565:'H'}],
     ['S1',true,'k1101',{1744240422:'H 1'}],['S1',false,'k1101',{1744240422:'H 1'}],
+    ['2',false,'mu',{3170124330:'NF',2287858756:'2S',1637996711:'NF',2287858751:'2S'}],
     ['2',false,'k238',{8176988998:'H',8176988999:'H'}],['2',true,'k240',{7600180592:'H'}]
   ]){
     const sim=new Simulation(route(lines.findIndex(line=>line.id===key),reverse))
@@ -1046,14 +1047,42 @@ test('Both Grashofstraße platforms reach the northbound 2T board and fit a coup
   }
 })
 
-test('Mühlburger Tor non-Grashofstraße platforms do not use the line 1 boards',()=>{
-  const line=lines.find(item=>item.id==='S5')
-  for(const [ids,reverse] of [[line.stops,false],[line.back,true]]){
-    const service=makeService(ids,line.id,0,reverse),track=new Track(service)
-    const stop=service.stops.find(s=>s.id==='mu')
-    assert.ok(stop&&!stop.north)
-    assert.equal(stopBoardSources(track,stop),null)
-    assert.equal(stopBoardOffset(track,stop),null)
+test('Mühlburger Tor and Tullastraße stop at the mapped point of their platform section',()=>{
+  const rows=new Map([...tramStopBoards,...surfaceStopPositions].map(row=>[row[0],row]))
+  const sites=new Map([...signalTiles().values()].flat().map(site=>[site.id,site]))
+  // Line, direction, stop, platform, target node.
+  for(const [key,reverse,id,code,node] of [
+    ['2',false,'mu','1a',3170124330],['S1',true,'mu','1a',3170124330],
+    ['S2 Hauptbahnhof - Messe',false,'mu','1a',3170124330],
+    ['2',true,'mu','2a',1637996711],['S1',false,'mu','2a',1637996711],
+    ['S5',true,'mu','1b',2287858756],['S5',false,'mu','2b',2287858751],
+    ['1',false,'k7','1a',11255774184],['18',true,'k7','1a',11255774184],
+    ['1',true,'k7','2a',4210719696],['5',true,'k7','2a',4210719696],
+    ['S4',true,'k7','1b',1135823845],['S5',true,'k7','1b',1135823845],
+    ['S4',false,'k7','2b',11255778574],['S5',false,'k7','2b',11255778574],
+    ['S7',true,'k7','2b',11255778574],['S8',true,'k7','2b',11255778574],
+    ['17',false,'k7n','3',11255774183],['S2',false,'k7n','3',11255774183],
+    ['18',true,'k7n','4',3665155931],['S2',true,'k7n','4',3665155931],['5 Gleis 43',true,'k7n','4',3665155931]
+  ]){
+    const label=[key,reverse,id].join(' ')
+    // Start next to the stop; long lines load only a part of their track.
+    const index=lines.findIndex(line=>line.id===key),at=route(index,reverse).ids.indexOf(id)
+    const sim=new Simulation(route(index,reverse,Math.max(0,at-1)),true)
+    const stop=sim.service.stops[at],sources=stopBoardSources(sim.track,stop)
+    assert.equal(stop.platformCode,code,label)
+    assert.ok(stopTarget(sim.track,stop)+stopBoardLead+5<sim.track.finish,label+' stops on the track')
+    const row=rows.get(node),board=row[6]==='sh7',target=stopTarget(sim.track,stop)
+    const frame=sim.track.frame(target+(board?stopBoardLead:0))
+    // The smoothed track can lie up to 2 m beside the mapped one, but not along it.
+    const dx=row[1]/100-frame.x,dz=row[2]/100-frame.z
+    assert.ok(Math.abs(dx*frame.b-dz*frame.c)<.1,label+' position along the track')
+    assert.ok(Math.hypot(dx,dz)<2,label+' position')
+    if(board)assert.ok(signalAlignment(sim.track)(sites.get(node))?.active,label+' visible board')
+    else assert.ok(sources.ground.some(mark=>mark.id===node&&mark.lateral===0),label+' marking between its rails')
+    const doors=doorCentersFor(sim.service)
+    assert.equal(releaseAt(sim.track,stop,target,doors,platformSide(sim.track,stop)),(1<<doors.length)-1,label+' doors')
+    const {active}=stationProfiles(sim.track,stop,regionalVehicle(sim.service))
+    assert.ok(Math.abs(active.height(doors[0]+stop.pos-target)-(code.endsWith('b')?.62:.41))<.02,label+' section')
   }
 })
 
