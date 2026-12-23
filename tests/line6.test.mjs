@@ -1,15 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {doors as dualDoors} from '../src/vehicles/models/gt8-100c-2s.js'
 import {Simulation,lines,route} from '../src/simulation/simulation.js'
-import {doorCentersFor,regionalDoors,regionalVehicle,vehicleLength} from '../src/vehicles/vehicle-layout.js'
+import {doorCentersFor,dualVehicle,regionalVehicle,vehicleLength} from '../src/vehicles/vehicle-layout.js'
 
 test('Line 6 uses the two-cab train at every stop and after changing ends',()=>{
   const line=lines.findIndex(l=>l.id==='6')
   for(const reverse of [false,true]){
     const service=route(line,reverse)
     const sim=new Simulation(service,true)
-    assert.equal(vehicleLength(service),37)
-    assert.deepEqual(doorCentersFor(service),regionalDoors)
+    assert.ok(dualVehicle(service))
+    assert.equal(vehicleLength(service),37.61)
+    assert.deepEqual(doorCentersFor(service),dualDoors)
     for(const stop of service.stops){
       sim.current=stop.index
       sim.s=stop.pos

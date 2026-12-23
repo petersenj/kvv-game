@@ -3,7 +3,7 @@ import * as T from 'three'
 import { Batch,S } from '../../rendering/geometry.js'
 import { crowd,plannedDoorPositions } from '../../passengers/passengers.js'
 import { doorCentersFor,getDoorOffsets } from '../../vehicles/train.js'
-import { regionalVehicle,unitDoorCentersFor } from '../../vehicles/vehicle-layout.js'
+import { entrance,unitDoorCentersFor } from '../../vehicles/vehicle-layout.js'
 import { alignedSurvey,boardingEdge,sections,doorRelease } from './regional-platforms-data.js'
 import { boardCodes,planSide,stationLayout,stationName } from './regional-platforms-layout.js'
 import { Passages } from './regional-passages.js'
@@ -147,7 +147,7 @@ function passengers(root,mat,track,stop,station,active,benches,pillars){
       yaw:(q.side<0?Math.PI-turn:turn)-f.a}
   }
   const layout={
-    project,filteredDoors:true,at:(x,d)=>x*d, floor:regionalVehicle(track.route)?.63:.43,
+    project,filteredDoors:true,at:(x,d)=>x*d, ...entrance(track.route),
     shadowRise:({platform,x,z},dx,dz)=>slabHeight(platform,x+dx*.5,z+dz*.5)-slabHeight(platform,x-dx*.5,z-dz*.5),
     minZ:fixed?home[0].z:Math.max(-36,home[0].z),
     maxZ:fixed?home.at(-1).z:Math.min(76,home.at(-1).z),

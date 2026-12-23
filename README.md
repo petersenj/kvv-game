@@ -16,10 +16,12 @@ Du brauchst Node.js und npm. Die getestete Node-Version steht in [`.nvmrc`](.nvm
 
 Die Datei enthält Spiel, Schriften und Karten. Du kannst sie einzeln kopieren und offline öffnen. Für den Build liegen die aufbereiteten Daten bereits im Projekt. Du brauchst weder GIS-Werkzeuge noch Zugangsdaten.
 
-Im Linienbetrieb sind GT6-70D/N, [GT8-70D/N](https://de.wikipedia.org/wiki/GT8-70D/N) und NET 2012 im Spiel auf 80 km/h begrenzt, der [ET 2010](https://www.avg.info/index.php?id=1791) auf 100 km/h. Der Bremsassistent berücksichtigt zusätzlich die Streckenlimits. In der freien Fahrt sind mit den Linienfahrzeugen 160 km/h möglich.
+Im Linienbetrieb sind GT6-70D/N, [GT8-70D/N](https://de.wikipedia.org/wiki/GT8-70D/N) und NET 2012 im Spiel auf 80 km/h begrenzt, der [ET 2010](https://www.avg.info/index.php?id=1791) und der [GT8-100C/2S](https://de.wikipedia.org/wiki/GT8-100C/2S) auf 100 km/h. Der Bremsassistent berücksichtigt zusätzlich die Streckenlimits. In der freien Fahrt sind mit den Linienfahrzeugen 160 km/h möglich.
 
 Die Modelle des [GT6-70D/N](https://de.wikipedia.org/wiki/GT6-70D/N) und GT8-70D/N sind 29,686 m beziehungsweise 39,686 m lang (über Kupplung). Wagenkästen, Fenster, Türen, Dachaufbauten und Drehgestelle folgen den Seitenansichten von [GT6](https://www.trampicturebook.de/tram/astolfi/karlsruhe/gt670dn-X800.gif) und [GT8](https://www.trampicturebook.de/tram/astolfi/karlsruhe/gt870dn-X800.gif), Lackierung und Anbauteile Fotos des [Wagens 230](https://commons.wikimedia.org/wiki/File:2024-12-27_Karlsruhe_VBK_230,_Gottesauer_Platz.jpg) und des [Wagens 238](https://commons.wikimedia.org/wiki/File:Karlsruhe_asv2022-10_img20_Tram_Mathystr.jpg). Der Innenraum orientiert sich an einem [Foto aus dem GT8](https://commons.wikimedia.org/wiki/File:KarlsruheTram2.jpg) mit den später eingebauten roten Sitzen. Die Sitzreihen sind geschätzt und ergeben die veröffentlichten 88 beziehungsweise 123 Plätze.
 Beide Fahrzeuge haben nur rechts Türen; an einem linken Bahnsteig bleiben sie geschlossen.
+
+Auf den Linien 6, S31 und S32 fährt der ältere GT8-100C/2S (Wagen 801 bis 836). Er ist 37,61 m lang (über Kupplung), hat drei Wagenteile, vier Türen je Seite und einen 1 m hohen Fahrgastraum mit Stufen im Einstieg. Hauptmaße, Türen, Fenster und die 100 Sitzplätze folgen einer [Zeichnung mit Seitenansicht und Grundriss](https://www.transportfever.net/wsc/attachment/62602-0501-jpg/); die Einzelheiten der Front sind anhand von Fotos geschätzt.
 
 In der Linienfahrt öffnest du mit **I** oder einem Klick auf den Fahrplan alle Halte. Die Zeit pausiert, solange die Übersicht offen ist. Der Spielplan berücksichtigt Streckenlänge, Tempolimits und Haltezeiten. Die angezeigten Zeiten sind keine Auskunft für echte KVV-Fahrten.
 

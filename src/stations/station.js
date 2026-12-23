@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { crowd,plannedDoorPositions } from '../passengers/passengers.js'
 import { doorCentersFor, getDoorOffsets } from '../vehicles/train.js'
-import { regionalVehicle } from '../vehicles/vehicle-layout.js'
+import { regionalVehicle,entrance } from '../vehicles/vehicle-layout.js'
 import { stationProfiles } from './tram/station-profile.js'
 import { kussmaulMarkings } from './tram/station-kussmaul.js'
 import { surfacePlatform,lawn } from './tram/station-surface.js'
@@ -197,7 +197,7 @@ export function buildStation(track,stop,mat,trainTrack=track) {
   }
   tunnel?.finish(mat,root)
   glass.mesh(mat.glazing,root)
-  const layout={project:frame.project,floor:regionalVehicle(track.route)?.63:.43,doorOffsets,single}
+  const layout={project:frame.project,...entrance(track.route),doorOffsets,single}
   if(offset!==null)layout.doorPositions=plannedDoorPositions(track,stop,doorOffsets)
   if(tunnel)layout.bounds=tunnel.bounds
   if(surface){

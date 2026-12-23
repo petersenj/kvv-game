@@ -472,7 +472,7 @@ test('Other underground through platforms use their mapped vehicle-specific stop
     const local=stationProfiles(sim.track,stop,false),high=stationProfiles(sim.track,stop,true)
     for(const [i,p] of local.platforms.entries())for(let z=-40;z<=60;z+=2)
       assert.ok(Math.abs(p.height(z)-high.platforms[i].height(z))<1e-8,id+' fixed platform height')
-    for(const [vehicle,point] of [['1',low],['2',low],['S12',low],['6',regional],['ET2010',regional]]){
+    for(const [vehicle,point] of [['1',low],['2',low],['S12',low],['S4',regional],['ET2010',regional]]){
       sim.service={...sim.service,vehicle}
       sim.track.route=sim.service
       const target=stopTarget(sim.track,stop),f=sim.track.frame(target)
