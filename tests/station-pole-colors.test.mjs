@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {linePaint} from '../src/network/line-colors.js'
 import {polePlate,streetPole} from '../src/stations/station-pole.js'
 import {directionLines,platformLines} from '../src/stations/pole-lines.js'
-import {lines,route} from '../src/network/network.js'
+import {lines,makeService,route} from '../src/network/network.js'
 
 function badges(route,stop,ref=''){
   const result=[]
@@ -68,6 +68,22 @@ test('A long plate grows up and down and the pole ends at its lower edge',()=>{
   assert.equal(normal.h,1.363)
   assert.equal(long.pos[1],normal.pos[1])
   assert.ok(long.h>normal.h+.7)
+})
+
+test('Hauptfriedhof signs match the travel direction where a trip starts or ends',()=>{
+  const code=(id,...ids)=>{
+    const trip=makeService(ids,'3')
+    return trip.stops[ids.indexOf(id)].platformCode
+  }
+  const targets=ref=>platformLines('k402s',ref).map(([,target])=>target)
+  for(const ids of [['k402s','k402','k401'],['k310','k402s','k402'],['k310','k402s']])
+    assert.equal(code('k402s',...ids),'4',ids.join())
+  for(const ids of [['k401','k402','k402s'],['k402','k402s','k310'],['k402s','k310']])
+    assert.equal(code('k402s',...ids),'3',ids.join())
+  assert.equal(code('k402','k310','k402s','k402'),'1')
+  assert.equal(code('k402','k402','k402s','k310'),'2')
+  assert.ok(targets('4').includes('Rappenwört')&&targets('4').includes('Spöck'))
+  assert.ok(targets('3').includes('Rintheim')&&targets('3').includes('Rheinstetten'))
 })
 
 test('Stop plates never list extras or lines that only pass as special workings',()=>{

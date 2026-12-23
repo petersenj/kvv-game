@@ -66,6 +66,14 @@ export function platformCode(id,prev,next,key){
   if(id==='k61e')return prev==='k71'||!prev&&next!=='k71'?'1':'2'
   if(id==='k62')return prev==='k63'||!prev&&next!=='k63'?'3':'4'
   if(id==='k62w')return next==='k508'||!next&&prev!=='k508'?'1':'2'
+  // Line 3 connects both parts of Hauptfriedhof. A trip that starts or ends
+  // there has no other stop for the GTFS lookup, and the surveyed platform
+  // numbers in the south are the reverse of the timetable's.
+  if(id==='k402')return next==='k401'||!next&&prev!=='k401'?'1':'2'
+  if(id==='k402s'){
+    const north=k=>k==='k402'||k==='k403'
+    return north(next)||!next&&!north(prev)?'4':'3'
+  }
   if(id==='08215:1153')return prev==='08215:1154'||next==='08215:1152'?'12':'11'
   if(id==='08215:212'&&prev==='special:hallenbad-turn')return '2'
   if(id==='k7n'){
