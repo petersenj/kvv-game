@@ -311,7 +311,8 @@ function bind(){
   canvas.onpointermove=e=>{
     if(!drag){panel.move(e);return}
     if(e.pointerId!==drag[4])return
-    world.pan=world.mode>=5?drag[2]+(e.clientX-drag[0])*.005:clamp(drag[2]+(e.clientX-drag[0])*.003,-1.45,1.45)
+    const range=world.mode===4&&world.train.panRange||[-1.45,1.45]
+    world.pan=world.mode>=5?drag[2]+(e.clientX-drag[0])*.005:clamp(drag[2]+(e.clientX-drag[0])*.003,...range)
     world.tilt=clamp(drag[3]+(e.clientY-drag[1])*.003,world.walk?-1.31:world.mode===1?-1.05:-.62,world.mode>=5?1.38:.62)
     invalid=true
   }

@@ -23,7 +23,7 @@ const front=[...both(2.14,1),...both(3.5,-1),...both(4.17,1),...both(5.53,-1),
   ...both(8.1,1),...both(9.55,-1),[-1,12.24,-1,2]]
 const short=[...both(.5,1),...both(2.4,-1)]
 const rear=[...run(-1,.52,6.5,9,-1),[1,.55,-1,2],...run(1,3.1,4.78,3,-1),
-  ...both(7.27,1),...both(8.03,1),...both(9.5,-1),...both(10.25,-1),...both(11,-1)]
+  ...both(7.27,1),...both(8.03,1),...both(9.5,-1),...both(10.25,-1),...both(11,1)]
 const middle=[...run(-1,.48,5.46,8,-1).map((row,i)=>i===3?[-1,row[1],-1,1]:row),
   ...run(1,.48,1.22,2,-1),...run(1,4.06,5.46,3,-1)]
 const folding=[6.38,6.92,10.64,11.18]
@@ -163,9 +163,9 @@ export function addGt70Salon(group,b,glass,sign,section,sections,start,end,len,o
   }
 
   const rows=gt70Rows(sections)[section]
-  // Five passengers in total, well behind the passenger camera's first rows.
+  // Five passengers in total, clear of the passenger camera's seat.
   // Models 0 to 2 are the detailed platform figures, at four times the cost.
-  const riders=car===0?[9,11]:car===2?[4,16]:sections===3?[2]:size>4?[6]:[]
+  const riders=car===0?[9,11]:car===2?[4,16]:sections===3?[2]:size>4?[1]:[]
   for(const [i,[d,z,facing,count]] of rows.entries()){
     const floor=floorAt(z)
     gt70Seat(b,d*.965,z,facing,floor)
@@ -196,7 +196,6 @@ export function addGt70Salon(group,b,glass,sign,section,sections,start,end,len,o
     b.box(0,2.6,z+.02*facing,1.4,.18,.06,dark,S.cab)
   }
   if(car===1)ticker(b,tickers,size>4?1.45:mid,[-1,1])
-  if(car===2)ticker(b,tickers,end-.12,[-1])
   if(car===0){
     // Cab partition with a glazed door.
     for(const d of [-1,1])b.box(d*.81,1.6,1.77,.78,2.15,.03,cream,S.cab)

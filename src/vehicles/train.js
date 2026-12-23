@@ -372,16 +372,27 @@ function buildVehicle(mat,service,traffic) {
     if(!traffic)mat.doorLight?.(doors,d,openness)
   }
   const eye=new T.Vector3(),look=new T.Vector3()
+  // On the GT the camera sits sideways in the rear section, with its back to
+  // the left wall (GT6) or the door side (GT8), initially turned to the front.
+  // Panning continues to the front end on one side and the rear on the other.
+  const turn=.87,across=layout.sections===3?1:-1
+  const ahead=new T.Vector3(across*Math.cos(turn),0,-Math.sin(turn)).multiplyScalar(6)
+  const panRange=!layout.rightOnly?[-1.45,1.45]:across>0?[-1.5-turn,1.5-turn]:[turn-1.5,turn+1.5]
   function rideCamera(cam) {
-    const car=cars[0]
+    const car=cars[layout.rightOnly?layout.sections-1:0]
     car.updateWorldMatrix(true,false)
+    // Side mirrors and the rain boundary follow the camera's section.
+    mat.passengerCar=car
     if(regional){
       eye.set(.022,2.167,5.344)
       look.set(.061,1.903,12.722)
     }else if(layout.rightOnly){
-      // Standing on the raised floor above the front bogie.
-      eye.set(.02,2.18,2.83)
-      look.set(.09,1.62,9.52)
+      // GT6: the side-facing seat on the raised platform at the rear window.
+      // GT8: the window seat directly in front of the last door.
+      // The level view keeps the horizon straight across the whole pan range.
+      if(layout.sections===3)eye.set(-.74,1.88,11.54)
+      else eye.set(.74,1.63,4.75)
+      look.copy(eye).add(ahead)
     }else{
       eye.set(.109,1.946,2.827)
       look.set(.247,1.63,9.52)
@@ -389,13 +400,13 @@ function buildVehicle(mat,service,traffic) {
     eye.x+=lean*.052
     eye.y+=bounce
     eye.z+=pitchMotion*.038
-    look.y+=pitchMotion*.053
+    if(!layout.rightOnly)look.y+=pitchMotion*.053
     cam.position.copy(eye.applyMatrix4(car.matrixWorld))
     cam.lookAt(look.applyMatrix4(car.matrixWorld))
     cam.rotateZ(.014*lean)
     cam.fov=cam.aspect<.82?83:71
   }
-  return {group,cars,move,setDestination,rideCamera,updateDisplays,layout}
+  return {group,cars,move,setDestination,rideCamera,panRange,updateDisplays,layout}
 }
 
 // The train stays the same when the driver takes another line's branch.
@@ -413,6 +424,7 @@ export function makeTrain(mat,service,traffic=false) {
     move(track,pos,openness,x,reverse,platformSide,mask){train.move(track,pos,openness,x,reverse,platformSide,mask)},
     updateDisplays(sim){train.updateDisplays(sim)},
     rideCamera(cam){train.rideCamera(cam)},
+    get panRange(){return train.panRange},
     setDestination:train.setDestination
   }
 }

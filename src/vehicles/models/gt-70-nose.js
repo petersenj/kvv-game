@@ -107,6 +107,23 @@ function rearSalon(b){
   }
 }
 
+// Interior lining between the last ceiling panel and the rear window. The
+// passenger camera sits right next to it.
+function rearLining(b){
+  const cream=0xddd2ae
+  const row=(z,ys)=>[-1.24,-.69,.69,1.24].map((x,i)=>{
+    const w=Math.sign(x)*Math.min(Math.abs(x),tapered(z??surfaceDepth(x,ys[i]))-.02)
+    return [w,ys[i],z??surfaceDepth(w,ys[i])+.04]
+  })
+  b.loft([row(1.09,[2.42,2.7,2.7,2.42]),row(null,[2.6,2.64,2.64,2.6]),row(null,[2.56,2.56,2.56,2.56])],cream,S.cab,false)
+  // Sill between the seat platform and the covered part of the window.
+  const xs=Array.from({length:9},(_,i)=>(i/4-1)*1.16)
+  b.loft([xs.map(x=>[x,1.27,surfaceDepth(x,1.27)+.045]),xs.map(x=>[x,1.245,.44])],cream,S.cab,false)
+  for(const d of [-1,1])b.loft([[.7,.7],[1.13,1.225]].map(([a,c])=>
+    [.36,.6,.84,1.09].map((z,i)=>[d*(tapered(z)-.03),a+(c-a)*i/3,z])),cream,S.cab,false)
+  b.box(0,1.46,.335,.32,.055,.05,0x14191c,S.cab)
+}
+
 function rearCoupler(b){
   b.bar([0,.60,.48],[0,.60,-.27],.083,0x353c44,S.steel,10)
   b.box(0,.60,-.28,.56,.27,.25,0x252c31,S.steel)
@@ -257,6 +274,7 @@ export function gt70Front(b,glass,parent,mat,sign,number,tail,traffic,trafficCab
     face(1.23,1.42,.1,0x11181c,S.rubber,{out:-.03})
     b.box(0,1.46,.3,.26,.025,.01,0xe03325,S.light)
     rearSalon(b)
+    if(!traffic)rearLining(b)
     return
   }
   b.box(0,.19,.31,.52,.15,.35,0x252b30,S.steel)

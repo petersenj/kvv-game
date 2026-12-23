@@ -106,6 +106,52 @@ test('GT side displays sit in the yellow band above the windows',()=>{
   }
 })
 
+test('GT rear section has no LED display and its last row faces the rear',()=>{
+  for(const [id,lengths] of [['5',shortLengths],['2',longLengths]]){
+    const last=Math.max(...gt70Rows(lengths.length).at(-1).map(row=>row[1]))
+    const row=gt70Rows(lengths.length).at(-1).filter(([,z])=>z===last)
+    assert.deepEqual(row.map(([side,,facing])=>[side,facing]),[[-1,1],[1,1]])
+    const {train}=vehicle(id)
+    // Interior displays are the only signs centred on the aisle at this height.
+    const shown=train.cars.map(car=>car.children.some(child=>{
+      const p=child.isMesh&&child.material.map&&child.geometry.attributes.position
+      if(!p)return false
+      for(let i=0;i<p.count;i+=4)if(Math.abs(p.getX(i)+p.getX(i+1))<1e-6&&p.getY(i)>2.5&&p.getY(i+2)<2.65&&
+        p.getZ(i)>.5&&p.getZ(i)<lengths[train.cars.indexOf(car)]-.02)return true
+      return false
+    }))
+    assert.equal(shown[0],true)
+    assert.equal(shown.at(-1),false,id)
+    dispose(train.group)
+  }
+})
+
+test('GT passenger camera sits sideways in the rear section and pans to both ends',()=>{
+  for(const [id,section,side] of [['5',2,-1],['1',2,-1],['2',4,1]]){
+    const {train,mat}=vehicle(id),cam=new T.PerspectiveCamera()
+    train.group.position.set(40,2,-90);train.group.rotation.y=.6
+    train.rideCamera(cam)
+    const car=train.cars[section],local=car.worldToLocal(cam.position.clone())
+    assert.equal(mat.passengerCar,car)
+    assert.ok(local.x*side>.6&&local.x*side<1,id)
+    // The GT8 seat is next to the last door.
+    if(id==='2')assert.ok(Math.abs(local.z-6.093)<1.5)
+    // Dragging to the right turns the view to the left.
+    const [front,rear]=side<0?[...train.panRange].reverse():train.panRange
+    const towards=pan=>{
+      train.rideCamera(cam)
+      cam.rotateY(pan)
+      return cam.getWorldDirection(new T.Vector3()).applyQuaternion(car.getWorldQuaternion(new T.Quaternion()).invert())
+    }
+    // The initial view crosses the aisle and leads towards the front.
+    assert.ok(towards(0).x*side<-.5&&towards(0).z<-.5,id)
+    assert.ok(towards(front).z<-.99,id)
+    assert.ok(towards(rear).z>.99,id)
+    for(const pan of [front,side*.7,rear])assert.ok(Math.abs(towards(pan).y)<1e-6,id)
+    dispose(train.group)
+  }
+})
+
 // Limits are the cost of the plainer model that this one replaced.
 test('GT models stay within their triangle, vertex and draw call budgets',()=>{
   for(const [id,traffic,triangles,vertices,calls] of [
