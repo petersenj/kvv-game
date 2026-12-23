@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { Batch,S,canvas } from '../../rendering/geometry.js'
 import { makeSigns,poster,kiosk,stationClock,departureBoard } from '../../rendering/signage.js'
-import { scheduledDepartures,timetableTime,lineColours } from '../../simulation/timetable.js'
+import { scheduledDepartures,timetableTime } from '../../simulation/timetable.js'
+import { linePaint } from '../../network/line-colors.js'
+import { platformLines } from '../pole-lines.js'
 import { crowd } from '../../passengers/passengers.js'
 import { buildPlazaPeople } from './plaza-people.js'
 import { buildPlazaKvv } from './plaza-kvv.js'
@@ -22,8 +24,7 @@ const forecourt={id:'k89',name:'Hauptbahnhof Vorplatz',surface:true}
 const services=new Map()
 function mainServices(ref){
   if(services.has(ref))return services.get(ref)
-  // The permanent pole plate lists the most frequent destination of each
-  // service. The LED screen beside it follows the actual timetable minute.
+  // The trams waiting at the other tracks show the most frequent service.
   const rows=scheduledDepartures(forecourt.id,{ref,time:-(8*60+12)*60,horizon:1439,limit:1000})
   const entries=new Map()
   for(const {line,target}of rows){
@@ -139,13 +140,16 @@ function stopPlate(ref){
     g.fillStyle='#1b202b';g.font='750 37px Inter';g.fillText('Hauptbahnhof',160,279,266)
     g.font='550 27px Inter';g.fillText('Vorplatz',160,314)
     g.font='720 42px Inter';g.fillText('Gleis '+ref,160,368)
-    for(const [i,[line,dest]] of mainServices(ref).entries()){
-      const y=398+65*i
+    // The permanent plate lists the main lines. The LED screen beside it
+    // follows the actual timetable minute.
+    const rows=platformLines(forecourt.id,ref),pitch=Math.min(65,300/rows.length),scale=pitch/65
+    for(const [i,[line,dest]] of rows.entries()){
+      const y=398+pitch*i
       g.fillStyle='#828079';g.fillRect(20,y-5,280,2)
-      const [colour,text]=lineColours(line)
-      g.fillStyle=colour;g.fillRect(19,y+1,60,55)
-      g.fillStyle=text;g.font='750 31px Inter';g.fillText(line,49,y+43,57)
-      g.fillStyle='#142434';g.font='550 25px Inter';g.fillText(dest,188,y+39,202)
+      const {fill,ink}=linePaint(line)
+      g.fillStyle=fill;g.fillRect(19,y+scale,60,55*scale)
+      g.fillStyle=ink;g.font=`750 ${31*Math.min(1,scale*1.2)}px Inter`;g.fillText(line,49,y+41*scale,57)
+      g.fillStyle='#142434';g.font=`550 ${Math.min(25,31*scale*1.2)}px Inter`;g.fillText(dest,188,y+39*scale,202)
     }
     g.fillStyle='#142434';g.font='650 19px Inter';g.fillText('Karlsruher Verkehrsverbund',160,724,234)
     g.fillStyle='#bd1e28';g.font='900 italic 42px Inter';g.fillText('KVV',160,781)
@@ -157,7 +161,8 @@ function fixtures(b,signs,ref,screen){
   const u=ref<23?-10:-75
   const z=localZ(ref,u)+dir*2.35
   const sign=stopPlate(ref)
-  b.bar([u,plazaLevel(ref,u),z],[u,2.794,z],.05,red,S.steel)
+  // The pole is thicker than the plate and ends at its lower edge.
+  b.bar([u,plazaLevel(ref,u),z],[u,1.793,z],.05,red,S.steel)
   for(const d of [-1,1])signs.add(sign,[u+d*.035,2.642,z],.656,1.705,d*Math.PI/2)
   // Gleis 21 has a narrow gap between the two surveyed shelter roofs.
   const colX=ref===21?-32.33:ref>=23?-71:-13,colZ=localZ(ref,colX)+dir*2.668

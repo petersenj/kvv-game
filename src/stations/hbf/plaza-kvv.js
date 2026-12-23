@@ -3,6 +3,7 @@ import { S } from '../../rendering/geometry.js'
 import { passenger,writePose } from '../../passengers/passengers.js'
 import { createSquare, face, local, print } from './hbf-square-parts.js'
 import { lines } from '../../network/network.js'
+import { linePaint } from '../../network/line-colors.js'
 import { plazaSurvey,plazaTrack,localZ } from './plaza-survey.js'
 
 // Coordinates and heights from OpenStreetMap contributors (ODbL),
@@ -63,7 +64,7 @@ function orientationMap(g,w,h){
     for(const [j,[id,dest,color]] of directions[ref].entries()){
       const top=row+22+j*12.7
       g.fillStyle=color;g.fillRect(461,top,32,12)
-      print(g,id,477,top+6.6,26,'750 11px Inter')
+      print(g,id,477,top+6.6,26,'750 11px Inter',linePaint(id).ink)
       g.textAlign='left';g.font='550 11px Inter';g.fillText(dest,499,top+6.2,185)
     }
   }

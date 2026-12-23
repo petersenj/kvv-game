@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { Batch, S, canvas } from '../../rendering/geometry.js'
 import { kiosk, makeSigns, stationClock } from '../../rendering/signage.js'
-import { departureRows,hasDeparted,scheduledDepartures,timetableClock,timetableDate,timetableTime,lineColours } from '../../simulation/timetable.js'
+import { departureRows,hasDeparted,scheduledDepartures,timetableClock,timetableDate,timetableTime } from '../../simulation/timetable.js'
+import { linePaint } from '../../network/line-colors.js'
 import { roofProfile } from './regional-platforms-structures.js'
 import { hasProfile } from './platform-profile.js'
 import { slabHeight } from './regional-platform-grade.js'
@@ -253,10 +254,10 @@ function shortSchedule(g,rows,date){
   const pitch=Math.min(56,213/rows.length)
   for(const [i,row]of rows.entries()){
     const y=166+(i+.5)*pitch
-    const [colour,ink]=lineColours(row.line)
+    const {fill,ink}=linePaint(row.line)
     if(i%2){g.fillStyle='#f8dd73';g.fillRect(30,y-pitch/2,580,pitch)}
     text(39,y+6,timetableClock((row.minute-492)*60),20)
-    g.fillStyle=colour;g.fillRect(112,y-12,54,24)
+    g.fillStyle=fill;g.fillRect(112,y-12,54,24)
     text(119,y+6,row.line,17,42,ink)
     text(190,y+6,network.stops[row.next]?.[0]||row.target,16,158)
     text(363,y+6,row.target,16,tracks?182:235)
@@ -300,10 +301,10 @@ function timetable(name,columns,location='') {
       if(showTrack)g.fillText('Gleis',x+260,126)
       for(const [j,row]of departures.entries()){
         const top=144+j*16
-        const [colour,text]=lineColours(row.line)
+        const {fill,ink}=linePaint(row.line)
         if(j%2){g.fillStyle='#f8dd73';g.fillRect(x+9,top-12,282,16)}
-        g.fillStyle=colour;g.fillRect(x+61,top-11,34,14)
-        g.textAlign='center';g.fillStyle=text;g.font='700 11px Inter';g.fillText(row.line,x+78,top,32)
+        g.fillStyle=fill;g.fillRect(x+61,top-11,34,14)
+        g.textAlign='center';g.fillStyle=ink;g.font='700 11px Inter';g.fillText(row.line,x+78,top,32)
         g.textAlign='left';g.fillStyle='#19283c';g.font='670 12px Inter'
         g.fillText(timetableClock((row.minute-492)*60),x+14,top)
         g.font='540 11px Inter';g.fillText(row.target,x+103,top,showTrack?150:184)
