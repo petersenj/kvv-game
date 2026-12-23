@@ -171,7 +171,7 @@ export function writePose(person,attributes,x,z,yaw,pace=0,stride=0,time=null) {
       const approach=x-1.38-(person.action.door?.x||0)
       const progress=smooth(.5-approach/.49)
       if(stride||person.steps)boardingSteps(person,pace,stride,yaw,approach,gap,progress)
-      floor+=gap*progress
+      floor+=gap*progress+(person.layout.stairs??0)*smooth((1.12-x+(person.action.door?.x||0))/.36)
     }
     if(p){x=p.x;z=p.z;yaw=p.yaw}
   }

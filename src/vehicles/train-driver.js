@@ -193,7 +193,7 @@ function lowerBody(b,d,seat,hip,sprint){
   },true,S.cab)
 }
 
-export function fitDriver(b,car,mat,kind){
+export function fitDriver(b,car,mat,kind,setback=0){
   const sprint=kind==='sprint',regional=kind==='regional'
   const first=b.p.length
   const seat=sprint?1.3755:1.3415,hip=sprint?2.937:1.296
@@ -213,9 +213,9 @@ export function fitDriver(b,car,mat,kind){
   const at=[0,seat+.633,hip-.074]
   if(regional){
     for(let i=first;i<b.p.length;i+=3){
-      b.p[i]*=.972;b.p[i+1]+=.328;b.p[i+2]=.235+b.p[i+2]*1.136
+      b.p[i]*=.972;b.p[i+1]+=.328;b.p[i+2]=.235+setback+b.p[i+2]*1.136
     }
-    at[1]+=.328;at[2]=.235+at[2]*1.136
+    at[1]+=.328;at[2]=.235+setback+at[2]*1.136
   }
   return driverHead(car,mat,at,kind)
 }
