@@ -7,7 +7,7 @@ import feed from '../data/timetable-data.json' with {type:'json'}
 // Service time is local civil time, independent of the browser's clock or
 // time zone. A new simulation starts on the day of this KVV feed release.
 const origin=8*60+12
-const parent=id=>id?.replace(/^(k\d+)[wens]$/,'$1')
+export const parent=id=>id?.replace(/^(k\d+)[wens]$/,'$1')
 const minutes=time=>origin+Math.floor(time/60)
 export const timetableTime=sim=>sim?.timetableTime??sim?.time??0
 export function nextNightTime(time){

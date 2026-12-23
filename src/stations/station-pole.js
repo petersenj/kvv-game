@@ -1,12 +1,12 @@
 import { canvas,S } from '../rendering/geometry.js'
-import { boardRows } from '../rendering/signage.js'
-import { scheduledDepartures } from '../simulation/timetable.js'
+import { directionLines,platformLines } from './pole-lines.js'
 import { linePaint } from '../network/line-colors.js'
 
 const red=0xb5142e, silver=0x9da5a5
 
 // A waiting tram at the opposite edge can belong to a different branch.
 // A fixed sign names the services at that edge independently of the driver.
+// An empty list marks an arrival platform, undefined one without main lines.
 function services(route,stop,other,ref){
   if(stop.id==='k58'){
     if(ref==='1')return [['5','Rheinhafen'],['17','Rheinhafen'],['S12','Rheinhafen']]
@@ -35,11 +35,12 @@ function services(route,stop,other,ref){
   if(ref&&['k41','k1201','k7','k7n','mu','k611','k3012','k37','k37w','k51','k51w','k51s',
     'k80','k84','k802','k603','k605','k402','k402s','k61','k61e','k62','k62w','k101','k105',
     'k606','k507','k7009','k107'].includes(stop.id)){
-    const calls=scheduledDepartures(stop.id,{ref,horizon:480,limit:60})
-    if(calls.length)return calls.map(q=>[q.line,q.target])
+    const rows=platformLines(stop.id,ref)
+    if(rows.length)return rows
     if((stop.id==='k101'||stop.id==='k105')&&ref.endsWith('a'))return []
   }
-  return boardRows(route,other,stop)
+  const rows=directionLines(route,other,stop)
+  return rows.length?rows:undefined
 }
 
 // Slim anthracite information pillars on Willy-Brandt-Platz.
@@ -93,20 +94,24 @@ export function polePlate(route,stop,other,ref,texture){
     if(stop.sub)text(stop.sub,w*.5,253,20,530,'#263543',w-30)
     const type=/^[AB]$/.test(ref)?'Steig ':'Gleis '
     text(ref?type+ref:'Karlsruher Verkehrsverbund',w*.5,stop.sub?278:261,19,505,'#263543',w-30)
-    const variants=services(route,stop,other,ref)
-    const lines=variants.filter((q,i)=>variants.findIndex(v=>q[0]===v[0])===i)
-    if(!lines.length)text(['k51s','k101','k105'].includes(stop.id)?'Ersatzhaltestelle':'Nur Ausstieg',w*.5,333,26,670,'#263543',w-38)
-    for(let i=0;i<=3;i++){
-      const y=298+i*71
-      g.fillStyle='#80918e';g.fillRect(10,y,w-20,1.8)
+    const listed=services(route,stop,other,ref),lines=listed||[]
+    if(!lines.length)text(['k51s','k101','k105'].includes(stop.id)?'Ersatzhaltestelle':
+      listed?'Nur Ausstieg':'Kein Linienverkehr',w*.5,333,26,670,'#263543',w-38)
+    // Up to three lines have the full row height. Longer lists share the
+    // space above the KVV emblem.
+    const pitch=Math.min(71,242/lines.length),scale=Math.min(1,pitch/46)
+    for(let i=0;i<Math.max(4,lines.length);i++){
+      const y=298+i*pitch
+      if(y<545){g.fillStyle='#80918e';g.fillRect(10,y,w-20,1.8)}
       if(!lines[i])continue
       const [id,end]=lines[i]
       const {fill,ink}=linePaint(id)
       g.fillStyle=fill
-      g.beginPath();g.roundRect(23,y+15,66,42,id.startsWith('S')?17:4);g.fill()
-      text(id,56,y+37,29,770,ink,57)
+      const middle=y+pitch*.5+.9,height=42*scale
+      g.beginPath();g.roundRect(23,middle-height*.5,66,height,(id.startsWith('S')?17:4)*scale);g.fill()
+      text(id,56,middle+scale,29*scale,770,ink,57)
       g.textAlign='left'
-      text(end,98,y+36,21,520,'#233342',w-116)
+      text(end,98,middle+scale,Math.min(21,29*scale),520,'#233342',w-116)
       g.textAlign='center'
     }
     g.fillStyle='#ab192e'

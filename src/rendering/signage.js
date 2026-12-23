@@ -121,21 +121,6 @@ export function wallSign(stop) {
     if(stop.sub) { g.font='540 65px Barlow';g.fillText(stop.sub.toLocaleUpperCase('de'),w/2,170,1050) }
   })
 }
-// The enamel stop plates list routes, independent of the current time.
-export function boardRows(route,other,stop) {
-  const rows=[[route.id,(other?route.opposite:route.destination)||'Sonderfahrt']]
-  const i=stop?.index,neighbor=route.stops?.[i+(other?-1:1)]
-  if(neighbor)for(const line of lines){
-    if(line.id===route.key||line.id===route.id||rows.length===3)continue
-    const direction=[line.stops,line.back].findIndex(path=>
-      path.some((id,j)=>id===stop.id&&path[j+1]===neighbor.id))
-    if(direction<0)continue
-    const id=line.id.split(' ')[0]
-    if(!rows.some(([key])=>key===id))rows.push([id,line.ends[direction]])
-  }
-  return rows
-}
-
 // The Kombilösung uses wide LCD panels with a red station header. Keep the
 // shared line badge colours and enough space for long names.
 function tunnelMonitor(route,other,texture,stop,ref,sim){
