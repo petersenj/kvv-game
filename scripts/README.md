@@ -80,6 +80,8 @@ das Vorhandensein einer tatsächlichen Markierung müssen vor der Übernahme
 an jeder Haltestelle geprüft werden. Der Offline-Test lautet
 `python -m unittest discover -s tests -p test_stop_markers.py`.
 
+An der Kußmaulstraße fehlt in OSM am Straßenabschnitt 28425086 das Tag `embedded_rails=tram`. [sidetracks-graph.js](../src/network/sidetracks-graph.js) ergänzt die Asphaltfläche zur Laufzeit. `build-traffic.py` legt grundsätzlich keine Fahrspuren auf Gleise. Die Spur stadteinwärts auf der Moltkestraße steht deshalb gesondert in [street-tracks.js](../src/world/traffic/street-tracks.js). Autos halten dort Abstand zur Bahn. Das Gleis stadtauswärts bleibt für Autos gesperrt. Die Markierungen sind nach einem Luftbild geschätzt.
+
 Die Weinweg-Unterführung ist aus den OSM-Gleisen 98241445 und 98241447 abgeleitet. Ihre Gleishöhe und die Rampen sind geschätzt, da das Höhenraster dort die Straße über den Gleisen erfasst.
 
 An der Autobahnbrücke vor Untermühlstraße gleicht [durlach-underpass.js](../src/world/roads/durlach-underpass.js) das geschätzte Profil der abgesenkten Fahrbahn und des Geländes zur Laufzeit an. Die Anpassung wird auch nach einem Neuimport angewendet.

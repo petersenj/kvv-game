@@ -72,5 +72,7 @@ export function padEnd(x,z,stop,dir,count){
   if(stop.id==='k501'&&stop.loop)return dir<0?225:66
   if(stop.id==='k605'&&stop.loop)return dir<0?158:55
   if(stop.loop)return Math.min(count,walked,stop.loop.length+(stop.id==='k18'?127:96))
+  // S7 and S8 end at Tullastraße, but the rails go on past the 2b stop board.
+  if(stop.id==='k7'&&dir>0)return Math.max(40,Math.min(walked,122))
   return dir<0?Math.max(41,Math.min(walked,122)):Math.max(9,Math.min(walked,122))
 }

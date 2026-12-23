@@ -33,6 +33,8 @@ as evidence of a real-world sign.
   confirmed, place it at the corresponding position and incline it 45 degrees
   towards the approaching train. Its reverse is an opaque black rectangle.
   Otherwise document any illustrative marker and the uncertainty.
+- That incline applies underground. At surface platforms, show a generic
+  stop position without a mapped sign as a white marking flat on the track.
 
 For later reviews, `scripts/build-stop-markers.py` exports candidate Sh 7
 and Ne 5 boards and tram/light-rail/train stop-position nodes from the OSM
@@ -139,7 +141,41 @@ positions and captions are from OpenStreetMap nodes
 [4109319608](https://www.openstreetmap.org/node/4109319608) and
 [13263987748](https://www.openstreetmap.org/node/13263987748). These four
 tram boards are included separately from the railway signal snapshot; their
-lateral placement is adjusted to the simulated track.
+lateral placement is adjusted to the simulated track. The decorative green
+light at the platform end is left out here, because it hid the 2S board.
+
+## Tullastraße/Alter Schlachthof
+
+Every regular platform has a mapped Sh 7 board (OSM data retrieved on
+23 December 2026). The platform section used by the service selects the board
+on the Durlacher Allee platforms. No separate single-unit position is mapped
+for platform 2a, so all trams use its 2T board. The depot tracks are not
+covered. The decorative light is left out where it would hide a board.
+
+| Platform | Board |
+| --- | --- |
+| 1a, westbound, 34 cm | [Uncaptioned](https://www.openstreetmap.org/node/11255774184) |
+| 1b, westbound, 55 cm | [2S](https://www.openstreetmap.org/node/1135823845) |
+| 2a, eastbound, 34 cm | [2T](https://www.openstreetmap.org/node/4210719696) |
+| 2b, eastbound, 55 cm | [Uncaptioned](https://www.openstreetmap.org/node/11255778574) |
+| 3, Tullastraße southbound | [Uncaptioned](https://www.openstreetmap.org/node/11255774183) |
+| 4, Tullastraße northbound | [ST](https://www.openstreetmap.org/node/3665155931) |
+
+## Mühlburger Tor (Kaiserallee)
+
+No Sh 7 or Ne 5 board is mapped on the east-west platforms, only stop
+positions. Trains stop with the nose at the position of their platform
+section, shown as a flat white marking. The captions are illustrative.
+
+| Platform | Position |
+| --- | --- |
+| 1a, westbound, 34 cm | [NF](https://www.openstreetmap.org/node/3170124330) |
+| 1b, westbound, 55 cm | [2S](https://www.openstreetmap.org/node/2287858756) |
+| 2a, eastbound, 34 cm | [NF](https://www.openstreetmap.org/node/1637996711) |
+| 2b, eastbound, 55 cm | [2S](https://www.openstreetmap.org/node/2287858751), moved 2.2 m ahead |
+
+At the mapped 2b position the last door of a coupled regional train would be
+about 2 m behind the raised platform, so the game's point is 2.2 m farther on.
 
 ## Line 1: Mühlburger Tor (Grashofstraße)–Neureut-Heide
 
@@ -168,6 +204,59 @@ platform outline. Both Grashofstraße platforms have been extended in the
 game to approximately that board, as requested. At the mapped stop targets,
 a coupled GT6 fits and all its doors can open in both directions. The
 extended platform outlines are estimates, not verified OSM outlines.
+
+## Line 2: Yorckstraße–Knielingen Nord
+
+All platforms were checked against live OpenStreetMap data retrieved on
+23 December 2026. Mapped Sh 7 boards stand beside the track. No Ne 5 board
+was found on this stretch. Where only a generic tram or light-rail stop
+position is mapped, the train stops with its nose at that position and the
+game shows a white marking lying flat between the rails, without the
+45-degree incline used underground. The nodes do not prove such markings
+exist, and the captions are illustrative: NF and 2S for vehicle-specific
+positions, H for shared ones and H 1 for an inferred single-unit position.
+
+At Yorckstraße two of the three tracks have separate positions. The nearer
+one is tagged for tram and light rail with a 34 cm platform and is used by
+low-floor trams and by S1, S11 and S2. The farther one is tagged for light
+rail only with a 55 cm platform and is used by the regional vehicles.
+
+| Yorckstraße platform | NF | 2S |
+| --- | --- | --- |
+| 1, westbound | [position](https://www.openstreetmap.org/node/30030050) | [position](https://www.openstreetmap.org/node/12529534387) |
+| 2, eastbound | [position](https://www.openstreetmap.org/node/1637997552) | [position](https://www.openstreetmap.org/node/12529534386) |
+| 3, towards Moltkestraße | [shared position](https://www.openstreetmap.org/node/1637997565) | shared |
+
+| Station | Outbound (Knielingen Nord/Hochstetten) | Towards the city |
+| --- | --- | --- |
+| Moltkestraße, Franz-Lust-Straße (platforms 1/2) | [Sh 7 on signal](https://www.openstreetmap.org/node/6301905053) | [Sh 7](https://www.openstreetmap.org/node/6301905052) |
+| Moltkestraße, S1/S11 (platforms 3/4) | [position](https://www.openstreetmap.org/node/1744240422) single; [2T](https://www.openstreetmap.org/node/6302002979) | [Sh 7](https://www.openstreetmap.org/node/6302002981) |
+| Kußmaulstraße | [Sh 7](https://www.openstreetmap.org/node/6301905057) | [Sh 7](https://www.openstreetmap.org/node/6301905056) |
+| Hertzstraße | [Sh 7](https://www.openstreetmap.org/node/6301826865) | [Sh 7](https://www.openstreetmap.org/node/6301826864) |
+| Feierabendweg | [Sh 7](https://www.openstreetmap.org/node/6301826867) | [Sh 7](https://www.openstreetmap.org/node/6301816244) |
+| Neureuter Straße | [Sh 7](https://www.openstreetmap.org/node/6301816252) | [Sh 7](https://www.openstreetmap.org/node/6301816251) |
+| Knielingen Siemensallee | [Sh 7](https://www.openstreetmap.org/node/6301816263) | [Sh 7](https://www.openstreetmap.org/node/6301816262) |
+| Knielingen Sudetenstraße | [position](https://www.openstreetmap.org/node/8176988996) | [position](https://www.openstreetmap.org/node/8176988997) |
+| Knielingen Pionierstraße | [position](https://www.openstreetmap.org/node/8176988998) | [position](https://www.openstreetmap.org/node/8176988999) |
+| Knielingen Egon-Eiermann-Allee | [position](https://www.openstreetmap.org/node/8174262322) | [position](https://www.openstreetmap.org/node/8174262321) |
+| Knielingen Nord (loop) | [position](https://www.openstreetmap.org/node/7600180592) | [position](https://www.openstreetmap.org/node/7600180592) |
+
+At Moltkestraße platform 3 the board's 2T caption is entered in OSM's sign
+height tag; it is read as a caption. The first board on platform 1 shares its
+mast with a mapped signal.
+
+The user corrected five of these nodes in OSM on 23 December 2026. The game
+uses the corrected nodes for Kußmaulstraße towards the city (far edge of the
+platform) and for the low-floor stops at Yorckstraße platforms 1 and 2 (start
+of the ramp to the raised section). The two high-floor nodes at Yorckstraße
+are mapped 2.3 m and 4.8 m past the 55 cm platform outlines
+([platform 1](https://www.openstreetmap.org/way/1062049942),
+[platform 2](https://www.openstreetmap.org/way/1062049943)). By local
+observation that stop is at the platform edge, so the game stops there.
+
+Platform 3 has no mapped raised section and keeps its OSM position. With
+these corrections, all doors of the scheduled trains are released at every
+stop in this section, including coupled S1/S11 trains.
 
 ## S1/S11: Knielinger Allee–Hochstetten
 

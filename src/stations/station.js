@@ -3,6 +3,7 @@ import { crowd,plannedDoorPositions } from '../passengers/passengers.js'
 import { doorCentersFor, getDoorOffsets } from '../vehicles/train.js'
 import { regionalVehicle } from '../vehicles/vehicle-layout.js'
 import { stationProfiles } from './tram/station-profile.js'
+import { kussmaulMarkings } from './tram/station-kussmaul.js'
 import { surfacePlatform,lawn } from './tram/station-surface.js'
 import { polePlate } from './station-pole.js'
 import { buildTunnel } from './tunnel/station-tunnel.js'
@@ -31,6 +32,25 @@ export function trackStopMarkers(root,frame,markings){
     marker.add(new T.Mesh(marker.geometry,new T.MeshBasicMaterial({color:0x000000,side:T.BackSide})))
     marker.name=text
     marker.userData.sourceId=source.id
+  }
+}
+
+// Painted on the surface between the rails, without the tunnel plates' tilt.
+export function flatStopMarkers(root,track,stop,marks){
+  if(!marks.length)return
+  const frame=stationFrame(track,stop)
+  for(const {id,text,offset,lateral,yaw} of marks){
+    const map=canvas(512,256,g=>{
+      g.fillStyle='#eeeeea';g.fillRect(0,0,512,256)
+      g.fillStyle='#151b20';g.textAlign='center';g.textBaseline='middle'
+      g.font='bold 190px Arial';g.fillText(text,256,136)
+    })
+    const p=frame.project(lateral,-offset,yaw)
+    // Above paved track at .041 m, but below the rail heads at .063 m.
+    const marker=decal(root,map,[p.x,p.y+.05,p.z],1,.5,p.yaw,-Math.PI/2+(yaw?-p.pitch:p.pitch),false)
+    marker.material.side=T.FrontSide
+    marker.name=text
+    marker.userData.sourceId=id
   }
 }
 
@@ -88,13 +108,14 @@ export function buildStation(track,stop,mat,trainTrack=track) {
     }
     tunnel.add(profile,{screen,map,prints,machine})
   }
+  if(stop.id==='k521')kussmaulMarkings(root,track,stop,mat.main)
   // Stop marker and signal next to the departure end of the platform.
   root.userData.marker = new T.Group()
   root.add(root.userData.marker)
   const h=new StationBatch(frame)
   const offset=stopBoardOffset(trainTrack,stop,active)
   const sources=stopBoardSources(trainTrack,stop)
-  const positionSources=sources?.single?.kind==='position'&&sources?.coupled?.kind==='position'
+  const positionSources=!surface&&sources?.single?.kind==='position'&&sources?.coupled?.kind==='position'
   const fallback=sources&&(sources.single&&sources.coupled||bay&&offset!==null)?null:
     offset!==null?estimatedBoardOffset(track,stop,active):null
   const signalX=bay?.signalX??side*1.963
@@ -119,6 +140,7 @@ export function buildStation(track,stop,mat,trainTrack=track) {
       }
     }
     trackStopMarkers(root.userData.marker,frame,markings)
+    flatStopMarkers(root.userData.marker,track,stop,sources.ground)
   }
   if(bay&&sources?.coupled?.kind==='position'){
     const source=sources.coupled,base=track.frame(stop.pos),at=stop.pos+source.offset
@@ -140,7 +162,11 @@ export function buildStation(track,stop,mat,trainTrack=track) {
     }
     if(!active.signOnly||offset!==null)h.mesh(mat.main,root.userData.marker)
   }
-  if(!bay?.arrival&&!active.signOnly&&!(sources?.single?.flags&tramMainSignal)){
+  // This light is scenery. Leave it out where it would stand in front of a
+  // mapped H board and hide it from the driver.
+  const hidesBoard=['go','k7','k7n'].includes(stop.id)&&sources?.sites.some(site=>
+    Math.abs(signalZ+site.offset+stopBoardLead-3)<5)
+  if(!bay?.arrival&&!active.signOnly&&!hidesBoard&&!(sources?.single?.flags&tramMainSignal)){
     b.box(signalX,1.62,signalZ,.115,2.65,.115,steel,S.steel)
     b.box(signalX,2.91,signalZ,.433,.72,.272,0x141b1f)
     b.bar([signalX,2.768,signalZ+.15],[signalX,2.768,signalZ+.17],.121,0x50ffab,S.light,16)

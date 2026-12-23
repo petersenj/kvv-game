@@ -13,10 +13,10 @@ import {atPlatform,platformSignalZ,releaseAt,stopBoardLead,stopBoardOffset,stopB
 import {hasRegionalPlatforms,platformSide} from '../src/stations/regional/regional-platforms-data.js'
 import {stationProfiles} from '../src/stations/tram/station-profile.js'
 import {StationBatch,stationFrame} from '../src/stations/station-geometry.js'
-import {buildStation,trackStopMarkers} from '../src/stations/station.js'
+import {buildStation,flatStopMarkers,trackStopMarkers} from '../src/stations/station.js'
 import {tunnelPlan} from '../src/stations/tunnel/station-tunnel-plan.js'
 import {dispose} from '../src/rendering/geometry.js'
-import {tramGroundBoard,tramStopBoards} from '../src/data/tram-stop-boards.js'
+import {surfaceStopPositions,tramGroundBoard,tramStopBoards} from '../src/data/tram-stop-boards.js'
 import {signalAlignment,signalTiles} from '../src/track/infrastructure/rail-signals-route.js'
 import {signalModels} from '../src/track/infrastructure/rail-signals-models.js'
 
@@ -570,8 +570,89 @@ test('S1 and S11 use reviewed boards and platform signals for each vehicle lengt
           assert.equal(align(sites.get(id))?.singleBoard,true,String(id))
       }
     }
-    assert.equal(stopBoardOffset(coupled.track,service.stops.find(s=>s.id==='k1101')),null)
   }
+})
+
+test('Yorckstraße to Knielingen Nord uses mapped Sh 7 boards and stop positions',()=>{
+  // Service, direction, then stop with the single/low-floor and longer/regional source.
+  const branch=[['k521',6301905057,6301905056],['k522',6301826865,6301826864],
+    ['k523',6301826867,6301816244],['k524',6301816252,6301816251],['k525',6301816263,6301816262],
+    ['k237',8176988996,8176988997],['k238',8176988998,8176988999],['k239',8174262322,8174262321],
+    ['k240',7600180592,7600180592]]
+  const cases=[]
+  for(const [id,north,south] of branch)cases.push(['2',false,id,north,north],['2',true,id,south,south])
+  cases.push(['2',false,'k41',1637997565,1637997565],['2',true,'k41',1637997552,12529534386],
+    ['3',false,'k41',30030050,12529534387],['3',true,'k41',1637997552,12529534386],
+    ['S1',false,'k41',1637997552,12529534386],['S1',true,'k41',1637997565,1637997565],
+    ['S5',false,'k41',1637997552,12529534386],['S5',true,'k41',30030050,12529534387],
+    ['2',false,'k1101',6301905053,6301905053],['2',true,'k1101',6301905052,6301905052],
+    ['S1',true,'k1101',1744240422,6302002979],['S1',false,'k1101',6302002981,6302002981])
+  const rows=new Map([...tramStopBoards,...surfaceStopPositions].map(row=>[row[0],row]))
+  const sites=new Map([...signalTiles().values()].flat().map(site=>[site.id,site]))
+  for(const [key,reverse,id,single,coupled] of cases){
+    const label=[key,reverse,id].join(' ')
+    const sim=new Simulation(route(lines.findIndex(line=>line.id===key),reverse))
+    const stop=sim.service.stops.find(s=>s.id===id),sources=stopBoardSources(sim.track,stop)
+    assert.equal(sources?.single?.id,single,label)
+    assert.equal(sources?.coupled?.id,coupled,label)
+    const align=signalAlignment(sim.track)
+    for(const source of [sources.single,sources.coupled]){
+      const row=rows.get(source.id),board=row[6]==='sh7'
+      const frame=sim.track.frame(stop.pos+source.offset+(board?stopBoardLead:0))
+      assert.ok(Math.hypot(frame.x-row[1]/100,frame.z-row[2]/100)<.7,label+' position')
+      if(board)assert.ok(align(sites.get(source.id))?.active,label+' visible board')
+    }
+    const high=sources.byVehicle?regionalVehicle(sim.service):coupledVehicle(sim.service)
+    const target=stopTarget(sim.track,stop)
+    assert.ok(Math.abs(target-stop.pos-(high?sources.coupled:sources.single).offset)<.01,label+' target')
+    assert.ok(atPlatform(stop,target,false,sim.track),label)
+    const doors=doorCentersFor(sim.service)
+    const mask=releaseAt(sim.track,stop,target,doors,platformSide(sim.track,stop))
+    assert.equal(mask,(1<<doors.length)-1,label+' doors')
+    const {active}=stationProfiles(sim.track,stop,false),nose=stop.pos-target
+    if(id==='k41'&&sources.byVehicle){
+      if(high)assert.ok(Math.abs(nose-active.minZ)<.6,label+' at the platform edge')
+      else assert.ok(active.height(nose+3)<.43&&active.height(nose-4)>.55,label+' at the start of the ramp')
+    }
+  }
+})
+
+test('Surface stop positions are white markings lying flat on each track',t=>{
+  const previous=globalThis.document
+  t.after(()=>{
+    if(previous===undefined)delete globalThis.document
+    else globalThis.document=previous
+  })
+  const fills=[],context={fillRect(){fills.push(this.fillStyle)},fillText(){}}
+  globalThis.document={createElement:()=>({getContext:()=>context})}
+  const rows=new Map(surfaceStopPositions.map(row=>[row[0],row]))
+  for(const [key,reverse,id,expected] of [
+    ['2',false,'k41',{30030050:'NF',12529534387:'2S',1637997552:'NF',12529534386:'2S',1637997565:'H'}],
+    ['3',true,'k41',{30030050:'NF',12529534387:'2S',1637997552:'NF',12529534386:'2S',1637997565:'H'}],
+    ['S1',true,'k1101',{1744240422:'H 1'}],['S1',false,'k1101',{1744240422:'H 1'}],
+    ['2',false,'mu',{3170124330:'NF',2287858756:'2S',1637996711:'NF',2287858751:'2S'}],
+    ['2',false,'k238',{8176988998:'H',8176988999:'H'}],['2',true,'k240',{7600180592:'H'}]
+  ]){
+    const sim=new Simulation(route(lines.findIndex(line=>line.id===key),reverse))
+    const stop=sim.service.stops.find(s=>s.id===id),base=sim.track.frame(stop.pos),root=new T.Group()
+    flatStopMarkers(root,sim.track,stop,stopBoardSources(sim.track,stop).ground)
+    assert.deepEqual(Object.fromEntries(root.children.map(m=>[m.userData.sourceId,m.name])),expected,key+' '+id)
+    for(const marker of root.children){
+      const row=rows.get(marker.userData.sourceId),{x,z}=marker.position
+      const east=base.x+x*base.c-z*base.b,south=base.z+x*base.b+z*base.c
+      assert.ok(Math.hypot(east-row[1]/100,south-row[2]/100)<.5,key+' '+marker.name)
+      const normal=new T.Vector3(0,0,1).applyQuaternion(marker.quaternion)
+      assert.ok(normal.y>.99,'marking is flat')
+      const rise=marker.position.y-(sim.track.frame(stop.pos+stopBoardSources(sim.track,stop).ground
+        .find(mark=>mark.id===marker.userData.sourceId).offset).y-base.y)
+      assert.ok(rise>.043&&rise<.063,'marking is above paving and below the rail heads')
+      // The caption reads upright for a train on that track.
+      const up=new T.Vector3(0,1,0).applyQuaternion(marker.quaternion)
+      const a=row[3]/10000,dx=up.x*base.c-up.z*base.b,dz=up.x*base.b+up.z*base.c
+      assert.ok(dx*Math.sin(a)-dz*Math.cos(a)>.99,'caption faces its own trains')
+    }
+  }
+  assert.ok(fills.length&&fills.every(color=>color==='#eeeeea'))
 })
 
 test('S1 and S11 preserve the stopping position through the Hochstetten loop',()=>{
@@ -966,14 +1047,42 @@ test('Both Grashofstraße platforms reach the northbound 2T board and fit a coup
   }
 })
 
-test('Mühlburger Tor non-Grashofstraße platforms do not use the line 1 boards',()=>{
-  const line=lines.find(item=>item.id==='S5')
-  for(const [ids,reverse] of [[line.stops,false],[line.back,true]]){
-    const service=makeService(ids,line.id,0,reverse),track=new Track(service)
-    const stop=service.stops.find(s=>s.id==='mu')
-    assert.ok(stop&&!stop.north)
-    assert.equal(stopBoardSources(track,stop),null)
-    assert.equal(stopBoardOffset(track,stop),null)
+test('Mühlburger Tor and Tullastraße stop at the mapped point of their platform section',()=>{
+  const rows=new Map([...tramStopBoards,...surfaceStopPositions].map(row=>[row[0],row]))
+  const sites=new Map([...signalTiles().values()].flat().map(site=>[site.id,site]))
+  // Line, direction, stop, platform, target node.
+  for(const [key,reverse,id,code,node] of [
+    ['2',false,'mu','1a',3170124330],['S1',true,'mu','1a',3170124330],
+    ['S2 Hauptbahnhof - Messe',false,'mu','1a',3170124330],
+    ['2',true,'mu','2a',1637996711],['S1',false,'mu','2a',1637996711],
+    ['S5',true,'mu','1b',2287858756],['S5',false,'mu','2b',2287858751],
+    ['1',false,'k7','1a',11255774184],['18',true,'k7','1a',11255774184],
+    ['1',true,'k7','2a',4210719696],['5',true,'k7','2a',4210719696],
+    ['S4',true,'k7','1b',1135823845],['S5',true,'k7','1b',1135823845],
+    ['S4',false,'k7','2b',11255778574],['S5',false,'k7','2b',11255778574],
+    ['S7',true,'k7','2b',11255778574],['S8',true,'k7','2b',11255778574],
+    ['17',false,'k7n','3',11255774183],['S2',false,'k7n','3',11255774183],
+    ['18',true,'k7n','4',3665155931],['S2',true,'k7n','4',3665155931],['5 Gleis 43',true,'k7n','4',3665155931]
+  ]){
+    const label=[key,reverse,id].join(' ')
+    // Start next to the stop; long lines load only a part of their track.
+    const index=lines.findIndex(line=>line.id===key),at=route(index,reverse).ids.indexOf(id)
+    const sim=new Simulation(route(index,reverse,Math.max(0,at-1)),true)
+    const stop=sim.service.stops[at],sources=stopBoardSources(sim.track,stop)
+    assert.equal(stop.platformCode,code,label)
+    assert.ok(stopTarget(sim.track,stop)+stopBoardLead+5<sim.track.finish,label+' stops on the track')
+    const row=rows.get(node),board=row[6]==='sh7',target=stopTarget(sim.track,stop)
+    const frame=sim.track.frame(target+(board?stopBoardLead:0))
+    // The smoothed track can lie up to 2 m beside the mapped one, but not along it.
+    const dx=row[1]/100-frame.x,dz=row[2]/100-frame.z
+    assert.ok(Math.abs(dx*frame.b-dz*frame.c)<.1,label+' position along the track')
+    assert.ok(Math.hypot(dx,dz)<2,label+' position')
+    if(board)assert.ok(signalAlignment(sim.track)(sites.get(node))?.active,label+' visible board')
+    else assert.ok(sources.ground.some(mark=>mark.id===node&&mark.lateral===0),label+' marking between its rails')
+    const doors=doorCentersFor(sim.service)
+    assert.equal(releaseAt(sim.track,stop,target,doors,platformSide(sim.track,stop)),(1<<doors.length)-1,label+' doors')
+    const {active}=stationProfiles(sim.track,stop,regionalVehicle(sim.service))
+    assert.ok(Math.abs(active.height(doors[0]+stop.pos-target)-(code.endsWith('b')?.62:.41))<.02,label+' section')
   }
 })
 
