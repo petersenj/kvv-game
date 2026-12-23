@@ -292,7 +292,7 @@ export function dualSide(b,glass,group,car,d,start,end,openings,sign,logos,pane,
   }
   // Dark end frame around the gangway, visible where a bend opens the joint.
   for(const z of [car===0?null:start-.002,car===2?null:end+.002])if(z!==null){
-    box(1.215,1.82,z,.09,2.52,.03,rubber,S.rubber)
+    box(1.215,1.86,z,.09,2.6,.03,rubber,S.rubber)
     box(.5,3.23,z,1.0,.24,.024,rubber,S.rubber)
     box(.29,3.49,z,.58,.3,.024,rubber,S.rubber)
   }
