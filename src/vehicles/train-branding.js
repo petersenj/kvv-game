@@ -17,7 +17,7 @@ export function avgMark(dark=false){
 
 export function makeLettering(id,white=true) {
   return canvas(512,230,(g,w,h)=>{
-    g.fillStyle=white?'#f8f8f6':'#202b34'
+    g.fillStyle=typeof white==='string'?white:white?'#f8f8f6':'#202b34'
     if (id) {
       g.textBaseline='middle';g.textAlign='center';g.font='720 201px "Inter", sans-serif'
       g.fillText(id,w/2,h/2,w)

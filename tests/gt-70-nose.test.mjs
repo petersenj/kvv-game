@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {Batch,dispose} from '../src/rendering/geometry.js'
-import {gt70Front,gt70Wiper} from '../src/vehicles/models/gt-70-nose.js'
+import {gt70Front,gt70Wiper,surfaceDepth} from '../src/vehicles/models/gt-70-nose.js'
 
 function nose(tail,traffic){
   const previous=globalThis.document
@@ -57,14 +57,14 @@ test('GT lower bumper projects beneath the lights and curves across its wider fa
   for(const traffic of [false,true]){
     const {group,mat,hit}=nose(false,traffic)
     const centre=hit(0,.60,mat.main),left=hit(-.9,.60,mat.main),right=hit(.9,.60,mat.main)
-    const outerLeft=hit(-1.20,.60,mat.main),outerRight=hit(1.20,.60,mat.main)
+    const outerLeft=hit(-1.12,.60,mat.main),outerRight=hit(1.12,.60,mat.main)
     const upper=hit(0,1.10,mat.main),skirt=hit(0,.30,mat.main)
     assert.ok(centre&&left&&right&&outerLeft&&outerRight&&upper&&skirt)
     assert.ok(centre.point.z<upper.point.z-.035)
     assert.ok(skirt.point.z<.015)
     assert.ok(left.point.z-centre.point.z>.06)
     assert.ok(Math.abs(left.point.z-right.point.z)<.001)
-    assert.ok(outerLeft.point.z<.2&&outerRight.point.z<.2)
+    assert.ok(outerLeft.point.z-left.point.z>.12&&outerRight.point.z-right.point.z>.12,'bevelled ends')
     dispose(group)
   }
 })
@@ -162,9 +162,27 @@ test('GT wiper follows the curved windscreen and returns to rest',()=>{
   for(let i=0;i<rest.length;i+=3){
     const [x,y,z]=rest.slice(i,i+3),u=position.getX(i/3),v=position.getY(i/3)
     if(y>=1.17&&v>=1.17)
-      assert.ok(Math.abs(position.getZ(i/3)-z-.23*(v-y)-.065*(u*u-x*x))<.00001)
+      assert.ok(Math.abs(position.getZ(i/3)-z-surfaceDepth(u,v)+surfaceDepth(x,y))<.00001)
   }
   wipe(0)
   assert.deepEqual(position.array,rest)
   dispose(car)
+})
+
+test('GT ends taper in plan and lean back progressively above the bumper',()=>{
+  for(const tail of [false,true])for(const traffic of [false,true]){
+    const {group,mat,hit}=nose(tail,traffic)
+    const body=group.children.find(child=>child.isMesh&&child.material===mat.main)
+    const width=(side,z,y=.9)=>Math.abs(new T.Raycaster(new T.Vector3(side*3,y,z),new T.Vector3(-side,0,0),0,2.5)
+      .intersectObject(body)[0].point.x)
+    for(const side of [-1,1]){
+      const [front,middle,back]=[.3,.65,1.04].map(z=>width(side,z))
+      assert.ok(front<middle-.03&&middle<back-.02&&back-front>.12,`${front}, ${middle}, ${back}`)
+      assert.ok(Math.abs(back-1.308)<.01,'flush with the body side')
+    }
+    const [low,centre,high]=[1.6,2.1,2.6].map(y=>hit(.5,y,mat.glazing).point.z)
+    assert.ok(high-centre>1.5*(centre-low),'the lean increases towards the roof')
+    assert.ok(hit(0,1.12,mat.main).point.z<low-.15,'the bumper projects in front of the glass')
+    dispose(group)
+  }
 })

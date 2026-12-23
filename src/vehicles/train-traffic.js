@@ -1,5 +1,6 @@
 import { Batch, S, decal } from '../rendering/geometry.js'
 import { sideDisplay } from './vehicle-layout.js'
+import { cantrail,fairing,gt70Display,roofSpan,roofTop,signMesh,singleArm } from './models/gt-70-body.js'
 
 // Passing and parked trains keep their full nose contours, glazing, number
 // and destination. Fixed door outlines and a common window belt replace
@@ -46,7 +47,8 @@ export function trafficCab(b,tail){
   }
 }
 
-export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows=null,rightOnly=false){
+export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows=null,gt70=null){
+  const rightOnly=!!gt70
   const mid=(c+a)/2,len=c-a,h=regional?.2:0
   const sill=regional?1.445:1.168,rail=regional?2.894:2.603
   const roof=regional?3.336:3.309,redLine=regional?.789:rightOnly?.65:.51
@@ -55,9 +57,16 @@ export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows
   b.box(0,.333+h,mid,2.532,.171,len,0x383e44,S.cab)
   b.box(0,.279,mid,2.017,.301,len-.421,0x161b22,S.rubber)
   b.box(0,rail+.214,mid,2.528,.329,len,0xbbbdbb,S.cab)
-  b.box(0,roof+.023,mid,2.217,.143,len,0x57616a,S.steel)
-  b.box(0,roof+.156,mid,1.776,.186,len*.63,0x657077,S.steel)
+  if(gt70){
+    const top=roofTop(gt70.len)
+    b.loft(roofSpan(car,a,c,gt70.len).map(z=>[[-1.285,cantrail,z],[-1.08,top,z],[1.08,top,z],[1.285,cantrail,z]]),fairing,S.paint,false)
+    if(len>3.5)b.box(0,top+.08,mid,1.62,.16,len*.5,0x353c41,S.steel)
+  }else{
+    b.box(0,roof+.023,mid,2.217,.143,len,0x57616a,S.steel)
+    b.box(0,roof+.156,mid,1.776,.186,len*.63,0x657077,S.steel)
+  }
   const display=car===1?(len>8?mid:null):!regional&&(windows||len<11.5)?sideDisplay(car,a,c,openings):null
+  const displays=[]
   for(const d of [-1,1]){
     const sideOpenings=rightOnly&&d<0?[]:openings
     const sideWindows=rightOnly&&d<0?closedDoorWindows(windows,openings):windows
@@ -77,7 +86,7 @@ export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows
     box(1.261,sill+.026,mid,.093,.074,len,rim,S.rubber)
     box(1.262,rail-.042,mid,.098,.095,len,rim,S.rubber)
     box(.724,rail+.033,mid,.234,.035,len-.237,0xf5ebd6,S.light)
-    const edge=[[1.306,rail],[1.317,rail+.034],[1.298,roof-.126],[1.197,roof],[1.028,roof+.019]]
+    const edge=rightOnly?[[1.306,rail],[1.313,rail+.034],[1.304,2.98],[1.285,cantrail]]:[[1.306,rail],[1.317,rail+.034],[1.298,roof-.126],[1.197,roof],[1.028,roof+.019]]
     b.loft([a,c].map(z=>edge.map(([w,y])=>[d*w,y,z])),yellow,S.paint,false)
     const x=1.285*d
     if(!sideWindows)glass.quad([x,sill,a],[x,rail,a],[x,rail,c],[x,sill,c],0x172731,S.glass)
@@ -88,14 +97,16 @@ export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows
         Array.from({length:n},(_,j)=>[lo+(hi-lo)*j/n,lo+(hi-lo)*(j+1)/n])
       if(sideWindows)for(const [from,to] of windowWallSpans(lo,hi,panes))
         box(1.235,(sill+rail)*.5,(from+to)/2,.06,rail-sill,to-from,rim,S.rubber)
-      for(const [j,[from,to]] of panes.entries()){
+      for(const [j,[from,to,cab]] of panes.entries()){
         if(sideWindows)glass.quad([x,sill,from],[x,rail,from],[x,rail,to],[x,sill,to],0x172731,S.glass)
         if(sideWindows||j===0)box(1.263,(sill+rail)*.5,from,.108,rail-sill,.074,rim,S.rubber)
         box(1.263,(sill+rail)*.5,to,.108,rail-sill,.074,rim,S.rubber)
+        if(cab&&car===0)continue
         const u=(from+to)/2
-        box(.934,1.076+h,u,.434,.732,.112,regional?0xaa3031:0x255674,S.cab)
+        const lift=gt70&&(car===0?u<5.8:car===2&&u>gt70.len-5.8)?.27:0
+        box(.934,1.076+h+lift,u,.434,.732,.112,regional?0xaa3031:gt70?0xb52630:0x255674,S.cab)
         if(regional)box(.934,1.547+h,u,.329,.184,.131,0xc83531,S.cab)
-        box(.604,1.533+h,u,.033,2.144,.033,regional?0xb7babe:0xf5bb20,S.cab)
+        box(.604,1.533+h,u,.033,2.144,.033,regional?0xb7babe:gt70?0xe9e6da:0xf5bb20,S.cab)
       }
     }
     for(const z of sideOpenings){
@@ -108,10 +119,21 @@ export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows
       box(1.31,rail-.061,z,.056,.117,1.449,rim,S.rubber)
       box(1.349,rail-.032,z,.013,.022,1.349,0xf6f5da,S.light)
     }
-    if(display!==null){
+    if(gt70){
+      const at=gt70Display(car,gt70.len,d,openings)
+      if(at!==null){
+        box(1.312,2.806,at,.044,.3,1.5,0x0c1116,S.rubber)
+        displays.push([[d*1.338,2.806,at],1.42,.244,d*Math.PI/2])
+      }
+    }else if(display!==null){
       box(1.294,rail-.203,display,.042,.29,1.647,0x0e171c,S.rubber)
       decal(group,sign,[d*1.319,rail-.201,display],1.496,.254,d*Math.PI/2,0,false)
     }
+  }
+  if(gt70){
+    signMesh(group,sign,displays)
+    if(gt70.pantograph)singleArm(b,roofTop(gt70.len),true)
+    return
   }
   if(car!==(regional?1:0))return
   const k=roof+.246

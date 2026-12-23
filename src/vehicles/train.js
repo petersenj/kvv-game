@@ -8,21 +8,20 @@ import { doorOffsets, slidingSteps, trainFollower } from './train-running.js'
 import { TrafficBatch, trafficBody, trafficCab, windowWallSpans, closedDoorWindows } from './train-traffic.js'
 import { regionalDoors, regionalLengths, regionalPitch, regionalFront, regionalGear, regionalSide, regionalWiper, regionalCabin, addRegionalSalon } from './models/et-2010.js'
 import { avgMark, makeLettering } from './train-branding.js'
-import { front, exteriorWipers, bodySide, bogies, roof, addSalon } from './models/net-2012.js'
+import { front, exteriorWipers, bodySide, bogies, roof, addSalon, carriageMap } from './models/net-2012.js'
 import { gt70Front, gt70Wiper } from './models/gt-70-nose.js'
+import { gt70Side, gt70Roof, signMesh } from './models/gt-70-body.js'
+import { addGt70Salon, gt70PassengerDisplay } from './models/gt-70-salon.js'
 import fleet from '../data/vehicle-types.js'
 
 const yellow=0xffbd05, red=0xc21b24, black=0x080e15, rubber=0x0d1116
 const side=1.285
 import { doorCenters, localLengths, localPitch, vehicleType, shortLengths, shortPitch, shortLength, shortDoors, longLengths, longPitch, longLength, longDoors, gt6Windows, gt8Windows, coupledVehicle, couplerGap, sideDisplay, doorCentersFor, sprintDoors } from './vehicle-layout.js'
 export { doorCenters,doorCentersFor } from './vehicle-layout.js'
-// Both types share end sections and the short single-window section.
-const longBanks=[[[3,2],[4.8,2],[8.83,2]],[[1.45,2]],[[1.1,2],[4.8,2]],[[1.45,2]],[[3.963,2],[7.993,2],[9.793,2]]]
-const shortBanks=[longBanks[0],longBanks[1],longBanks[4]]
 const unitLayouts={
   local:{regional:false,model:fleet.types.local.model,lengths:localLengths,pitch:localPitch,length:37.2,centers:doorCenters},
-  short:{regional:false,rightOnly:true,model:fleet.types.short.model,banks:shortBanks,windows:gt6Windows,lengths:shortLengths,pitch:shortPitch,length:shortLength,centers:shortDoors},
-  long:{regional:false,rightOnly:true,model:fleet.types.long.model,banks:longBanks,windows:gt8Windows,lengths:longLengths,pitch:longPitch,length:longLength,centers:longDoors},
+  short:{regional:false,rightOnly:true,model:fleet.types.short.model,windows:gt6Windows,lengths:shortLengths,pitch:shortPitch,length:shortLength,centers:shortDoors},
+  long:{regional:false,rightOnly:true,model:fleet.types.long.model,windows:gt8Windows,lengths:longLengths,pitch:longPitch,length:longLength,centers:longDoors},
   regional:{regional:true,model:fleet.types.regional.model,lengths:regionalLengths,pitch:regionalPitch,length:37,centers:regionalDoors}
 }
 // A coupled consist repeats the unit. `pitch` is the
@@ -169,24 +168,26 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
   const offset=starts[index]
   const openings=centers.filter(z=>z>offset&&z<offset+len).map(d=>d-offset)
   const windows=layout.windows?.[section]
-  if(!info)trafficBody(group,b,glass,car,z0,z1,openings,regional,sign,windows,layout.rightOnly)
+  if(!info)trafficBody(group,b,glass,car,z0,z1,openings,regional,sign,windows,gt70&&{len,pantograph:section===1})
   else {
     if(regional)regionalGear(b,car,z0,z1,len)
     else {
-      bogies(b,len,car,layout.model===fleet.types.short.model||layout.model===fleet.types.long.model,
-        layout.sections===5&&section===2)
-      roof(b,z0,z1,car)
+      bogies(b,len,car,gt70,layout.sections===5&&section===2)
+      if(gt70)gt70Roof(b,car,z0,z1,len,section===1)
+      else roof(b,z0,z1,car)
     }
     if(regional)addRegionalSalon(group,b,info.panel,car,z0,z1,openings,seatedRider)
-    else addSalon(group,b,info.panel,car,z0,z1,openings,layout.banks?.[section],layout.rightOnly,seatedRider)
+    else if(gt70)addGt70Salon(group,b,glass,info.panel,section,layout.sections,z0,z1,len,openings,seatedRider,car===0&&carriageMap())
+    else addSalon(group,b,info.panel,car,z0,z1,openings,seatedRider)
+    const signs={numbers:[],displays:[]}
     for(const d of [-1,1]){
       if(regional)regionalSide(b,glass,group,car,d,z0,z1,openings,sign,logos,sidePane)
-      else {
-        const noDoors=layout.rightOnly&&d<0
-        bodySide(b,glass,group,car,d,z0,z1,noDoors?[]:openings,sign,logos,
-          noDoors?closedDoorWindows(windows,openings):windows,openings,sidePane,windowWallSpans,sideDisplay,gt70)
-      }
+      else if(gt70)gt70Side(b,glass,signs,car,d,z0,z1,len,d<0?[]:openings,
+        d<0?closedDoorWindows(windows,openings):windows,sidePane,windowWallSpans,openings)
+      else bodySide(b,glass,group,car,d,z0,z1,openings,sign,logos,windows,openings,sidePane,windowWallSpans,sideDisplay)
     }
+    signMesh(group,sign,signs.displays)
+    signMesh(group,logos.skirt,signs.numbers,true)
     // Only the opening side needs individual moving leaves. Bake the other
     // side into two meshes, then reflect both sets at a left-hand platform.
     const fixed=new Batch(),fixedGlass=new Batch()
@@ -312,10 +313,13 @@ function buildVehicle(mat,service,traffic) {
     logos.whiteNumber=makeLettering(id)
   }
   if(!traffic){
-    if(!layout.rightOnly)logos.wordmark=regional?avgMark(true):makeLettering(null,false)
-    logos.serial=makeLettering(id,regional)
+    if(layout.rightOnly)logos.skirt=makeLettering(id,'#ffc21f')
+    else {
+      logos.wordmark=regional?avgMark(true):makeLettering(null,false)
+      logos.serial=makeLettering(id,regional)
+    }
   }
-  const info=traffic?null:passengerDisplay(service,regional)
+  const info=traffic?null:layout.rightOnly?gt70PassengerDisplay(service):passengerDisplay(service,regional)
   // Reuse two leaf meshes for every opening, including the button lights.
   const leaves=traffic?null:{'-1':doorLeaf(mat,-1,regional,layout.rightOnly),1:doorLeaf(mat,1,regional,layout.rightOnly)}
   const cars=lengths.map((_,i)=>carriage(mat,i,sign,logos,mechanisms,info,leaves,layout))
@@ -374,6 +378,10 @@ function buildVehicle(mat,service,traffic) {
     if(regional){
       eye.set(.022,2.167,5.344)
       look.set(.061,1.903,12.722)
+    }else if(layout.rightOnly){
+      // Standing on the raised floor above the front bogie.
+      eye.set(.02,2.18,2.83)
+      look.set(.09,1.62,9.52)
     }else{
       eye.set(.109,1.946,2.827)
       look.set(.247,1.63,9.52)

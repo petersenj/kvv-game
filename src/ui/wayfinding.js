@@ -41,8 +41,8 @@ export function vehicleDrawing(model){
     if(segments.some(v=>Math.abs(v-x)<10)||doors.some(v=>Math.abs(v-x)<15))continue
     panes+=pane(x)
   }
-  const bogies=gt?[project(2.75),...starts.flatMap((z,i)=>
-    i>0&&i<lengths.length-1&&(!long||i!==2)?[project(z+lengths[i]/2)]:[]),project(total-2.75)]:
+  const bogies=gt?[project(4.08),...starts.flatMap((z,i)=>
+    i>0&&i<lengths.length-1&&(!long||i!==2)?[project(z+lengths[i]/2)]:[]),project(total-4.08)]:
     sprint?[143,345]:[48,174,314,440]
   return `<svg class="vehicleDrawing" viewBox="0 -2 488 65" role="img" aria-label="${model}">
     <defs><clipPath id="bodyCut"><path d="${outline}"/></clipPath></defs>

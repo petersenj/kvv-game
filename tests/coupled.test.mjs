@@ -443,7 +443,7 @@ test('GT6 and GT8 windows have openings through the body on both sides',()=>{
   }
 })
 
-test('GT6 and GT8 short sections have no side vents protruding into the joints',()=>{
+test('GT6 and GT8 short sections have no roof grilles protruding into the joints',()=>{
   for(const [id,sections] of [['1',[1,4]],['2',[1,3]]]){
     const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture()}
     const train=vehicle(id,mat)
@@ -452,8 +452,8 @@ test('GT6 and GT8 short sections have no side vents protruding into the joints',
       const tone=child.geometry.getAttribute('tone')
       if(!tone)return false
       for(let i=0;i<tone.count;i++)
-        if(Math.abs(tone.getX(i)-0x8e/255)<1e-6&&Math.abs(tone.getY(i)-0x67/255)<1e-6&&
-          Math.abs(tone.getZ(i)-0x16/255)<1e-6)return true
+        if(Math.abs(tone.getX(i)-0x5a/255)<1e-6&&Math.abs(tone.getY(i)-0x64/255)<1e-6&&
+          Math.abs(tone.getZ(i)-0x68/255)<1e-6)return true
       return false
     })
     for(const section of sections)assert.ok(!hasVent(train.cars[section]),`${id} section ${section}`)
