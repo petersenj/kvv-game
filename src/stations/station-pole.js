@@ -1,10 +1,9 @@
 import { canvas,S } from '../rendering/geometry.js'
 import { boardRows } from '../rendering/signage.js'
 import { scheduledDepartures } from '../simulation/timetable.js'
+import { linePaint } from '../network/line-colors.js'
 
 const red=0xb5142e, silver=0x9da5a5
-const lineColour={'1':'#edb900','2':'#80cde2','3':'#579c28','4':'#956a3e','5':'#59b6d2','6':'#9b6683',
-  S1:'#019748',S11:'#019748',S2:'#af5b8c',S4:'#bd2556',S5:'#ad283c',S51:'#ad283c'}
 
 // A waiting tram at the opposite edge can belong to a different branch.
 // A fixed sign names the services at that edge independently of the driver.
@@ -102,9 +101,10 @@ export function polePlate(route,stop,other,ref,texture){
       g.fillStyle='#80918e';g.fillRect(10,y,w-20,1.8)
       if(!lines[i])continue
       const [id,end]=lines[i]
-      g.fillStyle=lineColour[id]||'#a62c46'
+      const {fill,ink}=linePaint(id)
+      g.fillStyle=fill
       g.beginPath();g.roundRect(23,y+15,66,42,id.startsWith('S')?17:4);g.fill()
-      text(id,56,y+37,29,770,'white',57)
+      text(id,56,y+37,29,770,ink,57)
       g.textAlign='left'
       text(end,98,y+36,21,520,'#233342',w-116)
       g.textAlign='center'

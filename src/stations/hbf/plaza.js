@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { Batch,S,canvas } from '../../rendering/geometry.js'
 import { makeSigns,poster,kiosk,stationClock,departureBoard } from '../../rendering/signage.js'
-import { scheduledDepartures,timetableTime,lineColours } from '../../simulation/timetable.js'
+import { scheduledDepartures,timetableTime } from '../../simulation/timetable.js'
+import { linePaint } from '../../network/line-colors.js'
 import { crowd } from '../../passengers/passengers.js'
 import { buildPlazaPeople } from './plaza-people.js'
 import { buildPlazaKvv } from './plaza-kvv.js'
@@ -142,9 +143,9 @@ function stopPlate(ref){
     for(const [i,[line,dest]] of mainServices(ref).entries()){
       const y=398+65*i
       g.fillStyle='#828079';g.fillRect(20,y-5,280,2)
-      const [colour,text]=lineColours(line)
-      g.fillStyle=colour;g.fillRect(19,y+1,60,55)
-      g.fillStyle=text;g.font='750 31px Inter';g.fillText(line,49,y+43,57)
+      const {fill,ink}=linePaint(line)
+      g.fillStyle=fill;g.fillRect(19,y+1,60,55)
+      g.fillStyle=ink;g.font='750 31px Inter';g.fillText(line,49,y+43,57)
       g.fillStyle='#142434';g.font='550 25px Inter';g.fillText(dest,188,y+39,202)
     }
     g.fillStyle='#142434';g.font='650 19px Inter';g.fillText('Karlsruher Verkehrsverbund',160,724,234)

@@ -15,7 +15,6 @@ export function nextNightTime(time){
   return day*86400+2*3600-origin*60
 }
 export const timetableVersion=feed.version
-export const lineColours=key=>feed.colours?.[key]||['#2c6073','#ffffff']
 export function timetableDate(time=0){
   const day=feed.initial+Math.floor(minutes(time)/1440)
   if(day<0||day>=feed.days)return ''

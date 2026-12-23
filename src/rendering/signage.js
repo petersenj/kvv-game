@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { canvas } from './geometry.js'
 import { lines } from '../network/network.js'
-import { departureRows,timetableClock,timetableDate,timetableTime,lineColours } from '../simulation/timetable.js'
+import { linePaint } from '../network/line-colors.js'
+import { departureRows,timetableClock,timetableDate,timetableTime } from '../simulation/timetable.js'
 
 // One mesh per sign design, even when the sign repeats at both ends of a
 // platform. Each generated texture is owned and released with its station.
@@ -136,7 +137,7 @@ export function boardRows(route,other,stop) {
 }
 
 // The Kombilösung uses wide LCD panels with a red station header. Keep the
-// original feed colours for the line badges and enough space for long names.
+// shared line badge colours and enough space for long names.
 function tunnelMonitor(route,other,texture,stop,ref,sim){
   return repaint(texture,1280,720,(g,w,h)=>{
     const rows=departureRows(route,other,stop,ref,sim,5)
@@ -158,12 +159,12 @@ function tunnelMonitor(route,other,texture,stop,ref,sim){
     g.fillText(timetableClock(timetableTime(sim)),w-27,51,196)
     for(let i=0;i<rows.length;i++){
       const {line,target,when,own}=rows[i],y=157+i*110
-      const [colour,text]=lineColours(line)
+      const {fill,ink}=linePaint(line)
       if(i){
         g.fillStyle='#a8c4d2';g.fillRect(31,y-55,w-62,2)
       }
-      g.fillStyle=colour;g.beginPath();g.roundRect(35,y-34,144,68,line.startsWith('S')?32:6);g.fill()
-      g.textAlign='center';g.fillStyle=text;g.font='730 53px Inter'
+      g.fillStyle=fill;g.beginPath();g.roundRect(35,y-34,144,68,line.startsWith('S')?32:6);g.fill()
+      g.textAlign='center';g.fillStyle=ink;g.font='730 53px Inter'
       g.fillText(line,107,y+2,126)
       g.fillStyle='#131b22';g.textAlign='left';g.font=own?'650 58px Inter':'535 57px Inter'
       g.fillText(target,209,y+2,777)
