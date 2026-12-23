@@ -3,6 +3,7 @@ import { crowd,plannedDoorPositions } from '../passengers/passengers.js'
 import { doorCentersFor, getDoorOffsets } from '../vehicles/train.js'
 import { regionalVehicle } from '../vehicles/vehicle-layout.js'
 import { stationProfiles } from './tram/station-profile.js'
+import { kussmaulMarkings } from './tram/station-kussmaul.js'
 import { surfacePlatform,lawn } from './tram/station-surface.js'
 import { polePlate } from './station-pole.js'
 import { buildTunnel } from './tunnel/station-tunnel.js'
@@ -107,6 +108,7 @@ export function buildStation(track,stop,mat,trainTrack=track) {
     }
     tunnel.add(profile,{screen,map,prints,machine})
   }
+  if(stop.id==='k521')kussmaulMarkings(root,track,stop,mat.main)
   // Stop marker and signal next to the departure end of the platform.
   root.userData.marker = new T.Group()
   root.add(root.userData.marker)

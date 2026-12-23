@@ -24,6 +24,20 @@ function friedrichstalRail(path,ref){
   return (north(x,z)?south:north)(x+dx,z+dz)?[flags,x,z,dx,dz]:path
 }
 
+// Moltkestraße runs on asphalt through the Kußmaulstraße platforms. OSM tags
+// embedded rails on the road sections at both ends, but not in between.
+function streetRail(path){
+  const inside=(x,z)=>x>-2153.5&&x<-2072&&z>-1546&&z<-1493.5
+  const scale=data.scale
+  let x=path[1],z=path[2]
+  if(!(path[0]&1)||!inside(x/scale,z/scale))return path
+  for(let i=3;i<path.length;i+=2){
+    x+=path[i];z+=path[i+1]
+    if(!inside(x/scale,z/scale))return path
+  }
+  return [path[0]|16,...path.slice(1)]
+}
+
 function project(edge,x,z) {
   const {points,chain}=edge
   let distance=Infinity,s=0,px,pz
@@ -61,7 +75,7 @@ export function getRailGraph(){
   function indexRail(path,link,inactive=false){
     const id=inactive?-1:edges.length
     const [from,to,ref='']=link
-    path=friedrichstalRail(path,ref)
+    path=streetRail(friedrichstalRail(path,ref))
     let x=path[1],z=path[2],range
     const points=[[x/data.scale,z/data.scale]],chain=[0]
     const edge={id,from,to,flags:path[0],ref,points,chain,length:0}
