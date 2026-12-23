@@ -5,6 +5,7 @@ import {makeTrain} from '../src/vehicles/train.js'
 import {dispose} from '../src/rendering/geometry.js'
 import {doorCentersFor,shortLengths,longLengths} from '../src/vehicles/vehicle-layout.js'
 import {gt70Rows,gt70Seats,platformEnd} from '../src/vehicles/models/gt-70-salon.js'
+import {surfaceDepth} from '../src/vehicles/models/gt-70-nose.js'
 import {gt70Display} from '../src/vehicles/models/gt-70-body.js'
 
 function vehicle(id,traffic=false){
@@ -148,6 +149,22 @@ test('GT passenger camera sits sideways in the rear section and pans to both end
     assert.ok(towards(front).z<-.99,id)
     assert.ok(towards(rear).z>.99,id)
     for(const pan of [front,side*.7,rear])assert.ok(Math.abs(towards(pan).y)<1e-6,id)
+    dispose(train.group)
+  }
+})
+
+test('GT destination displays hang behind the glass at both ends',()=>{
+  for(const id of ['5','2'])for(const traffic of [false,true]){
+    const {train}=vehicle(id,traffic),displays=[]
+    train.group.traverse(o=>{if(o.name==='Zielanzeige')displays.push(o)})
+    assert.equal(displays.length,2,`${id}, traffic=${traffic}`)
+    for(const display of displays){
+      // Opaque, so it is drawn before the transparent pane.
+      assert.equal(display.material.transparent,false)
+      assert.equal(display.renderOrder,0)
+      const p=display.geometry.attributes.position
+      for(let i=0;i<p.count;i++)assert.ok(p.getZ(i)-surfaceDepth(p.getX(i),p.getY(i))>.04)
+    }
     dispose(train.group)
   }
 })

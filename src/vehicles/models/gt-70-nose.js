@@ -41,6 +41,7 @@ function label(parent,texture,x,y,width,height,out=.018,project=point){
   const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({map:texture,transparent:true,side:T.DoubleSide,depthWrite:false}))
   mesh.renderOrder=2
   parent.add(mesh)
+  return mesh
 }
 
 function wiper(b,angle){
@@ -113,7 +114,7 @@ function rearLining(b){
   const cream=0xddd2ae
   const row=(z,ys)=>[-1.24,-.69,.69,1.24].map((x,i)=>{
     const w=Math.sign(x)*Math.min(Math.abs(x),tapered(z??surfaceDepth(x,ys[i]))-.02)
-    return [w,ys[i],z??surfaceDepth(w,ys[i])+.04]
+    return [w,ys[i],z??surfaceDepth(w,ys[i])+.1]
   })
   b.loft([row(1.09,[2.42,2.7,2.7,2.42]),row(null,[2.6,2.64,2.64,2.6]),row(null,[2.56,2.56,2.56,2.56])],cream,S.cab,false)
   // Sill between the seat platform and the covered part of the window.
@@ -257,9 +258,14 @@ export function gt70Front(b,glass,parent,mat,sign,number,tail,traffic,trafficCab
     }
     if(!traffic)glow(parent,mat.flare,bumperPoint(d*(tail?.655:.865),.97,.08),.7,.45,tail?0xff3020:0xfff3d9,.55)
   }
-  // The destination display is part of the upper windscreen.
-  face(2.57,2.87,.11,0x101512,S.rubber,{n:2,out:.004})
-  label(parent,sign,0,2.72,1.91,.25)
+  // The destination display hangs behind the upper windscreen. It is opaque,
+  // so the pane and its reflections are drawn over it.
+  face(2.57,2.89,0,0x101512,S.rubber,{n:2,out:-.07})
+  const display=label(parent,sign,0,2.72,1.91,.25,-.06)
+  display.name='Zielanzeige'
+  display.renderOrder=0
+  display.material.transparent=false
+  display.material.depthWrite=true
   label(parent,makeLettering(null,false),0,1.0,.30,.13,.083,bumperPoint)
   if(tail)label(parent,makeLettering(number,false),-.88,.79,.20,.095,.083,bumperPoint)
   else label(parent,makeLettering(number),-.86,.30,.24,.10,.018,
@@ -281,7 +287,7 @@ export function gt70Front(b,glass,parent,mat,sign,number,tail,traffic,trafficCab
   const start=b.p.length
   if(traffic)trafficCab(b,false)
   else cabin(b)
-  // Keep the shared cab fittings behind the leaning windscreen.
+  // Keep the shared cab fittings behind the leaning windscreen and the display.
   for(let i=start;i<b.p.length;i+=3)
-    b.p[i+2]=Math.max(b.p[i+2],surfaceDepth(b.p[i],b.p[i+1])+.03)
+    b.p[i+2]=Math.max(b.p[i+2],surfaceDepth(b.p[i],b.p[i+1])+(b.p[i+1]>2.5?.1:.03))
 }
