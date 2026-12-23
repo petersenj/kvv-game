@@ -283,7 +283,7 @@ export function cabin(b,tail) {
   b.panel(0,1.657,1.473,.539,.835,.115,0x161b23)
   b.sphere(0,1.977,1.451,.199,.225,.079,0x1b262f,S.cab)
 }
-export function bodySide(b,glass,group,car,d,start,end,openings,sign,logos,windows,displayOpenings,sidePane,windowWallSpans,sideDisplay,gt70=false){
+export function bodySide(b,glass,group,car,d,start,end,openings,sign,logos,windows,displayOpenings,sidePane,windowWallSpans,sideDisplay){
   const x=d*side,z0=start,z1=end,mid=(z0+z1)/2,len=z1-z0
   const sideRings=[
     [2.611,1.293],[2.637,1.31],[2.712,1.313],[3.046,1.302],
@@ -295,17 +295,14 @@ export function bodySide(b,glass,group,car,d,start,end,openings,sign,logos,windo
   b.box(d*1.308,2.601,mid,.014,.013,len,0x333e47,S.steel)
   b.box(d*1.274,3.151,mid,.047,.015,len,0xad7e09,S.body)
   for(const z of openings) {
-    if(gt70)b.box(d*1.262,.29,z,.03,.18,1.382,0x6a7579,S.steel)
-    b.box(x-(gt70?d*.1:0),.38,z,.142,.077,1.501,0x808689,S.steel)
-    b.box(x*1.01-(gt70?d*.1:0),.421,z,.061,.014,1.488,0xfab53a,S.light)
+    b.box(x,.38,z,.142,.077,1.501,0x808689,S.steel)
+    b.box(x*1.01,.421,z,.061,.014,1.488,0xfab53a,S.light)
     b.box(x,2.628,z,.12,.064,1.48,black,S.rubber)
     b.box(x*1.044,2.59,z,.022,.028,1.313,0xe0e8d0,S.light)
     b.box(x*1.024,2.743,z,.029,.081,.271,0x875b1f,S.steel)
     b.box(x*1.033,2.743,z,.029,.053,.224,0x243233,S.rubber)
     b.box(x*1.044,2.743,z,.023,.021,.146,0xffcb43,S.light)
     for(const sgn of [-1,1]){
-      if(gt70)b.loft([z+sgn*.691,z+sgn*.776].map(at=>
-        [[d*1.301,.20,at],[d*1.301,.422,at]]),red,S.paint,false)
       b.box(x,1.504,z+sgn*.744,.076,2.173,.085,black,S.rubber)
       b.box(x-d*.071,1.527,z+sgn*.761,.063,2.161,.114,0x787c78,S.cab)
       b.box(x+d*.028,2.923,z+sgn*.743,.012,.417,.007,0x916509,S.matte)
@@ -316,27 +313,19 @@ export function bodySide(b,glass,group,car,d,start,end,openings,sign,logos,windo
   for(let k=0;k<spans.length;k+=2){
     const a=spans[k],end=spans[k+1]
     const size=end-a,cz=(a+end)/2
-    if(gt70)b.loft([a,end].map(z=>[[d*1.301,.20,z],[d*1.301,.65,z]]),red,S.paint,false)
-    const stripe=gt70?[
-      [.65,1.301],[.823,1.307],[1.113,1.309],[1.168,1.306]
-    ]:[
+    const stripe=[
       [.167,1.202],[.195,1.221],[.248,1.262],[.31,1.292],[.495,1.296],[.512,1.297],
       [.546,1.302],[.823,1.307],[1.113,1.309],[1.168,1.306]
     ]
     const valance=[a,end].map(z=>stripe.map(([y,s])=>[s*d,y,z]))
-    if(gt70)b.loft(valance,yellow,S.paint,false)
-    else {
-      b.loft(valance.map(v=>v.slice(0,2)),0x252b30,S.rubber,false)
-      b.loft(valance.map(v=>v.slice(1,6)),red,S.paint,false)
-      b.loft(valance.map(v=>v.slice(5)),yellow,S.paint,false)
-    }
+    b.loft(valance.map(v=>v.slice(0,2)),0x252b30,S.rubber,false)
+    b.loft(valance.map(v=>v.slice(1,6)),red,S.paint,false)
+    b.loft(valance.map(v=>v.slice(5)),yellow,S.paint,false)
     b.box(x-d*.071,.779,cz,.124,.789,size,0x93989b,S.cab)
     b.box(x,1.176,cz,.07,.07,size,0x15191c,S.rubber)
     b.box(x-d*.031,1.18,cz,.086,.02,size,0x9b9f9e,S.steel)
-    if(!gt70){
-      b.box(d*1.31,.681,cz,.014,.047,size,0xc32322,S.paint)
-      b.box(d*1.312,.56,cz,.014,.012,size,0x9b720c,S.body)
-    }
+    b.box(d*1.31,.681,cz,.014,.047,size,0xc32322,S.paint)
+    b.box(d*1.312,.56,cz,.014,.012,size,0x9b720c,S.body)
     b.box(d*1.312,1.093,cz,.014,.009,size,0x9c6e0e,S.body)
     const count=Math.max(1,Math.round(size/1.98))
     const panes=windows?windows.filter(([lo,hi])=>lo>=a-.001&&hi<=end+.001):
@@ -383,15 +372,15 @@ export function bodySide(b,glass,group,car,d,start,end,openings,sign,logos,windo
   if(display!==null){
     b.box(d*1.328,2.399,display,.04,.312,1.528,0x0c1116,S.rubber)
     decal(group,sign,[d*1.356,2.398,display],1.427,.244,d*Math.PI/2,0,false)
-    if(!gt70)decal(group,logos.wordmark,[d*1.328,.918,display],.543,.244,d*Math.PI/2)
+    decal(group,logos.wordmark,[d*1.328,.918,display],.543,.244,d*Math.PI/2)
   }
   if(displayOpenings.length)decal(group,logos.serial,[d*1.328,.94,displayOpenings[0]+1.039],.241,.108,d*Math.PI/2)
 }
 
 export function bogies(b,len,car,short,suspended=false) {
-  // The GT6 has one bogie under each section. Approximate the end pivots
-  // ahead of the first door and behind the last, clear of the low floor.
-  const inset=short?2.75:4.08
+  // The GT types have one bogie under each short section and none under the
+  // suspended middle of the GT8. Their pivots are 10.75 and 10 m apart.
+  const inset=4.08
   const pivots=suspended?[]:car===1?(short?[len/2]:[2.36,len-2.36]):[car===0?inset:len-inset]
   for(const z of pivots) {
     for(const d of [-1,1]) {
@@ -442,7 +431,7 @@ export function roof(b,start,end,car) {
   b.bar([-.41,3.733,6],[.41,3.733,6],.054,0x353b42,S.steel)
 }
 
-function carriageMap() {
+export function carriageMap() {
   return canvas(1024,180,(g,w,h)=>{
     g.fillStyle='#eeeae2';g.fillRect(0,0,w,h)
     g.textBaseline='middle'
@@ -459,12 +448,12 @@ function carriageMap() {
     }
   })
 }
-export function addSalon(group,b,sign,car,start,end,openings,bays,rightOnly,seatedRider) {
+export function addSalon(group,b,sign,car,start,end,openings,seatedRider) {
   // Keep the five entrances, including the middle car's single central
   // doorway, free of seats and vertical handrails. The front and rear
   // seating bays sit above their respective bogies.
-  const banks=bays||(car===0?[[4.08,4],[8.79,2]]:car===2?[[4.11,2],[8.82,4]]:
-    [[2.36,4],[end-2.36,4]])
+  const banks=car===0?[[4.08,4],[8.79,2]]:car===2?[[4.11,2],[8.82,4]]:
+    [[2.36,4],[end-2.36,4]]
   const mid=(start+end)/2,len=end-start
   const chart=car===0?carriageMap():null
   b.box(0,.363,mid,2.534,.134,len,0x595c5e,S.cab)
@@ -480,7 +469,6 @@ export function addSalon(group,b,sign,car,start,end,openings,bays,rightOnly,seat
     b.box(0,.436,z,.743,.006,.007,0x31373b,S.cab)
   }
   for(const d of [-1,1]){
-    const sideOpenings=rightOnly&&d<0?[]:openings
     b.box(d*.422,.437,mid,.022,.005,len,0x96a1a1,S.cab)
     b.box(d*.756,2.681,mid,.469,.036,len,aluminium,S.cab)
     b.box(d*.764,2.656,mid,.213,.026,len-.15,light,S.light)
@@ -491,7 +479,7 @@ export function addSalon(group,b,sign,car,start,end,openings,bays,rightOnly,seat
     if(chart) decal(group,chart,[d*1.065,2.519,mid],1.72,.276,-d*Math.PI/2,.686,false)
     const a=car===0?1.744:start+.1,c=car===2?end-.79:end-.085
     b.bar([d*.631,2.351,a],[d*.631,2.351,c],.019,rail,S.cab)
-    for(const z of sideOpenings) {
+    for(const z of openings) {
       // The centre of each doorway remains clear for boarding.
       b.box(d*.836,.436,z,.84,.008,1.434,0x72787a,S.cab)
       b.box(d*1.171,.443,z,.106,.014,1.425,rail,S.cab)
@@ -506,7 +494,7 @@ export function addSalon(group,b,sign,car,start,end,openings,bays,rightOnly,seat
       }
     }
     for(const [center,rows] of banks)for(const z of [center-rows*.39,center,center+rows*.39]){
-      if(sideOpenings.some(entry=>Math.abs(entry-z)<1.07))continue
+      if(openings.some(entry=>Math.abs(entry-z)<1.07))continue
       if(z!==center){
         handRail(b,d===-1?-.294:.709,z)
         b.bar([d===-1?-.294:.61,2.35,z],[d*1.188,2.35,z],.018,rail,S.cab,8)
