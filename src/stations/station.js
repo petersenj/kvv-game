@@ -34,6 +34,25 @@ export function trackStopMarkers(root,frame,markings){
   }
 }
 
+// Painted on the surface between the rails, without the tunnel plates' tilt.
+export function flatStopMarkers(root,track,stop,marks){
+  if(!marks.length)return
+  const frame=stationFrame(track,stop)
+  for(const {id,text,offset,lateral,yaw} of marks){
+    const map=canvas(512,256,g=>{
+      g.fillStyle='#eeeeea';g.fillRect(0,0,512,256)
+      g.fillStyle='#151b20';g.textAlign='center';g.textBaseline='middle'
+      g.font='bold 190px Arial';g.fillText(text,256,136)
+    })
+    const p=frame.project(lateral,-offset,yaw)
+    // Above paved track at .041 m, but below the rail heads at .063 m.
+    const marker=decal(root,map,[p.x,p.y+.05,p.z],1,.5,p.yaw,-Math.PI/2+(yaw?-p.pitch:p.pitch),false)
+    marker.material.side=T.FrontSide
+    marker.name=text
+    marker.userData.sourceId=id
+  }
+}
+
 export function buildStation(track,stop,mat,trainTrack=track) {
   const root=place(new T.Group(),track,stop.pos)
   root.rotation.x=0
@@ -94,7 +113,7 @@ export function buildStation(track,stop,mat,trainTrack=track) {
   const h=new StationBatch(frame)
   const offset=stopBoardOffset(trainTrack,stop,active)
   const sources=stopBoardSources(trainTrack,stop)
-  const positionSources=sources?.single?.kind==='position'&&sources?.coupled?.kind==='position'
+  const positionSources=!surface&&sources?.single?.kind==='position'&&sources?.coupled?.kind==='position'
   const fallback=sources&&(sources.single&&sources.coupled||bay&&offset!==null)?null:
     offset!==null?estimatedBoardOffset(track,stop,active):null
   const signalX=bay?.signalX??side*1.963
@@ -119,6 +138,7 @@ export function buildStation(track,stop,mat,trainTrack=track) {
       }
     }
     trackStopMarkers(root.userData.marker,frame,markings)
+    flatStopMarkers(root.userData.marker,track,stop,sources.ground)
   }
   if(bay&&sources?.coupled?.kind==='position'){
     const source=sources.coupled,base=track.frame(stop.pos),at=stop.pos+source.offset

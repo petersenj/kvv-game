@@ -5,7 +5,7 @@ import { toPlan } from '../stations/hbf/plaza-survey.js'
 import { plazaSections } from '../stations/hbf/plaza-platforms.js'
 import { bayBounds } from '../stations/tunnel/station-tunnel-plan.js'
 import signalData from '../data/rail-signals-data.json' with {type:'json'}
-import { tramGroundBoard,tramStopBoards,tunnelStopPositions } from '../data/tram-stop-boards.js'
+import { surfaceStopPositions,tramGroundBoard,tramStopBoards,tunnelStopPositions } from '../data/tram-stop-boards.js'
 
 // Durations in simulation seconds, shared by the driver, passengers and sound.
 export const doorDuration = 1.15
@@ -26,7 +26,8 @@ const reviewedBoards=new Set([
   '08215:33079','08215:32052','08215:32296',
   'k203','k204','k205','k206','k209','08215:210','08215:212','08215:213',
   '08215:214','08215:215','08215:217','08215:218','08215:219','08215:220',
-  '08215:1500','08215:1501',...s1Boards])
+  '08215:1500','08215:1501',
+  'k41','k1101','k521','k522','k523','k524','k525','k237','k238','k239','k240',...s1Boards])
 
 // Each pair is a reviewed approach; null means that length needs an estimate.
 // For byVehicle pairs, single and coupled represent NF and 2S respectively.
@@ -61,6 +62,20 @@ const surveyedBoards={
   'k8':[{single:12972087004,coupled:12972087004},{single:12972087005,coupled:12972087006}],
   'k12':[{single:12972087007,coupled:12972087007},{single:12972087008,coupled:12972087008}],
   'k7009':[{single:12972087009,coupled:12972087009},{single:12972087010,coupled:12972087010}],
+  'k41':[{single:30030050,coupled:12529534387,byVehicle:true},
+    {single:1637997552,coupled:12529534386,byVehicle:true},
+    {single:1637997565,coupled:1637997565}],
+  'k1101':[{single:6301905053,coupled:6301905053},{single:6301905052,coupled:6301905052},
+    {single:1744240422,coupled:6302002979},{single:6302002981,coupled:6302002981}],
+  'k521':[{single:6301905057,coupled:6301905057},{single:6301905056,coupled:6301905056}],
+  'k522':[{single:6301826865,coupled:6301826865},{single:6301826864,coupled:6301826864}],
+  'k523':[{single:6301826867,coupled:6301826867},{single:6301816244,coupled:6301816244}],
+  'k524':[{single:6301816252,coupled:6301816252},{single:6301816251,coupled:6301816251}],
+  'k525':[{single:6301816263,coupled:6301816263},{single:6301816262,coupled:6301816262}],
+  'k237':[{single:8176988996,coupled:8176988996},{single:8176988997,coupled:8176988997}],
+  'k238':[{single:8176988998,coupled:8176988998},{single:8176988999,coupled:8176988999}],
+  'k239':[{single:8174262322,coupled:8174262322},{single:8174262321,coupled:8174262321}],
+  'k240':[{single:7600180592,coupled:7600180592}],
   'k1103':[{single:null,coupled:6302002975}],
   'k1104':[{single:5200824950,coupled:5200824950}],
   'k1105':[{single:5200824951,coupled:5200824951}],
@@ -93,7 +108,7 @@ const surveyedBoards={
 }
 const surveyedIds=new Set(Object.values(surveyedBoards).flatMap(groups=>
   groups.flatMap(({single,coupled,extra=[]})=>[single,coupled,...extra])).filter(Boolean))
-const surveyedSites=new Map([...signalData.items,...tramStopBoards,...tunnelStopPositions]
+const surveyedSites=new Map([...signalData.items,...tramStopBoards,...tunnelStopPositions,...surfaceStopPositions]
   .filter(row=>surveyedIds.has(row[0])).map(row=>[row[0],row]))
 const sourceCache=new WeakMap()
 // Switching to the Sprint reuses the Track but changes which H board applies.
@@ -124,6 +139,34 @@ function sourcePosition(track,stop,id,opposing=false,bothDirections=false){
   return {id,kind,ref:row[7]||'',flags:row[8]||0,offset:at-(kind==='position'?0:stopBoardLead)}
 }
 
+// Flat markings lie on every track of the stop, so each is located relative to
+// the running rail with its own lateral offset, including a third track.
+function groundPositions(track,stop,groups){
+  const marks=[]
+  for(const {single,coupled,byVehicle} of groups)for(const id of new Set([single,coupled])){
+    const row=surveyedSites.get(id)
+    if(row?.[6]!=='position')continue
+    const [,x,z,angle]=row,c=Math.cos(angle/10000),b=Math.sin(angle/10000)
+    let best=Infinity,at=0
+    for(let d=-125;d<=125;d++){
+      const f=track.frame(stop.pos+d)
+      if(Math.abs(f.c*c+f.b*b)<.95)continue
+      const distance=Math.hypot(f.x-x/100,f.z-z/100)
+      if(distance<best){best=distance;at=d}
+    }
+    if(best>12)continue
+    let f=track.frame(stop.pos+at)
+    at+=(x/100-f.x)*f.b-(z/100-f.z)*f.c
+    f=track.frame(stop.pos+at)
+    const lateral=(x/100-f.x)*f.c+(z/100-f.z)*f.b
+    // Centre the marking on the simulated rail where that is close by.
+    const rail=[0,-2*f.offset].find(d=>Math.abs(d-lateral)<1)
+    marks.push({id,offset:at,lateral:rail??lateral,yaw:f.c*c+f.b*b<0?Math.PI:0,
+      text:byVehicle?id===single?'NF':'2S':single===coupled?'H':'H 1'})
+  }
+  return marks
+}
+
 export function stopBoardSources(track,stop){
   const all=surveyedBoards[stop.id]
   if(!all||stop.id==='mu'&&!stop.north||track.route.rail||stop.technical||stop.virtual)return null
@@ -142,7 +185,8 @@ export function stopBoardSources(track,stop){
     const groundIds=[...new Set(groups.flatMap(({single,coupled,extra=[]})=>[single,coupled,...extra]))]
       .filter(id=>surveyedSites.get(id)?.[8]&tramGroundBoard)
     if(groundIds.length)result.oppositeGround=groundIds.map(id=>sourcePosition(track,stop,id,true)).filter(Boolean)
-    if(single?.kind==='position'&&coupled?.kind==='position'){
+    if(stop.surface)result.ground=groundPositions(track,stop,groups)
+    else if(single?.kind==='position'&&coupled?.kind==='position'){
       const other=groups.find(candidate=>candidate!==group)
       result.opposite={single:sourcePosition(track,stop,other.single,true),
         coupled:sourcePosition(track,stop,other.coupled,true)}
