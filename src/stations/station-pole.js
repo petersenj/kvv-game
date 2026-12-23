@@ -3,6 +3,8 @@ import { directionLines,platformLines } from './pole-lines.js'
 import { linePaint } from '../network/line-colors.js'
 
 const red=0xb5142e, silver=0x9da5a5
+// A plate holds four lines. Each further line extends it by the same row.
+const plateWidth=304,plateHeight=678,lineSpace=242,lineRow=lineSpace/4
 
 // A waiting tram at the opposite edge can belong to a different branch.
 // A fixed sign names the services at that edge independently of the driver.
@@ -70,6 +72,7 @@ function heilbronnPillar(g,w,h,ref){
 // Double-sided enamel stop plate. The destination list changes with the
 // selected junction while its printed dimensions and mounting stay fixed.
 export function polePlate(route,stop,other,ref,texture){
+  const listed=services(route,stop,other,ref),lines=listed||[]
   const paint=(g,w,h)=>{
     if(stop.id==='08121:1114')return heilbronnPillar(g,w,h,ref)
     g.clearRect(0,0,w,h)
@@ -94,15 +97,14 @@ export function polePlate(route,stop,other,ref,texture){
     if(stop.sub)text(stop.sub,w*.5,253,20,530,'#263543',w-30)
     const type=/^[AB]$/.test(ref)?'Steig ':'Gleis '
     text(ref?type+ref:'Karlsruher Verkehrsverbund',w*.5,stop.sub?278:261,19,505,'#263543',w-30)
-    const listed=services(route,stop,other,ref),lines=listed||[]
     if(!lines.length)text(['k51s','k101','k105'].includes(stop.id)?'Ersatzhaltestelle':
       listed?'Nur Ausstieg':'Kein Linienverkehr',w*.5,333,26,670,'#263543',w-38)
-    // Up to three lines have the full row height. Longer lists share the
-    // space above the KVV emblem.
-    const pitch=Math.min(71,242/lines.length),scale=Math.min(1,pitch/46)
+    // Up to three lines have the full row height. A plate repainted for a
+    // new direction keeps its size, so a longer list has to share the space.
+    const extra=h-plateHeight,pitch=Math.min(71,(lineSpace+extra)/lines.length),scale=Math.min(1,pitch/46)
     for(let i=0;i<Math.max(4,lines.length);i++){
       const y=298+i*pitch
-      if(y<545){g.fillStyle='#80918e';g.fillRect(10,y,w-20,1.8)}
+      if(y<545+extra){g.fillStyle='#80918e';g.fillRect(10,y,w-20,1.8)}
       if(!lines[i])continue
       const [id,end]=lines[i]
       const {fill,ink}=linePaint(id)
@@ -115,12 +117,15 @@ export function polePlate(route,stop,other,ref,texture){
       g.textAlign='center'
     }
     g.fillStyle='#ab192e'
-    g.beginPath();g.moveTo(98,568);g.lineTo(146,545);g.lineTo(133,562);g.lineTo(215,562)
-    g.lineTo(179,580);g.lineTo(186,568);g.closePath();g.fill()
-    text('KVV',w*.5,594,38,800,'#1b2c35',119)
+    g.beginPath();g.moveTo(98,568+extra);g.lineTo(146,545+extra);g.lineTo(133,562+extra);g.lineTo(215,562+extra)
+    g.lineTo(179,580+extra);g.lineTo(186,568+extra);g.closePath();g.fill()
+    text('KVV',w*.5,594+extra,38,800,'#1b2c35',119)
   }
-  if(!texture)return canvas(304,678,paint)
-  paint(texture.image.getContext('2d'),304,678)
+  if(!texture){
+    const more=stop.id==='08121:1114'?0:Math.max(0,lines.length-4)
+    return canvas(plateWidth,plateHeight+Math.ceil(more*lineRow),paint)
+  }
+  paint(texture.image.getContext('2d'),plateWidth,texture.image.height)
   texture.needsUpdate=true
   return texture
 }
@@ -137,17 +142,22 @@ export function streetPole(b,signs,art,p,z) {
     }
     return
   }
-  b.bar([x,.379,z],[x,2.77,z],.042,red,S.steel,9)
+  // A longer plate grows equally up and down from the same centre. The pole
+  // is thicker than the plate and ends at its lower edge.
+  const height=1.363*art.pole.image.height/plateHeight,reach=height*.5-.3065,bottom=y-reach-.302
+  b.bar([x,.379,z],[x,bottom+.003,z],.042,red,S.steel,9)
   b.bar([x,.378,z],[x,.454,z],.074,silver,S.steel,10)
-  b.box(x,y,z,.606,.751,.048,red,S.steel)
+  b.box(x,y,z,.606,reach*2,.048,red,S.steel)
+  // The timetable case moves down where a long plate needs its space.
+  const panel=Math.min(1.656,bottom-.48)
   for(const k of [-1,1]){
-    b.bar([x,y+k*.375,z-.025],[x,y+k*.375,z+.025],.302,red,S.steel,24)
-    signs.add(art.pole,[x,y,z+k*.028],.611,1.363,k===1?0:Math.PI)
-    b.box(x,1.641+k*.337,z,.112,.032,.105,silver,S.steel)
+    b.bar([x,y+k*reach,z-.025],[x,y+k*reach,z+.025],.302,red,S.steel,24)
+    signs.add(art.pole,[x,y,z+k*.028],.611,height,k===1?0:Math.PI)
+    b.box(x,panel-.015+k*.337,z,.112,.032,.105,silver,S.steel)
   }
   const front=x-d*.069
-  b.box(front,1.656,z,.068,.88,.573,red,S.steel)
-  b.box(front-d*.035,1.656,z,.006,.835,.524,0xf5f0e2)
-  signs.add(art.map,[front-d*.045,1.656,z],.51,.809,-d*Math.PI/2)
-  for(const k of [-1,1])b.box(front-d*.038,1.656+.25*k,z+.27,.018,.056,.018,silver,S.steel)
+  b.box(front,panel,z,.068,.88,.573,red,S.steel)
+  b.box(front-d*.035,panel,z,.006,.835,.524,0xf5f0e2)
+  signs.add(art.map,[front-d*.045,panel,z],.51,.809,-d*Math.PI/2)
+  for(const k of [-1,1])b.box(front-d*.038,panel+.25*k,z+.27,.018,.056,.018,silver,S.steel)
 }

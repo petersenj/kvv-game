@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {linePaint} from '../src/network/line-colors.js'
-import {polePlate} from '../src/stations/station-pole.js'
+import {polePlate,streetPole} from '../src/stations/station-pole.js'
 import {directionLines,platformLines} from '../src/stations/pole-lines.js'
 import {lines,route} from '../src/network/network.js'
 
@@ -20,7 +20,7 @@ function badges(route,stop,ref=''){
     },
     set(target,key,value){target[key]=value;return true}
   })
-  const texture={image:{getContext:()=>g}}
+  const texture={image:{height:678,getContext:()=>g}}
   assert.equal(polePlate(route,stop,false,ref,texture),texture)
   assert.equal(texture.needsUpdate,true)
   return result
@@ -51,6 +51,23 @@ test('Yorckstraße lists every main line towards Mühlburger Tor',()=>{
   const expected=['2','3','9','17','S1','S2','S5','S11','S12','S51']
   assert.deepEqual(platformLines('k41','2').map(([line])=>line),expected)
   assert.deepEqual(badges({}, {id:'k41',name:'Yorckstraße'},'2').map(row=>row.id),expected)
+})
+
+test('A long plate grows up and down and the pole ends at its lower edge',()=>{
+  const build=height=>{
+    const bars=[],signs=[]
+    streetPole({bar:(...a)=>bars.push(a),box(){}},{add:(map,pos,w,h)=>signs.push({map,pos,h})},
+      {pole:{image:{height}},map:{}},{at:x=>x,outer:3,dir:1},0)
+    const plate=signs.find(s=>s.map.image),panel=signs.find(s=>!s.map.image)
+    const bottom=plate.pos[1]-plate.h/2
+    assert.ok(Math.abs(bars[0][1][1]-bottom)<.01)
+    assert.ok(panel.pos[1]+panel.h/2<bottom)
+    return plate
+  }
+  const normal=build(678),long=build(678+363)
+  assert.equal(normal.h,1.363)
+  assert.equal(long.pos[1],normal.pos[1])
+  assert.ok(long.h>normal.h+.7)
 })
 
 test('Stop plates never list extras or lines that only pass as special workings',()=>{

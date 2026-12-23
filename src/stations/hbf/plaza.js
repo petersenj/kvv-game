@@ -161,7 +161,8 @@ function fixtures(b,signs,ref,screen){
   const u=ref<23?-10:-75
   const z=localZ(ref,u)+dir*2.35
   const sign=stopPlate(ref)
-  b.bar([u,plazaLevel(ref,u),z],[u,2.794,z],.05,red,S.steel)
+  // The pole is thicker than the plate and ends at its lower edge.
+  b.bar([u,plazaLevel(ref,u),z],[u,1.793,z],.05,red,S.steel)
   for(const d of [-1,1])signs.add(sign,[u+d*.035,2.642,z],.656,1.705,d*Math.PI/2)
   // Gleis 21 has a narrow gap between the two surveyed shelter roofs.
   const colX=ref===21?-32.33:ref>=23?-71:-13,colZ=localZ(ref,colX)+dir*2.668
