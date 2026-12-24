@@ -10,8 +10,10 @@ function rail(track,s,opposite){
     nx:f.c,nz:f.b,level:f.level}
 }
 
-function runningRail(track,node,y,bins,stride){
-  let best,distance=1.85
+// A route around a loop can use the same points twice. Return the closest
+// rail of every passage, the nearest passage first.
+function runningRails(track,node,y,bins,stride){
+  const passages=[]
   for(const start of bins){
     const mid=track.frame(start+stride/2)
     if(Math.hypot(mid.x-node.x,mid.z-node.z)>stride/2+6)continue
@@ -25,12 +27,14 @@ function runningRail(track,node,y,bins,stride){
         if(along<-.1||along>2.1)continue
         const p=rail(track,i+along,opposite)
         const gap=Math.hypot(node.x-p.x,node.z-p.z)
-        if(gap>=distance||p.level<11.46||Math.abs(p.y-y)>.8)continue
-        best=p;distance=gap
+        if(gap>=1.85||p.level<11.46||Math.abs(p.y-y)>.8)continue
+        const known=passages.find(q=>Math.abs(q.p.s-p.s)<reach)
+        if(!known)passages.push({p,gap})
+        else if(gap<known.gap)Object.assign(known,{p,gap})
       }
     }
   }
-  return best
+  return passages.sort((a,b)=>a.gap-b.gap).map(q=>q.p)
 }
 
 // OSM splits a single curve at crossings and changes of surface. Follow
@@ -89,10 +93,15 @@ export function turnoutLookup(track,near,stride){
     const arms=g.options(stem.id,!stem.reverse)
     if(arms.length<2)return
     const y=railElevation(edge,start?0:edge.length)
-    const p=runningRail(track,node,y,near(node.x,node.z),stride)
+    const [p,...others]=runningRails(track,node,y,near(node.x,node.z),stride)
     if(!p)return
     const gap=arm=>divergence(g,track,p,node,arm)
-    const separation=gap({id:edge.id,reverse:!start})
+    const branch={id:edge.id,reverse:!start},separation=gap(branch)
+    // The route itself returns along this arm.
+    if(others.some(q=>{
+      const gaps=divergence(g,track,q,node,branch)
+      return gaps.length&&Math.max(...gaps)<1.2
+    }))return
     if(!arms.some(a=>a.id!==edge.id&&divergesFrom(separation,gap(a))))return
     return {dx:p.x-node.x,dz:p.z-node.z,dy:p.y-y,nx:p.nx,nz:p.nz}
   }

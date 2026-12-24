@@ -20,6 +20,25 @@ function markerSite(track,s){
   }
   return best
 }
+// OSM stop position 14518463574 is painted between the rails of the link.
+const groundMarks={k38:14518463574}
+function groundMarking(root,track,stop){
+  const id=groundMarks[stop.id]
+  if(!id)return
+  const map=canvas(512,256,g=>{
+    g.fillStyle='#eeeeea';g.fillRect(0,0,512,256)
+    g.fillStyle='#151b20';g.textAlign='center';g.textBaseline='middle'
+    g.font='bold 190px Arial';g.fillText('H',256,136)
+  })
+  const flat=place(new T.Group(),track,stop.pos)
+  // Above the paved track, but below the rail heads.
+  const marker=decal(flat,map,[0,.05,0],1,.5,0,-Math.PI/2,false)
+  marker.material.side=T.FrontSide
+  marker.name='H'
+  marker.userData.sourceId=id
+  root.updateMatrixWorld(true)
+  root.attach(flat)
+}
 export function buildOperatingPoint(track,stop,mat){
   const root=new T.Group()
   const {x,z,gap}=markerSite(track,stop.pos)
@@ -58,6 +77,7 @@ export function buildOperatingPoint(track,stop,mat){
     }
   }
   b.mesh(mat.main,root)
+  groundMarking(root,track,stop)
   root.userData.platformY=-.15
   root.userData.cameraX=x<0?-3.2:3.2
   return root

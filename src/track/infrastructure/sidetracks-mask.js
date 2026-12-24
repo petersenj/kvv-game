@@ -3,12 +3,16 @@ import { railTileSize as size } from '../../network/sidetracks-graph.js'
 import { tramPlatformSpans } from '../../stations/tram/station-profile.js'
 import { fromPlan } from '../../stations/hbf/plaza-survey.js'
 import { turnoutLookup } from './sidetracks-turnouts.js'
+import { besideRamp } from '../ramp-tracks.js'
 import { secondPlatform } from '../../network/terminal-rails.js'
 import { hausBethlehemLoop } from '../../network/haus-bethlehem-loop.js'
 
 // Keep the *near edge of the rail* outside the requested 3.8 m corridor.
 // The extra room covers rail gauge, the web and the offset on a bend.
 const pairRadius=4.95,singleRadius=1.52
+// Two ramps lie between the two surface tracks. Hide only their own
+// rails, up to the points where all four tracks meet.
+const rampRadius=site=>besideRamp(site)?2.4:7.65
 const key=(x,z)=>x*65536+z
 const tile=x=>Math.floor(x/size)
 const loopBounds={
@@ -37,9 +41,10 @@ function fixedMasks(){
     if(!edge)continue
     const r=rampFor({id:a,pos:0,surface:false},{id:b,pos:edge.metres,surface:true},edge)
     let p=sample(edge,r.mouth-2)
-    for(let s=r.mouth+2;s<r.street+6;s+=4){
-      const q=sample(edge,Math.min(s,r.street+2))
-      masks.push(capsule(...p,...q,7.65))
+    const last=besideRamp(r.site)?r.outer:r.street+2
+    for(let s=r.mouth+2;s<last+4;s+=4){
+      const q=sample(edge,Math.min(s,last))
+      masks.push(capsule(...p,...q,rampRadius(r.site)))
       p=q
     }
   }
@@ -182,8 +187,12 @@ export function buildRailMask(track){
         // A tunnel below the street must not erase a crossing surface railway.
         const level=track.level?.(s+1)??Math.max(y,h)
         if(level<4.60)continue
-        const ramp=level<11.46
-        const cut=capsule(a,b,u,v,ramp?7.65:one?singleRadius:pairRadius,one&&!ramp)
+        const section=track.route.ramps?.find(r=>{
+          const tail=besideRamp(r.site)?.tail||0
+          return s+2>r.start-tail&&s<r.end+tail
+        })
+        const ramp=level<11.46||!!besideRamp(section?.site)
+        const cut=capsule(a,b,u,v,ramp?rampRadius(section?.site):one?singleRadius:pairRadius,one&&!ramp)
         if(!ramp)cut.elevation=.5*(y+h)-11.5
         parts.push(cut)
         if(loopNear){

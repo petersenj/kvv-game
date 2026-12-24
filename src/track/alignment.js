@@ -5,6 +5,7 @@ import {tunnelPaths,straightenHall} from './tunnel-alignment.js'
 import {designRamp} from './tunnel-grade.js'
 import {fitMarket} from '../stations/tunnel/market-layout.js'
 import {fitYorckPoint} from './yorck.js'
+import {fitRampTracks} from './ramp-tracks.js'
 import {tramAnchor,tramContinuation} from '../stations/tram/station-anchors.js'
 import {fitForecourt} from '../stations/hbf/plaza-survey.js'
 import {padEnd} from './track-end.js'
@@ -315,10 +316,20 @@ export function corridor(service,old,from,active=service.first){
   }
   fitMarket(service,x,z)
   fitYorckPoint(service,x,z,spacing,from)
+  const {headings,oneWay}=fitRampTracks(service,x,z,spacing,bed,from)
   const yaw=new Float64Array(n)
   for(let i=0;i<n;i++){
     const l=Math.max(0,i-2),r=Math.min(n-1,i+2)
     yaw[i]=Math.atan2(x[r]-x[l],z[l]-z[r])
   }
-  return {east:x,north:z,yaw,spacing,bed,low:low.index,high:high.index,begin,finish}
+  for(const [i,a,w] of headings)yaw[i]+=Math.atan2(Math.sin(a-yaw[i]),Math.cos(a-yaw[i]))*w
+  if(Number.isFinite(from)&&old?.oneWay?.some(([a,b])=>from>a-60&&from<b+60)){
+    // Those headings belong to the rail under the train. Keep them as well.
+    const max=Math.min(n,old.yaw.length,Math.floor(from)+643)
+    for(let i=0;i<max;i++){
+      const d=yaw[i]-old.yaw[i],t=cubic(clip((i-from-602)/40))
+      yaw[i]=old.yaw[i]+Math.atan2(Math.sin(d),Math.cos(d))*t
+    }
+  }
+  return {east:x,north:z,yaw,spacing,bed,oneWay,low:low.index,high:high.index,begin,finish}
 }
