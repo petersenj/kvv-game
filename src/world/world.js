@@ -59,8 +59,9 @@ export class World {
       samples:caps.maxSamples,filtering:caps.getMaxAnisotropy()||1
     }
     this.updateTextures=updateTextures
-    // Without a saved choice a slow device may move on to a lower profile.
-    this.autoProfile=!savedGraphics()
+    // Without a saved manual choice a slow device may move on to a lower profile.
+    const saved=savedGraphics()
+    this.autoProfile=!saved||!!saved.auto
     this.setGraphics(readGraphics(this.limits.mobile),false)
   }
   setGraphics(settings,persist=true){
@@ -80,7 +81,7 @@ export class World {
       const index=list.findIndex(p=>Object.keys(this.graphics).every(k=>p[k]===this.graphics[k]))
       if(index<=0){this.autoProfile=false;return}
       this.setGraphics(list[index-1],false)
-      saveGraphics(this.graphics)
+      saveGraphics(this.graphics,true)
     }
   }
   resize() {

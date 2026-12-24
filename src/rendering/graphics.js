@@ -40,8 +40,8 @@ export function readGraphics(mobile,memory=globalThis.navigator?.deviceMemory){
   const base=mobile&&memory>0&&memory<=4?mobilePresets[0]:presets[mobile?1:2]
   return graphicsSettings(data,base)
 }
-export function saveGraphics(settings){
-  try{localStorage.setItem(key,JSON.stringify(settings))}catch{/* Session only. */}
+export function saveGraphics(settings,automatic=false){
+  try{localStorage.setItem(key,JSON.stringify(automatic?{...settings,auto:true}:settings))}catch{/* Session only. */}
 }
 
 export function renderPlan(settings,w,h,dpr,limits,dynamic=1){
@@ -52,6 +52,8 @@ export function renderPlan(settings,w,h,dpr,limits,dynamic=1){
   const target=resolution>=2160?Math.sqrt(pixels/size):Math.min(dpr,
     Math.sqrt((resolution?resolution**2*16/9:pixels)/size))
   const full=Math.min(target,edge/Math.max(w,h))
+  const fullWidth=Math.max(1,Math.round(w*full)),fullHeight=Math.max(1,Math.round(h*full))
+  const fullScale=resolution===2700?Math.min(1.25,edge/Math.max(fullWidth,fullHeight)):1
   // The dynamic resolution never takes the shorter side below 480 pixels.
   const reduced=Math.min(1,Math.max(dynamic,480/(full*Math.min(w,h))))
   const ratio=full*reduced
@@ -60,7 +62,7 @@ export function renderPlan(settings,w,h,dpr,limits,dynamic=1){
   const sceneWidth=Math.round(width*scale),sceneHeight=Math.round(height*scale)
   // Limit multisample colour + depth storage independently of post effects.
   // Lowering the dynamic resolution must not switch on more samples.
-  const area=sceneWidth*sceneHeight/(reduced*reduced)
+  const area=Math.round(fullWidth*fullScale)*Math.round(fullHeight*fullScale)
   const budget=mobile?4608000:16777216
   const samples=[4,2,0].find(n=>n<=Math.min(settings.samples,limits.samples)&&n*area<=budget)
   return {...settings,dynamic:reduced,width,height,sceneWidth,sceneHeight,samples,
