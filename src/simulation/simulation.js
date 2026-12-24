@@ -277,7 +277,10 @@ export class Simulation {
       if (this.v > 0) return this.emit('hint','Zum Öffnen anhalten')
       if (this.inZone) {
         if (this.next.technical) return this.arrive()
-        if(rightSideOnly(this.service)&&this.platformSide<0)return this.emit('hint','Dieses Fahrzeug hat Türen nur rechts')
+        if(rightSideOnly(this.service)&&this.platformSide<0){
+          this.auto=false
+          return this.emit('hint','Dieses Fahrzeug hat Türen nur rechts')
+        }
         const error = Math.abs(this.remaining)
         if(!releaseAt(this.track,this.next,this.s,doorCentersFor(this.service),this.platformSide)){
           if(this.free)return this.emit('hint','Keine Tür am Bahnsteig · Näher ans H-Schild fahren')
@@ -285,7 +288,6 @@ export class Simulation {
           this.emit('hint','Halteposition am kurzen Bahnsteig ausgerichtet')
         }
         this.arrive(error)
-        if(rightSideOnly(this.service)&&this.platformSide<0)return this.emit('hint','Dieses Fahrzeug hat Türen nur rechts')
       } else if (!atPlatform(this.here,this.s,this.free,this.track)) {
         return this.emit('hint', this.missed ? 'Haltepunkt verpasst · R zum Korrigieren' : 'Türen nur am Bahnsteig öffnen')
       } else if (this.here.technical) return this.emit('hint','Betriebshalt · Türen bleiben geschlossen')

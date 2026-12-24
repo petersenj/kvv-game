@@ -399,7 +399,9 @@ test('GT6 and GT8 do not release doors at left-side platforms',()=>{
     assert.ok(sim.events.some(event=>event.type==='hint'&&event.detail.includes('nur rechts')))
     sim.s=stopTarget(sim.track,sim.next)
     sim.next.platformSide=-1
+    sim.auto=true
     sim.toggleDoors()
+    assert.equal(sim.auto,false,id)
     assert.equal(sim.doorMode,'closed',id)
     assert.equal(sim.current,0,id)
     sim.doors=1

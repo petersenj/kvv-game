@@ -184,7 +184,7 @@ export function singleArm(b,top,simple=false){
   const base=top+.13,dark=0x282e37,head=4.736,knee=[.72,4.13],foot=1.95,contact=2.2
   if(simple){
     b.box(0,base-.04,1.35,1,.06,2.1,steel,S.steel)
-    b.bar([0,base,foot],[0,...knee],.05,dark,S.steel,5)
+    b.bar([0,base,foot],[0,knee[1],knee[0]],.05,dark,S.steel,5)
     for(const d of [-1,1])b.bar([d*.12,knee[1],knee[0]],[d*.42,head,contact],.02,dark,S.steel,4)
     b.box(0,head,contact,1.56,.04,.24,0x262b30,S.steel)
     return
@@ -199,7 +199,7 @@ export function singleArm(b,top,simple=false){
     b.bar([d*.76,head,contact],[d*.93,head-.13,contact],.016,dark,S.steel,6)
   }
   for(const z of [.45,foot,2.4])b.box(0,base,z,1,.05,.07,steel,S.steel)
-  b.bar([0,base+.03,foot],[0,...knee],.05,dark,S.steel,8)
+  b.bar([0,base+.03,foot],[0,knee[1],knee[0]],.05,dark,S.steel,8)
   b.bar([.13,base+.03,foot-.28],[.05,knee[1]-.05,knee[0]+.04],.014,dark,S.steel,6)
   b.bar([-.15,knee[1],knee[0]],[.15,knee[1],knee[0]],.045,0x545e68,S.steel,8)
   b.bar([-.42,head-.05,contact],[.42,head-.05,contact],.02,dark,S.steel,6)
