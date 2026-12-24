@@ -1,7 +1,7 @@
 import {options,graphicsPresets} from '../rendering/graphics.js'
 
 const labels={
-  resolution:'Auflösung',samples:'Kantenglättung',textures:'Bodentexturen',filtering:'Anisotrope Filterung',
+  resolution:'Auflösung',adaptive:'Dynamische Auflösung',samples:'Kantenglättung',textures:'Bodentexturen',filtering:'Anisotrope Filterung',
   distance:'Sichtweite',vegetation:'Vegetation',shadows:'Schatten',reflections:'Spiegelungen',lighting:'Beleuchtung'
 }
 
@@ -38,6 +38,7 @@ export function bindGraphics(world){
     const aa=plan.samples?plan.samples+'× MSAA':'MSAA aus'
     panel.querySelector('#renderInfo').textContent=plan.sceneWidth!==plan.width?
       'Intern '+plan.sceneWidth+' × '+plan.sceneHeight+' · '+aa:'WebGL 2 · '+aa
+    if(plan.dynamic<1)panel.querySelector('#renderInfo').textContent+=' · dynamisch '+Math.round(plan.dynamic*100)+' %'
     const limits=Object.keys(labels).filter(k=>plan[k]!==graphics[k]).map(k=>{
       const choice=options[k].find(([value])=>value===plan[k])
       return labels[k]+' '+(choice?.[1]??plan[k])
