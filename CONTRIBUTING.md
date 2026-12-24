@@ -57,6 +57,7 @@ Importiere gemeinsam genutzte Funktionen direkt aus ihrem Modul. Für `clamp` un
 | `npm run check:core` | Tests, beide Builds und Datenprüfungen vor den Browserfahrten |
 | `npm run check:speeds` | Limits und Datenabdeckung in beiden Richtungen |
 | `npm run check:terrain` | Geländehöhen, Streckenabdeckung, Dächer und Freigabe der 3D-Ressourcen |
+| `npm run check:alignment` | Übersicht aller Stellen, an denen die Gleise von den kartierten abweichen, in [TRACK-ALIGNMENT-STATUS.md](TRACK-ALIGNMENT-STATUS.md) |
 | `npm run check:build` | Lizenztexte, Dateiliste, Verweise und Prüfsummen beider Builds |
 | `npm run check:districts` | Vergleich der Web-Kacheln mit den Quelldaten und Nachladen während der Fahrt |
 | `npm run test:browser` | Die einzelne HTML-Datei in einem leeren Ordner, inklusive Fahren und Touch-Steuerung |
