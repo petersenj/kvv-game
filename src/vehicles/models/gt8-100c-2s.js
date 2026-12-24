@@ -43,7 +43,7 @@ const at=(rows,y)=>{
 // The cab narrows in plan towards an almost flat, slightly raked front.
 const taper=z=>z<1.39?.09+.24*(1.39-z)/.77:z<2.3?.09*(2.3-z)/.91:0
 const sideX=(y,z)=>at(wall,y)-taper(z)
-const face=(x,y,out=0)=>[x,y,at(nose,y)+.1*x*x-out]
+export const face=(x,y,out=0)=>[x,y,at(nose,y)+.1*x*x-out]
 const halfWidth=y=>y>3.3?.96-(y-3.3)*1.5:.96
 
 function rounded(lo,hi,bottom,top,r,point){
@@ -60,6 +60,7 @@ function label(parent,texture,y,w,h,out){
   const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({map:texture,transparent:true,side:T.DoubleSide,depthWrite:false}))
   mesh.renderOrder=2
   parent.add(mesh)
+  return mesh
 }
 
 const pivotX=.4,pivotY=1.66
@@ -210,19 +211,25 @@ export function dualFront(b,glass,parent,mat,sign,logos,tail,fitCab,traffic){
   b.bar(face(0,3.36,.02),face(0,3.36,.028),.024,tail?0x70797c:0xfffdf0,S.light,12)
   if(!tail&&!traffic)glow(parent,mat.flare,face(0,3.36,.05),.5,.45,0xfffbef,.55)
   b.bar([.3,3.42,1.3],[.3,3.68,1.3],.06,0x8b8d88,S.steel,10)
-  strip([[2.99,-.885,.885],[3.28,-.86,.86]],0x0b0e10,S.rubber,.006)
-  label(parent,sign,3.135,1.53,.268,.014)
+  // The destination display hangs behind the upper windscreen. It is opaque,
+  // so the pane and its reflections are drawn over it.
+  strip([[2.99,-.93,.93],[3.26,-.93,.93],[3.33,-.89,.89]],0x0b0e10,S.rubber,-.07)
+  const display=label(parent,sign,3.135,1.53,.268,-.06)
+  display.name='Zielanzeige'
+  display.renderOrder=0
+  display.material.transparent=false
+  display.material.depthWrite=true
   label(parent,logos.dualNumber,1.077,.36,.162,.012)
   b.box(0,.72,1.6,1.62,.34,1.5,0x161b1f,S.rubber)
   coupler(b)
-  // Fit the shared driver's desk behind this narrower windscreen.
+  // Fit the shared driver's desk behind this narrower windscreen and the display.
   const start=b.p.length
   fitCab(b,tail)
   for(let i=start;i<b.p.length;i+=3){
     const y=b.p[i+1]+.328,z=.235+dualCabShift+b.p[i+2]*1.136
     const limit=sideX(Math.max(.52,Math.min(3.3,y)),z)-.075
     const x=Math.max(-limit,Math.min(limit,b.p[i]*.972))
-    b.p[i]=x;b.p[i+1]=y;b.p[i+2]=Math.max(z,face(x,Math.max(.9,Math.min(3.3,y)))[2]+.05)
+    b.p[i]=x;b.p[i+1]=y;b.p[i+2]=Math.max(z,face(x,Math.max(.9,Math.min(3.3,y)))[2]+(y>2.9?.1:.05))
   }
 }
 // The driver and desk sit this much farther back than in the ET 2010.
