@@ -67,7 +67,7 @@ Die Sichtweite steuert den Übergang von detaillierten Gebäuden, Bäumen und B�
 
 Mit `npm run dev` erzeugst du die Diagnosefassung. Öffne `dist/inspect/index.html`. Sobald du eine Datei in `src/` speicherst, baut das Skript die Seite neu. Lade sie danach im Browser neu.
 
-Die Linienzuordnung, Nummernbereiche und Höchstgeschwindigkeiten im Linienbetrieb (`maxSpeed` in km/h) stehen in [vehicle-types.js](src/data/vehicle-types.js). Jede Linie kann momentan nur einem Fahrzeugtyp zugeordnet werden: Bei mehrfacher Zuordnung gewinnt der erste Eintrag. Explizite Linien haben Vorrang vor Präfixen; nicht zugeordnete S- und FEX-Linien nutzen den ET 2010, alle anderen `default` (NET 2012). `ET2010` ist keine Liniennummer, sondern eine Fahrzeugkennung für die S2-Sonderfahrt Hauptbahnhof–Messe; sie wählt einen gekuppelten ET 2010 statt des sonstigen S2-Fahrzeugs. `coupledLines` legt Doppeltraktionen fest. Die freie Fahrt behält ihre höheren Geschwindigkeitsgrenzen.
+Die Linienzuordnung, Nummernbereiche und Höchstgeschwindigkeiten im Linienbetrieb (`maxSpeed` in km/h) stehen in [vehicle-types.js](src/data/vehicle-types.js). Jede Linie kann momentan nur einem Fahrzeugtyp zugeordnet werden: Bei mehrfacher Zuordnung gewinnt der erste Eintrag. Explizite Linien haben Vorrang vor Präfixen; nicht zugeordnete S-Linien nutzen den ET 2010, FEX-Linien den GT8-100C/2S, alle anderen `default` (NET 2012). `ET2010` ist keine Liniennummer, sondern eine Fahrzeugkennung für die S2-Sonderfahrt Hauptbahnhof–Messe; sie wählt einen gekuppelten ET 2010 statt des sonstigen S2-Fahrzeugs. `coupledLines` legt Doppeltraktionen fest. Die freie Fahrt behält ihre höheren Geschwindigkeitsgrenzen.
 
 | Befehl | Ergebnis |
 | --- | --- |
