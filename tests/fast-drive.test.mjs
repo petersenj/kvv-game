@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Simulation,lines,route} from '../src/simulation/simulation.js'
 import {railChoice,railDirections} from '../src/network/rail-drive.js'
 import {doorCentersFor,vehicleLength} from '../src/vehicles/vehicle-layout.js'
+import fleet from '../src/data/vehicle-types.js'
 
 const s4=lines.findIndex(l=>l.id==='S4')
 const start='de:08215:1550:1:1'
@@ -60,7 +61,7 @@ test('Sprint cab reversal uses the rear coupler, including Bretten platforms 5 a
 })
 
 test('Line driving respects the vehicle top speed independently of the local speed limit',()=>{
-  for(const [id,max] of [['1',80],['2',80],['S4',100],['S2 Hauptbahnhof - Messe',100]]){
+  for(const [id,max] of [['1',80],['2',80],['3',80],['4',80],['S2',80],['S4',100],['S2 Hauptbahnhof - Messe',100]]){
     const line=lines.findIndex(l=>l.id===id)
     const {legs}=route(line)
     const first=legs.reduce((a,l,j)=>l.metres>legs[a].metres?j:a,0)
@@ -73,6 +74,26 @@ test('Line driving respects the vehicle top speed independently of the local spe
     assert.ok(Math.abs(sim.speed-max)<.01,id+' reached '+sim.speed)
     sim.setFree(true)
     assert.equal(sim.maxSpeed,160)
+  }
+})
+
+test('Configured vehicle speed changes the line-driving limit and leaves free driving unchanged',()=>{
+  const line=lines.findIndex(l=>l.id==='2')
+  const {legs}=route(line)
+  const first=legs.reduce((a,l,j)=>l.metres>legs[a].metres?j:a,0)
+  const sim=new Simulation(route(line,false,first))
+  const original=fleet.types.long.maxSpeed
+  try{
+    fleet.types.long.maxSpeed=67
+    assert.equal(sim.maxSpeed,67)
+    sim.assist=false
+    sim.toggleDoors()
+    drive(sim,40,{power:true})
+    assert.ok(Math.abs(sim.speed-67)<.01)
+    sim.setFree(true)
+    assert.equal(sim.maxSpeed,160)
+  }finally{
+    fleet.types.long.maxSpeed=original
   }
 })
 

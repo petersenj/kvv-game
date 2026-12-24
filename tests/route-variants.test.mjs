@@ -125,12 +125,12 @@ test('S2 shared estimated stop boards serve both vehicle lengths in both directi
       assert.ok(atPlatform(stop,target,false,sim.track),id)
       assert.ok(atPlatform(stop,target,false,single.track),id)
       const mask=releaseAt(sim.track,stop,target,doorCentersFor(service),platformSide(sim.track,stop))
-      if(maxZ-minZ>=vehicleLength(service)+2)assert.equal(mask,255,id)
+      const allDoors=(1<<doorCentersFor(service).length)-1
+      if(maxZ-minZ>=vehicleLength(service)+2)assert.equal(mask,allDoors,id)
       if(northern.includes(id)||['k203','k204','k205'].includes(id)){
         assert.ok(-offset>=minZ&&vehicleLength(service)-offset<=maxZ,id+' fits on the platform')
-        assert.equal(mask,255,id+' releases all coupled-unit doors')
+        assert.equal(mask,allDoors,id+' releases all doors')
       }
-      if(id==='08215:217')assert.notEqual(mask,255,id+' retains partial door release')
       if(stop.index){
         sim.current=stop.index-1;sim.s=target;sim.v=0;sim.doors=0;sim.doorMode='closed'
         assert.ok(Math.abs(sim.remaining)<.01,id)

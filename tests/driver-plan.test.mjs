@@ -78,6 +78,20 @@ test('The automatic driver waits for departure while manual driving allows early
   assert.equal(manual.scheduledEvent.stop,manual.next)
 })
 
+test('GT6 and GT8 timetables allow automatic driving at the 80 km/h vehicle limit',()=>{
+  for(const id of ['1','2','S2']){
+    const sim=new Simulation(route(lines.findIndex(line=>line.id===id)))
+    assert.equal(sim.maxSpeed,80)
+    sim.auto=true
+    while(sim.results.length<3&&sim.time<900){
+      sim.step(.1)
+      assert.ok(sim.speed<=80.01,id)
+    }
+    assert.equal(sim.results.length,3,id)
+    for(const result of sim.results)assert.ok(result.delay<=4,`${id} ${result.name}: ${result.delay}s`)
+  }
+})
+
 test('Express trips skip pass-throughs and joining line mode mid-leg starts with the next call',()=>{
   const line=lines.findIndex(l=>l.id==='S12')
   const sim=new Simulation(route(line,false,lines[line].stops.indexOf('k1201')))

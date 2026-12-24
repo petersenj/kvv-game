@@ -26,7 +26,7 @@ import { buildTerrain } from './terrain/terrain.js'
 import { buildSection } from '../track/track-mesh.js'
 import { createCab } from '../vehicles/cab/cab.js'
 import { makeTrain } from '../vehicles/train.js'
-import { coupledVehicle,regionalVehicle,shortVehicle } from '../vehicles/vehicle-layout.js'
+import { coupledVehicle,vehicleType } from '../vehicles/vehicle-layout.js'
 import { createSprint } from '../vehicles/sprint/sprint.js'
 import { createMaterials } from '../rendering/materials.js'
 import { secondPlatform } from '../network/terminal-rails.js'
@@ -105,7 +105,7 @@ export class World {
     this.setMode(0)
   }
   counterFor(service){
-    const kind=shortVehicle(service)?'short':regionalVehicle(service)?'regional':'local'
+    const kind=vehicleType({...service,sprint:false})
     const key=kind+(coupledVehicle(service)?2:1)
     let train=this.counterTrains.get(key)
     if(!train){

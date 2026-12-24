@@ -1,5 +1,5 @@
 import { platformSide,exitSide,boardingEdge } from '../stations/regional/regional-platforms-data.js'
-import { doorCentersFor,vehicleLength,regionalVehicle } from '../vehicles/vehicle-layout.js'
+import { doorCentersFor,vehicleLength,vehicleMaxSpeed,rightSideOnly } from '../vehicles/vehicle-layout.js'
 import { atPlatform,releaseAt,stopTarget,stopZone,doorDuration,dwell } from './boarding.js'
 import { returnPath } from '../network/terminal-rails.js'
 import { switchRail,reverseRail,growRail } from '../network/rail-drive.js'
@@ -28,7 +28,8 @@ export class Simulation {
       this.s-=arrivalLoop.length
     }
     this.v = 0; this.acc = 0; this.time = 0; this.travel = 0
-    this.doors = this.here.technical||this.boardingLoop ? 0 : 1
+    const wrongSide=rightSideOnly(service)&&platformSide(this.track,this.here)<0
+    this.doors = this.here.technical||this.boardingLoop||wrongSide ? 0 : 1
     this.doorMode = this.doors ? 'open' : 'closed'; this.dwell = 0
     this.free=free||!!service.rail; this.skipped=0; this.rain=false; this.night=false
     this.assist = true; this.auto = false; this.emergency = false
@@ -36,6 +37,7 @@ export class Simulation {
     this.legTime = 0; this.penalty = 0; this.autoWait = 1.5
     this.cue = ''; this.entered = false
     this.resetPlan()
+    if(wrongSide&&!this.here.technical&&!this.boardingLoop)this.emit('hint','Dieses Fahrzeug hat Türen nur rechts')
   }
   resetPlan(){
     this.plan=null
@@ -63,6 +65,7 @@ export class Simulation {
   get platformSide(){return platformSide(this.track,this.inZone?this.next:this.here)}
   get doorMask(){
     if(!this.doors)return -1
+    if(rightSideOnly(this.service)&&this.platformSide<0)return 0
     if(this.lastDoorTrack!==this.track||this.lastDoorS!==this.s||this.lastDoorStop!==this.here){
       this.lastDoorTrack=this.track;this.lastDoorS=this.s;this.lastDoorStop=this.here
       const centers=doorCentersFor(this.service)
@@ -116,8 +119,7 @@ export class Simulation {
   }
   get maxSpeed(){
     if(this.free)return this.service.sprint?320:160
-    // GT6-70D/N and NET 2012 are both rated for 80 km/h (KIT, table 3.1).
-    return regionalVehicle(this.service)?100:80
+    return vehicleMaxSpeed(this.service)
   }
 
   switch(turn) {
@@ -275,6 +277,7 @@ export class Simulation {
       if (this.v > 0) return this.emit('hint','Zum Öffnen anhalten')
       if (this.inZone) {
         if (this.next.technical) return this.arrive()
+        if(rightSideOnly(this.service)&&this.platformSide<0)return this.emit('hint','Dieses Fahrzeug hat Türen nur rechts')
         const error = Math.abs(this.remaining)
         if(!releaseAt(this.track,this.next,this.s,doorCentersFor(this.service),this.platformSide)){
           if(this.free)return this.emit('hint','Keine Tür am Bahnsteig · Näher ans H-Schild fahren')
@@ -282,9 +285,11 @@ export class Simulation {
           this.emit('hint','Halteposition am kurzen Bahnsteig ausgerichtet')
         }
         this.arrive(error)
+        if(rightSideOnly(this.service)&&this.platformSide<0)return this.emit('hint','Dieses Fahrzeug hat Türen nur rechts')
       } else if (!atPlatform(this.here,this.s,this.free,this.track)) {
         return this.emit('hint', this.missed ? 'Haltepunkt verpasst · R zum Korrigieren' : 'Türen nur am Bahnsteig öffnen')
       } else if (this.here.technical) return this.emit('hint','Betriebshalt · Türen bleiben geschlossen')
+      else if(rightSideOnly(this.service)&&this.platformSide<0)return this.emit('hint','Dieses Fahrzeug hat Türen nur rechts')
       else if(this.free&&!releaseAt(this.track,this.here,this.s,doorCentersFor(this.service),this.platformSide))
         return this.emit('hint','Keine Tür am Bahnsteig')
       this.doorMode = 'opening'; this.emit('open')

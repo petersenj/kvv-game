@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {counterServices,lines} from '../src/network/network.js'
 import {counterOffset,counterPeriod,counterSpeed,createCounterTraffic,maxCounterLength} from '../src/simulation/counter-traffic.js'
 import {TrafficFlow} from '../src/world/traffic/traffic-motion.js'
+import {vehicleLength,vehicleType,coupledVehicle} from '../src/vehicles/vehicle-layout.js'
 
 function encounter(ids=['du','kr']){
   const stops=ids.map((id,i)=>({id,pos:i*500}))
@@ -101,10 +102,14 @@ test('A mixed-length encounter checks the tail and mutes a train that leaves dou
   const sim=encounter(['k3102','k231'])
   const update=createCounterTraffic(()=>0,()=>.5)
   sim.track.route.id='5'
-  assert.equal(update(sim).id,'S2')
-  assert.ok(Math.abs(sim.counterLength-60.7)<1e-6)
+  const service=update(sim)
+  assert.equal(service.id,'S2')
+  assert.equal(vehicleType(service),'short')
+  assert.equal(coupledVehicle(service),true)
+  assert.equal(sim.counterLength,vehicleLength({id:'S2'}))
   assert.ok(maxCounterLength>=sim.counterLength)
-  sim.track.singleAt=s=>s>=280
+  const front=sim.s+counterOffset(sim)
+  sim.track.singleAt=s=>s>=front+sim.counterLength-1
   assert.equal(update(sim),null)
   assert.equal(sim.counterLength,0)
   assert.equal(sim.counterDistance,Infinity)

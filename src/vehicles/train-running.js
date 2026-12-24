@@ -114,11 +114,11 @@ function stepReach(step,side,station,edge){
   }
   return Number.isFinite(nearest)?clamp(nearest-.017,1.347,1.762):1.412
 }
-export function slidingSteps(steps){
-  const spans=steps.map(()=>1.412)
+export function slidingSteps(steps,fixedReach){
+  const spans=steps.map(()=>fixedReach??1.412)
   let lastTrack,lastPos,lastSide
   return (track,pos,side,open,mask=-1)=>{
-    if(open>0&&(track!==lastTrack||pos!==lastPos||side!==lastSide)){
+    if(fixedReach==null&&open>0&&(track!==lastTrack||pos!==lastPos||side!==lastSide)){
       lastTrack=track;lastPos=pos;lastSide=side
       const stop=track.route?.stops?.find(s=>atPlatform(s,pos,true,track))
       const station=stop&&alignedSurvey(track,stop)
