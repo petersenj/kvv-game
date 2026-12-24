@@ -87,7 +87,7 @@ test('Explicit line and vehicle mappings take precedence over prefix and default
   assert.equal(vehicleType({id:'3'}),'local')
   assert.equal(vehicleType({id:'S2'}),'short')
   assert.equal(vehicleType({id:'S99'}),'regional')
-  assert.equal(vehicleType({id:'FEX'}),'regional')
+  assert.equal(vehicleType({id:'FEX'}),'dual')
   assert.equal(vehicleType({id:'99'}),'local')
   assert.equal(vehicleType({id:'S99',vehicle:'2'}),'long')
 })

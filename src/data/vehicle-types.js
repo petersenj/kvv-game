@@ -13,5 +13,6 @@ export default {
     regional,
     dual,
   },
-  coupledLines: ['1', 'S1', 'S11', 'S2', 'S5', 'ET2010']
+  // FEX should also be included but stations stop boards dont support the double length trains yet
+  coupledLines: ['1', 'S1', 'S11', 'S2', 'S5', 'S7', 'S8', 'ET2010']
 }

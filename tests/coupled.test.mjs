@@ -8,7 +8,7 @@ import {stopTarget} from '../src/simulation/boarding.js'
 import {counterFits,vehicleLength,doorCentersFor,shortLengths,shortLength,longLengths,longLength,longPitch} from '../src/vehicles/vehicle-layout.js'
 import {canWalk} from '../src/simulation/walk.js'
 import {vehicleDrawing} from '../src/ui/wayfinding.js'
-import {coverHalf,coverInset} from '../src/vehicles/models/gt8-100c-2s.js'
+import {coverHalf,coverInset,face} from '../src/vehicles/models/gt8-100c-2s.js'
 import {gt70Wiper} from '../src/vehicles/models/gt-70-nose.js'
 import {stationProfiles} from '../src/stations/tram/station-profile.js'
 
@@ -577,6 +577,23 @@ test('GT8-100C/2S joint panels follow the middle of the joint and stay between r
           }
         }
       }
+    }
+    dispose(train.group)
+  }
+})
+
+test('GT8-100C/2S destination displays hang behind the glass at both ends',()=>{
+  const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial()}
+  for(const traffic of [false,true]){
+    const train=vehicle('S31',mat,traffic),displays=[]
+    train.group.traverse(o=>{if(o.name==='Zielanzeige')displays.push(o)})
+    assert.equal(displays.length,2,`traffic=${traffic}`)
+    for(const display of displays){
+      // Opaque, so it is drawn before the transparent pane.
+      assert.equal(display.material.transparent,false)
+      assert.equal(display.renderOrder,0)
+      const p=display.geometry.attributes.position
+      for(let i=0;i<p.count;i++)assert.ok(p.getZ(i)-face(p.getX(i),p.getY(i))[2]>.04)
     }
     dispose(train.group)
   }
