@@ -4,6 +4,8 @@ import * as T from 'three'
 import {createPacer,renderPlan,presets,scales} from '../src/rendering/graphics.js'
 import {createWarmup,programKey} from '../src/rendering/shader-warmup.js'
 import {dispose} from '../src/rendering/geometry.js'
+import {beyondReflection} from '../src/rendering/lens.js'
+import {buildPlazaPeople} from '../src/stations/hbf/plaza-people.js'
 
 const gpu={edge:8192,samples:4,filtering:16,mobile:false}
 // Fixed work plus a part that scales with the number of pixels.
@@ -142,4 +144,15 @@ test('City blocks compile both materials and keep the current one',()=>{
   createWarmup(renderer,new Set()).update([block],scene,new T.Camera(),null,true)
   assert.deepEqual(renderer.state.compiled.map(([m])=>m),[source,material])
   assert.equal(mesh.material,source)
+})
+
+test('Plaza people stay in reflections while anyone is near the train',()=>{
+  const root=buildPlazaPeople({shadow:null,main:new T.MeshBasicMaterial()})
+  root.position.set(300,2,-150);root.rotation.y=.7
+  root.updateMatrixWorld(true)
+  const omitted=(x,z)=>root.children.map(o=>beyondReflection(o,root.localToWorld(new T.Vector3(x,1,z))))
+  // Both ends are more than 40 m away from the centre of the batch.
+  for(const x of [-60,0,60])assert.deepEqual(omitted(x,-30),[false,false],x)
+  assert.deepEqual(omitted(-200,-30),[true,true])
+  assert.deepEqual(omitted(0,120),[true,true])
 })
