@@ -169,11 +169,12 @@ test('GT destination displays hang behind the glass at both ends',()=>{
   }
 })
 
-// Limits are the cost of the plainer model that this one replaced.
+// The detailed ET 2010 needs about 155,000 triangles and 142,000 vertices,
+// or 23,000 of each in traffic. The GT models stay well below that.
 test('GT models stay within their triangle, vertex and draw call budgets',()=>{
   for(const [id,traffic,triangles,vertices,calls] of [
-    ['5',false,65236,77142,60],['5',true,9296,13055,20],
-    ['2',false,83766,101986,77],['2',true,10860,15903,26]
+    ['5',false,80000,79000,60],['5',true,12500,15000,20],
+    ['2',false,95000,102000,77],['2',true,14500,18000,26]
   ]){
     const {train}=vehicle(id,traffic),geometries=new Set()
     let t=0,v=0,n=0
@@ -197,5 +198,21 @@ test('GT pantograph lower arm rises above the roof to meet the upper arms',()=>{
       assert.ok(b.p[i+1]>=top-.05,`simple=${simple}: y=${b.p[i+1]} dips below roof`)
       assert.ok(b.p[i+2]>=0&&b.p[i+2]<=3,`simple=${simple}: z=${b.p[i+2]} outside section`)
     }
+  }
+})
+
+test('GT body panels close the joints up to a narrow gap and stay clear of each other',()=>{
+  for(const [id,lengths] of [['5',shortLengths],['2',longLengths]])for(const traffic of [false,true]){
+    const {train,mat}=vehicle(id,traffic)
+    const reach=(car,side,z,y=.9)=>new T.Raycaster(new T.Vector3(side*3,y,z),new T.Vector3(-side,0,0),0,1.72)
+      .intersectObjects(car.children.filter(child=>child.isMesh&&child.material===mat.main),false).length>0
+    mat.main.side=T.DoubleSide
+    for(const [i,car] of train.cars.entries())for(const side of [-1,1]){
+      const before=i>0,after=i<train.cars.length-1,len=lengths[i]
+      const context=`${id} section ${i}, side ${side}, traffic=${traffic}`
+      if(before)assert.ok(reach(car,side,-.2)&&!reach(car,side,-.3),context)
+      if(after)assert.ok(reach(car,side,len+.2)&&!reach(car,side,len+.3),context)
+    }
+    dispose(train.group)
   }
 })
