@@ -65,7 +65,7 @@ function orientationMap(g,w,h){
       const top=row+22+j*12.7
       g.fillStyle=color;g.fillRect(461,top,32,12)
       print(g,id,477,top+6.6,26,'750 11px Inter',linePaint(id).ink)
-      g.textAlign='left';g.font='550 11px Inter';g.fillText(dest,499,top+6.2,185)
+      g.fillStyle='#232729';g.textAlign='left';g.font='550 11px Inter';g.fillText(dest,499,top+6.2,185)
     }
   }
   const [u,v]=project([-18.53,-9.375])
