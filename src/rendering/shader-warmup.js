@@ -56,10 +56,11 @@ export function createWarmup(renderer,shared,{maxWait=4000,now=()=>performance.n
       const previous=renderer.getRenderTarget()
       renderer.setRenderTarget(target)
       for(const unit of fresh){
+        const arrived=!seen.has(unit)
         seen.add(unit)
         const found=new Set()
         prepare(unit,scene,camera,found)
-        if(!initial&&!changed)pending.set(unit,{found,until:now()+maxWait})
+        if(!initial&&arrived)pending.set(unit,{found,until:now()+maxWait})
       }
       renderer.setRenderTarget(previous)
     }

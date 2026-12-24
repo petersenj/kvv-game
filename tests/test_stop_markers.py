@@ -136,6 +136,15 @@ class StopMarkerImportTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Conflicting OSM node 11'):
                 markers.collect([first, second], stations)
 
+    def test_check_rejects_unrecognized_marker_kind(self):
+        data = {
+            'scale': 100,
+            'station_radius_m': markers.RADIUS,
+            'items': [{'id': 1, 'tags': {}, 'kind': None, 'xy': [0, 0], 'tracks': []}],
+        }
+        with self.assertRaisesRegex(ValueError, 'Invalid or duplicate stop marker'):
+            markers.check(data)
+
 
 if __name__ == '__main__':
     unittest.main()

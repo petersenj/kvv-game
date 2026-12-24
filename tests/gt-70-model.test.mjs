@@ -2,11 +2,11 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {makeTrain} from '../src/vehicles/train.js'
-import {dispose} from '../src/rendering/geometry.js'
+import {Batch,dispose} from '../src/rendering/geometry.js'
 import {doorCentersFor,shortLengths,longLengths} from '../src/vehicles/vehicle-layout.js'
 import {gt70Rows,gt70Seats,platformEnd} from '../src/vehicles/models/gt-70-salon.js'
 import {surfaceDepth} from '../src/vehicles/models/gt-70-nose.js'
-import {gt70Display} from '../src/vehicles/models/gt-70-body.js'
+import {gt70Display,singleArm} from '../src/vehicles/models/gt-70-body.js'
 
 function vehicle(id,traffic=false){
   const previous=globalThis.document
@@ -186,5 +186,16 @@ test('GT models stay within their triangle, vertex and draw call budgets',()=>{
     })
     assert.ok(t<=triangles&&v<=vertices&&n<=calls,`${id}, traffic=${traffic}: ${t} triangles, ${v} vertices, ${n} calls`)
     dispose(train.group)
+  }
+})
+
+test('GT pantograph lower arm rises above the roof to meet the upper arms',()=>{
+  for(const simple of [false,true]){
+    const b=new Batch(),top=3.26
+    singleArm(b,top,simple)
+    for(let i=0;i<b.p.length;i+=3){
+      assert.ok(b.p[i+1]>=top-.05,`simple=${simple}: y=${b.p[i+1]} dips below roof`)
+      assert.ok(b.p[i+2]>=0&&b.p[i+2]<=3,`simple=${simple}: z=${b.p[i+2]} outside section`)
+    }
   }
 })

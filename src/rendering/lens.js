@@ -315,11 +315,13 @@ export function createLens(){
     capturedKey=key;captured.copy(eye)
     // Distant people and ground cover are smaller than a pixel in here.
     const omitted=[]
+    scene.updateMatrixWorld()
     scene.traverseVisible(o=>{
       const range=o.userData.reflectionRange
       if(!range)return
-      const {center}=o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere)
-      if(target.copy(center).applyMatrix4(o.matrixWorld).sub(uniforms.uHead.value).setY(0).length()>range)omitted.push(o)
+      const sphere=o.isInstancedMesh&&o.boundingSphere?o.boundingSphere:
+        o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere)
+      if(target.copy(sphere.center).applyMatrix4(o.matrixWorld).sub(uniforms.uHead.value).setY(0).length()>range)omitted.push(o)
     })
     for(const o of omitted)o.visible=false
     const scale=ahead.projectionMatrix.elements[5]
@@ -416,7 +418,7 @@ export function createLens(){
     for(const pass of [sky,simpleSky,ambient,scatter])renderer.compile(pass,camera)
     shadows.warm(renderer,camera)
     renderer.setRenderTarget(null)
-    for(const pass of [compose,rainOnly])renderer.compile(pass,camera)
+    for(const pass of [simpleSky,compose,rainOnly])renderer.compile(pass,camera)
     renderer.setRenderTarget(before)
   }
   function render(renderer,scene,camera,mat,plan,mode,time=performance.now()/1000,sim){

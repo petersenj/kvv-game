@@ -70,6 +70,9 @@ test('The dynamic resolution keeps a lower limit and the chosen samples',()=>{
   assert.equal(renderPlan(presets[2],1920,1080,1,gpu).dynamic,1)
   const full=renderPlan(presets[2],3840,2160,1,gpu),low=renderPlan(presets[2],3840,2160,1,gpu,.6)
   assert.equal(low.samples,full.samples)
+  const edgeFull=renderPlan(presets[2],2560,1639,1,gpu),edgeLow=renderPlan(presets[2],2560,1639,1,gpu,.6)
+  assert.equal(edgeFull.samples,2)
+  assert.equal(edgeLow.samples,edgeFull.samples)
 })
 
 function mockRenderer(){
@@ -109,6 +112,11 @@ test('Scenery waits for its shaders without staying hidden for good',()=>{
   warmup.restore();time=4001
   warmup.update(scene.children,scene,camera,null,false)
   assert(stuck.visible)
+  renderer.state.ready=false
+  const flip=unit()
+  scene.add(flip)
+  warmup.update(scene.children,scene,camera,{},false)
+  assert(first.visible&&later.visible&&!flip.visible)
 })
 
 test('One material per program survives unloading its station',()=>{

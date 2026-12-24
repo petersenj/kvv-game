@@ -133,7 +133,8 @@ def check(data):
         raise ValueError('Unexpected stop-marker coordinate scale or station radius')
     seen = set()
     for row in data['items']:
-        if row['id'] in seen or row['id'] <= 0 or kind(row['tags']) != row['kind']:
+        category = kind(row['tags'])
+        if row['id'] in seen or row['id'] <= 0 or not category or category != row['kind']:
             raise ValueError(f'Invalid or duplicate stop marker: {row}')
         if len(row['xy']) != 2 or not all(isinstance(value, int) for value in row['xy']):
             raise ValueError(f'Invalid stop-marker coordinates: {row}')
