@@ -111,7 +111,10 @@ test('A station shares one mesh for people and one for the contact shadows, thro
 test('Boarding passengers wait at the planned doors without sliding when doors open',()=>{
   for(const [line,vehicles,ids] of [
     ['S2',['S2','2','5'],['k206','08215:210','k231','08215:32704']],
-    ['S1',['S1','S12'],['08215:1124','08215:1122','08215:1131','k1115']]
+    ['S1',['S1','S12'],['08215:1124','08215:1122','08215:1131','k1115']],
+    ['1',['5','2','S12','6','ET2010'],['go','du','kr','ka','eu']],
+    ['S1',['2','6','ET2010'],['py','et','ko']],
+    ['3',['3','6'],['k3']]
   ])for(const reverse of [false,true])for(const vehicle of vehicles){
     const sim=new Simulation({...route(lines.findIndex(item=>item.id===line),reverse),vehicle})
     for(const id of ids){

@@ -149,7 +149,8 @@ export class Simulation {
 
   reverse(roll=false,overrun=0) {
     if(this.finished)return
-    const near=this.service.stops.find(s=>atPlatform(s,this.s,this.free,this.track))
+    const near=this.service.stops.find(s=>atPlatform(s,this.s,this.free,this.track))||
+      (!this.next&&this.here?.bay&&Math.abs(this.s-this.here.pos)<40?this.here:null)
     const turnaround=this.service.turnaround&&near?.index===this.service.stops.length-1
     if(!this.free&&!turnaround)return this.emit('hint','Zum Wenden Freie Fahrt mit G aktivieren')
     if(this.v && !roll)return this.emit('hint','Zum Führerstandswechsel anhalten')
@@ -185,6 +186,7 @@ export class Simulation {
     this.current=first
     this.s=back.stops[first].pos+progress*back.legs[first].metres
     if(turnaround)this.s+=vehicleLength(service)+turnOffset-overrun
+    else if(near?.bay&&first===0)this.s+=turnOffset+vehicleLength(service)-37
     // At a turning loop the front stays at the same physical point. Some
     // termini have a separate boarding stop beyond the arrival platform.
     const loop=near?.loop&&first===0&&back.stops[0].loop===near.loop
@@ -424,7 +426,7 @@ export class Simulation {
       return
     }
     if(this.next?.bay&&this.remaining < -16){
-      this.s=this.next.pos+16;this.v=0;this.acc=0
+      this.s=stopTarget(this.track,this.next)+16;this.v=0;this.acc=0
     }
     if(this.free && this.remaining < -stopZone){this.pass();return}
     if (ds > 0 || this.legTime > 0) this.legTime += dt

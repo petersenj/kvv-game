@@ -35,6 +35,7 @@ Lege Rohdaten in `raw-data/` und Zwischenergebnisse in `.cache/` ab. Beide Ordne
 | Haltestellen und Linien | [extract-gtfs.py](extract-gtfs.py) liest das [KVV-GTFS-Archiv](https://www.kvv.de/fahrplan/fahrplaene/open-data.html). [network.py](network.py) ordnet die Linienvarianten zu. Die Auswahl ist auf den Feed `20261211` abgestimmt. Bei einem neuen Feed müssen die Fahrtmuster neu ausgewählt werden. |
 | Abfahrten und Gleisnummern | [build-platform-codes.py](build-platform-codes.py) und [build-timetable.py](build-timetable.py) verwenden den Netzstand und die Fahrplandaten. |
 | Gleisverläufe und Weichen | [rails.py](rails.py) erzeugt Verbindungen zwischen den Halten. [build-sidetracks.py](build-sidetracks.py) erstellt den Gleisgraphen. [build-speeds.py](build-speeds.py) ordnet ihm die Streckenlimits zu. |
+| Haltemarkierungen | [build-stop-markers.py](build-stop-markers.py) exportiert Sh-7- und Ne-5-Signale sowie `stop_position`-Knoten mit `tram=yes`, `light_rail=yes` oder `train=yes` zur Prüfung. Es bewahrt OSM-Tags, Beschriftungen und benachbarte Gleispunkte auch unterirdisch. |
 | Bahnsteige und Ausstattung | [build-platforms.py](build-platforms.py) verarbeitet die Umrisse. Die Kataloge für AVG und DB liegen in diesem Ordner. [build-rail-furniture.py](build-rail-furniture.py) ergänzt die Ausstattung. |
 | Gebäude | [build-city.py](build-city.py) verarbeitet das [Karlsruher 3D-Modell](https://transparenz.karlsruhe.de/dataset/3d-gebaudemodell-der-stadt-karlsruhe). [build-region.py](build-region.py) erfasst weitere Gebäude. [build-terrain.py](build-terrain.py) liefert unter anderem die entfernten Dächer. |
 | Straßen und Verkehr | [build-roads.py](build-roads.py) berücksichtigt die aktuelle Gleislage. Erzeuge die Fahrspuren mit [build-traffic.py](build-traffic.py) erst danach. |
@@ -68,6 +69,18 @@ python scripts/build-terrain.py --check
 ```
 
 Die genauen Eingaben und Formate stehen am Anfang der einzelnen Skripte. Die Roharchive und früheren Zwischenspeicher sind kein Bestandteil des Projekts. Das Erzeugen der Website und der Offline-HTML ist unabhängig von einem vollständigen Neuimport.
+
+`python scripts/build-stop-markers.py raw-data` schreibt
+`src/data/stop-markers-data.json`; `python scripts/build-stop-markers.py --check`
+prüft den Export. Mit `--output PFAD` lässt sich ein anderer Zielpfad wählen.
+Die Kandidaten liegen höchstens 420 m von einer Netzhaltestelle entfernt und
+ändern das Spiel nicht automatisch. Der Export vermerkt die Quelldateien und
+deren Replikationszeitpunkt, falls vorhanden. Gleis, Richtung, Fahrzeugzuordnung und
+das Vorhandensein einer tatsächlichen Markierung müssen vor der Übernahme
+an jeder Haltestelle geprüft werden. Der Offline-Test lautet
+`python -m unittest discover -s tests -p test_stop_markers.py`.
+
+An der Kußmaulstraße fehlt in OSM am Straßenabschnitt 28425086 das Tag `embedded_rails=tram`. [sidetracks-graph.js](../src/network/sidetracks-graph.js) ergänzt die Asphaltfläche zur Laufzeit. `build-traffic.py` legt grundsätzlich keine Fahrspuren auf Gleise. Die Spur stadteinwärts auf der Moltkestraße steht deshalb gesondert in [street-tracks.js](../src/world/traffic/street-tracks.js). Autos halten dort Abstand zur Bahn. Das Gleis stadtauswärts bleibt für Autos gesperrt. Die Markierungen sind nach einem Luftbild geschätzt.
 
 Die Weinweg-Unterführung ist aus den OSM-Gleisen 98241445 und 98241447 abgeleitet. Ihre Gleishöhe und die Rampen sind geschätzt, da das Höhenraster dort die Straße über den Gleisen erfasst.
 
