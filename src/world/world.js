@@ -19,6 +19,7 @@ import { graphicsSettings, readGraphics, renderPlan, saveGraphics } from '../ren
 import { createLens } from '../rendering/lens.js'
 import { streamLandscape } from './landscape.js'
 import { streamStations } from './nearby-stations.js'
+import { streamStreetPortals } from './tunnels/street-portals.js'
 import { streamMarket } from '../stations/tunnel/market-scene.js'
 import { sectionsNear } from './vicinity.js'
 import { orbitView,platformView } from './camera-clearance.js'
@@ -81,6 +82,7 @@ export class World {
   reset(sim){
     this.backgroundPlaza=null
     this.market=null
+    this.streetPortals=new Map()
     this.sections.clear();this.halls.clear();this.streets.clear();this.nearby.clear()
     dispose(this.scene,this.mat.shared)
     this.scene.clear()
@@ -190,6 +192,7 @@ export class World {
     // regional station and from lines passing the forecourt without a stop.
     streamStations(this,sim,f)
     streamMarket(this,sim,f)
+    streamStreetPortals(this,f)
     const distance=Math.hypot(f.x-85,f.z-995)
     if(!activePlaza&&distance<377&&(f.level??f.y)>=7){
       if(!this.backgroundPlaza){

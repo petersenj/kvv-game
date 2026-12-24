@@ -31,7 +31,9 @@ export class Track {
     const k=clamp(s+600,0,this.spacing.length-1.001),i=Math.floor(k)
     return .5*(this.spacing[i]+(this.spacing[i+1]-this.spacing[i])*(k-i))
   }
-  singleAt(s){return this.railOffset(s)<1.307}
+  // The two directions can use separate rails while their centre still parts.
+  oneWayAt(s){return !!this.oneWay?.some(([a,b])=>s>=a&&s<=b)}
+  singleAt(s){return this.railOffset(s)<1.307||this.oneWayAt(s)}
   // Normalised portal position for lighting, culling and the tunnel shell.
   // Use height() or frame().y for the physical position.
   level(s){
