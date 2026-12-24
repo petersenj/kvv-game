@@ -6,7 +6,7 @@ import { alignment } from '../src/track/alignment.js'
 import { getRailGraph,platformPaths } from '../src/network/sidetracks-graph.js'
 import { buildRailMask } from '../src/track/infrastructure/sidetracks-mask.js'
 import { buildSidetracks } from '../src/track/infrastructure/sidetracks.js'
-import { lines,makeService } from '../src/network/network.js'
+import { lines,makeService,plannedService,route } from '../src/network/network.js'
 import { Track,Simulation } from '../src/simulation/simulation.js'
 import { railElevation } from '../src/track/gradients.js'
 
@@ -43,6 +43,75 @@ test('Philippstraße to Entenfang remains double-track through the narrow sectio
       }
     }
   }
+})
+
+test('Sudetenstraße to Pionierstraße remains double-track in both directions',()=>{
+  for(const id of ['2','E Händelstraße']){
+    const line=lines.find(item=>item.id===id)
+    for(const [ids,reverse] of [[line.stops,false],[line.back,true]]){
+      const service=makeService(ids,line.id,0,reverse)
+      const towardPionier=service.ids.indexOf('k237')<service.ids.indexOf('k238')
+      const index=service.ids.indexOf(towardPionier?'k237':'k238')
+      assert.equal(service.ids[index+1],towardPionier?'k238':'k237')
+      const track=new Track(service)
+      const pionier=service.stops[towardPionier?index+1:index].pos
+      for(let d=65;d<=220;d++){
+        const s=pionier+(towardPionier?-d:d),gap=2*track.railOffset(s)
+        assert.ok(gap>=2.9&&gap<5.2,`${gap} m gap ${d} m from Pionierstraße, line=${id}, reverse=${reverse}`)
+      }
+    }
+  }
+})
+
+test('Haus Bethlehem loop rails remain visible on through services',()=>{
+  const mat=new MeshBasicMaterial({side:DoubleSide})
+  const sides=buildSidetracks({main:mat})
+  const a=[-1528.47,-3456.12],b=[-1529.83,-3456.58]
+  const length=Math.hypot(b[0]-a[0],b[1]-a[1])
+  const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2
+  const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0))
+  const incoming=plannedService(['k1105','k1106'])
+  const outgoing=plannedService(['k1106','k1105'])
+  const returning=new Simulation(outgoing,false,incoming.stops.at(-1).loop)
+  let nearest={distance:Infinity}
+  for(let s=returning.track.begin;s<outgoing.end;s++){
+    const f=returning.track.frame(s),distance=Math.hypot(f.x-x,f.z-z)
+    if(distance<nearest.distance)nearest={distance,s,y:f.y}
+  }
+  assert.ok(nearest.distance<2)
+  for(const id of ['S1','S11'])for(const reverse of [false,true]){
+    const service=route(lines.findIndex(line=>line.id===id),reverse)
+    const sim=new Simulation(service,true)
+    sim.s=service.stops.find(stop=>stop.id==='k1106').pos
+    for(let i=0;i<32;i++)sides.userData.update(sim)
+    sides.updateMatrixWorld()
+    for(const dir of [-1,1]){
+      ray.ray.origin.set(x-dir*.755*(b[1]-a[1])/length,20,z+dir*.755*(b[0]-a[0])/length)
+      assert.ok(ray.intersectObject(sides).some(hit=>Math.abs(hit.point.y-nearest.y)<.5),
+        `missing loop rail for ${id}, reverse=${reverse}, side=${dir}`)
+    }
+    const [u,v]=[[-1560.11,-3362.98],[-1558.01,-3368.72]]
+    const dx=v[0]-u[0],dz=v[1]-u[1],span=Math.hypot(dx,dz)
+    for(const dir of [-1,1]){
+      ray.ray.origin.set((u[0]+v[0])/2-dir*.755*dz/span,20,(u[1]+v[1])/2+dir*.755*dx/span)
+      assert.ok(ray.intersectObject(sides).some(hit=>Math.abs(hit.point.y-nearest.y)<.7),
+        `missing loop approach for ${id}, reverse=${reverse}, side=${dir}`)
+    }
+  }
+  const arriving=new Simulation(incoming,true)
+  arriving.s=incoming.end
+  returning.s=nearest.s
+  for(const sim of [arriving,returning]){
+    for(let i=0;i<32;i++)sides.userData.update(sim)
+    sides.updateMatrixWorld()
+    for(const dir of [-1,1]){
+      ray.ray.origin.set(x-dir*.755*(b[1]-a[1])/length,20,z+dir*.755*(b[0]-a[0])/length)
+      assert.ok(!ray.intersectObject(sides).some(hit=>Math.abs(hit.point.y-nearest.y)<.5),
+        'the driven loop does not duplicate its background geometry')
+    }
+  }
+  for(const mesh of sides.children)mesh.geometry.dispose()
+  mat.dispose()
 })
 
 test('the restored Rastatt track connects with continuous elevations',()=>{

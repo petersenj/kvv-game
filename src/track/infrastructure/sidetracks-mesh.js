@@ -88,7 +88,13 @@ function frame(g,mask,edge,i,start,end){
   const left=a?tangent(a,p):tangent(p,b),right=b?tangent(p,b):left
   const k=1/Math.max(1.65,1+left[0]*right[0]+left[1]*right[1])
   const s=edge.chain[i]
-  const y=edge.id<0?elevationNear(p[0],p[1],left[0],left[1]):railElevation(edge,s)
+  let y=edge.id<0?elevationNear(p[0],p[1],left[0],left[1]):railElevation(edge,s)
+  if(edge.hausBethlehemLoop){
+    const points=edge.points,a=points[0],b=points[1],c=points.at(-2),d=points.at(-1)
+    const first=tangent(a,b),last=tangent(c,d)
+    const h=elevationNear(...a,...first),k=elevationNear(...d,...last)
+    y=mix(h,k,s/edge.length)
+  }
   const v={x:p[0],z:p[1],y,s,nx:-(left[1]+right[1])*k,nz:(left[0]+right[0])*k,
     left:shoulder,right:shoulder}
   for(const [lead,d] of [[start.blade,s],[end.blade,edge.length-s]]){
@@ -306,6 +312,7 @@ export function railMesh(g,ranges,mask,ix,iz,detail,material,parent){
   }
   let metres=0
   for(const {edge,first,last} of ranges){
+    if(edge.hausBethlehemLoop&&mask.hideHausBethlehemLoop)continue
     const f=edge.flags
     const parallel=running&&(edge.ref==='1'||edge.ref==='2')&&edge.points.every(([x,z])=>
       x>=5745&&x<=5882&&z>=368&&z<=471)
@@ -331,7 +338,7 @@ export function railMesh(g,ranges,mask,ix,iz,detail,material,parent){
         }
         if(u.s===0&&f&BUFFER_A)bufferStop(b,u,1)
         if(v.s===edge.length&&f&BUFFER_B)bufferStop(b,v,-1)
-      })
+      },edge.hausBethlehemLoop)
     }
     let a=frame(g,mask,edge,first,start,end)
     for(let i=first+1;i<=last;i++){
