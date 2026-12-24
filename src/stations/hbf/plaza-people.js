@@ -185,6 +185,7 @@ export function buildPlazaPeople(mat){
     if(camera.isOrthographicCamera||elevation>5.1*camera.projectionMatrix.elements[5])g.setDrawRange(count,far)
     else g.setDrawRange(0,count)
   }
+  mesh.userData.reflectionRange=shadows.userData.reflectionRange=40
   root.add(mesh,shadows)
   const tx=new T.Object3D()
   let last=-1

@@ -253,6 +253,7 @@ export class LandCover extends Batch {
     const mask=new Uint8Array(mesh.geometry.attributes.position.count).fill(bits)
     mesh.geometry.setAttribute('missing',new T.BufferAttribute(mask,1))
     mesh.name='OSM Landnutzung'
+    mesh.userData.reflectionRange=260
     mesh.renderOrder=-2
     return tex?.image.data
   }
