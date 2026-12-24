@@ -14,13 +14,14 @@ const root=live?null:resolve(process.argv[2])
 const proofs=process.env.CAPTURES
 const mobile=!!process.env.MOBILE||process.argv.includes('--mobile')
 const group=process.env.KVV_BROWSER_GROUP
-const retry=!live&&group!=='entries'&&(!!process.env.RETRY||process.argv.includes('--retry'))
-assert(!group||group==='home'||group==='entries','Unknown web group: '+group)
+assert(!group||['home','bretten','hbf'].includes(group),'Unknown web group: '+group)
+const selected=name=>!group||group===name
+const retry=!live&&selected('home')&&(!!process.env.RETRY||process.argv.includes('--retry'))
 const browser=await launchBrowser()
 try{
   const viewport=mobile?{width:402,height:874}:{width:1400,height:840}
   const page=await testPage(browser,{viewport,isMobile:mobile,hasTouch:mobile},group==='home'&&!live)
-  if(mobile&&!live&&group!=='entries')await page.addInitScript(()=>Object.defineProperty(navigator,'deviceMemory',{value:2}))
+  if(mobile&&!live&&selected('home'))await page.addInitScript(()=>Object.defineProperty(navigator,'deviceMemory',{value:2}))
   const errors=[],requested=[]
   const shot=async label=>{
     if(!proofs)return
@@ -135,7 +136,7 @@ try{
     await page.click('[data-quick="'+i+'"]')
     await wait()
   }
-  if(group!=='entries'){
+  if(selected('home')){
     const start=await go('')
     assert.equal(start.next,'Kronenplatz')
     assert.equal(start.limit,'60')
@@ -193,28 +194,34 @@ try{
     assert.equal(await page.getAttribute('#sprint','aria-pressed'),'true')
     await shot('sprint')
   }
-  if(group!=='home'){
-    for(const [path,stop,image] of [['sprint','Bretten Bahnhof','sprint'],['bretten','Bretten Stadtmitte','bretten'],['hbf','Ebertstraße','hauptbahnhof']]){
-      const check=await go(path)
-      assert.equal(check.next,stop)
-      if(path==='bretten')assert.equal(check.limit,'80')
-      if(path==='sprint')assert.equal(check.limit,'100')
-      assert.equal(check.camera,path==='sprint'?'Verfolger':'Überblick')
-      assert.equal(await page.getAttribute('#sprint','aria-pressed'),String(path==='sprint'))
-      assert.equal(await page.getAttribute('link[rel="canonical"]','href'),origin+'/'+path)
-      const cover=await page.getAttribute('meta[property="og:image"]','content')
-      assert(cover.startsWith(origin+'/assets/'+image+'-'))
-      await shot('ziel-'+path)
-      if(path==='bretten'){
-        await press('Escape')
-        await page.click('#report')
-        const report=await page.inputValue('#reportText')
-        assert.match(report,/S4 Richtung/)
-        assert.match(report,/Bretten Bahnhof · Gleis 2/)
-        assert.match(report,/Überblick/)
-        await shot('bericht')
-      }
+  const entries=[
+    ['bretten','sprint','Bretten Bahnhof','sprint'],
+    ['bretten','bretten','Bretten Stadtmitte','bretten'],
+    ['hbf','hbf','Ebertstraße','hauptbahnhof']
+  ]
+  for(const [area,path,stop,image] of entries){
+    if(!selected(area))continue
+    const check=await go(path)
+    assert.equal(check.next,stop)
+    if(path==='bretten')assert.equal(check.limit,'80')
+    if(path==='sprint')assert.equal(check.limit,'100')
+    assert.equal(check.camera,path==='sprint'?'Verfolger':'Überblick')
+    assert.equal(await page.getAttribute('#sprint','aria-pressed'),String(path==='sprint'))
+    assert.equal(await page.getAttribute('link[rel="canonical"]','href'),origin+'/'+path)
+    const cover=await page.getAttribute('meta[property="og:image"]','content')
+    assert(cover.startsWith(origin+'/assets/'+image+'-'))
+    await shot('ziel-'+path)
+    if(path==='bretten'){
+      await press('Escape')
+      await page.click('#report')
+      const report=await page.inputValue('#reportText')
+      assert.match(report,/S4 Richtung/)
+      assert.match(report,/Bretten Bahnhof · Gleis 2/)
+      assert.match(report,/Überblick/)
+      await shot('bericht')
     }
+  }
+  if(selected('hbf')){
     const beforeInfo=requested.length
     await page.goto(origin+'/info')
     assert.equal(await page.getAttribute('.address','href'),'mailto:tin@tin.codes')

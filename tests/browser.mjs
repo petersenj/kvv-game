@@ -24,13 +24,12 @@ const audit=req=>{
 }
 try{
   if(!live)await copyFile('index.html',main)
-  const mobile=group==='touch'||group==='narrow'
-  if(!mobile){
+  if(group!=='touch'){
     const economy=group&&!live&&group!=='start'&&group!=='settings'
     const page=await testPage(browser,{viewport:{width:1366,height:810},offline:!live},economy)
     await desktop(page)
   }
-  if(!group||mobile)await touch()
+  if(!group||group==='touch')await touch()
   assert.deepEqual(failures,[])
   console.log(engine.name(), 'OK ·',live?'public HTTPS':'isolated local HTML','· origin and runtime checks passed')
 }finally{
@@ -84,7 +83,7 @@ async function desktop(page){
     await wait(expected=>!document.querySelector('dialog').open && document.querySelector('#stop').textContent===expected,locations[i])
     await capture('quick'+i)
   }
-  const scenarios={start,route,siding,starts,points,drive,cab,settings,layout}
+  const scenarios={start,route,siding,starts,points,drive,settings,layout}
   if(group){
     assert(Object.hasOwn(scenarios,group),'Unknown browser group: '+group)
     await scenarios[group]()
@@ -336,10 +335,10 @@ async function desktop(page){
     await press('a');await wait(()=>document.querySelector('#state').textContent==='Autopilot')
     await press('a')
     console.log('Drive, service brake and autopilot OK')
+    await cab()
   }
 
   async function cab(){
-    if(group)await quick(5,false)
     for(const [index,label] of ['Außenansicht','Führerstand','Frontkamera','Verfolger','Fahrgastraum','Überblick'].entries()){
       await press(String(index+1))
       await wait(v=>document.querySelector('#viewName').textContent===v,label)
@@ -431,8 +430,8 @@ async function touch(){
   if(group&&!live&&!shots&&process.env.CI)await phone.addInitScript(()=>Object.defineProperty(navigator,'deviceMemory',{value:2}))
   await phone.goto(url)
   await phone.waitForSelector('#loader',{state:'hidden'})
-  if(group!=='narrow')await stationSearch(phone)
-  if(group!=='touch')await narrowScreen(phone)
+  await stationSearch(phone)
+  await narrowScreen(phone)
 }
 
 async function stationSearch(phone){

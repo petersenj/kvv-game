@@ -83,7 +83,7 @@ jobs:
       - run: node --test --test-concurrency=3 --test-shard=${{ matrix.shard }}/2 "tests/*.test.mjs"
 
   terrain:
-    name: Gelände und Geschwindigkeiten
+    name: Gelände
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -91,10 +91,9 @@ jobs:
       - *node
       - *install
       - run: npm run check:terrain
-      - run: npm run check:speeds
 
   geodata:
-    name: Geodaten und Imports
+    name: Geodaten, Imports und Geschwindigkeiten
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -113,6 +112,7 @@ jobs:
           python -m pip install --only-binary=:all: -r scripts/requirements.txt
           python -m compileall -q scripts
           python scripts/check-geodata.py
+      - run: npm run check:speeds
 
   offline:
     name: Offline (${{ matrix.group }})
@@ -121,7 +121,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [start, route, siding, starts, points, drive, cab, settings, layout, touch, narrow]
+        group: [start, route, siding, starts, points, drive, settings, layout, touch]
     steps:
       - *checkout
       - *node
@@ -143,7 +143,7 @@ jobs:
       fail-fast: false
       matrix:
         suite: [web, mobile]
-        group: [home, entries]
+        group: [home, bretten, hbf]
     steps:
       - *checkout
       - *node
