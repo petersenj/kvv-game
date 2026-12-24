@@ -8,6 +8,7 @@ import {stopTarget} from '../src/simulation/boarding.js'
 import {counterFits,vehicleLength,doorCentersFor,shortLengths,shortLength,longLengths,longLength,longPitch} from '../src/vehicles/vehicle-layout.js'
 import {canWalk} from '../src/simulation/walk.js'
 import {vehicleDrawing} from '../src/ui/wayfinding.js'
+import {coverHalf,coverInset,face} from '../src/vehicles/models/gt8-100c-2s.js'
 import {gt70Wiper} from '../src/vehicles/models/gt-70-nose.js'
 import {stationProfiles} from '../src/stations/tram/station-profile.js'
 
@@ -88,7 +89,7 @@ function vehicle(id,mat,traffic=false){
 }
 
 test('Player and traffic variants of each vehicle model construct their carriages',()=>{
-  for(const id of ['3','5','2','S4'])for(const traffic of [false,true]){
+  for(const id of ['3','5','2','S4','S31'])for(const traffic of [false,true]){
     const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture(),doorLight:()=>{}}
     const train=vehicle(id,mat,traffic)
     for(const car of train.cars)
@@ -500,6 +501,112 @@ test('GT6 and GT8 drawings show the correctly sized short-section windows',()=>{
       assert.ok(Math.abs(found[0][1]-2.28*468/total)<1e-6)
     }
   }
+})
+
+test('GT8-100C/2S renders its doors where the simulation expects them and opens either side',()=>{
+  const curve={at:s=>[40*Math.cos(s/40),s*.03,-40*Math.sin(s/40)]}
+  let leaves
+  const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture(),
+    doorLight:doors=>{leaves=doors}}
+  const train=vehicle('S31',mat),centers=doorCentersFor({id:'S31'})
+  assert.equal(train.model,'GT8-100C/2S')
+  assert.equal(train.cars.length,3)
+  assert.equal(train.length,vehicleLength({id:'S31'}))
+  for(const side of [-1,1]){
+    train.move({at:s=>[0,0,s]},100,1,0,false,side,-1)
+    train.group.updateMatrixWorld(true)
+    assert.equal(leaves.length,8)
+    assert.ok(leaves.every(leaf=>!leaf.locked&&Math.sign(leaf.leaf.position.x)===side))
+    centers.forEach((center,i)=>{
+      const [a,b]=[0,1].map(k=>leaves[2*i+k].leaf.getWorldPosition(new T.Vector3()).z)
+      assert.ok(Math.abs((a+b)/2-(100-center))<1e-6,`door ${i+1}`)
+    })
+    train.move(curve,150,1,0,side<0,side,-1)
+    train.group.updateMatrixWorld(true)
+    train.group.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)))
+  }
+  dispose(train.group)
+})
+
+test('GT8-100C/2S slides its extra step out 40 cm above the rail at released doors only',()=>{
+  const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture(),doorLight:()=>{}}
+  const train=vehicle('S31',mat),steps=[],track={at:s=>[0,0,s]}
+  train.group.traverse(o=>{if(o.name==='Schiebetritt')steps.push(o)})
+  assert.equal(steps.length,4)
+  const bounds=step=>new T.Box3().setFromObject(step)
+  train.move(track,100,0,0,false,1,-1);train.group.updateMatrixWorld(true)
+  for(const step of steps){
+    const box=bounds(step)
+    assert.ok(Math.abs(box.max.y-.4)<.01)
+    assert.ok(Math.max(Math.abs(box.min.x),Math.abs(box.max.x))<1.27,'retracted behind the skirt')
+  }
+  train.move(track,100,1,0,false,1,0b0001);train.group.updateMatrixWorld(true)
+  const reach=steps.map(step=>Math.max(Math.abs(bounds(step).min.x),Math.abs(bounds(step).max.x)))
+  assert.ok(reach[0]>1.35)
+  assert.ok(reach.slice(1).every(x=>x<1.27))
+  dispose(train.group)
+})
+
+test('GT8-100C/2S joint panels follow the middle of the joint and stay between rubber and body on bends',()=>{
+  const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial(),flare:new T.Texture(),doorLight:()=>{}}
+  for(const traffic of [false,true]){
+    const train=vehicle('S31',mat,traffic),panels=[]
+    train.group.traverse(o=>{if(o.name==='Gelenkverkleidung')panels.push(o)})
+    assert.equal(panels.length,4)
+    for(const r of [Infinity,60,-60,25,-25]){
+      const track={at:s=>r===Infinity?[0,0,s]:[r*(1-Math.cos(s/r)),0,r*Math.sin(s/r)]}
+      train.move(track,100,0);train.group.updateMatrixWorld(true)
+      for(let i=0;i<2;i++){
+        const [a,b]=[train.cars[i],train.cars[i+1]],joint=panels[2*i].parent
+        const rear=new T.Vector3(0,0,[13.77,9.47][i]).applyMatrix4(a.matrixWorld)
+        const mid=rear.add(new T.Vector3().applyMatrix4(b.matrixWorld)).multiplyScalar(.5)
+        assert.ok(mid.distanceTo(joint.getWorldPosition(new T.Vector3()))<1e-6)
+        const turn=joint.quaternion.angleTo(a.quaternion),half=a.quaternion.angleTo(b.quaternion)/2
+        assert.ok(Math.abs(turn-half)<1e-6)
+        // Compare the wall under each end of a panel with the panel itself.
+        const inverse=joint.matrixWorld.clone().invert()
+        for(const panel of panels.slice(2*i,2*i+2)){
+          const d=panel===panels[2*i]?-1:1
+          for(const [car,from,to] of [[a,[13.77,9.47][i],[13.77,9.47][i]-1],[b,0,1]]){
+            const p=new T.Vector3(d*1.31,1.3,from).applyMatrix4(car.matrixWorld).applyMatrix4(inverse)
+            const q=new T.Vector3(d*1.31,1.3,to).applyMatrix4(car.matrixWorld).applyMatrix4(inverse)
+            const edge=Math.sign(q.z)*coverHalf,t=(edge-p.z)/(q.z-p.z)
+            if(t<0||t>1)continue
+            const panelX=d*panel.position.x+1.31-coverInset
+            for(const wallX of [d*p.x,d*(p.x+(q.x-p.x)*t)])
+              assert.ok(panelX<wallX-.02,`radius ${r}: panel ${panelX} outside wall ${wallX}`)
+            assert.ok(panelX>1.158,`radius ${r}: panel ${panelX} inside the rubber`)
+          }
+        }
+      }
+    }
+    dispose(train.group)
+  }
+})
+
+test('GT8-100C/2S destination displays hang behind the glass at both ends',()=>{
+  const mat={main:new T.MeshBasicMaterial(),glazing:new T.MeshBasicMaterial()}
+  for(const traffic of [false,true]){
+    const train=vehicle('S31',mat,traffic),displays=[]
+    train.group.traverse(o=>{if(o.name==='Zielanzeige')displays.push(o)})
+    assert.equal(displays.length,2,`traffic=${traffic}`)
+    for(const display of displays){
+      // Opaque, so it is drawn before the transparent pane.
+      assert.equal(display.material.transparent,false)
+      assert.equal(display.renderOrder,0)
+      const p=display.geometry.attributes.position
+      for(let i=0;i<p.count;i++)assert.ok(p.getZ(i)-face(p.getX(i),p.getY(i))[2]>.04)
+    }
+    dispose(train.group)
+  }
+})
+
+test('GT8-100C/2S drawing has four doors, two joints and every passenger window',()=>{
+  const drawing=vehicleDrawing('GT8-100C/2S')
+  assert.equal(drawing.match(/cx="-4\.2"/g).length,4)
+  assert.equal(drawing.match(/fill="#35414b"/g).length,2)
+  assert.equal(drawing.match(/y="22\.4"[^>]+fill="#334b5b"/g).length,15)
+  assert.ok(!drawing.includes('NaN'))
 })
 
 test('GT6, GT8, NET and ET bodies and couplers follow both curves and grades',()=>{

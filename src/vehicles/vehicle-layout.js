@@ -3,6 +3,7 @@ import { lengths as localLengthsModel,pitch as localPitchModel,doors as doorCent
 import { regionalDoors as regionalDoorsModel } from './models/et-2010.js'
 import { lengths as shortLengthsModel,pitch as shortPitchModel,length as shortLengthModel,doors as shortDoorsModel } from './models/gt6-70d-n.js'
 import { lengths as longLengthsModel,pitch as longPitchModel,length as longLengthModel,doors as longDoorsModel } from './models/gt8-70d-n.js'
+import { length as dualLength,doors as dualDoors,interiorFloor,entranceStep } from './models/gt8-100c-2s.js'
 
 // Metres aft of the front coupler. All door, passenger and platform
 // calculations share these centres, including the short request stops.
@@ -45,7 +46,12 @@ export function vehicleType(service){
   }
   return fleet.default
 }
-export const regionalVehicle=service=>vehicleType(service.sprint?{...service,sprint:false}:service)==='regional'
+// Mainline vehicles board at raised platforms. Both dual-voltage types share these.
+export const regionalVehicle=service=>['regional','dual'].includes(vehicleType(service.sprint?{...service,sprint:false}:service))
+export const dualVehicle=service=>vehicleType(service)==='dual'
+// Height of the door sill, and of any steps between the sill and the saloon.
+export const entrance=service=>({floor:regionalVehicle(service)?entranceStep:.43,
+  stairs:dualVehicle(service)?interiorFloor-entranceStep:0})
 export const shortVehicle=service=>vehicleType(service)==='short'
 export const longVehicle=service=>vehicleType(service)==='long'
 export const rightSideOnly=service=>shortVehicle(service)||longVehicle(service)
@@ -55,8 +61,8 @@ export function vehicleMaxSpeed(service){
   if(!Number.isFinite(speed)||speed<=0)throw Error('Invalid maximum speed for vehicle type '+type)
   return speed
 }
-export const unitLength=service=>service.sprint?20:shortVehicle(service)?shortLength:longVehicle(service)?longLength:regionalVehicle(service)?37:37.2
-export const unitDoorCentersFor=service=>service.sprint?sprintDoors:shortVehicle(service)?shortDoors:longVehicle(service)?longDoors:regionalVehicle(service)?regionalDoors:doorCenters
+export const unitLength=service=>service.sprint?20:shortVehicle(service)?shortLength:longVehicle(service)?longLength:dualVehicle(service)?dualLength:regionalVehicle(service)?37:37.2
+export const unitDoorCentersFor=service=>service.sprint?sprintDoors:shortVehicle(service)?shortDoors:longVehicle(service)?longDoors:dualVehicle(service)?dualDoors:regionalVehicle(service)?regionalDoors:doorCenters
 export const vehicleLength=service=>coupledVehicle(service)?2*unitLength(service)+couplerGap:unitLength(service)
 const coupledDoors=new Map()
 export function doorCentersFor(service){

@@ -7,6 +7,7 @@ import { passengerDisplay } from './train-salon.js'
 import { doorOffsets, slidingSteps, trainFollower } from './train-running.js'
 import { TrafficBatch, trafficBody, trafficCab, windowWallSpans, closedDoorWindows } from './train-traffic.js'
 import { regionalDoors, regionalLengths, regionalPitch, regionalFront, regionalGear, regionalSide, regionalWiper, regionalCabin, addRegionalSalon } from './models/et-2010.js'
+import * as dual from './models/gt8-100c-2s.js'
 import { avgMark, makeLettering } from './train-branding.js'
 import { front, exteriorWipers, bodySide, bogies, roof, addSalon, carriageMap } from './models/net-2012.js'
 import { gt70Front, gt70Wiper } from './models/gt-70-nose.js'
@@ -22,7 +23,8 @@ const unitLayouts={
   local:{regional:false,model:fleet.types.local.model,lengths:localLengths,pitch:localPitch,length:37.2,centers:doorCenters},
   short:{regional:false,rightOnly:true,model:fleet.types.short.model,windows:gt6Windows,lengths:shortLengths,pitch:shortPitch,length:shortLength,centers:shortDoors},
   long:{regional:false,rightOnly:true,model:fleet.types.long.model,windows:gt8Windows,lengths:longLengths,pitch:longPitch,length:longLength,centers:longDoors},
-  regional:{regional:true,model:fleet.types.regional.model,lengths:regionalLengths,pitch:regionalPitch,length:37,centers:regionalDoors}
+  regional:{regional:true,model:fleet.types.regional.model,lengths:regionalLengths,pitch:regionalPitch,length:37,centers:regionalDoors},
+  dual:{regional:true,dual:true,model:fleet.types.dual.model,lengths:dual.lengths,pitch:dual.pitch,length:dual.length,centers:dual.doors}
 }
 // A coupled consist repeats the unit. `pitch` is the
 // articulation gap inside a unit, `gaps` also holds the coupler gap.
@@ -139,9 +141,9 @@ function leafGeometry(b,glass,dir,sgn,x=0,z=0,regional=false,gt70=false){
   return {start,end}
 }
 const aluminium=0x9ca5a6
-function doorLeaf(mat,sgn,regional,gt70){
+function doorLeaf(mat,sgn,{regional,rightOnly:gt70,dual:high}){
   const b=new Batch(),glass=new Batch(),group=new T.Group()
-  const {start,end}=leafGeometry(b,glass,1,sgn,0,0,regional,gt70)
+  const {start,end}=high?dual.dualLeaf(b,glass,1,sgn,0,0,sidePane):leafGeometry(b,glass,1,sgn,0,0,regional,gt70)
   const tone=b.mesh(mat.main,group).geometry.attributes.tone
   glass.mesh(mat.glazing,group)
   let previous
@@ -163,12 +165,20 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
   const gt70=layout.rightOnly
   const section=index%layout.sections
   const car=section===0?0:section===layout.sections-1?2:1
-  const len=lengths[index],cabEnd=regional?2.206:1.048
+  const len=lengths[index],cabEnd=layout.dual?dual.cabEnd:regional?2.206:1.048
   const z0=car===0?cabEnd:0,z1=car===2?len-cabEnd:len
   const offset=starts[index]
   const openings=centers.filter(z=>z>offset&&z<offset+len).map(d=>d-offset)
   const windows=layout.windows?.[section]
-  if(!info)trafficBody(group,b,glass,car,z0,z1,openings,regional,sign,windows,gt70&&{len,pantograph:section===1})
+  if(layout.dual){
+    dual.dualGear(b,car,z0,z1,len,!info)
+    if(info)dual.addDualSalon(group,b,info.panel,car,z0,z1,openings,seatedRider)
+    else dual.dualTrafficSalon(b,car,z0,z1,openings)
+    for(const d of [-1,1]){
+      dual.dualSide(b,glass,group,car,d,z0,z1,openings,sign,logos,sidePane,windowWallSpans)
+      if(!info)for(const z of openings)for(const sgn of [-1,1])dual.dualLeaf(b,glass,d,sgn,d*side,z+sgn*dual.leafOffset,sidePane)
+    }
+  }else if(!info)trafficBody(group,b,glass,car,z0,z1,openings,regional,sign,windows,gt70&&{len,pantograph:section===1})
   else {
     if(regional)regionalGear(b,car,z0,z1,len)
     else {
@@ -188,6 +198,8 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
     }
     signMesh(group,sign,signs.displays)
     signMesh(group,logos.skirt,signs.numbers,true)
+  }
+  if(info){
     // Only the opening side needs individual moving leaves. Bake the other
     // side into two meshes, then reflect both sets at a left-hand platform.
     const fixed=new Batch(),fixedGlass=new Batch()
@@ -198,12 +210,13 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
         t.box(.186,.618,0,.035,.01,1.338,0xffd64b,S.cab)
         for(let n=0;n<6;n++)t.box(n*.045-.128,.62,0,.011,.009,1.292,0x383e42,S.rubber)
         const step=t.mesh(mat.main,group)
-        step.position.set(0,gt70?-.2:0,z)
-        if(gt70)step.name='Schiebetritt'
+        step.position.set(0,gt70?-.2:layout.dual?dual.slidingStep-.62:0,z)
+        if(gt70||layout.dual)step.name='Schiebetritt'
         steps.push(step)
       }
       for(const sgn of [-1,1]){
-        if(!layout.rightOnly)leafGeometry(fixed,fixedGlass,-1,sgn,-side,z+sgn*.353,regional)
+        if(layout.dual)dual.dualLeaf(fixed,fixedGlass,-1,sgn,-side,z+sgn*dual.leafOffset,sidePane)
+        else if(!layout.rightOnly)leafGeometry(fixed,fixedGlass,-1,sgn,-side,z+sgn*.353,regional)
         const leaf=leaves[sgn].group.clone()
         group.add(leaf);doors.push({leaf,z,sgn})
       }
@@ -213,13 +226,14 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
     }
   }
   function cab(body,windows,parent,tail){
-    if(regional)regionalFront(body,windows,parent,mat,sign,logos,tail,info?regionalCabin:trafficCab,!info)
+    if(layout.dual)dual.dualFront(body,windows,parent,mat,sign,logos,tail,info?regionalCabin:trafficCab,!info)
+    else if(regional)regionalFront(body,windows,parent,mat,sign,logos,tail,info?regionalCabin:trafficCab,!info)
     else if(gt70)gt70Front(body,windows,parent,mat,sign,logos.id,tail,!info,trafficCab)
     else front(body,windows,parent,mat,sign,logos.id,tail,!info,trafficCab)
   }
   if(car===0){
     cab(b,glass,group,false)
-    if(info&&index===0)mechanisms.driver=fitDriver(b,group,mat,regional?'regional':'tram')
+    if(info&&index===0)mechanisms.driver=fitDriver(b,group,mat,regional?'regional':'tram',layout.dual?dual.dualCabShift:0)
   }
   if(car===2){
     const rear=new T.Group(),rb=new Body(),rg=new Batch()
@@ -234,27 +248,28 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
 
 // Deform only the rubber gaiter between rigid car sections. Its two attachment
 // planes follow the neighbouring cars, keeping the gangway open on tight bends.
-function bellows(mat,car,next,len,pitch,regional) {
-  const dy=regional?.2:0
+function bellows(mat,car,next,len,pitch,{regional,dual:high}) {
+  const dy=high?dual.interiorFloor-.43:regional?.2:0,crown=high?.07:dy
+  const inset=high?.07:0,bottom=high?dual.skirtBottom:.274
   const b=new Batch()
   const z0=len-.047,z1=len+pitch+.047
   const span=z1-z0
   for(let i=0;i<16;i++){
     const folds=[i,i+1].map(k=>{
-      const w=k%2?1.228:1.152,h=(k%2?3.233:3.162)+dy,z=z0+span*k/16
-      return [[-w,.274,z],[-w,h-.157,z],[-w+.15,h,z],[w-.15,h,z],[w,h-.157,z],[w,.274,z]]
+      const w=(k%2?1.228:1.152)-inset,h=(k%2?3.233:3.162)+crown,z=z0+span*k/16
+      return [[-w,bottom,z],[-w,h-.157,z],[-w+.15,h,z],[w-.15,h,z],[w,h-.157,z],[w,bottom,z]]
     })
     b.loft(folds,i%2?0x242c32:0x454c53,S.rubber,false)
     for(const d of [-1,1]){
       const wall=[i,i+1].map(k=>{
-        const w=d*(k%2?.695:.738),z=z0+span*k/16
+        const w=d*((k%2?.695:.738)+(high?.1:0)),z=z0+span*k/16
         return [[w,.421+dy,z],[w,2.411+dy,z]]
       })
       b.loft(wall,i%2?0x585f63:0x81868a,S.cab,false)
     }
   }
-  b.box(0,.418+dy,(z0+z1)/2,1.375,.027,span,0x69757a,S.steel)
-  b.box(0,2.486+dy,(z0+z1)/2,1.356,.167,span,0x515960,S.cab)
+  b.box(0,.418+dy,(z0+z1)/2,high?1.6:1.375,.027,span,0x69757a,S.steel)
+  b.box(0,2.486+dy,(z0+z1)/2,high?1.6:1.356,.167,span,0x515960,S.cab)
   const geo=b.mesh(mat.main,car).geometry
   const pos=geo.attributes.position
   pos.setUsage(T.DynamicDrawUsage)
@@ -312,18 +327,19 @@ function buildVehicle(mat,service,traffic) {
     logos.front=avgMark()
     logos.whiteNumber=makeLettering(id)
   }
+  if(layout.dual)logos.serial=logos.dualNumber=makeLettering(id,'#ffc31f')
   if(!traffic){
     if(layout.rightOnly)logos.skirt=makeLettering(id,'#ffc21f')
     else {
       logos.wordmark=regional?avgMark(true):makeLettering(null,false)
-      logos.serial=makeLettering(id,regional)
+      logos.serial??=makeLettering(id,regional)
     }
   }
   const info=traffic?null:layout.rightOnly?gt70PassengerDisplay(service):passengerDisplay(service,regional)
   // Reuse two leaf meshes for every opening, including the button lights.
-  const leaves=traffic?null:{'-1':doorLeaf(mat,-1,regional,layout.rightOnly),1:doorLeaf(mat,1,regional,layout.rightOnly)}
+  const leaves=traffic?null:{'-1':doorLeaf(mat,-1,layout),1:doorLeaf(mat,1,layout)}
   const cars=lengths.map((_,i)=>carriage(mat,i,sign,logos,mechanisms,info,leaves,layout))
-  const wipe=traffic?null:regional?regionalWiper(cars[0],mat):layout.rightOnly?gt70Wiper(cars[0],mat):exteriorWipers(cars[0],mat)
+  const wipe=traffic?null:layout.dual?dual.dualWiper(cars[0],mat):regional?regionalWiper(cars[0],mat):layout.rightOnly?gt70Wiper(cars[0],mat):exteriorWipers(cars[0],mat)
   const cycle=1.83
   let elapsed=0,previousTime=0,lean=0,pitchMotion=0,bounce=0
   function updateDisplays(sim) {
@@ -347,7 +363,10 @@ function buildVehicle(mat,service,traffic) {
     elapsed=sim.rain?(elapsed+dt)%cycle:Math.max(0,Math.min(elapsed,cycle-elapsed)-dt)
     wipe(.5-.5*Math.cos(Math.PI*2*elapsed/cycle))
   }
-  const links=lengths.flatMap((len,i)=>i%layout.sections===layout.sections-1?[]:[bellows(mat,cars[i],cars[i+1],len,pitch,regional)])
+  const links=lengths.flatMap((len,i)=>i%layout.sections===layout.sections-1?[]:[bellows(mat,cars[i],cars[i+1],len,pitch,layout)])
+  if(layout.dual)lengths.forEach((len,i)=>{
+    if(i%layout.sections<layout.sections-1)links.push(dual.jointCovers(mat,group,cars[i],cars[i+1],len))
+  })
   if(layout.units===2)links.push(coupling(mat,group,cars[layout.sections-1],lengths[layout.sections-1],cars[layout.sections]))
   group.add(...cars)
   const place=trainFollower(cars,lengths,layout.gaps)
@@ -365,7 +384,7 @@ function buildVehicle(mat,service,traffic) {
       const enabled=allowed&&!!(mask&(1<<(i>>1)))
       const open=enabled?openness:0
       doors[i].locked=!enabled
-      const width=.353+smooth((open-.13)/.87)*.719
+      const width=(layout.dual?dual.leafOffset:.353)+smooth((open-.13)/.87)*.719
       leaf.scale.x=d
       leaf.position.set(d*(side+smooth(open*5)*.117),0,z+sgn*width)
     }
@@ -383,7 +402,10 @@ function buildVehicle(mat,service,traffic) {
     car.updateWorldMatrix(true,false)
     // Side mirrors and the rain boundary follow the camera's section.
     mat.passengerCar=car
-    if(regional){
+    if(layout.dual){
+      eye.set(.02,2.53,4.6)
+      look.set(.05,2.28,12.6)
+    }else if(regional){
       eye.set(.022,2.167,5.344)
       look.set(.061,1.903,12.722)
     }else if(layout.rightOnly){
