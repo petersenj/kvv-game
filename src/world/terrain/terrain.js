@@ -325,7 +325,8 @@ export function buildTerrain(mat){
       uWoodline:{value:crown},uStride:{value:stride},uTrack:{value:track},uTreeRange:detailRange(mat)},
     depthTest:true,depthWrite:false
   })
-  material.addEventListener('dispose',()=>{maps.dispose();local.dispose();crown.dispose();woods.dispose();rail.dispose()})
+  // The program outlives this terrain, see shader-warmup.js.
+  terrain.geometry.addEventListener('dispose',()=>{maps.dispose();local.dispose();crown.dispose();woods.dispose();rail.dispose()})
   const mesh=new T.Mesh(terrain.geometry,material)
   mesh.frustumCulled=false
   mesh.renderOrder=981

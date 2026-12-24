@@ -56,7 +56,7 @@ export function createShadows(){
       for(const obj of hidden)obj.visible=true
     }
   }
-  return function shadows(renderer,scene,camera,uniforms,size){
+  function shadows(renderer,scene,camera,uniforms,size){
     const high=size>=2048
     for(const target of [near,far]){
       if(target.map.width===size)continue
@@ -81,4 +81,10 @@ export function createShadows(){
     uniforms.uShadowMap.value=near.map.depthTexture
     uniforms.uShadows.value=high?2:1
   }
+  shadows.warm=(renderer,camera)=>{
+    const geometry=new T.BufferGeometry()
+    renderer.compile(new T.Mesh(geometry,depthMaterial),camera)
+    renderer.compile(new T.InstancedMesh(geometry,depthMaterial,1),camera)
+  }
+  return shadows
 }

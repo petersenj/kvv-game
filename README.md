@@ -56,6 +56,8 @@ Die Anordnung folgt den Fotos des NET 2012 in der [VBK-Broschüre, Seiten 16 und
 
 „Sparsam“ begrenzt die Pixelzahl auf Touchgeräten auf 720p und am Desktop auf Full HD. „Normal“ erlaubt bis zu WQHD. „Hoch“ nutzt die Bildschirmauflösung bis zur Pixelzahl von 4K. „Ultra“ berechnet bei 16∶9 ein Bild mit 3840 × 2160 Pixeln. „Kino“ berechnet intern bis zu 4800 × 2700 Pixel und verkleinert das Bild anschließend auf 4K. Andere Formate behalten ihr Seitenverhältnis. Für Touchgeräte und schwächere Grafikchips gelten niedrigere Grenzen.
 
+Die dynamische Auflösung verringert die Pixelzahl auf bis zu die Hälfte je Bildseite, wenn das Bild während der Fahrt unter etwa 40 Bilder pro Sekunde fällt. Ist wieder Leistung frei, steigt sie schrittweise. Unter **Grafik** kannst du sie ausschalten. Solange du noch keine Grafik gewählt hast und das nicht reicht, wechselt das Spiel zum nächstniedrigeren Profil.
+
 Die Sichtweite steuert den Übergang von detaillierten Gebäuden, Bäumen und Böden zum Fernmodell. Steile Hänge, Böschungen und Stützmauern sind aus Höhen- und Straßendaten abgeleitet. Ihre Form und Materialien können vom Vorbild abweichen.
 
 ## Entwickeln
