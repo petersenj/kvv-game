@@ -24,12 +24,13 @@ const audit=req=>{
 }
 try{
   if(!live)await copyFile('index.html',main)
-  if(group!=='touch'){
+  const mobile=group==='touch'||group==='narrow'
+  if(!mobile){
     const economy=group&&!live&&group!=='start'&&group!=='settings'
     const page=await testPage(browser,{viewport:{width:1366,height:810},offline:!live},economy)
     await desktop(page)
   }
-  if(!group||group==='touch')await touch()
+  if(!group||mobile)await touch()
   assert.deepEqual(failures,[])
   console.log(engine.name(), 'OK ·',live?'public HTTPS':'isolated local HTML','· origin and runtime checks passed')
 }finally{
@@ -83,7 +84,7 @@ async function desktop(page){
     await wait(expected=>!document.querySelector('dialog').open && document.querySelector('#stop').textContent===expected,locations[i])
     await capture('quick'+i)
   }
-  const scenarios={start,route,siding,starts,points,drive,cab,settings}
+  const scenarios={start,route,siding,starts,points,drive,cab,settings,layout}
   if(group){
     assert(Object.hasOwn(scenarios,group),'Unknown browser group: '+group)
     await scenarios[group]()
@@ -117,7 +118,8 @@ async function desktop(page){
     assert(await page.isHidden('#sprint'))
     await press('z')
     assert.equal(await page.getAttribute('#sprint','aria-pressed'),'true')
-    assert(await page.isHidden('#driverPlan'))
+    // setupRoute updates the switch immediately. The next frame hides the schedule.
+    await page.locator('#driverPlan').waitFor({state:'hidden'})
     assert.equal(await page.getAttribute('#mode','aria-pressed'),'true')
     assert.equal(await page.getAttribute('#gauge','data-units'),'4')
     await capture('sprint')
@@ -392,6 +394,10 @@ async function desktop(page){
       assert.equal(await value('profileName'),'Hoch')
     }
     await click('apply')
+  }
+
+  async function layout(){
+    if(group)await quick(5,false)
     await openMenu()
     await page.locator('#from').fill('Brett')
     await press('ArrowDown');await press('Enter')
@@ -422,8 +428,14 @@ async function touch(){
   const phone=await testPage(browser,{viewport:{width:393,height:852},hasTouch:true,offline:!live})
   phone.on('pageerror',err=>failures.push(err.message))
   phone.on('request',audit)
+  if(group&&!live&&!shots&&process.env.CI)await phone.addInitScript(()=>Object.defineProperty(navigator,'deviceMemory',{value:2}))
   await phone.goto(url)
   await phone.waitForSelector('#loader',{state:'hidden'})
+  if(group!=='narrow')await stationSearch(phone)
+  if(group!=='touch')await narrowScreen(phone)
+}
+
+async function stationSearch(phone){
   await phone.tap('#line')
   await phone.tap('#lineSelect')
   await phone.tap('[data-line="S4"]')
@@ -453,6 +465,10 @@ async function touch(){
   if(shots)await phone.screenshot({path:join(shots,'foot393.png')})
   await phone.tap('#leaveWalk')
   assert(await phone.isVisible('#controls'))
+  console.log('Mobile station search, tap, virtual joystick and return OK')
+}
+
+async function narrowScreen(phone){
   await phone.tap('#mode')
   await phone.tap('#sprint')
   assert.equal(await phone.getAttribute('#sprint','aria-pressed'),'true')
@@ -477,5 +493,5 @@ async function touch(){
   await phone.emulateMedia({reducedMotion:'reduce'})
   await phone.waitForFunction(()=>!document.querySelector('#destination .sign-text').getAnimations().length)
   if(shots)await phone.screenshot({path:join(shots,'foot320.png')})
-  console.log('Mobile station search, tap, virtual joystick and return OK')
+  console.log('Narrow controls, long station name and reduced motion OK')
 }

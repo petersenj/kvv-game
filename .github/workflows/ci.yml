@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: Spielfassungen bauen
+    name: Spielfassungen, Kartenbezirke und Cloudflare-Paket
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -38,12 +38,19 @@ jobs:
         run: npm ci
 
       - name: Offline- und Webfassung bauen
-        env:
+        env: &web-build
           KVV_WEB_ANALYTICS_SITE: ${{ github.repository == 'tinsever/kvv-game' && github.ref == 'refs/heads/main' && vars.KVV_WEB_ANALYTICS_SITE || '' }}
         run: npm run build
 
       - name: Beide Spielfassungen prüfen
         run: npm run check:build
+
+      - run: npm run check:districts
+      - name: Cloudflare-Paket ohne Zugangsdaten prüfen
+        run: |
+          npm ci --prefix web
+          cp -R dist/web web/public
+          npm --prefix web run stage:production
 
       - name: Offlinefassung bereitstellen
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -107,41 +114,14 @@ jobs:
           python -m compileall -q scripts
           python scripts/check-geodata.py
 
-  package:
-    name: Kartenbezirke und Cloudflare-Paket
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions: &download
-      contents: read
-      actions: read
-    steps:
-      - *checkout
-      - *node
-      - *install
-      - &web
-        name: Webfassung herunterladen
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name stadtbahn-web --dir dist/web
-
-      - run: npm run check:districts
-      - name: Cloudflare-Paket ohne Zugangsdaten prüfen
-        run: |
-          npm ci --prefix web
-          cp -R dist/web web/public
-          npm --prefix web run stage:production
-
   offline:
     name: Offline (${{ matrix.group }})
-    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    permissions: *download
     strategy:
       fail-fast: false
       matrix:
-        group: [start, route, siding, starts, points, drive, cab, settings, touch]
+        group: [start, route, siding, starts, points, drive, cab, settings, layout, touch, narrow]
     steps:
       - *checkout
       - *node
@@ -149,10 +129,7 @@ jobs:
       - &chromium
         name: Chromium für Playwright installieren
         run: npx --no-install playwright install --only-shell chromium
-      - name: Offlinefassung herunterladen
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name stadtbahn-offline --dir .
+      - run: npm run build:offline
       - name: Fahrten und Bedienung prüfen
         env:
           KVV_BROWSER_GROUP: ${{ matrix.group }}
@@ -160,10 +137,8 @@ jobs:
 
   web:
     name: Web (${{ matrix.suite }} · ${{ matrix.group }})
-    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    permissions: *download
     strategy:
       fail-fast: false
       matrix:
@@ -174,7 +149,8 @@ jobs:
       - *node
       - *install
       - *chromium
-      - *web
+      - run: npm run build:web
+        env: *web-build
       - name: Web-Einstiege und Bedienung prüfen
         env:
           KVV_BROWSER_GROUP: ${{ matrix.group }}
@@ -183,7 +159,7 @@ jobs:
   # Preserve the required check name and fail closed if any job was skipped.
   check:
     name: Build und Tests
-    needs: [build, unit, terrain, geodata, package, offline, web]
+    needs: [build, unit, terrain, geodata, offline, web]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -228,7 +204,10 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
 
-      - *web
+      - name: Geprüfte Webfassung herunterladen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name stadtbahn-web --dir dist/web
 
       - name: Geprüften Commit für Cloudflare freigeben
         env:
