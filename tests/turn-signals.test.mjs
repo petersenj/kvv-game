@@ -83,11 +83,11 @@ test('The autopilot indicates towards each bend at a junction and stays dark els
   for(let i=0;i<3000;i++){manual.step(1/30,{power:manual.speed<30});assert.equal(manual.turnSignal,0)}
 })
 
-test('An oncoming driver greets once per pass with three flashes on the near side',()=>{
-  for(const [offset,expected] of [[-3,-1],[3,1]]){
+test('An oncoming driver greets once per pass with two to four flashes on the near side',()=>{
+  for(const [offset,expected] of [[-3,-1],[3,1]])for(const [draw,count] of [[0,2],[.33,2],[.34,3],[.66,3],[.67,4],[.99,4]]){
     const track={frame:()=>({c:1,b:0}),at:()=>[0,0,0],opposite:{at:()=>[offset,0,0]}}
     const sim={track,s:0,v:10,time:0,counterOffsets:{cycle:1},counterDistance:212}
-    const greet=createGreeting()
+    const draws=[0,draw],greet=createGreeting(()=>draws.shift())
     const starts=[]
     let flashes=0,last=0
     for(;sim.counterDistance>-150;sim.time+=1/60,sim.counterDistance-=20.4/60){
@@ -98,10 +98,27 @@ test('An oncoming driver greets once per pass with three flashes on the near sid
       }
       last=side
     }
-    assert.equal(flashes,3)
+    assert.equal(flashes,count)
     assert.ok(starts[0]>10&&starts[0]<25,'just before the cabs meet: '+starts[0])
-    assert.ok(starts[2]<0&&starts[2]>-20,'while the side is still passing: '+starts[2])
+    assert.ok(starts.at(-1)<10&&starts.at(-1)>-25,'while the side is still passing: '+starts.at(-1))
   }
+})
+
+test('Four in five oncoming drivers greet, decided once per pass',()=>{
+  const track={frame:()=>({c:1,b:0}),at:()=>[0,0,0],opposite:{at:()=>[-3,0,0]}}
+  const sim={track,s:0,v:10,time:0,counterOffsets:{cycle:0},counterDistance:212}
+  let draws=0,greeted=0
+  // Each pass draws whether to greet, then the number of flashes.
+  const greet=createGreeting(()=>draws++%2?.5:(draws>>1)%10/10)
+  for(let cycle=0;cycle<20;cycle++){
+    sim.counterOffsets={cycle}
+    let lit=false
+    for(sim.counterDistance=212;sim.counterDistance>-150;sim.time+=1/60,sim.counterDistance-=20.4/60)lit=!!greet(sim)||lit
+    assert.equal(draws,(cycle+1)*2)
+    assert.equal(lit,cycle%10<8)
+    greeted+=lit
+  }
+  assert.equal(greeted,16)
 })
 
 test('Side indicators match the number on each prototype, including coupled units',()=>{

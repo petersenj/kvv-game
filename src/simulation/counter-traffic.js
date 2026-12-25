@@ -1,5 +1,5 @@
 import { counterServices,lines } from '../network/network.js'
-import { flashing } from './turn-signals.js'
+import { flashing,period } from './turn-signals.js'
 import { counterFits,vehicleLength } from '../vehicles/vehicle-layout.js'
 
 export const counterSpeed=10.4,counterPeriod=1040,counterRange=212
@@ -28,12 +28,13 @@ function pick(services,previous,random){
   return pool.find(q=>(ticket-=weight(q))<0)??pool.at(-1)
 }
 
-// Drivers greet each other with three flashes on the side facing the other cab.
+// Drivers greet each other with two to four flashes on the side facing the other cab.
 // The first comes just before the cabs meet. The others are seen on the side
-// indicators while the trains pass.
-const greetingTime=2,greetingLead=1.1
-export function createGreeting(){
-  let track,cycle,since=null,side=0
+// indicators while the trains pass. Whether a driver greets and how often
+// they flash is decided once per pass.
+const greetingLead=1.1,greetingChance=.8
+export function createGreeting(random=Math.random){
+  let track,cycle,since=null,side=0,flashes=0
   return sim=>{
     const pass=sim.counterOffsets?.cycle,distance=sim.counterDistance
     if(track!==sim.track||cycle!==pass){track=sim.track;cycle=pass;since=null}
@@ -44,10 +45,11 @@ export function createGreeting(){
       const [x,,z]=sim.track.opposite.at(s),[u,,w]=sim.track.at(s)
       // Trains that pass on our left also have us on their left.
       side=(x-u)*f.c+(z-w)*f.b>0?1:-1
-      since=sim.time
+      since=random()<greetingChance?sim.time:-Infinity
+      flashes=2+Math.floor(random()*3)
     }
     const t=sim.time-since
-    return t<greetingTime&&flashing(sim.time,since)?side:0
+    return t<flashes*period&&flashing(sim.time,since)?side:0
   }
 }
 

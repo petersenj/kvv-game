@@ -4,7 +4,7 @@ import { approachOptions } from '../network/points.js'
 // -1 is left, 1 is right and 0 is off, seen in the direction of travel.
 // The hazard lights flash both sides together.
 export const hazard=2
-const period=.72
+export const period=.72
 export const flashing=(time,since)=>(Math.max(0,time-since)%period)<period*.56
 
 // Facing points are the branches of the service. Points passed from behind
