@@ -16,11 +16,16 @@ Du brauchst Node.js und npm. Die getestete Node-Version steht in [`.nvmrc`](.nvm
 
 Die Datei enthält Spiel, Schriften und Karten. Du kannst sie einzeln kopieren und offline öffnen. Für den Build liegen die aufbereiteten Daten bereits im Projekt. Du brauchst weder GIS-Werkzeuge noch Zugangsdaten.
 
-Im Linienbetrieb fahren GT6-70D/N und NET 2012 bis zu 80 km/h ([KIT, Tabelle 3.1](https://publikationen.bibliothek.kit.edu/1000150604/149343471#page=43)). Beim [ET 2010](https://www.avg.info/index.php?id=1791) liegt die Fahrzeuggrenze bei 100 km/h. Der Bremsassistent berücksichtigt zusätzlich die Streckenlimits. In der freien Fahrt sind mit den Linienfahrzeugen 160 km/h möglich.
+Im Linienbetrieb sind GT6-70D/N, [GT8-70D/N](https://de.wikipedia.org/wiki/GT8-70D/N) und NET 2012 im Spiel auf 80 km/h begrenzt, der [ET 2010](https://www.avg.info/index.php?id=1791) und der [GT8-100C/2S](https://de.wikipedia.org/wiki/GT8-100C/2S) auf 100 km/h. Der Bremsassistent berücksichtigt zusätzlich die Streckenlimits. In der freien Fahrt sind mit den Linienfahrzeugen 160 km/h möglich.
+
+Die Modelle des [GT6-70D/N](https://de.wikipedia.org/wiki/GT6-70D/N) und GT8-70D/N sind 29,686 m beziehungsweise 39,686 m lang (über Kupplung). Wagenkästen, Fenster, Türen, Dachaufbauten und Drehgestelle folgen den Seitenansichten von [GT6](https://www.trampicturebook.de/tram/astolfi/karlsruhe/gt670dn-X800.gif) und [GT8](https://www.trampicturebook.de/tram/astolfi/karlsruhe/gt870dn-X800.gif), Lackierung und Anbauteile Fotos des [Wagens 230](https://commons.wikimedia.org/wiki/File:2024-12-27_Karlsruhe_VBK_230,_Gottesauer_Platz.jpg) und des [Wagens 238](https://commons.wikimedia.org/wiki/File:Karlsruhe_asv2022-10_img20_Tram_Mathystr.jpg). Der Innenraum orientiert sich an einem [Foto aus dem GT8](https://commons.wikimedia.org/wiki/File:KarlsruheTram2.jpg) mit den später eingebauten roten Sitzen. Die Sitzreihen sind geschätzt und ergeben die veröffentlichten 88 beziehungsweise 123 Plätze.
+Beide Fahrzeuge haben nur rechts Türen; an einem linken Bahnsteig bleiben sie geschlossen.
+
+Auf den Linien 6, S31 und S32 fährt der ältere GT8-100C/2S (Wagen 801 bis 836). Er ist 37,61 m lang (über Kupplung), hat drei Wagenteile, vier Türen je Seite und einen 1 m hohen Fahrgastraum mit Stufen im Einstieg. Hauptmaße, Türen, Fenster und die 100 Sitzplätze folgen einer [Zeichnung mit Seitenansicht und Grundriss](https://www.transportfever.net/wsc/attachment/62602-0501-jpg/); die Einzelheiten der Front sind anhand von Fotos geschätzt.
 
 In der Linienfahrt öffnest du mit **I** oder einem Klick auf den Fahrplan alle Halte. Die Zeit pausiert, solange die Übersicht offen ist. Der Spielplan berücksichtigt Streckenlänge, Tempolimits und Haltezeiten. Die angezeigten Zeiten sind keine Auskunft für echte KVV-Fahrten.
 
-An Fahrgasthalten zählt die Türfreigabe als Ankunft. Bis zu vier Sekunden Verspätung bleiben ohne Abzug. Früh ankommen kostet keine Punkte. Die Sollzeiten bleiben fest, also kannst du Verspätung aufholen. Der Autopilot wartet bei offenen Türen bis kurz vor der geplanten Abfahrt. Du selbst darfst nach dem Fahrgastwechsel früher losfahren.
+An Fahrgasthalten zählt die Türfreigabe als Ankunft. Bis zu einem Meter Abweichung von der Halteposition und bis zu vier Sekunden Verspätung bleiben ohne Abzug. Früh ankommen kostet keine Punkte. Die Sollzeiten bleiben fest, also kannst du Verspätung aufholen. Der Autopilot wartet bei offenen Türen bis kurz vor der geplanten Abfahrt. Du selbst darfst nach dem Fahrgastwechsel früher losfahren.
 
 Beim Umschalten auf Nacht springt die Fahrplanuhr auf 02:00 Uhr der nächsten Nacht und läuft danach weiter. Beim Umschalten auf Tag gilt wieder die ursprüngliche Fahrplanuhr.
 
@@ -40,7 +45,10 @@ Beim Umschalten auf Nacht springt die Fahrplanuhr auf 02:00 Uhr der nächsten Na
 
 Wähle in der freien Fahrt vor dem Halt mit **Q** oder **E** die **Wendeschleife**. Mit **O** siehst du beide Fahrwege. Zum Ausprobieren fahre mit der 3 vom Hammweg Richtung Waidweg. Im Linienbetrieb wählst du am Ziel **Rückfahrt über Wendeschleife**. Die Fahrt beginnt dort, wo die Fahrgäste ausgestiegen sind. Fahre zum Abfahrtsbahnsteig und öffne dort wieder die Türen.
 
-Zusätzliche Schleifen gibt es in Blankenloch Nord, am Reitschulschlag, am Dornröschenweg, in Ettlingen Albgaubad, Neureut Kirchfeld, Leopoldshafen Frankfurter Straße, am Waidweg, am Hirtenweg und am Jägerhaus. Bahnen aus dem Westen wenden ab Mühlburger Tor über das Gleisoval am Kaiserplatz, ohne an der Wende Europaplatz zu halten. An der Battstraße zeigt das Spiel die im Kartenbestand als stillgelegt markierten Gleise nur in der Umgebung.
+Für Haus Bethlehem wähle die Schleife spätestens rund 50 m vor dem Halt Richtung Hochstetten. Der Entscheidungspunkt liegt im Spiel etwa 75 m vor der abzweigenden Weiche.
+Die separate Gleisfahrt ist in Haus Bethlehem und Hochstetten derzeit nicht verfügbar; dort funktioniert die Schleife in der Linienfahrt beziehungsweise freien Fahrt.
+
+Zusätzliche Schleifen gibt es in Blankenloch Nord, am Reitschulschlag, am Dornröschenweg, in Ettlingen Albgaubad, an der Haltestelle Haus Bethlehem, in Neureut Kirchfeld, Leopoldshafen Frankfurter Straße, am Waidweg, am Hirtenweg und am Jägerhaus. Bahnen aus dem Westen wenden ab Mühlburger Tor über das Gleisoval am Kaiserplatz, ohne an der Wende Europaplatz zu halten. An der Battstraße zeigt das Spiel die im Kartenbestand als stillgelegt markierten Gleise nur in der Umgebung.
 
 ## Fahren am Pult
 
@@ -56,11 +64,15 @@ Die Anordnung folgt den Fotos des NET 2012 in der [VBK-Broschüre, Seiten 16 und
 
 „Sparsam“ begrenzt die Pixelzahl auf Touchgeräten auf 720p und am Desktop auf Full HD. „Normal“ erlaubt bis zu WQHD. „Hoch“ nutzt die Bildschirmauflösung bis zur Pixelzahl von 4K. „Ultra“ berechnet bei 16∶9 ein Bild mit 3840 × 2160 Pixeln. „Kino“ berechnet intern bis zu 4800 × 2700 Pixel und verkleinert das Bild anschließend auf 4K. Andere Formate behalten ihr Seitenverhältnis. Für Touchgeräte und schwächere Grafikchips gelten niedrigere Grenzen.
 
+Die dynamische Auflösung verringert die Pixelzahl auf bis zu die Hälfte je Bildseite, wenn das Bild während der Fahrt unter etwa 40 Bilder pro Sekunde fällt. Ist wieder Leistung frei, steigt sie schrittweise. Unter **Grafik** kannst du sie ausschalten. Solange du noch keine Grafik gewählt hast und das nicht reicht, wechselt das Spiel zum nächstniedrigeren Profil.
+
 Die Sichtweite steuert den Übergang von detaillierten Gebäuden, Bäumen und Böden zum Fernmodell. Steile Hänge, Böschungen und Stützmauern sind aus Höhen- und Straßendaten abgeleitet. Ihre Form und Materialien können vom Vorbild abweichen.
 
 ## Entwickeln
 
 Mit `npm run dev` erzeugst du die Diagnosefassung. Öffne `dist/inspect/index.html`. Sobald du eine Datei in `src/` speicherst, baut das Skript die Seite neu. Lade sie danach im Browser neu.
+
+Die Linienzuordnung, Nummernbereiche und Höchstgeschwindigkeiten im Linienbetrieb (`maxSpeed` in km/h) stehen in [vehicle-types.js](src/data/vehicle-types.js). Jede Linie kann momentan nur einem Fahrzeugtyp zugeordnet werden: Bei mehrfacher Zuordnung gewinnt der erste Eintrag. Explizite Linien haben Vorrang vor Präfixen; nicht zugeordnete S-Linien nutzen den ET 2010, FEX-Linien den GT8-100C/2S, alle anderen `default` (NET 2012). `ET2010` ist keine Liniennummer, sondern eine Fahrzeugkennung für die S2-Sonderfahrt Hauptbahnhof–Messe; sie wählt einen gekuppelten ET 2010 statt des sonstigen S2-Fahrzeugs. `coupledLines` legt Doppeltraktionen fest. Die freie Fahrt behält ihre höheren Geschwindigkeitsgrenzen.
 
 | Befehl | Ergebnis |
 | --- | --- |

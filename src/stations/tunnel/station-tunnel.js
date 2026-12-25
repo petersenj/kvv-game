@@ -21,13 +21,17 @@ function pyramidBay(scene,side){
   const screen=departureBoard(service,other,null,stop,'5')
   scene.update=sim=>departureBoard(sim.service,other,screen,stop,'5',sim)
   const edge=side.bayEdge,r=baySide,end=16.86
-  const x=at(r),threshold=at(edge),start=bayStart
+  const x=at(r),start=bayStart
   const mid=z((start+half)*.5),len=half-start
   const y=bayDepth
   const tan=0xe6e4de
-  b.box(at((wall+edge)*.5),.05,z(0),edge-wall,.63,2*half,0xaaa79e,wallStone)
-  b.quad([at(wall),floor,z(-half)],[threshold,floor,z(-half)],
-    [threshold,floor,z(half)],[at(wall),floor,z(half)],tan,stone)
+  const cuts=[wall,wall+.5,edge]
+  for(let i=1;i<cuts.length;i++){
+    const a=cuts[i-1],c=cuts[i]
+    b.box(at((a+c)*.5),.05,z(0),c-a,.63,2*half,0xaaa79e,wallStone)
+    b.quad([at(a),floor,z(-half)],[at(c),floor,z(-half)],
+      [at(c),floor,z(half)],[at(a),floor,z(half)],tan,stone)
+  }
   b.box(at(edge-.75),floor+.005,z(0),.309,.008,2*half,0x45484b,S.tactile)
   b.box(at(edge),.109,z(0),.034,.53,2*half,0xcacbc7,wallStone)
   b.box(at((wall+end)*.5),5.766,z(0),end-wall+.25,.32,2*half,0xe2e1dc,acoustic)

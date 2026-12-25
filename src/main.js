@@ -14,7 +14,7 @@ import {$,icon,initUI,setupRoute,updateUI,write} from './ui/ui.js'
 
 initUI()
 let sim,world,input={},paused=false,invalid=true,lastTime=0,noticeTimer
-let automaticView=true,rate=1,lastDraw=0
+let automaticView=true,rate=1,lastDraw=0,flowing=false
 const menu=$('menu'),sound=new Sound()
 const web=typeof __WEB__!=='undefined'&&__WEB__?globalThis.__railWeb:null
 let waiting=false,pendingWalk=false,panel,drag
@@ -311,7 +311,8 @@ function bind(){
   canvas.onpointermove=e=>{
     if(!drag){panel.move(e);return}
     if(e.pointerId!==drag[4])return
-    world.pan=world.mode>=5?drag[2]+(e.clientX-drag[0])*.005:clamp(drag[2]+(e.clientX-drag[0])*.003,-1.45,1.45)
+    const range=world.mode===4&&world.train.panRange||[-1.45,1.45]
+    world.pan=world.mode>=5?drag[2]+(e.clientX-drag[0])*.005:clamp(drag[2]+(e.clientX-drag[0])*.003,...range)
     world.tilt=clamp(drag[3]+(e.clientY-drag[1])*.003,world.walk?-1.31:world.mode===1?-1.05:-.62,world.mode>=5?1.38:.62)
     invalid=true
   }
@@ -320,7 +321,8 @@ function bind(){
   canvas.onwheel=e=>{world.zoom=clamp(world.zoom-e.deltaY*.001,world.mode===5?.49:.84,world.mode===5||world.mode===1?3:1.8);invalid=true}
 }
 function frame(now){
-  const dt=clamp((now-lastTime)/1000,0,.2)
+  const dt=clamp((now-lastTime)/1000,0,.2),interval=now-lastTime
+  let drew=false
   lastTime=now
   if(!paused){
     // Keep the train at the last complete scene while a new area loads.
@@ -367,10 +369,13 @@ function frame(now){
     }
     if(invalid||moving||sim.rain||world.cab.group.userData.wipersActive||now-lastDraw>125){
       if(web&&!web.ready(sim,rate)){requestAnimationFrame(frame);return}
-      world.draw(sim);sound.update(sim);invalid=false;lastDraw=now
+      // Only consecutive frames measure the speed of the graphics.
+      if(flowing)world.pace(interval)
+      world.draw(sim);sound.update(sim);invalid=false;lastDraw=now;drew=true
       if(web)web.drawn()
     }
   }
+  flowing=drew
   requestAnimationFrame(frame)
 }
 async function main(){
@@ -389,7 +394,10 @@ async function main(){
   if(query.has('kamera'))camera(clamp(Math.trunc(Number(query.get('kamera'))||1)-1,0,modes.length-1))
   bind()
   if(typeof __INSPECT__!=='undefined'&&__INSPECT__){
-    window.inspectSimulation={get sim(){return sim},world,start,route,makeService,camera,lock,resume,time,walkSurface,
+    // Captures and measurements need a fixed resolution.
+    world.autoProfile=false
+    window.inspectSimulation={get sim(){return sim},world,start,route,makeService,camera,resume,time,walkSurface,
+      lock(){lock();world.pacer.reset();world.resize()},
       draw(){world.draw(sim);updateUI(sim,input,world.mode);invalid=false}}
   }
   frame(performance.now())

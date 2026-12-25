@@ -163,9 +163,13 @@ test('A missed stop can be recovered in a line service',()=>{
   const sim=new Simulation(initialRoute())
   sim.toggleDoors()
   step(sim,2)
-  sim.s=sim.next.pos+8
+  const target=sim.stopTarget(sim.next)
+  sim.s=target+7
+  assert.equal(sim.missed,false)
+  sim.s=target+8
   assert.ok(sim.missed)
   sim.recover()
+  assert.equal(sim.s,target)
   assert.ok(sim.inZone)
   sim.toggleDoors()
   step(sim,2)

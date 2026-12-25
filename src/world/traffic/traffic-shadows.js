@@ -51,7 +51,7 @@ export function pavementPatch(count){
       if(u!==lastZ){
         h=chassis.slope*u
         bank=chassis.bank
-        if(dist<95||lit&&dist<206){
+        if(!car.lane?.shared&&(dist<95||lit&&dist<206)){
           roadPoint(x-u*dx,z-u*dz,dx,dz,point)
           const delta=point.height-chassis.height
           if(Math.abs(delta-h)<.36+.2*Math.abs(u)){

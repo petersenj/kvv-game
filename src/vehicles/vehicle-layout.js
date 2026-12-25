@@ -1,28 +1,68 @@
+import fleet from '../data/vehicle-types.js'
+import { lengths as localLengthsModel,pitch as localPitchModel,doors as doorCentersModel } from './models/net-2012.js'
+import { regionalDoors as regionalDoorsModel } from './models/et-2010.js'
+import { lengths as shortLengthsModel,pitch as shortPitchModel,length as shortLengthModel,doors as shortDoorsModel } from './models/gt6-70d-n.js'
+import { lengths as longLengthsModel,pitch as longPitchModel,length as longLengthModel,doors as longDoorsModel } from './models/gt8-70d-n.js'
+import { length as dualLength,doors as dualDoors,interiorFloor,entranceStep } from './models/gt8-100c-2s.js'
+
 // Metres aft of the front coupler. All door, passenger and platform
 // calculations share these centres, including the short request stops.
 // VBK Citylink, side elevation on p. 25. The drawing is scaled to
 // the published 37.2 m length. Offsets and articulation gaps are estimates.
-export const localLengths=[12.9,10.66,12.9]
-export const localPitch=.37
-export const doorCenters=[6.73,10.85,18.6,26.35,30.47]
-export const regionalDoors=[5.51,10.74,26.26,31.49]
+export const localLengths=localLengthsModel
+export const localPitch=localPitchModel
+export const doorCenters=doorCentersModel
+export const regionalDoors=regionalDoorsModel
 export const sprintDoors=[5.2,14.8]
-// Short vehicle of lines 1, 5 and S2: 29.9 m of sections including the usual articulation gaps.
-export const shortLengths=[12.08,5,12.08]
-export const shortPitch=localPitch
-export const shortDoors=[5,9,20.9,24.9]
+// Estimated from the GT6 side elevation and fitted to the published lengths
+// over couplers. The GT8's door-bearing middle section is an estimate.
+// https://www.trampicturebook.de/tram/astolfi/karlsruhe/gt670dn-X800.gif
+export const longLengths=longLengthsModel
+export const longPitch=longPitchModel
+export const longLength=longLengthModel
+export const longDoors=longDoorsModel
+export const shortLengths=shortLengthsModel
+export const shortPitch=shortPitchModel
+export const shortLength=shortLengthModel
+export const shortDoors=shortDoorsModel
+// Local window edges in each section, from front to rear.
+const gtEndWindows=[[1.048,1.87,true],[2.29,3.9],[4.08,5.68],[7.68,9.97],[11.96,12.72]]
+const gtRearWindows=gtEndWindows.map(([a,b,cab])=>[longLengths[4]-b,longLengths[4]-a,cab]).reverse()
+const gtShortWindows=[[.31,2.59]]
+const gtMiddleWindows=[[.31,2.05],[3.85,5.59]]
+export const gt6Windows=[gtEndWindows,gtShortWindows,gtRearWindows]
+export const gt8Windows=[gtEndWindows,gtShortWindows,gtMiddleWindows,gtShortWindows,gtRearWindows]
 // Free space between the noses of two coupled vehicles.
 export const couplerGap=.9
 const codeOf=service=>service.vehicle||service.id
-export function regionalVehicle(service){
-  const code=service.vehicle||service.id
-  return code==='6'||code==='ET2010'||(/^(?:S|FEX)/.test(code)&&!['S1','S11','S12','S2'].includes(code))
+export function vehicleType(service){
+  if(service.sprint)return 'sprint'
+  const code=codeOf(service)
+  for(const [type,config] of Object.entries(fleet.types)){
+    if(config.lines.includes(code))return type
+  }
+  for(const [type,config] of Object.entries(fleet.types)){
+    if(config.prefixes?.some(prefix=>String(code).startsWith(prefix)))return type
+  }
+  return fleet.default
 }
-export const shortVehicle=service=>!service.sprint&&['1','5','S2'].includes(codeOf(service))
-export const coupledVehicle=service=>!service.sprint&&['1','S1','S11','S2','S5','ET2010'].includes(codeOf(service))
-export const shortLength=29.9
-export const unitLength=service=>service.sprint?20:shortVehicle(service)?shortLength:regionalVehicle(service)?37:37.2
-export const unitDoorCentersFor=service=>service.sprint?sprintDoors:shortVehicle(service)?shortDoors:regionalVehicle(service)?regionalDoors:doorCenters
+// Mainline vehicles board at raised platforms. Both dual-voltage types share these.
+export const regionalVehicle=service=>['regional','dual'].includes(vehicleType(service.sprint?{...service,sprint:false}:service))
+export const dualVehicle=service=>vehicleType(service)==='dual'
+// Height of the door sill, and of any steps between the sill and the saloon.
+export const entrance=service=>({floor:regionalVehicle(service)?entranceStep:.43,
+  stairs:dualVehicle(service)?interiorFloor-entranceStep:0})
+export const shortVehicle=service=>vehicleType(service)==='short'
+export const longVehicle=service=>vehicleType(service)==='long'
+export const rightSideOnly=service=>shortVehicle(service)||longVehicle(service)
+export const coupledVehicle=service=>!service.sprint&&fleet.coupledLines.includes(codeOf(service))
+export function vehicleMaxSpeed(service){
+  const type=vehicleType(service),speed=fleet.types[type]?.maxSpeed
+  if(!Number.isFinite(speed)||speed<=0)throw Error('Invalid maximum speed for vehicle type '+type)
+  return speed
+}
+export const unitLength=service=>service.sprint?20:shortVehicle(service)?shortLength:longVehicle(service)?longLength:dualVehicle(service)?dualLength:regionalVehicle(service)?37:37.2
+export const unitDoorCentersFor=service=>service.sprint?sprintDoors:shortVehicle(service)?shortDoors:longVehicle(service)?longDoors:dualVehicle(service)?dualDoors:regionalVehicle(service)?regionalDoors:doorCenters
 export const vehicleLength=service=>coupledVehicle(service)?2*unitLength(service)+couplerGap:unitLength(service)
 const coupledDoors=new Map()
 export function doorCentersFor(service){

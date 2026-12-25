@@ -7,6 +7,7 @@ import { roadPoint } from './traffic-roads.js'
 import { counterFits,vehicleLength } from '../../vehicles/vehicle-layout.js'
 import { counterOffset,counterRange,counterSpeed,maxCounterLength } from '../../simulation/counter-traffic.js'
 import { terminalAt } from '../../network/terminal-rails.js'
+import { projectLane,streetTrackLanes,tramBlocksEntry,tramOnLane,tramOverlaps,tramPace,tramRoom } from './street-tracks.js'
 
 // This file has no renderer state. Distances are in metres, time in simulated
 // seconds. Reversing the tram does not reverse or reset the road vehicles.
@@ -73,7 +74,18 @@ function roadNetwork(){
   const short=()=>data.getInt16((pos+=2)-2,true)
   const uint=()=>data.getUint16((pos+=2)-2,true)
   const int=()=>data.getInt32((pos+=4)-4,true)
-  const cells=new Map(),posts=[]
+  const cells=new Map(),posts=[],roads=[]
+  function register(lane,x,z,a,b,start,end){
+    for(let u=cell(Math.min(x,a));u<=cell(Math.max(x,a));u++){
+      for(let v=cell(Math.min(z,b));v<=cell(Math.max(z,b));v++){
+        const k=key(u,v)
+        if(!cells.has(k))cells.set(k,[])
+        const group=cells.get(k),prev=group.at(-1)
+        if(prev?.lane===lane)prev.end=end
+        else group.push({lane,start,end})
+      }
+    }
+  }
   const n=uint(),lights=uint()
   for(let id=1;id<=n;id++){
     const count=uint(),group=byte(),width=byte()/50,nSpeed=uint(),nZones=uint()
@@ -85,15 +97,7 @@ function roadNetwork(){
     for(let i=3;i<points.length;i+=3){
       const dx=short()/16,dz=short()/16,a=x+dx,b=z+dz
       const end=s+Math.hypot(dx,dz)
-      for(let u=cell(Math.min(x,a));u<=cell(Math.max(x,a));u++){
-        for(let v=cell(Math.min(z,b));v<=cell(Math.max(z,b));v++){
-          const k=key(u,v)
-          if(!cells.has(k))cells.set(k,[])
-          const group=cells.get(k),prev=group.at(-1)
-          if(prev?.lane===lane)prev.end=end
-          else group.push({lane,start:s,end})
-        }
-      }
+      register(lane,x,z,a,b,s,end)
       points[i]=x=a;points[i+1]=z=b;points[i+2]=s=end
       bounds.minX=Math.min(bounds.minX,x);bounds.maxX=Math.max(bounds.maxX,x)
       bounds.minZ=Math.min(bounds.minZ,z);bounds.maxZ=Math.max(bounds.maxZ,z)
@@ -107,6 +111,10 @@ function roadNetwork(){
       gates.push(gate)
     }
     gates.push(...loopCrossings(lane,bounds))
+    roads.push({lane,gates,bounds})
+  }
+  addStreetTracks(roads,register)
+  for(const {lane:{zones},gates} of roads){
     for(const gate of gates.sort((a,b)=>a.lo-b.lo)){
       const {lo,hi,id}=gate
       // One stop line serves the whole crossing, including any immediately
@@ -130,6 +138,50 @@ function roadNetwork(){
   if(pos!==bytes.length)throw Error('Invalid traffic data')
   network={cells,posts}
   return network
+}
+
+// Cars on a shared rail keep to their tram and take turns with the mapped
+// lanes that cross it. Junction ids of the survey count up from one.
+function addStreetTracks(roads,register){
+  const mapped=roads.length
+  let junction=65535
+  for(const {speed,width,rank,points:path} of streetTrackLanes){
+    const points=new Float64Array(path.length*3),gates=[]
+    const lane={id:roads.length+1,rank,passing:false,shared:true,width,points,
+      limits:[{s:0,v:speed/3.6}],zones:[],length:0}
+    const xs=path.map(p=>p[0]),zs=path.map(p=>p[1])
+    const bounds={minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
+    for(const [i,[x,z]] of path.entries()){
+      const start=lane.length
+      if(i){
+        lane.length+=Math.hypot(x-path[i-1][0],z-path[i-1][1])
+        register(lane,...path[i-1],x,z,start,lane.length)
+      }
+      points.set([x,z,lane.length],3*i)
+    }
+    for(const other of roads.slice(0,mapped)){
+      const b=other.bounds
+      if(b.maxX<bounds.minX||b.minX>bounds.maxX||b.maxZ<bounds.minZ||b.minZ>bounds.maxZ)continue
+      let hit
+      const close=()=>{
+        if(!hit)return
+        const id=junction--
+        const gate=(road,lo,hi,bit,mask)=>({lo,hi,id,bit,phase:0,light:false,mask,...crossingPoint(road,(lo+hi)*.5)})
+        gates.push(gate(lane,Math.max(0,hit.from-3),Math.min(lane.length,hit.to+3),1,2))
+        other.gates.push(gate(other.lane,hit.lo,hit.hi,2,1))
+        hit=null
+      }
+      for(let s=0;s<=other.lane.length;s++){
+        const p=pointAt(other.lane,s),q=projectLane(lane,p.x,p.z)
+        if(q.distance>2.6){close();continue}
+        hit??={lo:s,hi:s,from:q.s,to:q.s}
+        hit.hi=Math.min(other.lane.length,s+1)
+        hit.from=Math.min(hit.from,q.s);hit.to=Math.max(hit.to,q.s)
+      }
+      close()
+    }
+    roads.push({lane,gates,bounds})
+  }
 }
 
 export function pointAt(lane,s){
@@ -341,11 +393,16 @@ function trainPaths(sim){
   return paths
 }
 
-function limitCar(car,leader,busy,held,trains,sim,time,dt,terminal){
+function limitCar(car,leader,busy,held,trains,sim,time,dt,terminal,tram){
   const {lane,half,pace}=car
   const v=car.v,front=car.s+half
   let wanted=speedAt(lane,car.s,car.factor)*(sim.rain?.885:1)
   let gap=terminal-front,closing=0
+  if(tram){
+    const room=tramRoom(tram,front)
+    if(room<gap){gap=room;closing=tram.v}
+    wanted=Math.max(wanted,tramPace(tram,car.s-half))
+  }
   // The train can move close enough to an endpoint to change it into a
   // holding point. Never stop a car already committed to crossing there.
   for(const q of car.passes)if(q.rails.length&&q.hi+2*half+3>terminal)gap=Infinity
@@ -397,16 +454,17 @@ function advance(streams,busy,head,trains,sim,time,dt){
     }
   }
   for(const stream of streams.values()){
-    const {cars,lane,entry,hi,spacing,r}=stream
-    const hold=distance(head,stream.end)<24&&sameLevel(stream.end,head)
+    const {cars,lane,entry,hi,spacing,r,tram}=stream
+    const hold=!lane.shared&&distance(head,stream.end)<24&&sameLevel(stream.end,head)
     const terminal=hold?hi-1:Infinity
     let leader
     for(const car of cars){
-      limitCar(car,leader,busy,held,trains,sim,time,dt,terminal)
+      limitCar(car,leader,busy,held,trains,sim,time,dt,terminal,tram)
       leader=car
     }
     while(cars.length&&cars[0].s+cars[0].half>=hi)cars.shift()
     stream.wait-=dt
+    if(tram&&tramBlocksEntry(tram,entry))continue
     if(stream.wait>0||entry+21>hi||distance(head,stream.start)<23&&sameLevel(stream.start,head))continue
     if(hold&&cars.length>=2||cars.length>Math.ceil((hi-entry)/23))continue
     const back=cars.at(-1)
@@ -471,6 +529,11 @@ export class TrafficFlow {
       this.center=head
     }
     const trains=trainPaths(sim)
+    for(const stream of this.streams.values())if(stream.lane.shared){
+      stream.tram=tramOnLane(stream.lane,sim)
+      // A new drive can begin on top of a populated lane.
+      if(stream.tram)stream.cars=stream.cars.filter(car=>!tramOverlaps(stream.tram,car))
+    }
     for(let remaining=dt;remaining>1e-6;remaining-=.1){
       advance(this.streams,this.busy,head,trains,sim,time-remaining,Math.min(.1,remaining))
     }

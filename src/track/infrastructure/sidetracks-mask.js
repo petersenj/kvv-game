@@ -5,6 +5,7 @@ import { fromPlan } from '../../stations/hbf/plaza-survey.js'
 import { turnoutLookup } from './sidetracks-turnouts.js'
 import { besideRamp } from '../ramp-tracks.js'
 import { counterpart } from '../counterpart.js'
+import { hausBethlehemLoop } from '../../network/haus-bethlehem-loop.js'
 
 // Keep the *near edge of the rail* outside the requested 3.8 m corridor.
 // The extra room covers rail gauge, the web and the offset on a bend.
@@ -14,6 +15,12 @@ const pairRadius=4.95,singleRadius=1.52
 const rampRadius=site=>besideRamp(site)?2.4:7.65
 const key=(x,z)=>x*65536+z
 const tile=x=>Math.floor(x/size)
+const loopBounds={
+  minX:Math.min(...hausBethlehemLoop.link.map(p=>p[0])),
+  maxX:Math.max(...hausBethlehemLoop.link.map(p=>p[0])),
+  minZ:Math.min(...hausBethlehemLoop.link.map(p=>p[1])),
+  maxZ:Math.max(...hausBethlehemLoop.link.map(p=>p[1]))
+}
 
 function capsule(x,z,u,v,r,single=false){
   const dx=u-x,dz=v-z
@@ -74,7 +81,7 @@ function intersection(a,ux,uz,length,c){
   if(hi>0&&lo<length)return [Math.max(0,lo),Math.min(length,hi)]
 }
 
-function tileMask(parts,turnout){
+function tileMask(parts,turnout,loopParts){
   function occupied(x,z){
     for(const c of parts){
       if(x<c.minX||x>c.maxX||z<c.minZ||z>c.maxZ)continue
@@ -99,13 +106,13 @@ function tileMask(parts,turnout){
     if(nearest)nearest.distance=Math.sqrt(distance)
     return nearest
   }
-  function visible(a,b,blade,emit){
+  function visible(a,b,blade,emit,loop=false){
     const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)
     if(length<.001)return
     const minX=Math.min(a.x,b.x),minZ=Math.min(a.z,b.z)
     const maxX=Math.max(a.x,b.x),maxZ=Math.max(a.z,b.z)
     let intervals
-    for(const c of parts){
+    for(const c of loop?loopParts:parts){
       if((blade&&c.elevation!=null)||maxX<c.minX||minX>c.maxX||maxZ<c.minZ||minZ>c.maxZ)continue
       const cut=intersection(a,dx/length,dz/length,length,c)
       if(!cut)continue
@@ -136,6 +143,7 @@ function tileMask(parts,turnout){
 export function buildRailMask(track){
   const bins=new Map(),stride=16
   const single=s=>track.singleAt?.(s)??track.singleRail??false
+  const hideHausBethlehemLoop=track.route.stops?.some(stop=>stop.id==='k1106'&&stop.loop)
   const begin=track.begin??-352,finish=track.finish??track.route.end+352
   // Capsules have round end caps. Keep them inside the railway drawn by
   // buildSection, including the final, partly occupied spatial-index bin.
@@ -170,6 +178,8 @@ export function buildRailMask(track){
     const x=ix*size,z=iz*size
     const near=c=>c.minX<x+size+20&&c.maxX>x-20&&c.minZ<z+size+20&&c.maxZ>z-20
     const parts=fixed.filter(near).concat(platforms.filter(near))
+    const loopNear=!hideHausBethlehemLoop&&near(loopBounds)
+    const loopParts=loopNear?parts.slice():parts
     for(const start of bins.get(key(ix,iz))||[]){
       for(let s=start;s<Math.min(last,start+stride);s+=2){
         const one=single(s+1),off=one?0:-(track.railOffset?.(s+1)??1.875)
@@ -185,8 +195,16 @@ export function buildRailMask(track){
         const cut=capsule(a,b,u,v,ramp?rampRadius(section?.site):one?singleRadius:pairRadius,one&&!ramp)
         if(!ramp)cut.elevation=.5*(y+h)-11.5
         parts.push(cut)
+        if(loopNear){
+          for(const offset of one?[0]:[0,-2*(track.railOffset?.(s+1)??1.875)]){
+            const [lx,ly,lz]=track.at(s,offset),[ux,uy,uz]=track.at(Math.min(s+2,last),offset)
+            const rail=capsule(lx,lz,ux,uz,singleRadius,true)
+            if(!ramp)rail.elevation=.5*(ly+uy)-11.5
+            loopParts.push(rail)
+          }
+        }
       }
     }
-    return tileMask(parts,turnout)
+    return {...tileMask(parts,turnout,loopParts),hideHausBethlehemLoop}
   }
 }

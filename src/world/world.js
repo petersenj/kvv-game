@@ -15,8 +15,9 @@ import { buildStation,platformHeight } from '../stations/station.js'
 import { buildOperatingPoint } from '../track/infrastructure/operating-point.js'
 import { buildPlazaStop } from '../stations/hbf/plaza.js'
 import { fromPlan } from '../stations/hbf/plaza-survey.js'
-import { graphicsSettings, readGraphics, renderPlan, saveGraphics } from '../rendering/graphics.js'
+import { createPacer, graphicsPresets, graphicsSettings, readGraphics, renderPlan, savedGraphics, saveGraphics } from '../rendering/graphics.js'
 import { createLens } from '../rendering/lens.js'
+import { createWarmup } from '../rendering/shader-warmup.js'
 import { streamLandscape } from './landscape.js'
 import { streamStations } from './nearby-stations.js'
 import { streamStreetPortals } from './tunnels/street-portals.js'
@@ -27,7 +28,7 @@ import { buildTerrain } from './terrain/terrain.js'
 import { buildSection } from '../track/track-mesh.js'
 import { createCab } from '../vehicles/cab/cab.js'
 import { makeTrain } from '../vehicles/train.js'
-import { coupledVehicle,regionalVehicle,shortVehicle } from '../vehicles/vehicle-layout.js'
+import { coupledVehicle,vehicleType } from '../vehicles/vehicle-layout.js'
 import { createSprint } from '../vehicles/sprint/sprint.js'
 import { createMaterials } from '../rendering/materials.js'
 import { secondPlatform } from '../network/terminal-rails.js'
@@ -46,6 +47,8 @@ export class World {
     this.scene=new T.Scene()
     this.mat=createMaterials()
     this.lens=createLens()
+    this.warmup=createWarmup(this.renderer,this.mat.shared)
+    this.pacer=createPacer()
     this.mirrorCam=new T.PerspectiveCamera()
     this.floor=new T.WebGLRenderTarget(512,256,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
     this.scene.background=new T.Color(0x0b121e)
@@ -58,17 +61,34 @@ export class World {
       samples:caps.maxSamples,filtering:caps.getMaxAnisotropy()||1
     }
     this.updateTextures=updateTextures
+    // Without a saved manual choice a slow device may move on to a lower profile.
+    const saved=savedGraphics()
+    this.autoProfile=!saved||!!saved.auto
     this.setGraphics(readGraphics(this.limits.mobile),false)
   }
   setGraphics(settings,persist=true){
     this.graphics=graphicsSettings(settings)
+    this.pacer.reset()
     this.resize()
     this.texturesReady=this.updateTextures?.(this.mat,this.plan)
-    if(persist)saveGraphics(this.graphics)
+    if(persist){this.autoProfile=false;saveGraphics(this.graphics)}
+  }
+  // Called with the time since the previous frame while the scene is moving.
+  pace(ms){
+    if(!this.graphics.adaptive)return
+    const change=this.pacer.sample(ms)
+    if(change==='scale')this.resize()
+    if(change==='floor'&&this.autoProfile){
+      const list=graphicsPresets(this.limits.mobile)
+      const index=list.findIndex(p=>Object.keys(this.graphics).every(k=>p[k]===this.graphics[k]))
+      if(index<=0){this.autoProfile=false;return}
+      this.setGraphics(list[index-1],false)
+      saveGraphics(this.graphics,true)
+    }
   }
   resize() {
     const w=this.canvas.clientWidth||1,h=this.canvas.clientHeight||1
-    const plan=this.plan=renderPlan(this.graphics,w,h,window.devicePixelRatio||1,this.limits)
+    const plan=this.plan=renderPlan(this.graphics,w,h,window.devicePixelRatio||1,this.limits,this.graphics.adaptive?this.pacer.scale:1)
     const {width,height,sceneWidth,sceneHeight}=plan
     if(width!==this.canvas.width||height!==this.canvas.height)
       this.renderer.setDrawingBufferSize(width,height,1)
@@ -81,6 +101,7 @@ export class World {
     this.floor.setSize(Math.ceil(width*scale),Math.ceil(height*scale))
   }
   reset(sim){
+    this.warmup.reset();this.initial=true
     this.backgroundPlaza=null
     this.market=null
     this.streetPortals=new Map()
@@ -108,7 +129,7 @@ export class World {
     this.setMode(0)
   }
   counterFor(service){
-    const kind=shortVehicle(service)?'short':regionalVehicle(service)?'regional':'local'
+    const kind=vehicleType({...service,sprint:false})
     const key=kind+(coupledVehicle(service)?2:1)
     let train=this.counterTrains.get(key)
     if(!train){
@@ -166,7 +187,7 @@ export class World {
       if(near && !this.halls.has(stop.index)){
         const station=stop.technical?buildOperatingPoint(track,stop,mat):
           stop.id==='k89'?buildPlazaStop(track,stop,mat):
-          hasRegionalPlatforms(stop)?buildRegionalPlatforms(track,stop,mat):buildStation(track.bayMain||track,stop,mat)
+          hasRegionalPlatforms(stop)?buildRegionalPlatforms(track,stop,mat):buildStation(track.bayMain||track,stop,mat,track)
         if(additional&&!hasRegionalPlatforms(stop)&&additional.pos>=track.begin){
           const place=counterpart(track,stop),other=buildStation(place.track,place.stop,mat)
           const p=place.track.frame(place.stop.pos)
@@ -326,6 +347,11 @@ export class World {
     const level=hasRegionalPlatforms(nearest)?platformLevel(track,nearest):track.height(nearest.pos)+(this.halls.get(nearest.index)?.userData.platformY??platformHeight)
     u.uRainTime.value=sim.time
     u.uTimetableTime.value=timetableTime(sim)
+    // Containers stream their own children, so look one level into them.
+    const containers=[this.traffic,this.adjacent,this.yardTrains,this.railSignals,this.catenary,this.lineTunnels,this.riverBridges,this.overpasses]
+    this.warmup.update([...scene.children,...containers.flatMap(group=>group.children)],scene,cam,this.lens.sceneTarget(this.plan,u),this.initial)
+    if(this.initial&&!this.warmed){this.warmed=true;this.lens.warm(renderer,cam)}
+    this.initial=false
     const mirror=hall>.01 && (!nearest.surface||sim.rain) && this.plan.reflections>0 && cam.position.y>level
     u.uFade.value=0;u.uFloor.value=null
     this.cab.group.visible=false
@@ -344,6 +370,7 @@ export class World {
     this.cab.group.visible=this.mode===1
     if(this.mode===1)this.cab.update(sim,cam)
     this.lens.render(renderer,scene,cam,mat,this.plan,this.mode,sim.time,sim)
+    this.warmup.restore()
     scene.position.set(0,0,0)
   }
 }

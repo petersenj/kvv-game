@@ -304,7 +304,26 @@ export function createLens(){
   const sideMap=new T.WebGLRenderTarget(512,288,{
     generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter
   })
+  // Both views only store directions, so a picture from the previous frame
+  // still fits. Alternate between them unless the surroundings have changed.
+  const captured=new T.Vector3(),eye=new T.Vector3()
+  let capturedKey,nextSide=false
   function reflectScenery(renderer,scene,camera,uniforms){
+    eye.copy(uniforms.uHead.value).sub(scene.position)
+    const key=[u.night.value,u.rain.value,uniforms.uPhoto.value,scene.children[0]?.id].join()
+    const both=key!==capturedKey||captured.distanceToSquared(eye)>400
+    capturedKey=key;captured.copy(eye)
+    // Distant people and ground cover are smaller than a pixel in here.
+    const omitted=[]
+    scene.updateMatrixWorld()
+    scene.traverseVisible(o=>{
+      const range=o.userData.reflectionRange
+      if(!range)return
+      const sphere=o.isInstancedMesh&&o.boundingSphere?o.boundingSphere:
+        o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere)
+      if(target.copy(sphere.center).applyMatrix4(o.matrixWorld).sub(uniforms.uHead.value).setY(0).length()>range)omitted.push(o)
+    })
+    for(const o of omitted)o.visible=false
     const scale=ahead.projectionMatrix.elements[5]
     u.projection.value.set(ahead.aspect/scale,1/scale)
     if(u.exterior.value>.005)scene.add(simpleSky)
@@ -325,8 +344,10 @@ export function createLens(){
       renderer.render(scene,ahead)
       projection.multiplyMatrices(ahead.projectionMatrix,ahead.matrixWorldInverse)
     }
-    capture(aheadMap,uniforms.uViewProjection.value,false)
-    capture(sideMap,uniforms.uSideProjection.value,true)
+    if(both||!nextSide)capture(aheadMap,uniforms.uViewProjection.value,false)
+    if(both||nextSide)capture(sideMap,uniforms.uSideProjection.value,true)
+    nextSide=!nextSide
+    for(const o of omitted)o.visible=true
     renderer.setRenderTarget(null)
     simpleSky.removeFromParent()
     uniforms.uFade.value=mirror
@@ -356,6 +377,7 @@ export function createLens(){
   // Reuse the two small exterior probes for the interior view. Only the
   // carriage group is rendered, with the wall nearest the virtual eye clipped.
   function reflectSalon(renderer,camera,car,uniforms){
+    capturedKey=null
     right.setFromMatrixColumn(car.matrixWorld,0).normalize()
     target.setFromMatrixPosition(car.matrixWorld)
     uniforms.uSalonPlane.value.set(right.x,right.y,right.z,-right.dot(target))
@@ -380,6 +402,24 @@ export function createLens(){
     uniforms.uViewAhead.value=aheadMap.texture
     uniforms.uViewSide.value=sideMap.texture
     uniforms.uViewBlend.value=-1
+  }
+  function isProcessed(plan,uniforms,wet){
+    const {x:w,y:h}=uniforms.uSize.value
+    return !!plan.lighting || wet || plan.reflections===2 || plan.samples>0 || w!==plan.width || h!==plan.height
+  }
+  // Programs differ between the canvas and an offscreen image.
+  const probe=new T.WebGLRenderTarget(1,1)
+  const sceneTarget=(plan,uniforms)=>
+    isProcessed(plan,uniforms,uniforms.uRain.value*uniforms.uSun.value>.002)?probe:null
+  // Weather, daylight and shadows need these passes later in the trip.
+  function warm(renderer,camera){
+    const before=renderer.getRenderTarget()
+    renderer.setRenderTarget(probe)
+    for(const pass of [sky,simpleSky,ambient,scatter])renderer.compile(pass,camera)
+    shadows.warm(renderer,camera)
+    renderer.setRenderTarget(null)
+    for(const pass of [simpleSky,compose,rainOnly])renderer.compile(pass,camera)
+    renderer.setRenderTarget(before)
   }
   function render(renderer,scene,camera,mat,plan,mode,time=performance.now()/1000,sim){
     const uniforms=mat.uniforms
@@ -445,7 +485,7 @@ export function createLens(){
     const wet=u.rain.value*u.exterior.value>.002
     // On modest devices retain the windshield and moving rain in one pass.
     // Dry low-quality frames still go straight to the display.
-    const processed=full || wet || glass || plan.samples>0 || w!==plan.width || h!==plan.height
+    const processed=isProcessed(plan,uniforms,wet)
     const skyPlane=processed?sky:simpleSky
     u.time.value=uniforms.uRainTime.value=time
     u.wipePhase.value=-1;u.cabReflection.value=0
@@ -499,5 +539,5 @@ export function createLens(){
       renderer.setRenderTarget(null);renderer.render(full?compose:rainOnly,view)
     }
   }
-  return {render}
+  return {render,warm,sceneTarget}
 }

@@ -38,6 +38,20 @@ function fitPair(x,z,gap,stop,survey,tail=0){
     gap[k]+=(width-gap[k])*w
   }
 }
+
+function fitHausBethlehem(x,z,gap,stop){
+  // The mapped through rails are straight here; the stop-area routing
+  // briefly follows the loop instead of the southbound running track.
+  const nx=1/Math.hypot(1,.07844),nz=.07844*nx
+  for(let k=Math.max(0,stop.pos+300);k<Math.min(x.length,stop.pos+901);k++){
+    const south=clip((z[k]+3480)/25),north=clip((-z[k]-3220)/25)
+    const t=Math.min(south,north),w=t*t*(3-2*t)
+    const side=(-1566.33-x[k])*nx+(-3332.595-z[k])*nz
+    if(Math.abs(side)>6)continue
+    x[k]+=side*w*nx;z[k]+=side*w*nz
+    gap[k]+=(3.56-gap[k])*w
+  }
+}
 // Limit exceptional sections to the surveyed pair next to that stop. Some
 // OSM lines locally approach within 2.2 m, even though a full tram passes
 // on each of them. At Hübschstraße and Knielinger Allee the tracks are
@@ -59,7 +73,8 @@ const localPairs={
   k602:[72,2.29,5.16],k624:[83,2.21,5.16],k37w:[68,2.15,5.16],
   k4497:[76,2.33,5.16],'08215:1156':[78,2.32,5.16],
   '08215:220':[77,2.05,5.16],'08215:214':[67,2.08,5.16],
-  'k9/k10':[440,2.25,5.16], 'k45/k51':[230,2.2,5.16]
+  'k9/k10':[440,2.25,5.16], 'k45/k51':[230,2.2,5.16],
+  'k237/k238':[420,2.05,5.16]
 }
 function crossSection(x,z,c,b,limits){
   const graph=getRailGraph(),hits=[]
@@ -207,7 +222,7 @@ export function lineProfiles(service,x,z){
   for(const stop of stops){
     if(stop.island)fitPair(x,z,gap,stop,islands[stop.id])
     if(stop.albtalPair)fitAlbtal(x,z,gap,stop)
-    if(stop.id==='k1106'&&stop.platformCode==='2')fitPair(x,z,gap,stop,[-1561.36,-3395.55,-85.9,3.54,83])
+    if(stop.id==='k1106'&&!stop.loop)fitHausBethlehem(x,z,gap,stop)
     if(['08121:1123','08121:23','08121:24','08121:31002'].includes(stop.id)){
       for(let d=-135;d<=135;d++)bed[stop.pos+600+d]|=16
     }

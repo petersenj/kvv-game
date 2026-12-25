@@ -1,10 +1,11 @@
 import { hasRegionalPlatforms,doorRelease } from '../stations/regional/regional-platforms-data.js'
-import { coupledVehicle,regionalVehicle } from '../vehicles/vehicle-layout.js'
+import { coupledVehicle,regionalVehicle,shortVehicle,vehicleLength } from '../vehicles/vehicle-layout.js'
 import { stationProfiles } from '../stations/tram/station-profile.js'
 import { toPlan } from '../stations/hbf/plaza-survey.js'
 import { plazaSections } from '../stations/hbf/plaza-platforms.js'
 import { bayBounds } from '../stations/tunnel/station-tunnel-plan.js'
 import signalData from '../data/rail-signals-data.json' with {type:'json'}
+import { surfaceStopPositions,tramGroundBoard,tramStopBoards,tunnelStopPositions } from '../data/tram-stop-boards.js'
 
 // Durations in simulation seconds, shared by the driver, passengers and sound.
 export const doorDuration = 1.15
@@ -17,6 +18,7 @@ const s1Boards=new Set(['k1103','k1104','k1105','k1106','k1110','k1111','k1114',
   '08215:1133','08215:1151','08215:1152','08215:1153','08215:1154','08215:1155',
   '08215:1156','08215:1157'])
 const reviewedBoards=new Set([
+  'go','k3','du','kr','ka','py','et','ko','eu','mu','k13',
   'k7003','k5','k8','k12','k7009','k40','k602',
   '08121:31002','08121:31001','08121:31003','08121:31004','08121:31501',
   'k231','k3102','k233','k3301','k3013','08215:1902','08215:1903',
@@ -24,38 +26,108 @@ const reviewedBoards=new Set([
   '08215:33079','08215:32052','08215:32296',
   'k203','k204','k205','k206','k209','08215:210','08215:212','08215:213',
   '08215:214','08215:215','08215:217','08215:218','08215:219','08215:220',
-  '08215:1500','08215:1501',...s1Boards])
+  '08215:1500','08215:1501',
+  'k41','k1101','k521','k522','k523','k524','k525','k237','k238','k239','k240','k7','k7n',...s1Boards])
 
 // Each pair is a reviewed approach; null means that length needs an estimate.
-// The IDs are OSM nodes from the bundled signal snapshot, not inferred positions.
+// For byVehicle pairs, single and coupled represent NF and 2S respectively.
+// With bySection, single is the 34 cm (a) half and coupled the 55 cm (b) half
+// of one long platform; the platform of the service decides, not the vehicle.
+// The IDs are mapped OSM nodes, not inferred positions.
 const surveyedBoards={
+  'go':[{single:3547526591,coupled:3547526694,byVehicle:true},
+    {single:4109319608,coupled:13263987748,byVehicle:true}],
+  'k3':[{single:13263981899,coupled:13263981899},
+    {single:8781009489,coupled:8781009489},
+    {single:11255985334,coupled:11255985334},
+    {single:31263270,coupled:31263270}],
+  'du':[{single:3234308897,coupled:3234308899,byVehicle:true},
+    {single:402621777,coupled:10265764875,byVehicle:true}],
+  'kr':[{single:12529534374,coupled:9332240335,byVehicle:true},
+    {single:9332240334,coupled:12529534373,byVehicle:true}],
+  'ka':[{single:9458813662,coupled:3234308913,byVehicle:true},
+    {single:9458813716,coupled:9332104960,byVehicle:true}],
+  'py':[{single:2640942878,coupled:12529534370,byVehicle:true},
+    {single:12529534369,coupled:9332104958,byVehicle:true},
+    {single:null,coupled:9332104959,byVehicle:true,bay:true}],
+  'et':[{single:10309544062,coupled:12529534366,byVehicle:true},
+    {single:12529534365,coupled:10309544063,byVehicle:true}],
+  'ko':[{single:9348363487,coupled:12529534371,byVehicle:true},
+    {single:9348363488,coupled:12529534372,byVehicle:true}],
+  'eu':[{single:10075788813,coupled:3234308919,byVehicle:true},
+    {single:9933781958,coupled:5083348340,byVehicle:true}],
+  'mu':[{single:12971882152,coupled:1627140145,north:true},
+    {single:4066395754,coupled:4066395754,north:true},
+    {single:3170124330,coupled:2287858756,byVehicle:true,bySection:true},
+    {single:1637996711,coupled:2287858751,byVehicle:true,bySection:true}],
+  'k7':[{single:11255774184,coupled:1135823845,byVehicle:true,bySection:true},
+    {single:4210719696,coupled:11255778574,byVehicle:true,bySection:true}],
+  'k7n':[{single:3665155931,coupled:3665155931},{single:11255774183,coupled:11255774183}],
+  'k7003':[{single:12971882177,coupled:12971882177},
+    {single:12971882179,coupled:12971882178,shortPairUsesSingle:true}],
+  'k5':[{single:12972087002,coupled:12972087002},{single:12972087003,coupled:12972087003}],
+  'k8':[{single:12972087004,coupled:12972087004},{single:12972087005,coupled:12972087006}],
+  'k12':[{single:12972087007,coupled:12972087007},{single:12972087008,coupled:12972087008}],
+  'k7009':[{single:12972087009,coupled:12972087009},{single:12972087010,coupled:12972087010}],
+  'k41':[{single:30030050,coupled:12529534387,byVehicle:true},
+    {single:1637997552,coupled:12529534386,byVehicle:true},
+    {single:1637997565,coupled:1637997565}],
+  'k1101':[{single:6301905053,coupled:6301905053},{single:6301905052,coupled:6301905052},
+    {single:1744240422,coupled:6302002979},{single:6302002981,coupled:6302002981}],
+  'k521':[{single:6301905057,coupled:6301905057},{single:6301905056,coupled:6301905056}],
+  'k522':[{single:6301826865,coupled:6301826865},{single:6301826864,coupled:6301826864}],
+  'k523':[{single:6301826867,coupled:6301826867},{single:6301816244,coupled:6301816244}],
+  'k524':[{single:6301816252,coupled:6301816252},{single:6301816251,coupled:6301816251}],
+  'k525':[{single:6301816263,coupled:6301816263},{single:6301816262,coupled:6301816262}],
+  'k237':[{single:8176988996,coupled:8176988996},{single:8176988997,coupled:8176988997}],
+  'k238':[{single:8176988998,coupled:8176988998},{single:8176988999,coupled:8176988999}],
+  'k239':[{single:8174262322,coupled:8174262322},{single:8174262321,coupled:8174262321}],
+  'k240':[{single:7600180592,coupled:7600180592}],
+  'k1103':[{single:null,coupled:6302002975}],
+  'k1104':[{single:5200824950,coupled:5200824950}],
+  'k1105':[{single:5200824951,coupled:5200824951}],
   'k1110':[{single:4433086059,coupled:4433086059}],
   'k1111':[{single:12909787926,coupled:12909787926},{single:12909787912,coupled:12909787912}],
-  'k1114':[{single:12922888992,coupled:12922888992}],
+  'k1114':[{single:12922888992,coupled:12922888992},{single:12922888994,coupled:12922888994}],
   'k1115':[{single:12927976094,coupled:12927976094},{single:4434071429,coupled:5200884119}],
   '08215:1124':[{single:12985787615,coupled:12985800758}],
   '08215:1120':[{single:12966941155,coupled:1656875634},{single:5109192552,coupled:5109192552}],
   '08215:1122':[{single:5109192563,coupled:5109192563},{single:12966870963,coupled:12966870962}],
-  '08215:1123':[{single:5109192572,coupled:5109192572},{single:12974152621,coupled:null}],
+  '08215:1123':[{single:5109192572,coupled:5109192572},{single:12974152621,coupled:12974152620}],
   '08215:1131':[{single:12987893975,coupled:12987893974},{single:5109192580,coupled:5109192581}],
   '08215:1132':[{single:12988012092,coupled:12988012092},{single:12988012099,coupled:12988012099}],
   '08215:1133':[{single:4580140310,coupled:4580140310},{single:12809499468,coupled:12988135161}],
   '08215:1151':[{single:12966255613,coupled:12966255620,extra:[9463461838]},
     {single:12966255618,coupled:12966255618}],
-  '08215:1152':[{single:12971443003,coupled:12971443002},{single:12966252586,coupled:12966252586}]
+  '08215:1152':[{single:12971443003,coupled:12971443002},{single:12966252586,coupled:12966252586}],
+  '08215:1154':[{single:3516724890,coupled:2029712196}],
+  '08215:1155':[{single:12964773894,coupled:12964773894},{single:1656976639,coupled:12964773898}],
+  '08215:1157':[{single:662432420,coupled:662432420}],
+  'k231':[{single:3559404009,coupled:3559404009},{single:4109319616,coupled:4109319616}],
+  'k3102':[{single:13081636780,coupled:13081636780},
+    {single:3220574468,coupled:13194407404,extra:[13081641644]}],
+  'k3301':[{single:12656282643,coupled:12656282642}],
+  'k3013':[{single:5182171606,coupled:5182171606},{single:11255627584,coupled:11255627584}],
+  '08215:1902':[{single:12974386477,coupled:12974386477},{single:12974386476,coupled:12974386476}],
+  '08215:32033':[{single:11255740839,coupled:11255740839}],
+  '08215:32704':[{single:null,coupled:3522517945},{single:11255452891,coupled:11255452891}],
+  '08215:219':[{single:14088302330,coupled:14088302330}]
 }
+// The mapped tracks here lie up to 2 m from the smoothed tram tracks.
+const wideMatch=new Set(['go','mu','k7','k7n'])
 const surveyedIds=new Set(Object.values(surveyedBoards).flatMap(groups=>
   groups.flatMap(({single,coupled,extra=[]})=>[single,coupled,...extra])).filter(Boolean))
-const surveyedSites=new Map(signalData.items.filter(row=>surveyedIds.has(row[0])).map(row=>[row[0],row]))
+const surveyedSites=new Map([...signalData.items,...tramStopBoards,...tunnelStopPositions,...surfaceStopPositions]
+  .filter(row=>surveyedIds.has(row[0])).map(row=>[row[0],row]))
 const sourceCache=new WeakMap()
 // Switching to the Sprint reuses the Track but changes which H board applies.
-const singleBoards=new WeakMap(),coupledBoards=new WeakMap()
+const singleBoards=new WeakMap(),coupledBoards=new WeakMap(),regionalBoards=new WeakMap(),lowFloorBoards=new WeakMap()
 
 export function platformSignalZ(profile){
   return profile.signOnly?null:profile.signalZ??profile.minZ+1.18
 }
 
-function sourcePosition(track,stop,id){
+function sourcePosition(track,stop,id,opposing=false,bothDirections=false){
   if(!id)return null
   const row=surveyedSites.get(id)
   if(!row)throw Error('Missing reviewed stop-board source '+id)
@@ -64,29 +136,71 @@ function sourcePosition(track,stop,id){
   let best=Infinity,at=0
   for(let d=-125;d<=125;d++){
     const f=track.frame(stop.pos+d)
-    if(f.c*c+f.b*b<.95)continue
+    const alignment=(f.c*c+f.b*b)*(opposing?-1:1)
+    if((bothDirections?Math.abs(alignment):alignment)<.95)continue
     const distance=Math.hypot(f.x-x/100,f.z-z/100)
     if(distance<best){best=distance;at=d}
   }
-  if(best>1.5)return null
+  if(best>(opposing?5:wideMatch.has(stop.id)?2.3:1.5))return null
   const f=track.frame(stop.pos+at)
   at+=(x/100-f.x)*f.b-(z/100-f.z)*f.c
-  return {id,kind,offset:at-stopBoardLead}
+  return {id,kind,ref:row[7]||'',flags:row[8]||0,offset:at-(kind==='position'?0:stopBoardLead)}
+}
+
+// Flat markings lie on every track of the stop, so each is located relative to
+// the running rail with its own lateral offset, including a third track.
+function groundPositions(track,stop,groups){
+  const marks=[]
+  for(const {single,coupled,byVehicle} of groups)for(const id of new Set([single,coupled])){
+    const row=surveyedSites.get(id)
+    if(row?.[6]!=='position')continue
+    const [,x,z,angle]=row,c=Math.cos(angle/10000),b=Math.sin(angle/10000)
+    let best=Infinity,at=0
+    for(let d=-125;d<=125;d++){
+      const f=track.frame(stop.pos+d)
+      if(Math.abs(f.c*c+f.b*b)<.95)continue
+      const distance=Math.hypot(f.x-x/100,f.z-z/100)
+      if(distance<best){best=distance;at=d}
+    }
+    if(best>12)continue
+    let f=track.frame(stop.pos+at)
+    at+=(x/100-f.x)*f.b-(z/100-f.z)*f.c
+    f=track.frame(stop.pos+at)
+    const lateral=(x/100-f.x)*f.c+(z/100-f.z)*f.b
+    // Centre the marking on the simulated rail where that is close by.
+    const reach=wideMatch.has(stop.id)?2:1
+    const rail=[0,-2*f.offset].filter(d=>Math.abs(d-lateral)<reach)
+      .sort((a,b)=>Math.abs(a-lateral)-Math.abs(b-lateral))[0]
+    marks.push({id,offset:at,lateral:rail??lateral,yaw:f.c*c+f.b*b<0?Math.PI:0,
+      text:byVehicle?id===single?'NF':'2S':single===coupled?'H':'H 1'})
+  }
+  return marks
 }
 
 export function stopBoardSources(track,stop){
-  const groups=surveyedBoards[stop.id]
-  if(!groups||track.route.rail||stop.technical||stop.virtual)return null
+  const all=surveyedBoards[stop.id]
+  if(!all||track.route.rail||stop.technical||stop.virtual)return null
+  const groups=all.filter(group=>!!group.bay===!!stop.bay&&(stop.id!=='mu'||!!group.north===!!stop.north))
   let cache=sourceCache.get(track)
   if(!cache)sourceCache.set(track,cache=new Map())
   if(cache.has(stop))return cache.get(stop)
   let result=null
   for(const group of groups){
-    const single=sourcePosition(track,stop,group.single)
-    const coupled=group.single===group.coupled?single:sourcePosition(track,stop,group.coupled)
+    const single=sourcePosition(track,stop,group.single,false,group.bay)
+    const coupled=group.single===group.coupled?single:sourcePosition(track,stop,group.coupled,false,group.bay)
     if(!single&&!coupled)continue
     const extra=(group.extra||[]).map(id=>sourcePosition(track,stop,id)).filter(Boolean)
-    result={single,coupled,sites:[single,coupled,...extra].filter(Boolean)}
+    result={single,coupled,byVehicle:!!group.byVehicle,bySection:!!group.bySection,shortPairUsesSingle:!!group.shortPairUsesSingle,
+      sites:[single,coupled,...extra].filter(Boolean)}
+    const groundIds=[...new Set(groups.flatMap(({single,coupled,extra=[]})=>[single,coupled,...extra]))]
+      .filter(id=>surveyedSites.get(id)?.[8]&tramGroundBoard)
+    if(groundIds.length)result.oppositeGround=groundIds.map(id=>sourcePosition(track,stop,id,true)).filter(Boolean)
+    if(stop.surface)result.ground=groundPositions(track,stop,groups)
+    else if(single?.kind==='position'&&coupled?.kind==='position'){
+      const other=groups.find(candidate=>candidate!==group)
+      result.opposite={single:sourcePosition(track,stop,other.single,true),
+        coupled:sourcePosition(track,stop,other.coupled,true)}
+    }
     break
   }
   cache.set(stop,result)
@@ -102,14 +216,18 @@ export function estimatedBoardOffset(track,stop,profile){
 
 export function stopBoardOffset(track,stop,profile){
   if(!reviewedBoards.has(stop.id)||track.route.rail&&s1Boards.has(stop.id)||stop.technical||stop.virtual)return null
-  const coupled=coupledVehicle(track.route)
-  const boardCache=coupled?coupledBoards:singleBoards
+  const sources=stopBoardSources(track,stop)
+  const coupled=sources?.bySection?/b$/i.test(stop.platformCode):
+    sources?.byVehicle?!track.route.sprint&&regionalVehicle(track.route):
+    coupledVehicle(track.route)&&!(sources?.shortPairUsesSingle&&shortVehicle(track.route))
+  const boardCache=sources?.byVehicle?(coupled?regionalBoards:lowFloorBoards):(coupled?coupledBoards:singleBoards)
   let cache=boardCache.get(track)
   if(!cache)boardCache.set(track,cache=new Map())
   if(!cache.has(stop)){
-    const sources=stopBoardSources(track,stop)
     const source=coupled?sources?.coupled:sources?.single
-    cache.set(stop,source?.offset??estimatedBoardOffset(track,stop,profile))
+    const offset=source?.offset
+    cache.set(stop,offset==null?(stop.bay?null:estimatedBoardOffset(track,stop,profile)):
+      offset+(stop.bay&&stop.index===0?vehicleLength(track.route):0))
   }
   return cache.get(stop)
 }

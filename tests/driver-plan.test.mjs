@@ -3,14 +3,25 @@ import assert from 'node:assert/strict'
 import {Simulation,lines,route} from '../src/simulation/simulation.js'
 import {preciseClock,punctuality} from '../src/simulation/timetable.js'
 
-function release(sim,time){
+function release(sim,time,offset=0){
   sim.time=time
-  sim.s=sim.next.pos
+  sim.s=sim.stopTarget(sim.next)+offset
   sim.doors=0
   sim.doorMode='closed'
   sim.toggleDoors()
   return sim.results.at(-1)
 }
+
+test('Stop position allows one metre in either direction without removing other penalties',()=>{
+  for(const [offset,delay,penalty,score] of [[-1,0,0,100],[1,0,0,100],[2,0,0,94],[1,5,8,91]]){
+    const sim=new Simulation()
+    const stop=sim.schedule[sim.next.index]
+    sim.penalty=penalty
+    const result=release(sim,stop.arrival+delay,offset)
+    assert.ok(Math.abs(result.error-Math.abs(offset))<1e-9)
+    assert.equal(result.score,score)
+  }
+})
 
 test('Door release is measured against fixed deadlines with time to catch up',()=>{
   const sim=new Simulation()
@@ -54,6 +65,7 @@ test('The automatic driver waits for departure while manual driving allows early
   sim.auto=true
   for(let n=0;n<2000&&sim.here!==first.stop;n++)sim.step(.1)
   assert.ok(first.actual<first.arrival)
+  assert.equal(sim.results[0].score,100)
   while(sim.time<first.departure-2)sim.step(.1)
   assert.equal(sim.doorMode,'open')
   for(let n=0;n<40&&!first.departed;n++)sim.step(.1)
@@ -64,6 +76,20 @@ test('The automatic driver waits for departure while manual driving allows early
   for(let n=0;n<20;n++)manual.step(.1,{power:true})
   assert.ok(start.departed<start.departure)
   assert.equal(manual.scheduledEvent.stop,manual.next)
+})
+
+test('GT6 and GT8 timetables allow automatic driving at the 80 km/h vehicle limit',()=>{
+  for(const id of ['1','2','S2']){
+    const sim=new Simulation(route(lines.findIndex(line=>line.id===id)))
+    assert.equal(sim.maxSpeed,80)
+    sim.auto=true
+    while(sim.results.length<3&&sim.time<900){
+      sim.step(.1)
+      assert.ok(sim.speed<=80.01,id)
+    }
+    assert.equal(sim.results.length,3,id)
+    for(const result of sim.results)assert.ok(result.delay<=4,`${id} ${result.name}: ${result.delay}s`)
+  }
 })
 
 test('Express trips skip pass-throughs and joining line mode mid-leg starts with the next call',()=>{

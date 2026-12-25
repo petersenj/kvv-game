@@ -1,4 +1,5 @@
 import data from '../data/sidetracks-data.json' with {type:'json'}
+import { hausBethlehemLoop } from './haus-bethlehem-loop.js'
 
 // Coordinates are in the same local metres as alignment.js. Edges are
 // undirected. An oriented traversal is {id, reverse}, with s measured from
@@ -22,6 +23,20 @@ function friedrichstalRail(path,ref){
   let dx=0,dz=0
   for(let i=3;i<path.length;i+=2){dx+=path[i];dz+=path[i+1]}
   return (north(x,z)?south:north)(x+dx,z+dz)?[flags,x,z,dx,dz]:path
+}
+
+// Moltkestraße runs on asphalt through the Kußmaulstraße platforms. OSM tags
+// embedded rails on the road sections at both ends, but not in between.
+function streetRail(path){
+  const inside=(x,z)=>x>-2153.5&&x<-2072&&z>-1546&&z<-1493.5
+  const scale=data.scale
+  let x=path[1],z=path[2]
+  if(!(path[0]&1)||!inside(x/scale,z/scale))return path
+  for(let i=3;i<path.length;i+=2){
+    x+=path[i];z+=path[i+1]
+    if(!inside(x/scale,z/scale))return path
+  }
+  return [path[0]|16,...path.slice(1)]
 }
 
 function project(edge,x,z) {
@@ -61,7 +76,7 @@ export function getRailGraph(){
   function indexRail(path,link,inactive=false){
     const id=inactive?-1:edges.length
     const [from,to,ref='']=link
-    path=friedrichstalRail(path,ref)
+    path=streetRail(friedrichstalRail(path,ref))
     let x=path[1],z=path[2],range
     const points=[[x/data.scale,z/data.scale]],chain=[0]
     const edge={id,from,to,flags:path[0],ref,points,chain,length:0}
@@ -83,7 +98,7 @@ export function getRailGraph(){
       }
       x+=dx;z+=dz
     }
-    if(inactive)return
+    if(inactive)return edge
     attach(from,points[0],id)
     if(to!==from)attach(to,points.at(-1),id)
     edges.push(edge)
@@ -92,6 +107,12 @@ export function getRailGraph(){
   // Visible sidings outside service are excluded from route planning,
   // stationary train placement and the track continuation search.
   for(const [ref,path] of data.inactive||[])indexRail(path,[null,null,ref],true)
+  // The mapped loop is absent from the rail graph; retain its surveyed
+  // outer curve as scenery without introducing navigable graph edges.
+  const loop=hausBethlehemLoop.link.slice(3,-3).map(p=>p.map(v=>Math.round(v*data.scale)))
+  const loopEdge=indexRail([9,...loop[0],...loop.slice(1).flatMap((p,i)=>[p[0]-loop[i][0],p[1]-loop[i][1]])],
+    [null,null,''],true)
+  loopEdge.hausBethlehemLoop=true
 
   function ranges(ix,iz){return tiles.get(tileKey(ix,iz))}
   function nearby(x,z,radius){

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch,S,canvas } from '../../rendering/geometry.js'
+import { tramMainSignal } from '../../data/tram-stop-boards.js'
 
 // Geometry is procedural. The object IDs, side, heading, captions and
 // types come from OSM. Mast construction, heights and fittings are visual
@@ -304,14 +305,18 @@ function fixedSign(ctx){
   const {b,detail,site,label}=ctx
   const {kind,flags,ref}=site,low=!!(flags&LOW)
   const head=low?.455:site.base?2.185:2.41
-  post(b,site,head+.092,false,detail)
-  if(kind==='ne5'){
+  post(b,site,flags&tramMainSignal?3.5:head+.092,false,detail)
+  if(kind==='ne5'||kind==='sh7'){
     const y=low&&ref?head+.201:head,w=low?.42:.479,h=low?.575:.671
     b.box(0,y,.061,w,h,.053,dark,S.rubber)
     b.box(0,y,.093,w-.041,h-.044,.018,white,S.paint)
     b.box(0,y,.106,.61*w,.104*h,.012,dark,S.rubber)
     for(const d of dirs)b.box(d*.276*w,y,.106,.137*w,h*.813,.012,dark,S.rubber)
     if(ref)squareSign(ctx,y-h*.5-.143,Math.min(.763,.427+ref.length*.029),.231,ref)
+    if(flags&tramMainSignal){
+      b.box(0,3.04,.1,.38,.68,.17,dark,S.rubber)
+      b.box(0,3.04,.195,.055,.29,.016,white,S.light)
+    }
   }else if(kind==='length'){
     squareSign(ctx,head,Math.min(.764,.393+ref.length*.039),.326,ref)
   }else if(kind==='ne2')ne2(b,head,.062)
