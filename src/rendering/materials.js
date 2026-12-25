@@ -151,6 +151,8 @@ vec3 environment(vec3 r,vec3 p,float rough){
   vec3 sky=mix(vec3(.81,.87,.96),vec3(.24,.56,.81),smoothstep(.02,.74,r.y));
   sky=mix(sky,vec3(.44,.55,.69),uRain)*mix(1.,.145,uNight);
   float glazing=line(street.z/2.75,.308)*line((street.y-1.71)/3.32,.287);
+  // Lacquer blurs the opposite facade instead of mirroring each window.
+  glazing=mix(glazing,.354,.86*smoothstep(.3,1.,rough));
   vec3 exterior=mix(vec3(.56,.51,.468),vec3(.202,.28,.355),glazing)*mix(1.,.17,uNight);
   exterior+=vec3(1.,.77,.43)*glazing*uNight*.53;
   exterior=mix(exterior,sky,smoothstep(horizon-.51,horizon+.51,street.y));

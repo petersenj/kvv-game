@@ -11,7 +11,7 @@ import * as dual from './models/gt8-100c-2s.js'
 import { avgMark, makeLettering } from './train-branding.js'
 import { front, exteriorWipers, bodySide, bogies, roof, addSalon, carriageMap } from './models/net-2012.js'
 import { gt70Front, gt70Wiper } from './models/gt-70-nose.js'
-import { gt70Side, gt70Roof, signMesh } from './models/gt-70-body.js'
+import { gt70Side, gt70Roof, signMesh, yellow as gt70Yellow, red as gt70Red } from './models/gt-70-body.js'
 import { addGt70Salon, gt70PassengerDisplay } from './models/gt-70-salon.js'
 import fleet from '../data/vehicle-types.js'
 
@@ -102,8 +102,8 @@ function leafGeometry(b,glass,dir,sgn,x=0,z=0,regional=false,gt70=false){
   const plane=x+dir*.024
   b.box(x,gt70?.8085:.639,z,.059,gt70?.773:.433,.701,0x0b1216,S.rubber)
   b.box(x,2.526,z,.062,.105,.701,0x0e171c,S.rubber)
-  b.box(x+dir*.034,regional?.881:gt70?.9225:.703,z,.011,regional?.758:gt70?.545:.327,.676,regional?0xffaf02:yellow,S.paint)
-  if(gt70)b.box(x+dir*.035,.536,z,.013,.228,.676,red,S.paint)
+  b.box(x+dir*.034,regional?.881:gt70?.9225:.703,z,.011,regional?.758:gt70?.545:.327,.676,regional?0xffaf02:gt70?gt70Yellow:yellow,S.paint)
+  if(gt70)b.box(x+dir*.035,.536,z,.013,.228,.676,gt70Red,S.paint)
   else b.box(x+dir*.035,regional?.502:.485,z,.013,regional?.173:.096,.676,regional?0xc41121:red,S.paint)
   b.box(x-dir*.036,.717,z,.015,.278,.681,0x656c71,S.cab)
   if(regional) {

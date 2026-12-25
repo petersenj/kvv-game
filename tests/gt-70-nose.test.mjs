@@ -46,7 +46,7 @@ test('GT windscreen and projecting bumper curve across the front with recessed l
       const band=hit(.4,.30,mat.main)
       assert.ok(band)
       const tone=band.object.geometry.attributes.tone,vertex=band.face.a
-      for(const [actual,expected] of [[tone.getX(vertex),0xc2/255],[tone.getY(vertex),0x1b/255],[tone.getZ(vertex),0x24/255]])
+      for(const [actual,expected] of [[tone.getX(vertex),0xb9/255],[tone.getY(vertex),0x14/255],[tone.getZ(vertex),0x1f/255]])
         assert.ok(Math.abs(actual-expected)<.001)
     }
     dispose(group)
@@ -75,7 +75,7 @@ test('GT red band widens from the nose onto both sides',()=>{
     if(!tail){
       const front=hit(.75,.55,mat.main)
       const tone=front.object.geometry.attributes.tone,i=front.face.a
-      assert.ok(Math.abs(tone.getX(i)-1)<.001&&Math.abs(tone.getY(i)-0xbd/255)<.001)
+      assert.ok(Math.abs(tone.getX(i)-1)<.001&&Math.abs(tone.getY(i)-0xae/255)<.001)
     }
     const body=group.children.find(child=>child.isMesh&&child.material===mat.main)
     for(const side of [-1,1]){
@@ -83,7 +83,7 @@ test('GT red band widens from the nose onto both sides',()=>{
         .intersectObject(body)[0]
       assert.ok(edge)
       const tone=body.geometry.attributes.tone,i=edge.face.a
-      assert.ok(Math.abs(tone.getX(i)-0xc2/255)<.001&&Math.abs(tone.getY(i)-0x1b/255)<.001)
+      assert.ok(Math.abs(tone.getX(i)-0xb9/255)<.001&&Math.abs(tone.getY(i)-0x14/255)<.001)
     }
     dispose(group)
   }

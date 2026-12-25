@@ -63,7 +63,13 @@ Importiere gemeinsam genutzte Funktionen direkt aus ihrem Modul. Für `clamp` un
 | `npm run test:web` | Alle vier Web-Einstiege mit lokal abgefangenen Anfragen |
 | `npm run test:mobile` | Hochformat, abgebrochener Kartenabruf und Wiederholen |
 
-Erzeuge vor den einzelnen Build- und Browsertests die aktuellen Dateien mit `npm run build`. Mit `CI=1 npm run test:browser` verwendest du in einer POSIX-Shell dieselbe Softwaregrafik wie GitHub Actions. Der Desktop-Test rendert mit halber Pixeldichte bei unveränderter Fenstergröße. Touch-Tests und Aufnahmen behalten ihre Auflösung.
+Erzeuge vor den einzelnen Build- und Browsertests die aktuellen Dateien mit `npm run build`. Ohne Gruppenauswahl laufen die Tests eines Befehls nacheinander.
+
+GitHub Actions startet alle Browsergruppen parallel. Jede Gruppe baut die benötigte Spielfassung aus demselben Commit. Der Build-Job prüft die Downloads und das Cloudflare-Paket. Warte vor der Verwendung der Downloads auf den erfolgreichen Abschluss von **Build und Tests**.
+
+Um eine einzelne Gruppe in einer POSIX-Shell zu wiederholen, übernimm den Namen aus dem GitHub-Job. Für die Bremsprobe nutze `CI=1 KVV_BROWSER_GROUP=drive npm run test:browser`. Für den abgebrochenen Kartenabruf nutze `CI=1 KVV_BROWSER_GROUP=home npm run test:mobile`.
+
+Mit `CI=1` nutzt Chromium Softwaregrafik. Am Desktop bleibt die Fenstergröße gleich und die Pixeldichte halbiert sich. Die meisten Desktop-Gruppen nutzen das Grafikprofil **Sparsam**. Der erste Offline-Start, die Grafikeinstellungen und die direkten Web-Einstiege behalten das Standardprofil. Die Offline-Touchtests simulieren ein Gerät mit 2 GB Arbeitsspeicher. Touch-Tests und Aufnahmen behalten ihre Auflösung.
 
 Für die Python-Prüfung in GitHub Actions gibt es eine [separate Anleitung](scripts/README.md). Sie ist vor allem bei Änderungen an Strecken und Importen relevant.
 

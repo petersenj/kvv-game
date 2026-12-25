@@ -14,56 +14,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Build und Tests
+  build:
+    name: Spielfassungen, Kartenbezirke und Cloudflare-Paket
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 10
     steps:
-      - name: Quellen laden
+      - &checkout
+        name: Quellen laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Node.js einrichten
+      - &node
+        name: Node.js einrichten
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Abhängigkeiten installieren
+      - &install
+        name: Abhängigkeiten installieren
         run: npm ci
 
-      - name: Python für die Kartenprüfungen einrichten
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: scripts/requirements.txt
-
-      - name: Geodaten und Imports ohne Rohdaten prüfen
-        run: |
-          python -m pip install --only-binary=:all: -r scripts/requirements.txt
-          python -m compileall -q scripts
-          python scripts/check-geodata.py
-
-      - name: Chromium und Systembibliotheken installieren
-        run: npx --no-install playwright install --with-deps chromium
-
-      - name: Simulation, Kartendaten und beide Spielfassungen prüfen
-        env:
+      - name: Offline- und Webfassung bauen
+        env: &web-build
           KVV_WEB_ANALYTICS_SITE: ${{ github.repository == 'tinsever/kvv-game' && github.ref == 'refs/heads/main' && vars.KVV_WEB_ANALYTICS_SITE || '' }}
-        run: npm run check:core
+        run: npm run build
 
-      - name: Fahrten und Bedienung in der Offlinefassung prüfen
-        run: npm run test:browser
+      - name: Beide Spielfassungen prüfen
+        run: npm run check:build
 
-      - name: Alle vier Web-Einstiege am Desktop prüfen
-        run: npm run test:web
-
-      - name: Mobile Ansicht und erneuten Kartenabruf prüfen
-        run: npm run test:mobile
-
+      - run: npm run check:districts
       - name: Cloudflare-Paket ohne Zugangsdaten prüfen
         run: |
           npm ci --prefix web
@@ -85,6 +67,111 @@ jobs:
           path: dist/web/
           if-no-files-found: error
           retention-days: 7
+
+  unit:
+    name: Node-Tests (${{ matrix.shard }}/2)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - run: node --test --test-concurrency=3 --test-shard=${{ matrix.shard }}/2 "tests/*.test.mjs"
+
+  terrain:
+    name: Gelände
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - run: npm run check:terrain
+
+  geodata:
+    name: Geodaten, Imports und Geschwindigkeiten
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - name: Python für die Kartenprüfungen einrichten
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+
+      - name: Geodaten und Imports ohne Rohdaten prüfen
+        run: |
+          python -m pip install --only-binary=:all: -r scripts/requirements.txt
+          python -m compileall -q scripts
+          python scripts/check-geodata.py
+      - run: npm run check:speeds
+
+  offline:
+    name: Offline (${{ matrix.group }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [start, route, siding, starts, points, drive, settings, layout, touch]
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - &chromium
+        name: Chromium für Playwright installieren
+        run: npx --no-install playwright install --only-shell chromium
+      - run: npm run build:offline
+      - name: Fahrten und Bedienung prüfen
+        env:
+          KVV_BROWSER_GROUP: ${{ matrix.group }}
+        run: npm run test:browser
+
+  web:
+    name: Web (${{ matrix.suite }} · ${{ matrix.group }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [web, mobile]
+        group: [home, bretten, hbf]
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - *chromium
+      - run: npm run build:web
+        env: *web-build
+      - name: Web-Einstiege und Bedienung prüfen
+        env:
+          KVV_BROWSER_GROUP: ${{ matrix.group }}
+        run: npm run test:${{ matrix.suite }}
+
+  # Preserve the required check name and fail closed if any job was skipped.
+  check:
+    name: Build und Tests
+    needs: [build, unit, terrain, geodata, offline, web]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Alle Prüfungen erfolgreich
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            [[ "$result" == success ]] || exit 1
+          done
 
   deploy:
     name: Auf kvv.tin.codes veröffentlichen
