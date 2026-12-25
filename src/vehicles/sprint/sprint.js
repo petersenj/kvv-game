@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch } from '../../rendering/geometry.js'
 import { sprintDoors } from '../vehicle-layout.js'
 import { trainFollower } from '../train-running.js'
+import { signalLamps } from '../train-lamps.js'
 import { fitDriver } from '../train-driver.js'
 import { passengerDisplay } from '../train-salon.js'
 import { length, codeDisplay, wordmark } from './sprint-parts.js'
@@ -19,7 +20,8 @@ export function createSprint(mat,service,traffic=false) {
   const sign=codeDisplay(service),logo=wordmark()
   let line=service.id,destination=service.destination
   const info=traffic?null:passengerDisplay(service,true)
-  const wipe=sprintShell(car,b,glass,mat,sign.screen,logo,traffic)
+  const signals=signalLamps(mat)
+  const wipe=sprintShell(car,b,glass,mat,sign.screen,logo,traffic,signals)
   const running=sprintRunning(car,b,mat,traffic)
   sprintSalon(car,b,glass,info?.panel,traffic)
   const driver=!traffic&&fitDriver(b,car,mat,'sprint')
@@ -62,5 +64,5 @@ export function createSprint(mat,service,traffic=false) {
     cam.fov=cam.aspect<.82?83:69
   }
   return {group,cars,model:'Sprint 320',length,doorCenters:sprintDoors,
-    move,updateDisplays,rideCamera,setDestination}
+    move,updateDisplays,rideCamera,setDestination,signal:signals.signal}
 }

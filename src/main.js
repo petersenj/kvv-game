@@ -7,6 +7,7 @@ import {walkSurface} from './simulation/walk-surface.js'
 import {bindJoystick,canWalk,walkCamera,walkingKeys} from './simulation/walk.js'
 import { clamp } from './shared/math.js'
 import { Simulation } from './simulation/simulation.js'
+import {hazard} from './simulation/turn-signals.js'
 import {Sound} from './simulation/audio.js'
 import {initialRoute,route,lines,linePath,makeService} from './network/network.js'
 import {World,modes} from './world/world.js'
@@ -99,6 +100,7 @@ function camera(index){
 function toggleAuto(){
   if(world.walk)camera(1)
   sim.auto=!sim.auto;sim.cruise=false;release();resume()
+  if(sim.indicator!==hazard)sim.indicator=0
   notify(sim.auto?'Autopilot aktiv · A zum Übernehmen':'Manuelle Steuerung')
 }
 function doors(){
@@ -153,6 +155,12 @@ function focusDesk(){
   }
   invalid=true
 }
+function indicate(side){
+  if(paused||waiting||world.walk)return
+  sim.indicate(side);invalid=true
+  const name=side===hazard?'Warnblinker':side<0?'Blinker links':'Blinker rechts'
+  notify(sim.indicator?name:side===hazard?'Warnblinker aus':'Blinker aus',1000)
+}
 function cabAction(id){
   if(paused||waiting||world.mode!==1)return
   invalid=true
@@ -173,6 +181,8 @@ function cabAction(id){
       }else notify('Zug steht',1200)
       break
     case 'left':case 'right':sim.switch(id==='left'?-1:1);break
+    case 'blinkLeft':case 'blinkRight':indicate(id==='blinkLeft'?-1:1);break
+    case 'hazard':indicate(hazard);break
     case 'points':
       if(sim.free&&sim.switchInfo)points()
       else sim.switch(1)
@@ -218,6 +228,8 @@ function bind(){
   $('pointsInfo').onclick=points
   $('view').onclick=view;$('pause').onclick=pause;$('line').onclick=routes;$('next').onclick=routes
   $('doors').onclick=doors
+  $('blinkLeft').onclick=()=>indicate(-1)
+  $('blinkRight').onclick=()=>indicate(1)
   $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
   window.addEventListener('pointerdown',()=>sound.init(),true)
   window.addEventListener('keydown',()=>sound.init(),true)
@@ -250,6 +262,8 @@ function bind(){
     KeyQ:()=>sim.switch(-1),
     KeyE:()=>sim.switch(1),
     KeyX:()=>sim.reverse(),
+    Comma:()=>indicate(-1),
+    Period:()=>indicate(1),
     KeyB:()=>sound.bell(),
     KeyT:doors,
     KeyR:()=>sim.recover(),
@@ -334,7 +348,7 @@ function frame(now){
     }
     if(waiting){waiting=false;sound.pause(false);invalid=true}
     if(pendingWalk){pendingWalk=false;enterWalk()}
-    const moving=!!sim.cabEffort||sim.dwell>0||sim.v>0||sim.doorMode==='closing'||sim.doorMode==='opening'||sim.auto||input.power||sim.cruise
+    const moving=!!sim.cabEffort||sim.dwell>0||sim.v>0||sim.doorMode==='closing'||sim.doorMode==='opening'||sim.auto||input.power||sim.cruise||!!sim.turnSignal
     const lever=sim.cabEffort
     const driving=lever?{...input,power:input.power||Math.max(0,lever),brake:input.brake||Math.max(0,-lever)}
       :sim.cruise?{...input,power:true}:input

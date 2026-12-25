@@ -8,6 +8,7 @@ import { insideKarlsruhe } from '../world/karlsruhe-boundary.js'
 import { nextNightTime } from './timetable.js'
 import { clamp } from '../shared/math.js'
 import { Track } from '../track/track.js'
+import { autopilotSignal, flashing, hazard } from './turn-signals.js'
 import { makePlan, planStart, arrivalResult } from './driver-plan.js'
 
 // Public entry point for headless simulations and survey tools.
@@ -36,6 +37,7 @@ export class Simulation {
     this.finished = false; this.results = []; this.events = []
     this.legTime = 0; this.penalty = 0; this.autoWait = 1.5
     this.cue = ''; this.entered = false
+    this.indicator=0; this.turnSignal=0; this.signalSince=0; this.slowing=false
     this.resetPlan()
     if(wrongSide&&!this.here.technical&&!this.boardingLoop)this.emit('hint','Dieses Fahrzeug hat Türen nur rechts')
   }
@@ -136,7 +138,28 @@ export class Simulation {
     this.emit('points',this.service.branches.find(n=>n.stationIndex===b.stationIndex&&n.kind===b.kind))
   }
 
+  // The driver's switch: -1 left, 1 right or both with `hazard`. The same
+  // position again cancels it.
+  indicate(side){
+    this.indicator=this.indicator===side?0:side
+    this.updateSignal()
+  }
+  updateSignal(){
+    const side=this.indicator||(this.auto?autopilotSignal(this):0)
+    if(side===this.turnSignal)return
+    this.turnSignal=side
+    this.signalSince=this.time
+  }
+  // The side whose lamps are lit at this moment of the flashing cycle.
+  get turnLit(){
+    return this.turnSignal&&!this.finished&&flashing(this.time,this.signalSince)?this.turnSignal:0
+  }
+  // A standing train is held by its brakes.
+  get braking(){return !this.v||this.slowing}
+
   setRoute(service,from){
+    // Left and right change places in the other cab. Hazard lights stay on.
+    if(from===-Infinity&&this.indicator!==hazard)this.indicator=0
     const changed=this.service!==service
     if(this.service.sprint)service={...service,sprint:true}
     this.service=service
@@ -325,6 +348,7 @@ export class Simulation {
     if (this.finished) return
     this.time += dt
     if (input.brake || input.power || input.emergency) this.auto = false
+    this.updateSignal()
     if (this.doorMode !== 'closed') {
       this.acc = 0
       if (this.doorMode === 'opening') {
@@ -402,6 +426,9 @@ export class Simulation {
     }
     if (input.emergency) this.activateEmergency()
     if (this.emergency || input.emergency || this.missed) demand = this.free?-4.6:-2.35
+    // Rolling resistance and gradients alone do not light the brake lamps. The
+    // two thresholds keep them steady while the autopilot holds its speed.
+    this.slowing=input.brake>0||this.emergency||demand< -drag-(this.slowing?.05:.2)
     const jerk = (this.emergency || this.missed ? 8 : 2.6) * dt
     this.acc = clamp(this.acc + clamp(demand - this.acc, -jerk, jerk), this.free?-4.6:-2.35, sprint?3.22:this.free?2.45:1.45)
     const v0 = this.v

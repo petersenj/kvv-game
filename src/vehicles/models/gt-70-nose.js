@@ -30,6 +30,10 @@ function corner(y){
 const bevel=.95,bumperEnd=1.13,bumperBack=.62
 const bumperDepth=(x,y)=>.075+(1.17-y)*.06+.065*x*x+Math.max(0,Math.abs(x)-bevel)*.95
 const bumperPoint=(x,y,out=0)=>[x,y,bumperDepth(x,y)-out]
+const sideLamp={x:1.324,y:[2.227,2.313],size:[.026,.042,.028]}
+// The third brake light is a bar behind the rear window.
+export const lamps={point:bumperPoint,out:.036,turn:[[.542,.622,.922,1.053]],brake:[[.632,.716,.922,1.053]],
+  centre:[0,1.46,.293,.26,.025],side:{end:[{...sideLamp,z:2.08}],short:[{...sideLamp,z:2.75}]}}
 const steps=(a,c,n)=>Array.from({length:n+1},(_,i)=>a+(c-a)*i/n)
 
 function label(parent,texture,x,y,width,height,out=.018,project=point){
@@ -291,13 +295,13 @@ function bumperMoulding(b,tail,traffic){
     }
     const lens=(a,c,color,on)=>{
       b.fan(rim(a,c,y0,y1,.012,.032,traffic?1:3),color,on?S.light:S.paint)
-      if(on)b.fan(rim(a+.018,c-.018,y0+.026,y1-.026,.02,.034,3),0xff8a66,S.light)
+      if(on)b.fan(rim(a+.018,c-.018,y0+.026,y1-.026,.02,.034,3),0xc4382a,S.light)
       else if(!traffic)for(let i=1;i<6;i++){
         const y=y0+(y1-y0)*i/6
         b.quad(spot(a+.006,y-.0015,.0335),spot(c-.006,y-.0015,.0335),spot(c-.006,y+.0015,.0335),spot(a+.006,y+.0015,.0335),0x000000,S.rubber)
       }
     }
-    lens(.632,.716,tail?0xf0281c:0x7d1512,tail)
+    lens(.632,.716,tail?0x9c1812:0x7d1512,tail)
     lens(.542,.622,0xd77a12,false)
     if(!traffic)for(const [x,y] of [[.21,1.11],[.89,1.11]])b.bar(spot(x,y,panel),spot(x,y,panel+.003),.009,0x4e4a34,S.steel,8)
   }
@@ -452,7 +456,7 @@ export function gt70Front(b,glass,parent,mat,sign,number,tail,traffic,trafficCab
     // The lower part of the rear window is covered. The third brake light
     // sits behind the glass, just above the cover.
     face(1.215,1.42,.06,0x0b0f12,S.rubber,{out:-.02})
-    b.box(0,1.46,.3,.26,.025,.01,0xe03325,S.light)
+    b.box(0,1.46,.3,.26,.025,.01,0x4f1512,S.paint)
     rearSalon(b)
     if(!traffic)rearLining(b)
     return

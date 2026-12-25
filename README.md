@@ -33,6 +33,7 @@ Beim Umschalten auf Nacht springt die Fahrplanuhr auf 02:00 Uhr der nächsten Na
 | --- | --- |
 | **T** | Türen schließen oder öffnen. In der freien Fahrt geht das im Stand bis zu 15 m vor dem Haltepunkt. Nur Türen am Bahnsteig öffnen sich. |
 | **W** / **S** | Beschleunigen oder bremsen |
+| **,** / **.** | Links oder rechts blinken, noch einmal drücken zum Ausschalten. Der Autopilot blinkt beim Abbiegen selbst. |
 | **I** | Fahrplan mit Soll- und Ist-Zeiten öffnen oder schließen |
 | **G** | Zwischen Linienfahrt und freier Fahrt wechseln |
 | **Q** / **E** | In der freien Fahrt die nächste Weiche stellen |
@@ -54,7 +55,7 @@ Zusätzliche Schleifen gibt es in Blankenloch Nord, am Reitschulschlag, am Dornr
 
 Klicke oder tippe im Führerstand auf die Tasten. Der rote Taster links neben dem grünen schließt die Türen. Der grüne gibt die Türen am Bahnsteig frei. Ziehe den schwarzen Hebel links nach oben zum Fahren oder nach unten zum Bremsen. Je weiter du ziehst, desto stärker reagiert der Zug. Beim Loslassen kehrt der Hebel in die Nullstellung zurück.
 
-Der große rote Knopf rechts oben löst die Notbremsung aus. Der blaue links oben betätigt die Glocke. Der Wischer hat die Stellungen Automatik, Ein und Aus. Mit einem Klick auf den Rundtacho wechselst du die Ansicht. Ziehe am Fenster, um dich umzusehen.
+Der große rote Knopf rechts oben löst die Notbremsung aus. Der blaue links oben betätigt die Glocke. Die beiden gelben Tasten rechts oben schalten die Blinker, die rote dazwischen den Warnblinker. Der Wischer hat die Stellungen Automatik, Ein und Aus. Mit einem Klick auf den Rundtacho wechselst du die Ansicht. Ziehe am Fenster, um dich umzusehen.
 
 Die Anordnung folgt den Fotos des NET 2012 in der [VBK-Broschüre, Seiten 16 und 17](https://www.vbk.info/fileadmin/user_upload/vbk/Dateien/Service/VBK_Broschuere_Citylink.pdf#page=14). Alle Fahrzeuge nutzen dieses Pult. Maße sind geschätzt. Die Anzeigen und die Belegung der Tasten sind auf das Spiel abgestimmt.
 
