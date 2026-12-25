@@ -1,5 +1,5 @@
 import {canvas,decal} from '../../rendering/geometry.js'
-import {Parts,mount,ink,seal,trim,alloy,steel,rubber,enamel,powder,doors,ready,automatic,emergency,rain} from './cab-parts.js'
+import {Parts,mount,ink,seal,trim,alloy,steel,rubber,enamel,powder,doors,ready,automatic,emergency,rain,leftLamp,rightLamp,hazardLamp} from './cab-parts.js'
 
 // VBK Citylink, pages 16–17. The switch groups flank the speedometer.
 // Dimensions are estimated from the photographs. Functions are game bindings.
@@ -7,9 +7,9 @@ const white=0xe6e1d3,red=0xe33023,green=0x16b78a,blue=0x1767b5,yellow=0xffc21b
 const keys=[
   [-4,1,'bell','Glocke','Klingel · B',blue],
   [-3,1,'mute','Ton','Ton umschalten · M',red],
-  [1,1,'left','W links','Vorherige Weichenstellung · Q',white],
-  [2,1,'points','Weiche','Fahrweg wählen',white],
-  [3,1,'right','W rechts','Nächste Weichenstellung · E',white],
+  [1,1,'blinkLeft','Blinker L','Blinker links · Komma',yellow,leftLamp],
+  [2,1,'hazard','Warnblinker','Warnblinker',red,hazardLamp],
+  [3,1,'blinkRight','Blinker R','Blinker rechts · Punkt',yellow,rightLamp],
   [4,1,'emergency','Notbremse','Notbremse · Leertaste',red],
   [-4,0,'auto','Automatik','Autopilot · A',yellow,automatic],
   [-3,0,'assist','Bremsassist.','Bremsassistent im Linienbetrieb',white],
@@ -73,10 +73,14 @@ function switchboard(g,material,add){
       height=.041
     }else{
       face.turn(0,0,.009,[[0,.017],[.004,.017],[.006,.015],[.007,.012]],color,mode,28)
-      if(id==='left'||id==='right'){
-        const s=id==='left'?-1:1
+      if(id==='blinkLeft'||id==='blinkRight'){
+        const s=id==='blinkLeft'?-1:1
         face.box(0,0,.0163,.019,.002,.001,ink,rubber)
         for(const n of [-1,1])face.bar([s*.009,0,.0165],[s*.002,n*.007,.0165],.0012,ink,rubber)
+      }
+      if(id==='hazard'){
+        const corners=[[0,.009,.0165],[-.0088,-.006,.0165],[.0088,-.006,.0165]]
+        corners.forEach((p,i)=>face.bar(p,corners[(i+1)%3],.0012,white,enamel))
       }
     }
     face.mesh(material,cap)

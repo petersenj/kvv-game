@@ -3,14 +3,15 @@ import { Batch, S, canvas } from '../rendering/geometry.js'
 import { smooth } from '../shared/math.js'
 import { seatedRider } from '../passengers/passengers.js'
 import { fitDriver } from './train-driver.js'
+import { signalLamps, sideHousing, sidePositions } from './train-lamps.js'
 import { passengerDisplay } from './train-salon.js'
 import { doorOffsets, slidingSteps, trainFollower } from './train-running.js'
 import { TrafficBatch, trafficBody, trafficCab, windowWallSpans, closedDoorWindows } from './train-traffic.js'
-import { regionalDoors, regionalLengths, regionalPitch, regionalFront, regionalGear, regionalSide, regionalWiper, regionalCabin, addRegionalSalon } from './models/et-2010.js'
+import { regionalDoors, regionalLengths, regionalPitch, regionalFront, regionalGear, regionalSide, regionalWiper, regionalCabin, addRegionalSalon, lamps as regionalLamps } from './models/et-2010.js'
 import * as dual from './models/gt8-100c-2s.js'
 import { avgMark, makeLettering } from './train-branding.js'
-import { front, exteriorWipers, bodySide, bogies, roof, addSalon, carriageMap } from './models/net-2012.js'
-import { gt70Front, gt70Wiper } from './models/gt-70-nose.js'
+import { front, exteriorWipers, bodySide, bogies, roof, addSalon, carriageMap, lamps as localLamps } from './models/net-2012.js'
+import { gt70Front, gt70Wiper, lamps as gt70Lamps } from './models/gt-70-nose.js'
 import { gt70Side, gt70Roof, signMesh, yellow as gt70Yellow, red as gt70Red } from './models/gt-70-body.js'
 import { addGt70Salon, gt70PassengerDisplay } from './models/gt-70-salon.js'
 import fleet from '../data/vehicle-types.js'
@@ -158,7 +159,7 @@ function doorLeaf(mat,sgn,{regional,rightOnly:gt70,dual:high}){
 }
 
 function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
-  const {doors,steps,opposite}=mechanisms
+  const {doors,steps,opposite,signals}=mechanisms
   const Body=info?Batch:TrafficBatch
   const group=new T.Group(),b=new Body(),glass=new Batch()
   const {lengths,starts,centers,regional}=layout
@@ -231,14 +232,21 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
     else if(gt70)gt70Front(body,windows,parent,mat,sign,logos.id,tail,!info,trafficCab)
     else front(body,windows,parent,mat,sign,logos.id,tail,!info,trafficCab)
   }
+  const lamps=layout.dual?dual.lamps:regional?regionalLamps:gt70?gt70Lamps:localLamps
+  for(const at of sidePositions(lamps.side,car,len,!openings.length)){
+    signals.repeater(group,at)
+    if(at.housing)for(const d of [-1,1])sideHousing(b,d,at.z,at)
+  }
   if(car===0){
     cab(b,glass,group,false)
+    signals.nose(group,lamps,false)
     if(info&&index===0)mechanisms.driver=fitDriver(b,group,mat,regional?'regional':'tram',layout.dual?dual.dualCabShift:0)
   }
   if(car===2){
     const rear=new T.Group(),rb=new Body(),rg=new Batch()
     rear.rotation.y=Math.PI;rear.position.z=len
     cab(rb,rg,rear,true)
+    signals.nose(rear,lamps,true)
     rb.mesh(mat.main,rear);rg.mesh(mat.glazing,rear)
     group.add(rear)
   }
@@ -310,7 +318,8 @@ function coupling(mat,group,rear,length,front){
 
 function buildVehicle(mat,service,traffic) {
   const group=new T.Group(),doors=[],steps=[],opposite=[]
-  const mechanisms={doors,steps,opposite}
+  const signals=signalLamps(mat)
+  const mechanisms={doors,steps,opposite,signals}
   const layout=layoutFor(service)
   const {lengths,pitch,regional}=layout
   const sign=canvas(1280,224,g=>drawSign(g,service.id,service.destination))
@@ -428,7 +437,7 @@ function buildVehicle(mat,service,traffic) {
     cam.rotateZ(.014*lean)
     cam.fov=cam.aspect<.82?83:71
   }
-  return {group,cars,move,setDestination,rideCamera,panRange,updateDisplays,layout}
+  return {group,cars,move,setDestination,rideCamera,panRange,updateDisplays,layout,signal:signals.signal}
 }
 
 // The train stays the same when the driver takes another line's branch.
@@ -446,6 +455,7 @@ export function makeTrain(mat,service,traffic=false) {
     move(track,pos,openness,x,reverse,platformSide,mask){train.move(track,pos,openness,x,reverse,platformSide,mask)},
     updateDisplays(sim){train.updateDisplays(sim)},
     rideCamera(cam){train.rideCamera(cam)},
+    signal:train.signal,
     get panRange(){return train.panRange},
     setDestination:train.setDestination
   }

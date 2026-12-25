@@ -3,6 +3,7 @@ import {linePaint} from '../network/line-colors.js'
 import { label } from '../network/network.js'
 import {modes} from '../world/world.js'
 import {canWalk} from '../simulation/walk.js'
+import {hazard} from '../simulation/turn-signals.js'
 import {timetableTime,preciseClock,countdown,punctuality} from '../simulation/timetable.js'
 const paths={
  info:'M22 12a10 10 0 11-20 0 10 10 0 0120 0ZM12 11v6M12 7v.25',
@@ -215,6 +216,10 @@ export function updateUI(sim,input,mode) {
   doors.classList.toggle('primary',active)
   doors.querySelector('kbd').textContent=sim.missed?'R':'T'
   doors.lastElementChild.textContent=sim.missed?'Korrigieren':doorMode==='open'?(sim.dwell>0?'Einstieg · '+Math.ceil(sim.dwell)+' s':'Türen schließen'):doorMode==='closing'?'Schließen …':doorMode==='opening'?'Öffnen …':'Türen öffnen'
+  for(const [id,side] of [['blinkLeft',-1],['blinkRight',1]]){
+    $(id).classList.toggle('lit',sim.turnLit===side||sim.turnLit===hazard)
+    $(id).setAttribute('aria-pressed',String(sim.turnSignal===side||sim.turnSignal===hazard))
+  }
   $('power').classList.toggle('pressed',!!input.power)
   $('brake').classList.toggle('pressed',!!(input.brake||input.emergency))
   write('stop',label(next||sim.here))
