@@ -259,6 +259,17 @@ function triangle(fragmentShader, uniforms, defines={}) {
   mesh.frustumCulled=false
   return mesh
 }
+const offset=new T.Vector3()
+// A crowd spread over a wide area provides the distance to its nearest member.
+// Other objects are measured from the centre of their bounds.
+export function beyondReflection(o,head){
+  const {reflectionRange,reflectionDistance}=o.userData
+  if(reflectionDistance)return reflectionDistance(o.worldToLocal(offset.copy(head)))>reflectionRange
+  const sphere=o.isInstancedMesh&&o.boundingSphere?o.boundingSphere:
+    o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere)
+  return offset.copy(sphere.center).applyMatrix4(o.matrixWorld).sub(head).setY(0).length()>reflectionRange
+}
+
 export function createLens(){
   const view=new T.Camera()
   const u={
@@ -317,11 +328,7 @@ export function createLens(){
     const omitted=[]
     scene.updateMatrixWorld()
     scene.traverseVisible(o=>{
-      const range=o.userData.reflectionRange
-      if(!range)return
-      const sphere=o.isInstancedMesh&&o.boundingSphere?o.boundingSphere:
-        o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere)
-      if(target.copy(sphere.center).applyMatrix4(o.matrixWorld).sub(uniforms.uHead.value).setY(0).length()>range)omitted.push(o)
+      if(o.userData.reflectionRange&&beyondReflection(o,uniforms.uHead.value))omitted.push(o)
     })
     for(const o of omitted)o.visible=false
     const scale=ahead.projectionMatrix.elements[5]
