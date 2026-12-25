@@ -68,7 +68,7 @@ export function routeEdges(ids,key,selected={},patterns=[]) {
     // The two street platforms have adjoining high and low boarding
     // sections. Follow the actual platform suffix of the service here.
     // Grashofstraße uses a separate pair on the north branch.
-    if(id==='mu'){
+    if(id==='mu'&&!terminalAt(ids,i,patterns[i]||key,selected[i])){
       const pattern=patterns[i]||key,high=platformCode(id,a,b,pattern)?.endsWith('b')
       const north=grashofPlatform(a,b,pattern)
       const toward=b||(north?(a==='k7003'?'eu':'k7003'):a==='k40'||a==='k41'?'eu':'k41')

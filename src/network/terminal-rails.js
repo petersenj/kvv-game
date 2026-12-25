@@ -56,6 +56,8 @@ const ittersbach={
   leave:[[8116.86,15305.71],...ittersbachApproach]
 }
 
+const feeds=(turn,id)=>id===turn.previous||!!turn.also?.includes(id)
+
 // Arrivals and departures follow the orientation of the mapped service.
 // Several Karlsruhe stops sit on the same rail before or after a loop.
 // Others have distinct boarding positions linked by an unserved section.
@@ -71,9 +73,11 @@ export function terminalAt(ids,index,key,selected){
     const ref=selected||platformCode('k501',ids[index-1],ids[index+1],key)
     return ref==='2'?turn.alternate:turn
   }
-  if(index&&ids[index-1]!==turn.previous)return
-  if(index<ids.length-1&&ids[index+1]!==turn.next)return
+  if(index&&!feeds(turn,ids[index-1]))return
+  if(index<ids.length-1&&ids[index+1]!==turn.next&&!turn.also?.includes(ids[index+1]))return
   if(index&&index<ids.length-1&&turn.length)return
+  // Stadtbahn trains use the high half of the platforms at Mühlburger Tor.
+  if(turn.high&&platformCode(ids[index],ids[index-1],ids[index+1],key).endsWith('b'))return turn.high
   if(turn.second&&(selected||platformCode(ids[index],ids[index-1],ids[index+1],key))==='2')return turn.second
   return turn
 }
@@ -126,7 +130,9 @@ export function returnPath(ids,key){
 // when approaching from the side that feeds this one-way loop.
 export function shortTurn(ids,i,pos){
   const loop=shortLoops[ids[i]]
-  if(!loop||ids[i-1]!==loop.previous||!ids[i+1])return
+  if(!loop||!feeds(loop,ids[i-1])||!ids[i+1])return
+  // Trams to Grashofstraße leave Kaiserallee before the loop.
+  if(ids[i]==='mu'&&(ids[i+1]==='k7003'||feeds(loop,ids[i+1])))return
   const options=[{id:ids[i+1],name:schedule.stops[ids[i+1]][0],yaw:0,side:'Geradeaus'},
     {id:'loop',name:'Wendeschleife',yaw:.65}]
   return {kind:'loop',stationIndex:i,pos:pos-loop.join-95,title:schedule.stops[ids[i]][0],

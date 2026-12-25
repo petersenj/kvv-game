@@ -40,7 +40,7 @@ Beim Umschalten auf Nacht springt die Fahrplanuhr auf 02:00 Uhr der nächsten Na
 
 Wähle in der freien Fahrt vor dem Halt mit **Q** oder **E** die **Wendeschleife**. Mit **O** siehst du beide Fahrwege. Zum Ausprobieren fahre mit der 3 vom Hammweg Richtung Waidweg. Im Linienbetrieb wählst du am Ziel **Rückfahrt über Wendeschleife**. Die Fahrt beginnt dort, wo die Fahrgäste ausgestiegen sind. Fahre zum Abfahrtsbahnsteig und öffne dort wieder die Türen.
 
-Zusätzliche Schleifen gibt es in Blankenloch Nord, am Reitschulschlag, am Dornröschenweg, in Ettlingen Albgaubad, Neureut Kirchfeld, Leopoldshafen Frankfurter Straße, am Waidweg, am Hirtenweg und am Jägerhaus. An der Battstraße zeigt das Spiel die im Kartenbestand als stillgelegt markierten Gleise nur in der Umgebung.
+Zusätzliche Schleifen gibt es in Blankenloch Nord, am Reitschulschlag, am Dornröschenweg, in Ettlingen Albgaubad, Neureut Kirchfeld, Leopoldshafen Frankfurter Straße, am Waidweg, am Hirtenweg und am Jägerhaus. Bahnen aus dem Westen wenden ab Mühlburger Tor über das Gleisoval am Kaiserplatz, ohne an der Wende Europaplatz zu halten. An der Battstraße zeigt das Spiel die im Kartenbestand als stillgelegt markierten Gleise nur in der Umgebung.
 
 ## Fahren am Pult
 

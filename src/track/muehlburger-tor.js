@@ -76,6 +76,35 @@ function resample(path){
     return [0,1].map(k=>part.reduce((sum,p)=>sum+p[k],0)/part.length)
   })
 }
+// A tram from the west turns on the ring at Kaiserplatz. The complete run
+// from one platform to the other is a single rail, before and after the stop.
+function fitLoop(stop,x,z,gap,from){
+  const {arrive,link,leave}=stop.loop
+  const path=[...arrive.slice().reverse(),...link.slice(1),...leave.slice(1)]
+  const chain=[0]
+  for(let i=1;i<path.length;i++)
+    chain.push(chain[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]))
+  const end=chain.at(-1),mark=chain[arrive.length-1+(stop.index?0:link.length-1)]
+  let j=1
+  const at=d=>{
+    while(j>1&&chain[j-1]>d)j--
+    while(j<chain.length-1&&chain[j]<d)j++
+    const t=(d-chain[j-1])/(chain[j]-chain[j-1]),[a,b]=path[j-1]
+    return [a+t*(path[j][0]-a),b+t*(path[j][1]-b)]
+  }
+  for(let s=Math.ceil(stop.pos-mark);s<=stop.pos-mark+end;s++){
+    const i=600+s,d=s-stop.pos+mark
+    if(s<from||i<0||i>=x.length)continue
+    // Ease the angles between survey nodes without cutting the curve.
+    const r=Math.min(3,Math.floor(d),Math.floor(end-d))
+    let u=0,v=0
+    for(let k=-r;k<=r;k++){const p=at(d+k);u+=p[0];v+=p[1]}
+    const w=smooth(Math.min(d,end-d)/25)*(Number.isFinite(from)?smooth((s-from)/30):1)
+    x[i]+=(u/(2*r+1)-x[i])*w
+    z[i]+=(v/(2*r+1)-z[i])*w
+    gap[i]*=1-w
+  }
+}
 const cache=new Map()
 function centreLine(name){
   if(cache.has(name))return cache.get(name)
@@ -106,11 +135,13 @@ export function fitMuehlburgerTor(service,x,z,gap,from=-Infinity){
     const prev=service.ids[stop.index-1],next=service.ids[stop.index+1]
     // From Grashofstraße, the other neighbour determines the curve.
     const before=prev&&branchOf(stop,prev),after=next&&branchOf(stop,next)
-    const names=[before||after,after||before]
+    // With a loop, only the turn to Schillerstraße has two running rails.
+    const names=stop.loop?[]:[before||after,after||before]
     const turns=[prev==='k40',next==='k40']
     // Compare headings on the path as it was, not on its fitted part.
     const x0=x.slice(),z0=z.slice()
     let rest
+    if(stop.loop)fitLoop(stop,x,z,gap,from)
     for(let d=-330;d<=330;d++){
       const s=stop.pos+d,i=600+s,side=d<0?0:1
       // Kaiserallee is straight and exact where the turn takes over.
