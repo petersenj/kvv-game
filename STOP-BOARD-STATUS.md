@@ -191,21 +191,27 @@ boards are shared by all units.
 | Hauptbahnhof (Vorplatz) | 22, eastbound | [Stop position](https://www.openstreetmap.org/node/655291807) |
 | Hauptbahnhof (Vorplatz) | 23, westbound | [Uncaptioned](https://www.openstreetmap.org/node/11256026271) |
 | Hauptbahnhof (Vorplatz) | 24, westbound | [Bahn](https://www.openstreetmap.org/node/3506003053) |
-| Ebertstraße | 1, westbound | Estimated |
-| Ebertstraße | 2, eastbound | Estimated |
+| Ebertstraße | 1, westbound | [Stop position](https://www.openstreetmap.org/node/25033878) |
+| Ebertstraße | 2, eastbound | [Stop position](https://www.openstreetmap.org/node/660327501) |
 | Albtalbahnhof | 1, southbound | [1](https://www.openstreetmap.org/node/3476862570), [2](https://www.openstreetmap.org/node/3476862567) |
 | Albtalbahnhof | 2, northbound | [Uncaptioned](https://www.openstreetmap.org/node/13026610780) |
 | Albtalbahnhof | 3, southbound | [1](https://www.openstreetmap.org/node/4573739629), [2](https://www.openstreetmap.org/node/13026610778) |
 | Albtalbahnhof | 4, northbound | [Uncaptioned](https://www.openstreetmap.org/node/13026610779) |
 
-Poststraße and Ebertstraße use the simulated signal at the far end of the
-platform, as specified by the placement rule:
+Poststraße uses the simulated signal at the far end of the platform, as
+specified by the placement rule. Its two stop positions are tagged for both
+trams and trains. They lie at or a few metres beyond the platform ends, which
+supports stopping at the far end.
 
-- The two stop positions at Poststraße are tagged for both trams and trains.
-  They lie at or a few metres beyond the platform ends, which supports
-  stopping at the far end.
-- The two stop positions at Ebertstraße lie near the middle of the platforms
-  and are treated as generic. They are not used.
+The stop positions at Ebertstraße were corrected in OpenStreetMap on
+25 December 2026 to match the ground markings. Westbound trams stop about 45 m
+before the far end of platform 1, eastbound trams about 7 m before the
+pedestrian crossing. Buses have their own markings at platforms
+[A](https://www.openstreetmap.org/node/3016662818) and
+[B](https://www.openstreetmap.org/node/14521796401), east of the crossing. The
+markings are shown flat on the track; their lettering is illustrative. The same
+position is used for trains of any length. The bus platforms are shown 18 cm
+high, which is an estimate, as no height is mapped.
 
 Platform 2 at Poststraße is full width only along its fence. Its western part
 is a kerb level with the adjoining street. It still counts as part of the

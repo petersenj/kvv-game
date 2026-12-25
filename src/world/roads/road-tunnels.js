@@ -3,6 +3,7 @@ import { S,tint } from '../../rendering/geometry.js'
 import { reliefDrop } from '../terrain/relief.js'
 import { elevationNear } from '../../track/gradients.js'
 import { registerRoad } from '../traffic/traffic-roads.js'
+import { addEbertStairs,ebertOpenings } from './ebert-stairs.js'
 import { tileCrossings,crossingProfile } from './road-tunnels-profile.js'
 
 const soil=0x808d5b,concrete=0xaba9a0,steel=0x535f60
@@ -173,6 +174,8 @@ function roadTunnel(ctx,row){
   const {height:h,length,ends,enclosed}=profile
   let rows=profile.rows
   for(const end of [0,1])rows=trim(rows,end,ends[end]?.landing?.inside)
+  const openings=ebertOpenings(row)
+  if(openings)rows=openings.split(rows)
   const surface=motor?.034:.023
   const street=motor?0x707274:row.kind==='track'?0xbba780:row.kind==='cycleway'?0xa66c57:0xbeb9ac
   const material=paving==='paving_stones'||paving==='tiles'?S.pavers:S.asphalt
@@ -210,6 +213,7 @@ function roadTunnel(ctx,row){
       }
       const branch=row.branch
       if(branch?.side===side&&(branch.end?length-p.s:a.s)<branch.stop)continue
+      if(openings?.at(a,p,side))continue
       strip(d,-.054,d,.238,0x5d6260)
       strip(d,.238,d,h-.163,i%4===0?0xb5b3a9:0xbab9b1)
       strip(d,h-.163,d-side*.145,h,0x8e8f88)
@@ -252,6 +256,7 @@ function roadTunnel(ctx,row){
 }
 
 export function addRoadTunnels(ctx){
+  addEbertStairs(ctx)
   const list=tileCrossings(ctx.ix,ctx.iz)
   if(list)for(const row of list)roadTunnel(ctx,row)
 }

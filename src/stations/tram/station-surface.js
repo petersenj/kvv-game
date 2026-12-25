@@ -10,6 +10,7 @@ import { bench, tactile, wasteBin, ticketMachine, platformClock } from '../stati
 import { polePlate,streetPole } from '../station-pole.js'
 import { islandPlatform } from './station-island.js'
 import { durlachCanopy } from './station-durlach.js'
+import { ebertstrasseCrossing } from './station-ebertstrasse.js'
 import { narrowKerb } from './station-poststrasse.js'
 import { yorckCrossing } from './station-yorck.js'
 import { drawStreetRails } from './station-street-links.js'
@@ -397,6 +398,11 @@ export function surfacePlatform(b,glass,signs,p,art,benchSpots,shadow) {
   const {at,dir,minZ,maxZ,outer,width,roofs,flags}=p
   deck(b,glass,p.deck?{...p,minZ:p.deck[0],maxZ:p.deck[1],frontRamp:0,backRamp:0}:p.wide?{...p,...p.wide}:p)
   if(p.narrow)narrowKerb(b,p)
+  if(p.bus){
+    ebertstrasseCrossing(b,p)
+    const {route,stop}=p.bus.site,pole=polePlate(route,stop,false,p.bus.ref)
+    surfacePlatform(b,glass,signs,p.bus,{...art,pole,screen:null},benchSpots,shadow)
+  }
   if(p.siding){
     // Both reserve stops are open, lit platforms. There is no scheduled
     // passenger service, so their signs carry no departures or line maps.

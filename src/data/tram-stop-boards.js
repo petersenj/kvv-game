@@ -127,6 +127,13 @@ export const surfaceStopPositions=[
   // Hauptbahnhof (Vorplatz), tracks 21 and 22.
   [655291808,11718,99296,12102,0,0,'position'],
   [655291807,11765,98642,12099,0,0,'position'],
+  // Ebertstraße: trams stop well before the western end and before the
+  // crossing in the east. Buses use platforms A and B beyond it; the node on
+  // the axis of the bus lane is moved onto the westbound track.
+  [25033878,-28726,96862,-14576,0,0,'position'],
+  [660327501,-24955,97602,16840,0,0,'position'],
+  [3016662818,-23699,97400,-14576,0,0,'position','Bus'],
+  [14521796401,-21991,97961,16840,0,0,'position','Bus'],
   // Yorckstraße platforms 1 and 2: low-floor at the start of the ramp to the
   // raised section as mapped. The high-floor nodes are mapped 2.3 and 4.8 m past
   // the platform; by local observation that stop is at the platform edge.

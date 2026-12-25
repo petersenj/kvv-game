@@ -37,6 +37,8 @@ const reviewedBoards=new Set([
 const surveyedBoards={
   'k89':[{single:655291808,coupled:655291808},{single:655291807,coupled:655291807},
     {single:11256026271,coupled:11256026271},{single:3506003053,coupled:3506003053}],
+  'k91':[{single:25033878,coupled:25033878,marks:[3016662818]},
+    {single:660327501,coupled:660327501,marks:[14521796401]}],
   'k1201':[{single:3476862570,coupled:3476862567},{single:13026610780,coupled:13026610780},
     {single:4573739629,coupled:13026610778},{single:13026610779,coupled:13026610779}],
   'go':[{single:3547526591,coupled:3547526694,byVehicle:true},
@@ -120,7 +122,7 @@ const surveyedBoards={
 // The mapped tracks here lie up to 2 m from the smoothed tram tracks.
 const wideMatch=new Set(['go','mu','k7','k7n'])
 const surveyedIds=new Set(Object.values(surveyedBoards).flatMap(groups=>
-  groups.flatMap(({single,coupled,extra=[]})=>[single,coupled,...extra])).filter(Boolean))
+  groups.flatMap(({single,coupled,extra=[],marks=[]})=>[single,coupled,...extra,...marks])).filter(Boolean))
 const surveyedSites=new Map([...signalData.items,...tramStopBoards,...tunnelStopPositions,...surfaceStopPositions]
   .filter(row=>surveyedIds.has(row[0])).map(row=>[row[0],row]))
 const sourceCache=new WeakMap()
@@ -155,7 +157,7 @@ function sourcePosition(track,stop,id,opposing=false,bothDirections=false){
 // the running rail with its own lateral offset, including a third track.
 function groundPositions(track,stop,groups){
   const marks=[]
-  for(const {single,coupled,byVehicle} of groups)for(const id of new Set([single,coupled])){
+  for(const {single,coupled,byVehicle,marks:other=[]} of groups)for(const id of new Set([single,coupled,...other])){
     const row=surveyedSites.get(id)
     if(row?.[6]!=='position')continue
     const [,x,z,angle]=row,c=Math.cos(angle/10000),b=Math.sin(angle/10000)
@@ -176,7 +178,7 @@ function groundPositions(track,stop,groups){
     const rail=[0,-2*f.offset].filter(d=>Math.abs(d-lateral)<reach)
       .sort((a,b)=>Math.abs(a-lateral)-Math.abs(b-lateral))[0]
     marks.push({id,offset:at,lateral:rail??lateral,yaw:f.c*c+f.b*b<0?Math.PI:0,
-      text:byVehicle?id===single?'NF':'2S':single===coupled?'H':'H 1'})
+      text:row[7]||(byVehicle?id===single?'NF':'2S':single===coupled?'H':'H 1')})
   }
   return marks
 }

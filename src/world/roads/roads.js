@@ -9,6 +9,7 @@ import { cutRoadBed } from './road-bed.js'
 import { LandCover } from './roads-cover.js'
 import { fitRoadProfile } from './roads-portals.js'
 import { applyStreetGrade } from '../../track/street-grades.js'
+import { fitEbertRoad,flatEbertStairs } from './ebert-stairs.js'
 import { poststrasseEdge } from './poststrasse.js'
 import { addRoadDeck } from './road-decks.js'
 import { isHirschBridge,addHirschBridge,addHirschApproach } from '../bridges/hirschbruecke.js'
@@ -234,7 +235,9 @@ function embankmentRoad(ctx,points,r){
 }
 
 function road(ctx,kind,width,flags,points) {
-  if(points.length<2)return
+  if(points.length<2||flatEbertStairs(ctx,kind,points))return
+  const ebert=fitEbertRoad(ctx,kind,width,points)
+  if(ebert)width=ebert.width
   const elevated=kind>=48&&kind<=54
   if(elevated)kind-=16
   const {b,d}=ctx,r=width*.5
@@ -253,6 +256,7 @@ function road(ctx,kind,width,flags,points) {
     fitRoadProfile(ctx,path,kind,width,flags,elevated)
     points=path
   }
+  if(ebert)ebert.shift(points)
   if(kind===ARROW)return turnArrow(b,points,flags)
   if(ctx.ground&&kind<=DIRT){
     // Leave the road, its kerbs and footpaths clear of verge plants.

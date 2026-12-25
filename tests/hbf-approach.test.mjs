@@ -70,13 +70,15 @@ test('A late change of route keeps the train in place and returns to the mapped 
 
 test('Trains stop at the mapped boards, stop positions and platform ends',()=>{
   const boards={21:[655291808],22:[655291807],23:[11256026271],24:[3506003053]}
+  const ebert={1:[25033878],2:[660327501]}
   const albtal={1:[3476862570,3476862567],2:[13026610780],3:[4573739629,13026610778],4:[13026610779]}
   const sites=new Map([...signalTiles().values()].flat().map(site=>[site.id,site]))
   const used=new Set()
   for(const {name,track,stops} of services)for(const stop of stops){
     const target=stopTarget(track,stop),sources=stopBoardSources(track,stop)
     const nose=track.frame(target),centers=doorCentersFor(track.route)
-    const expected=stop.id==='k89'?boards[stop.railRef]:stop.id==='k1201'?albtal[stop.platformCode]:null
+    const expected=stop.id==='k89'?boards[stop.railRef]:stop.id==='k1201'?albtal[stop.platformCode]:
+      stop.id==='k91'?ebert[stop.platformCode]:null
     const mask=releaseAt(track,stop,target,centers,1)
     // At the board for two units on track 1, the last door of a coupled
     // ET 2010 stands beyond the mapped northern end of the platform.
@@ -96,7 +98,7 @@ test('Trains stop at the mapped boards, stop positions and platform ends',()=>{
     assert.ok(Math.abs(ahead-stopBoardLead)<.1,name+' '+ahead)
     assert.ok(signalAlignment(track)(site),name+' board hidden: '+source.id)
   }
-  assert.equal(used.size,10)
+  assert.equal(used.size,12)
 })
 
 test('The footpath below Ebertstraße leaves the carriageways and the tram tracks level',()=>{
