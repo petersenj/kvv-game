@@ -26,7 +26,7 @@ const endWindows=[[2.44,3.95],[4.11,5.63],[7.6,9.11],[9.27,10.79],[12.72,13.11]]
 export const windows=[endWindows,[[.685,2.19],[2.34,3.85],[3.98,5.49],[5.62,7.13],[7.28,8.785]],
   endWindows.map(([a,b])=>[lengths[2]-b,lengths[2]-a]).reverse()]
 
-const yellow=0xffb60a,red=0xc41b22,grey=0x4b4947,rubber=0x0d1217,roofGrey=0x666867
+const yellow=0xffb60a,red=0xc41b22,grey=0x514e4a,rubber=0x0d1217,roofGrey=0x575b5e,roofDark=0x34393d
 const chrome=0x929b9f,cream=0xd8cfb4,slate=0x5c6166
 const deck=interiorFloor,bogieInset=3.82,wheel=.385
 // Elevation and half-width of the side wall. The colours change at these rows.
@@ -90,19 +90,44 @@ export function dualWiper(car,mat){
   }
 }
 
-function coupler(b){
-  const first=b.p.length
-  b.bar([0,.55,1.3],[0,.55,.35],.085,0x30363b,S.steel,10)
-  b.box(0,.55,.25,.5,.3,.42,0x30363a,S.steel)
-  b.box(0,.715,.25,.56,.03,.46,0x6b5145,S.steel)
-  b.box(0,.55,.025,.46,.27,.05,0x596064,S.steel)
-  b.bar([-.1,.55,.02],[-.1,.55,.004],.085,0x22282c,S.rubber,14)
-  b.bar([.12,.55,.02],[.12,.55,.004],.06,0x3a4145,S.steel,12)
-  for(const d of [-1,1]){
-    b.box(d*.31,.54,.27,.1,.2,.26,0x1c2226,S.rubber)
-    b.bar([d*.3,.5,.4],[d*.55,.6,1.1],.024,rubber,S.rubber,6)
+// Automatic coupler with its cone and cup, the contact boxes on both sides and
+// the wooden step plate on top.
+function coupler(b,traffic){
+  const y=.65,iron=0x4a5257,bright=0x737d82
+  b.bar([0,y,1.3],[0,y,.4],.085,0x2a3035,S.steel,12)
+  const ring=(w,h,z,r=.04)=>{
+    const pts=[]
+    for(let i=0;i<4;i++)for(let j=0;j<=2;j++){
+      const a=(i+j/2)*Math.PI/2
+      pts.push([(i===0||i===3?1:-1)*(w-r)+r*Math.cos(a),y+(i<2?1:-1)*(h-r)+r*Math.sin(a),z])
+    }
+    return pts
   }
-  for(let i=first+1;i<b.p.length;i+=3)b.p[i]+=.1
+  b.loft([ring(.13,.09,.62),ring(.2,.12,.42),ring(.235,.135,.36),ring(.235,.135,.07)],0x30373c,S.steel)
+  b.loft([ring(.235,.135,.07),ring(.25,.15,.055),ring(.25,.15,.03),ring(.24,.14,.022)],iron,S.steel)
+  b.fan(ring(.24,.14,.022),iron,S.steel)
+  b.bar([-.11,y,.024],[-.11,y,-.035],.09,bright,S.steel,18,.06)
+  b.bar([-.11,y,-.035],[-.11,y,-.052],.055,0x8b959a,S.steel,14,.02)
+  b.bar([.115,y,.024],[.115,y,.012],.1,bright,S.steel,20)
+  b.bar([.115,y,.012],[.115,y,.009],.08,0x0b0e10,S.rubber,20)
+  // Step plate, worn wood in a steel frame.
+  b.box(0,y+.165,.24,.62,.025,.42,0x3b4247,S.steel)
+  for(let i=0;i<5;i++)b.box(0,y+.184,.075+i*.082,.6,.016,.074,i%2?0x5f4a3f:0x6a5346,S.matte)
+  for(const d of [-1,1]){
+    b.box(d*.33,y+.005,.19,.12,.24,.26,0x23292d,S.steel)
+    b.box(d*.33,y+.005,.055,.1,.2,.02,0x353c41,S.steel)
+    b.box(d*.33,y+.115,.19,.13,.015,.28,iron,S.steel)
+    if(traffic)continue
+    // Warning triangles, bolts, uncoupling handle and hoses.
+    b.fan([[d*.36,y-.03,.043],[d*.3,y-.03,.043],[d*.33,y+.03,.043]],0xe8b21c,S.paint)
+    b.bar([d*.33,y-.017,.041],[d*.33,y+.01,.041],.004,0x14181a,S.rubber,4)
+    for(const k of [-1,1])b.bar([d*.2,y+k*.105,.024],[d*.2,y+k*.105,.012],.014,0x8d979c,S.steel,6)
+    let last=[d*.36,y-.1,.25]
+    for(let i=1;i<=7;i++){
+      const t=i/7,next=[d*(.36+.24*t),y-.1-.17*Math.sin(Math.PI*t)+.16*t,.25+.85*t]
+      b.bar(last,next,.021,rubber,S.rubber,6);last=next
+    }
+  }
 }
 
 export function dualFront(b,glass,parent,mat,sign,logos,tail,fitCab,traffic){
@@ -110,7 +135,7 @@ export function dualFront(b,glass,parent,mat,sign,logos,tail,fitCab,traffic){
     Array.from({length:21},(_,i)=>face(lo+(hi-lo)*i/20,y,out))),c,m,false)
   const band=(a,c,color,m=S.paint)=>strip([a,c].map(y=>[y,-halfWidth(y),halfWidth(y)]),color,m)
   // The windscreen reaches from the belt to the roof, including the display.
-  const bottom=1.7,top=3.31,r=.11,gw=.905,screen=[]
+  const bottom=1.7,top=3.31,r=.135,gw=.905,screen=[]
   for(let i=0;i<=5;i++){
     const a=i/5*Math.PI/2
     screen.push([bottom+r*(1-Math.cos(a)),gw-r*(1-Math.sin(a))])
@@ -192,13 +217,19 @@ export function dualFront(b,glass,parent,mat,sign,logos,tail,fitCab,traffic){
     glow(parent,mat.flare,face(d*lamp,1.077,.085),tail?.75:1.04,tail?.7:1.02,tail?0xff3d1c:0xfff1d8,.92)
     if(!traffic)glow(parent,mat.flare,face(d*lamp,1.077,.09),1.6,.1,tail?0xff3d1c:0xffeccb,.55)
     b.loft([.9,1.25].map(y=>[face(d*.455,y,.003),face(d*.467,y,.003)]),0x5c1014,S.body,false)
-    // White mirror shell on the long yellow bracket.
-    const q=(x,y,z)=>[d*x,y,z]
-    b.box(d*1.08,3.13,.98,.1,.17,.12,yellow,S.paint)
-    b.bar(q(1.12,3.05,.98),q(1.33,2.93,.92),.013,yellow,S.paint,6)
-    b.bar(q(1.33,2.93,.92),q(1.35,2.6,.92),.013,yellow,S.paint,6)
-    b.box(d*1.35,2.4,.92,.17,.36,.07,0xe5e8e6,S.paint)
-    b.panel(d*1.35,2.4,.959,.15,.33,.04,0x425968,S.glass)
+    // White mirror shell on a curved yellow bracket.
+    b.box(d*1.17,3.05,.98,.07,.2,.09,yellow,S.paint)
+    const arm=[[1.19,3.1,.98],[1.27,3.115,.96],[1.335,3.08,.94],[1.365,3.0,.925],[1.36,2.8,.92],[1.35,2.6,.92]]
+    for(let i=1;i<arm.length;i++){
+      const [p,q]=[arm[i-1],arm[i]].map(([x,y,z])=>[d*x,y,z])
+      b.bar(p,q,.013,yellow,S.paint,8)
+    }
+    b.bar([d*1.19,2.98,.98],[d*1.35,3.02,.925],.009,yellow,S.paint,6)
+    const shell=(w,h,z)=>rounded(d*1.35-w,d*1.35+w,2.4-h,2.4+h,Math.min(.05,w*.8),(x,y)=>[x,y,z])
+    b.loft([shell(.045,.13,.86),shell(.075,.17,.885),shell(.088,.185,.93),shell(.088,.185,.955)],0xe5e8e6,S.paint)
+    b.fan(shell(.045,.13,.86),0xe5e8e6,S.paint)
+    b.fan(shell(.088,.185,.955),rubber,S.rubber)
+    b.fan(shell(.076,.172,.958),0x425968,S.glass)
     if(tail||traffic)wiperParts(b,d)
     b.bar(face(d*pivotX,pivotY,.002),face(d*pivotX,pivotY,.055),.027,0x272e33,S.steel,10)
   }
@@ -219,9 +250,11 @@ export function dualFront(b,glass,parent,mat,sign,logos,tail,fitCab,traffic){
   display.renderOrder=0
   display.material.transparent=false
   display.material.depthWrite=true
+  // Bright enough to read through the reflections on the screen.
+  display.material.color.setScalar(1.55)
   label(parent,logos.dualNumber,1.077,.36,.162,.012)
   b.box(0,.72,1.6,1.62,.34,1.5,0x161b1f,S.rubber)
-  coupler(b)
+  coupler(b,traffic)
   // Fit the shared driver's desk behind this narrower windscreen and the display.
   const start=b.p.length
   fitCab(b,tail)
@@ -301,6 +334,7 @@ export function dualSide(b,glass,group,car,d,start,end,openings,sign,logos,pane,
   for(const z of [car===0?null:start-.002,car===2?null:end+.002])if(z!==null){
     box(1.215,1.86,z,.09,2.6,.03,rubber,S.rubber)
     box(.5,3.23,z,1.0,.24,.024,rubber,S.rubber)
+    box(.62,3.07,z,1.24,.13,.024,rubber,S.rubber)
     box(.29,3.49,z,.58,.3,.024,rubber,S.rubber)
   }
   if(car===1)return
@@ -308,7 +342,11 @@ export function dualSide(b,glass,group,car,d,start,end,openings,sign,logos,pane,
   const near=v=>car===0?v:lengths[2]-v,u=near(8.22)
   box(1.302,3.085,u,.034,.21,1.2,rubber,S.rubber)
   decal(group,sign,[d*1.322,3.085,u],1.05,.184,d*Math.PI/2,0,false)
-  for(const z of [2.39,13.3])box(1.318,2.17,near(z),.022,.17,.06,0xe2641c,S.light)
+  for(const z of [2.39,13.3]){
+    // Side repeaters with a ribbed amber lens.
+    box(1.316,2.17,near(z),.02,.2,.075,rubber,S.rubber)
+    for(const k of [-1,1])b.sphere(d*1.324,2.17+k*.045,near(z),.024,.042,.028,0xf07418,S.light,10)
+  }
   decal(group,logos.serial,[d*1.309,.63,near(3.1)],.2,.09,d*Math.PI/2)
   if(logos.wordmark)decal(group,logos.wordmark,[d*1.316,1.32,near(4.45)],.5,.245,d*Math.PI/2)
   for(let i=0;i<9;i++)box(1.308,.78,near(3.47+i*.08),.01,.2,.025,0x8d3a12,S.body)
@@ -334,23 +372,70 @@ export function dualGear(b,car,start,end,len,traffic=false){
   const boxes=car===1?[[1.7,4.4],[4.7,7.77]]:[[5.45,5.75],[7.5,10.9]].map(([a,c])=>car===0?[a,c]:[len-c,len-a])
   for(const [a,c] of boxes)b.box(0,.62,(a+c)/2,2.05,.5,c-a,0x20272c,S.rubber)
 
-  // A faceted grey cover runs along the roof, rising behind the cab.
-  const narrow=z=>car===1?1:1-taper(car===0?z:len-z)*1.1
-  const hood=(sections)=>b.loft(sections.map(([z,h])=>
-    [[-1.0*narrow(z),3.4,z],[-.86*narrow(z),3.4+h*.75,z],[-.62*narrow(z),3.41+h,z],[.62*narrow(z),3.41+h,z],[.86*narrow(z),3.4+h*.75,z],[narrow(z),3.4,z]]),roofGrey,S.steel,false)
+  // Faceted grey covers run along the roof. They start behind the cab with a
+  // sloping front and leave room there for the horn and aerials.
+  const hood=(from,to,h,slopeFrom=0,slopeTo=0)=>{
+    // Each row is a half-width and a height; the ends can slope inwards.
+    const rows=[[1.0,0],[.86,.75],[.62,1]].map(([x,k])=>[x,3.4+(k===1?.01:0)+h*k,k])
+    const at=(i,d,end)=>{
+      const [x,y,k]=rows[i]
+      return [d*x,y,end?to-slopeTo*k:from+slopeFrom*k]
+    }
+    for(const d of [-1,1]){
+      for(let i=0;i<2;i++)b.loft([0,1].map(e=>[at(i,d,e),at(i+1,d,e)]),i?0x62676a:roofGrey,S.steel,false)
+      if(traffic)continue
+      // Panel joints and latches.
+      const n=Math.max(1,Math.round((to-from)/1.75))
+      for(let i=1;i<n;i++){
+        const z=from+(to-from)*i/n
+        if(z<from+slopeFrom+.05||z>to-slopeTo-.05)continue
+        b.loft([-.007,.007].map(k=>rows.map(([x,y])=>[d*(x+.003),y+.003,z+k])),0x25292c,S.rubber,false)
+      }
+      for(let z=from+slopeFrom*.5+.45;z<to-slopeTo;z+=.875)b.box(d*.972,3.455,z,.02,.03,.06,0x2b3033,S.steel)
+    }
+    b.quad(at(2,-1,0),at(2,1,0),at(2,1,1),at(2,-1,1),0x4d5255,S.steel)
+    for(const e of [0,1])
+      b.fan([at(0,-1,e),at(1,-1,e),at(2,-1,e),at(2,1,e),at(1,1,e),at(0,1,e)],(e?slopeTo:slopeFrom)?roofGrey:roofDark,S.steel)
+  }
+  const fan=(z,y)=>{
+    b.bar([0,y,z],[0,y+.03,z],.31,0x2a2f33,S.rubber,20)
+    b.bar([0,y+.03,z],[0,y+.034,z],.08,0x6b7579,S.steel,12)
+    for(let i=0;i<4;i++){
+      const t=i*Math.PI/4,u=.3*Math.cos(t),v=.3*Math.sin(t)
+      b.bar([-u,y+.033,z-v],[u,y+.033,z+v],.006,0x7c868a,S.steel,4)
+    }
+  }
   if(car!==1){
-    const flip=z=>car===0?z:len-z
-    const rows=[[1.02,.02],[1.15,.1],[2.2,.29],[len-.02,.29]].map(([z,h])=>[flip(z),h])
-    hood(car===0?rows:rows.reverse())
-    if(!traffic)for(let i=0;i<10;i++)for(const d of [-1,1])
-      b.box(d*.945,3.52,flip(6.35+i*.07),.09,.15,.03,0x3c4246,S.steel)
+    const flip=z=>car===0?z:len-z,front=2.05
+    if(car===0)hood(front,len-.02,.29,.75)
+    else hood(.02,len-front,.29,0,.75)
+    if(!traffic){
+      for(const d of [-1,1]){
+        for(const at of [4.4,6.35,9.6])for(let i=0;i<9;i++)
+          b.box(d*.945,3.52,flip(at+i*.075),.07,.15,.032,0x24292c,S.steel)
+      }
+      for(const z of [4.75,5.65,9.95])fan(flip(z),3.70)
+      // Aerials, fuse box and conduits on the cab roof.
+      b.box(-.32,3.49,flip(1.55),.34,.1,.42,0x3d4347,S.steel)
+      b.box(-.32,3.545,flip(1.55),.3,.012,.38,0x565c60,S.steel)
+      b.bar([.02,3.43,flip(1.75)],[.02,3.6,flip(1.75)],.035,0x2b3034,S.steel,12,.022)
+      b.box(.55,3.47,flip(1.7),.2,.06,.3,0x4a5054,S.steel)
+      for(const x of [-.62,-.55,.3])b.bar([x,3.455,flip(1.35)],[x,3.455,flip(2.6)],.012,0x1f2427,S.rubber,6)
+    }
     return
   }
-  hood([[.02,.29],[5.1,.29],[5.4,.22]])
-  hood([[8.98,.2],[9.08,.29],[len-.02,.29]])
-  b.box(0,3.52,9,1.6,.2,.04,0x3c4246,S.steel)
-  b.box(0,3.53,5.38,1.6,.22,.06,0x3c4246,S.steel)
-  b.box(0,3.46,7.4,1.9,.05,4.0,0x53595b,S.steel)
+  hood(.02,5.4,.29,0,.22)
+  hood(8.98,len-.02,.29,.12,0)
+  if(!traffic)for(const z of [1.5,3.3])fan(z,3.70)
+  b.box(0,3.46,7.2,1.9,.05,3.6,0x4a5054,S.steel)
+  if(!traffic){
+    // Main switch, surge arrester and bus bars beside the pantograph.
+    b.box(-.55,3.56,6.05,.5,.16,.6,0x3b4145,S.steel)
+    b.bar([.55,3.48,6.0],[.55,3.74,6.0],.05,0x6d3b30,S.steel,10)
+    for(let i=0;i<4;i++)b.bar([.55,3.53+i*.055,6.0],[.55,3.55+i*.055,6.0],.085,0x4f2c26,S.rubber,12)
+    b.bar([.55,3.76,6.0],[.52,3.74,7.2],.014,0x8a5a3a,S.steel,6)
+    for(const d of [-1,1])b.bar([d*.88,3.5,5.4],[d*.88,3.5,9],.016,0x1f2427,S.rubber,6)
+  }
   // Single-arm pantograph, shown at the same wire height as the other fleets.
   const z=8.05,steel=0x3a4247
   for(const d of [-1,1]){
@@ -504,6 +589,9 @@ export function jointCovers(mat,group,car,next,len){
     for(const [a,c,color] of [...bands.slice(0,3),[.96,3.1,yellow],[3.1,3.17,red]])skin(a,c,color)
     rows([3.17,3.26,3.33,3.38].map(y=>[y-inset*(y-3.17)*4,at(wall,y)-inset]),yellow)
     rows([[3.356,1.042],[3.39,.965],[3.59,.835],[3.672,.6],[3.672,-.1]],roofGrey,S.steel)
+    // Dark seam where the two halves of the panel meet.
+    b.loft([-.022,.022].map(z=>[...wall.slice(0,10),[3.39,.965],[3.59,.835],[3.672,.6]].map(([y,x],i)=>
+      [d*(x-(i<10?inset+Math.max(0,y-3.17)*inset*4:0)+.004),y+(i<10?0:.004),z])),rubber,S.rubber,false)
     const mesh=b.mesh(mat.main,joint)
     mesh.name='Gelenkverkleidung'
     return {d,mesh}

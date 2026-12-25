@@ -1,6 +1,6 @@
 import { Batch, S, decal } from '../rendering/geometry.js'
 import { sideDisplay } from './vehicle-layout.js'
-import { cantrail,fairing,gt70Display,roofSpan,roofTop,signMesh,singleArm } from './models/gt-70-body.js'
+import { gt70Band,gt70Cantrail,gt70Display,gt70Fairing,gt70JointEdge,gt70Skirt,gt70Wall,red as gt70Red,roofSpan,roofTop,shellSpan,signMesh,singleArm,yellow as gt70Yellow } from './models/gt-70-body.js'
 
 // Passing and parked trains keep their full nose contours, glazing, number
 // and destination. Fixed door outlines and a common window belt replace
@@ -51,16 +51,16 @@ export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows
   const rightOnly=!!gt70
   const mid=(c+a)/2,len=c-a,h=regional?.2:0
   const sill=regional?1.445:1.168,rail=regional?2.894:2.603
-  const roof=regional?3.336:3.309,redLine=regional?.789:rightOnly?.65:.51
-  const yellow=regional?0xffaf02:0xffbd05,red=regional?0xc41121:0xc21b24
+  const roof=regional?3.336:3.309,redLine=regional?.789:.51
+  const yellow=regional?0xffaf02:rightOnly?gt70Yellow:0xffbd05,red=regional?0xc41121:rightOnly?gt70Red:0xc21b24
   const rim=0x171e23,dark=0x263039
   b.box(0,.333+h,mid,2.532,.171,len,0x383e44,S.cab)
   b.box(0,.279,mid,2.017,.301,len-.421,0x161b22,S.rubber)
   b.box(0,rail+.214,mid,2.528,.329,len,0xbbbdbb,S.cab)
   if(gt70){
     const top=roofTop(gt70.len)
-    b.loft(roofSpan(car,a,c,gt70.len).map(z=>[[-1.285,cantrail,z],[-1.08,top,z],[1.08,top,z],[1.285,cantrail,z]]),fairing,S.paint,false)
-    if(len>3.5)b.box(0,top+.08,mid,1.62,.16,len*.5,0x353c41,S.steel)
+    gt70Fairing(b,...roofSpan(car,...shellSpan(car,a,c),gt70.len),gt70.len)
+    if(len>3.5)b.box(0,top+.1,mid,1.62,.2,len*.5,0x353c41,S.steel)
   }else{
     b.box(0,roof+.023,mid,2.217,.143,len,0x57616a,S.steel)
     b.box(0,roof+.156,mid,1.776,.186,len*.63,0x657077,S.steel)
@@ -72,22 +72,24 @@ export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows
     const sideWindows=rightOnly&&d<0?closedDoorWindows(windows,openings):windows
     const segments=[a,...sideOpenings.flatMap(z=>[z-.721,z+.721]),c]
     const box=(x,y,z,w,dy,dz,color,m=S.paint)=>b.box(x*d,y,z,w,dy,dz,color,m)
-    const redBottom=rightOnly?.20:.247
-    if(rightOnly&&sideOpenings.length){
-      box(1.249,(.422+redLine)*.5,mid,.121,redLine-.422,len,red)
-      for(let i=0;i<segments.length-1;i+=2){
-        const lo=segments[i],hi=segments[i+1]
-        box(1.249,(redBottom+.422)*.5,(lo+hi)/2,.121,.422-redBottom,hi-lo,red)
-      }
-      for(const z of sideOpenings)box(1.249,.311,z,.121,.222,1.442,0x6a7579,S.steel)
-    }else box(1.249,(redBottom+redLine)*.5,mid,.121,redLine-redBottom,len,red)
-    box(1.253,(sill+redLine)*.5,mid,.109,sill-redLine,len,yellow)
+    const redBottom=.247
+    if(rightOnly){
+      const [from,to]=shellSpan(car,a,c)
+      gt70Skirt(b,d,from,to);gt70Wall(b,d,from,to);gt70Cantrail(b,d,from,to)
+      gt70JointEdge(b,d,car,a,c)
+      const posts=windowWallSpans(from,to,closedDoorWindows(windows,openings))
+      for(const [lo,hi] of posts)gt70Band(b,d,lo,hi)
+      for(const z of sideOpenings)box(1.25,.311,z,.121,.222,1.442,0x6a7579,S.steel)
+    }else{
+      box(1.249,(redBottom+redLine)*.5,mid,.121,redLine-redBottom,len,red)
+      box(1.253,(sill+redLine)*.5,mid,.109,sill-redLine,len,yellow)
+    }
     if(!regional&&!rightOnly)box(1.309,.671,mid,.014,.049,len,red)
     box(1.261,sill+.026,mid,.093,.074,len,rim,S.rubber)
     box(1.262,rail-.042,mid,.098,.095,len,rim,S.rubber)
     box(.724,rail+.033,mid,.234,.035,len-.237,0xf5ebd6,S.light)
-    const edge=rightOnly?[[1.306,rail],[1.313,rail+.034],[1.304,2.98],[1.285,cantrail]]:[[1.306,rail],[1.317,rail+.034],[1.298,roof-.126],[1.197,roof],[1.028,roof+.019]]
-    b.loft([a,c].map(z=>edge.map(([w,y])=>[d*w,y,z])),yellow,S.paint,false)
+    const edge=[[1.306,rail],[1.317,rail+.034],[1.298,roof-.126],[1.197,roof],[1.028,roof+.019]]
+    if(!rightOnly)b.loft([a,c].map(z=>edge.map(([w,y])=>[d*w,y,z])),yellow,S.paint,false)
     const x=1.285*d
     if(!sideWindows)glass.quad([x,sill,a],[x,rail,a],[x,rail,c],[x,sill,c],0x172731,S.glass)
     for(let i=0;i<segments.length-1;i+=2){

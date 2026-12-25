@@ -13,12 +13,15 @@ if(!process.argv[2])throw Error('Ausgabeverzeichnis oder --live angeben')
 const root=live?null:resolve(process.argv[2])
 const proofs=process.env.CAPTURES
 const mobile=!!process.env.MOBILE||process.argv.includes('--mobile')
-const retry=!live&&(!!process.env.RETRY||process.argv.includes('--retry'))
+const group=process.env.KVV_BROWSER_GROUP
+assert(!group||['home','bretten','hbf'].includes(group),'Unknown web group: '+group)
+const selected=name=>!group||group===name
+const retry=!live&&selected('home')&&(!!process.env.RETRY||process.argv.includes('--retry'))
 const browser=await launchBrowser()
 try{
   const viewport=mobile?{width:402,height:874}:{width:1400,height:840}
-  const page=await testPage(browser,{viewport,isMobile:mobile,hasTouch:mobile})
-  if(mobile&&!live)await page.addInitScript(()=>Object.defineProperty(navigator,'deviceMemory',{value:2}))
+  const page=await testPage(browser,{viewport,isMobile:mobile,hasTouch:mobile},group==='home'&&!live)
+  if(mobile&&!live&&selected('home'))await page.addInitScript(()=>Object.defineProperty(navigator,'deviceMemory',{value:2}))
   const errors=[],requested=[]
   const shot=async label=>{
     if(!proofs)return
@@ -133,63 +136,71 @@ try{
     await page.click('[data-quick="'+i+'"]')
     await wait()
   }
-  const start=await go('')
-  assert.equal(start.next,'Kronenplatz')
-  assert.equal(start.limit,'60')
-  assert.equal(await page.getAttribute('#mode','aria-pressed'),'false')
-  assert(requested.filter(name=>name.includes('bezirk-')).length<50)
-  await shot('durlacher-tor')
-  assert.equal(await page.getAttribute('#rail-foot a:first-child','href'),'/info')
-  await press('Escape')
-  assert.equal(await page.getAttribute('#info','href'),'/info')
-  assert.equal(await page.getAttribute('#info','target'),'_blank')
-  await shot('pause')
-  await page.click('#report')
-  assert.match(await page.inputValue('#reportText'),/Durlacher Tor/)
-  await page.fill('#description','Weiche fehlt')
-  await page.fill('#reportText','Gleis 2 & 3?\nÄnderung + #1')
-  const draft=new URL(await page.getAttribute('#compose','href'))
-  assert.equal(draft.protocol,'mailto:')
-  assert.equal(draft.pathname,'tin@tin.codes')
-  assert.equal(draft.searchParams.get('body'),'Weiche fehlt\r\n\r\nGleis 2 & 3?\r\nÄnderung + #1')
-  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{
-    writeText(text){window.copiedReport=text}
-  }}))
-  await page.click('#copyReport')
-  assert.equal(await page.evaluate(()=>window.copiedReport),'Weiche fehlt\n\nGleis 2 & 3?\nÄnderung + #1')
-  await page.click('#back')
-  if(mobile&&!live){
-    await page.click('#settings')
-    assert.ok(await page.isVisible('#picture'))
-    assert.equal(await page.textContent('#profileName'),'Sparsam')
-    assert.equal(await page.inputValue('#gfx-resolution'),'720')
-    await page.click('#graphics button[data-index="1"]')
-    await page.click('#apply')
-  }else await page.click('#resume')
-  if(!mobile){
-    await quick(0)
-    await shot('vorplatz')
-    assert.equal(await page.textContent('#stop'),'Ebertstraße')
-    await quick(1)
-    assert.equal(await page.textContent('#stop'),'Bretten Bahnhof')
-    await press('z')
-    assert.equal(await page.getAttribute('#sprint','aria-pressed'),'true')
-    await shot('bretten')
-    await press('v')
-    await page.waitForFunction(()=>Number(document.querySelector('#kmh').textContent)>2,null,{timeout:90000})
-    await press('c')
-    await shot('fahrt')
+  if(selected('home')){
+    const start=await go('')
+    assert.equal(start.next,'Kronenplatz')
+    assert.equal(start.limit,'60')
+    assert.equal(await page.getAttribute('#mode','aria-pressed'),'false')
+    assert(requested.filter(name=>name.includes('bezirk-')).length<50)
+    await shot('durlacher-tor')
+    assert.equal(await page.getAttribute('#rail-foot a:first-child','href'),'/info')
     await press('Escape')
-    await page.waitForSelector('#menu[open]')
+    assert.equal(await page.getAttribute('#info','href'),'/info')
+    assert.equal(await page.getAttribute('#info','target'),'_blank')
+    await shot('pause')
+    await page.click('#report')
+    assert.match(await page.inputValue('#reportText'),/Durlacher Tor/)
+    await page.fill('#description','Weiche fehlt')
+    await page.fill('#reportText','Gleis 2 & 3?\nÄnderung + #1')
+    const draft=new URL(await page.getAttribute('#compose','href'))
+    assert.equal(draft.protocol,'mailto:')
+    assert.equal(draft.pathname,'tin@tin.codes')
+    assert.equal(draft.searchParams.get('body'),'Weiche fehlt\r\n\r\nGleis 2 & 3?\r\nÄnderung + #1')
+    await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{
+      writeText(text){window.copiedReport=text}
+    }}))
+    await page.click('#copyReport')
+    assert.equal(await page.evaluate(()=>window.copiedReport),'Weiche fehlt\n\nGleis 2 & 3?\nÄnderung + #1')
+    await page.click('#back')
+    if(mobile&&!live){
+      await page.click('#settings')
+      assert.ok(await page.isVisible('#picture'))
+      assert.equal(await page.textContent('#profileName'),'Sparsam')
+      assert.equal(await page.inputValue('#gfx-resolution'),'720')
+      await page.click('#graphics button[data-index="1"]')
+      await page.click('#apply')
+    }else await page.click('#resume')
+    if(!mobile){
+      await quick(0)
+      await shot('vorplatz')
+      assert.equal(await page.textContent('#stop'),'Ebertstraße')
+      await quick(1)
+      assert.equal(await page.textContent('#stop'),'Bretten Bahnhof')
+      await press('z')
+      assert.equal(await page.getAttribute('#sprint','aria-pressed'),'true')
+      await shot('bretten')
+      await press('v')
+      await page.waitForFunction(()=>Number(document.querySelector('#kmh').textContent)>2,null,{timeout:90000})
+      await press('c')
+      await shot('fahrt')
+      await press('Escape')
+      await page.waitForSelector('#menu[open]')
+    }
+    await page.goto('about:blank')
+    const sprint=await go('#linie=S4&start=de:08215:1550:1:1&sprint&kamera=4')
+    assert.equal(sprint.next,'Bretten Bahnhof')
+    assert.equal(sprint.limit,'100')
+    assert.match(await page.getAttribute('#limit','aria-label'),/OpenStreetMap.*100 km\/h/)
+    assert.equal(await page.getAttribute('#sprint','aria-pressed'),'true')
+    await shot('sprint')
   }
-  await page.goto('about:blank')
-  const sprint=await go('#linie=S4&start=de:08215:1550:1:1&sprint&kamera=4')
-  assert.equal(sprint.next,'Bretten Bahnhof')
-  assert.equal(sprint.limit,'100')
-  assert.match(await page.getAttribute('#limit','aria-label'),/OpenStreetMap.*100 km\/h/)
-  assert.equal(await page.getAttribute('#sprint','aria-pressed'),'true')
-  await shot('sprint')
-  for(const [path,stop,image] of [['sprint','Bretten Bahnhof','sprint'],['bretten','Bretten Stadtmitte','bretten'],['hbf','Ebertstraße','hauptbahnhof']]){
+  const entries=[
+    ['bretten','sprint','Bretten Bahnhof','sprint'],
+    ['bretten','bretten','Bretten Stadtmitte','bretten'],
+    ['hbf','hbf','Ebertstraße','hauptbahnhof']
+  ]
+  for(const [area,path,stop,image] of entries){
+    if(!selected(area))continue
     const check=await go(path)
     assert.equal(check.next,stop)
     if(path==='bretten')assert.equal(check.limit,'80')
@@ -210,13 +221,15 @@ try{
       await shot('bericht')
     }
   }
-  const beforeInfo=requested.length
-  await page.goto(origin+'/info')
-  assert.equal(await page.getAttribute('.address','href'),'mailto:tin@tin.codes')
-  assert.equal(await page.getAttribute('nav a','href'),'/')
-  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-  assert(!requested.slice(beforeInfo).some(path=>/\.(js|json)$/.test(path)))
-  await shot('info')
+  if(selected('hbf')){
+    const beforeInfo=requested.length
+    await page.goto(origin+'/info')
+    assert.equal(await page.getAttribute('.address','href'),'mailto:tin@tin.codes')
+    assert.equal(await page.getAttribute('nav a','href'),'/')
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    assert(!requested.slice(beforeInfo).some(path=>/\.(js|json)$/.test(path)))
+    await shot('info')
+  }
   assert.deepEqual(errors,[])
   console.log('OK',live?'öffentlich':'lokal',mobile?'mobil':'Desktop')
 }finally{

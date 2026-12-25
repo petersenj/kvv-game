@@ -4,7 +4,7 @@ import { tramPlatformSpans } from '../../stations/tram/station-profile.js'
 import { fromPlan } from '../../stations/hbf/plaza-survey.js'
 import { turnoutLookup } from './sidetracks-turnouts.js'
 import { besideRamp } from '../ramp-tracks.js'
-import { secondPlatform } from '../../network/terminal-rails.js'
+import { counterpart } from '../counterpart.js'
 import { hausBethlehemLoop } from '../../network/haus-bethlehem-loop.js'
 
 // Keep the *near edge of the rail* outside the requested 3.8 m corridor.
@@ -152,15 +152,15 @@ export function buildRailMask(track){
   const platforms=[]
   for(const stop of track.route.stops||[]){
     if(stop.technical||stop.index<track.low||stop.index>track.high)continue
-    const spans=tramPlatformSpans(track,stop)
-    const other=secondPlatform(stop)
-    if(other)spans.push(...tramPlatformSpans(track,other))
+    const spans=tramPlatformSpans(track,stop).map(span=>({...span,track}))
+    const other=counterpart(track,stop)
+    if(other)spans.push(...tramPlatformSpans(other.track,other.stop).map(span=>({...span,track:other.track})))
     for(const span of spans){
       if(span.world){platforms.push(capsule(...span.world,span.radius));continue}
       for(let d=span.start;d<span.end;d+=6){
         const next=Math.min(span.end,d+6)
-        const [x,,z]=track.at(d,span.offset(d))
-        const [u,,v]=track.at(next,span.offset(next))
+        const [x,,z]=span.track.at(d,span.offset(d))
+        const [u,,v]=span.track.at(next,span.offset(next))
         platforms.push(capsule(x,z,u,v,span.radius))
       }
     }

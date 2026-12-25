@@ -129,12 +129,14 @@ export function addGt70Salon(group,b,glass,sign,section,sections,start,end,len,o
   }
   b.box(0,2.776,mid,2.42,.155,size,cream,S.cab)
   // Perforated ceiling panels on both sides of the central light channel.
+  // The coving ends at the partition behind the cab.
+  const coving=car===0?1.77:start
   for(const d of [-1,1]){
     b.box(d*.41,2.69,mid,.53,.018,size,0xa9a38d,S.cab)
     for(let i=0;i<6;i++)b.box(d*(.2+i*.084),2.679,mid,.012,.005,size,0x8f8a77,S.cab)
     b.box(d*.137,2.683,mid,.016,.036,size,0x23282b,S.cab)
-    b.quad([d*.69,2.7,start],[d*.69,2.7,end],[d*1.2,2.42,end],[d*1.2,2.42,start],cream,S.cab)
-    b.box(d*1.19,2.5,mid,.07,.17,size,creamShade,S.cab)
+    b.quad([d*.69,2.7,coving],[d*.69,2.7,end],[d*1.2,2.42,end],[d*1.2,2.42,coving],cream,S.cab)
+    b.box(d*1.19,2.5,(coving+end)/2,.07,.17,end-coving,creamShade,S.cab)
   }
   b.box(0,2.684,mid,.258,.022,size,0x9ba1a3,S.cab)
   b.box(0,2.669,mid,.12,.012,size-.16,0xf7eed9,S.light)

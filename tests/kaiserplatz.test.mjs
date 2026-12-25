@@ -23,5 +23,12 @@ test('The lawn at Kaiserplatz rises gently and stays clear of the tram ring',()=
 test('Lawn and statue are a single small mesh in one landscape tile',()=>{
   assert.equal(mesh.children.length,1)
   assert.ok(geometry.index.count/3<2000)
-  assert.ok(kaiserplatzTile(Math.floor(mesh.position.x/192),Math.floor(mesh.position.z/192)))
+  assert.ok(kaiserplatzTile(mesh.position.x/192,mesh.position.z/192))
+})
+
+test('Vertices are local to the tile and keep the monument in place',()=>{
+  geometry.computeBoundingBox()
+  const {min,max}=geometry.boundingBox.clone().translate(mesh.position)
+  for(const [value,expected] of [[min.x,-729.6],[max.x,-643.7],[min.z,-808.3],[max.z,-749.4]])
+    assert.ok(Math.abs(value-expected)<.01,value+' '+expected)
 })

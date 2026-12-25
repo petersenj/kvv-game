@@ -156,9 +156,9 @@ test('GT red side band continues across sections and the upper doors',()=>{
       car.traverse(child=>{if(child.isMesh&&child.material===mat.main)meshes.push(child)})
       for(const z of [car===train.cars.at(-1)?2.9:1.25,...(car===train.cars[0]&&side===1?[6.9]:[])]){
         const doorway=car===train.cars[0]&&side===1&&z===6.9
-        const lower=doorway?[0x6a,0x75,0x79]:[0xc2,0x1b,0x24]
-        for(const [y,expected] of [[.22,lower],[.32,lower],[.43,[0xc2,0x1b,0x24]],
-          [.55,[0xc2,0x1b,0x24]],[.63,[0xc2,0x1b,0x24]],[.72,[0xff,0xbd,0x05]]]){
+        const lower=doorway?[0x6a,0x75,0x79]:[0xb9,0x14,0x1f]
+        for(const [y,expected] of [[.22,lower],[.32,lower],[.43,[0xb9,0x14,0x1f]],
+          [.55,[0xb9,0x14,0x1f]],[.63,[0xb9,0x14,0x1f]],[.72,[0xff,0xae,0x08]]]){
           const origin=new T.Vector3(side*3,y,z).applyMatrix4(car.matrixWorld)
           const direction=new T.Vector3(-side,0,0).transformDirection(car.matrixWorld)
           expectColor(color(meshes,origin,direction),expected,`${id}, traffic=${traffic}, section=${train.cars.indexOf(car)}, side=${side}, z=${z}, y=${y}`)
@@ -175,11 +175,11 @@ test('GT red side band continues across sections and the upper doors',()=>{
           for(const y of [.43,.55,.63]){
             const origin=new T.Vector3(1,y,0).applyMatrix4(leaf.matrixWorld)
             const direction=new T.Vector3(-1,0,0).transformDirection(leaf.matrixWorld)
-            expectColor(color(meshes,origin,direction),[0xc2,0x1b,0x24],`${id}, openness=${openness}, y=${y}`)
+            expectColor(color(meshes,origin,direction),[0xb9,0x14,0x1f],`${id}, openness=${openness}, y=${y}`)
           }
           const origin=new T.Vector3(1,.974,0).applyMatrix4(leaf.matrixWorld)
           const direction=new T.Vector3(-1,0,0).transformDirection(leaf.matrixWorld)
-          expectColor(color(meshes,origin,direction),[0xff,0xbd,0x05],`${id}, door panel`)
+          expectColor(color(meshes,origin,direction),[0xff,0xae,0x08],`${id}, door panel`)
           for(const mesh of meshes){
             mesh.geometry.computeBoundingBox()
             assert.ok(mesh.geometry.boundingBox.min.y>=.42,`${id} door extends below floor`)
@@ -438,7 +438,7 @@ test('GT6 and GT8 windows have openings through the body on both sides',()=>{
       const pillar=hits(train.cars[0],side,3.99).find(hit=>hit.object.material===mat.main)
       assert.ok(pillar,`${id} window pillar ${side}`)
       const tone=pillar.object.geometry.getAttribute('tone'),vertex=pillar.face.a
-      const color=traffic?[0x17,0x1e,0x23]:[0x08,0x0e,0x15]
+      const color=[0x11,0x17,0x1c]
       assert.ok([tone.getX(vertex),tone.getY(vertex),tone.getZ(vertex)]
         .every((value,i)=>Math.abs(value-color[i]/255)<1e-6),`${id} window pillar color ${side}`)
     }

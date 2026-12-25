@@ -161,7 +161,7 @@ test('A reversing train announces the side seen from the cab that opens the door
 })
 
 test('A technical stop with locked doors has no exit instruction',t=>{
-  const sim=from('5 Wende','mu')
+  const sim=from('5 Europaplatz','k37w')
   assert.ok(sim.next.technical)
   const ev=announcement(sim)
   assert.equal(ev.detail,'Europaplatz (Wende)')

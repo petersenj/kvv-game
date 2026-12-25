@@ -23,7 +23,8 @@ const paths=[
   [[-727,-773.6],[-718.1,-773.3],[-711.7,-772.2],[-698.4,-768.1],[-693.1,-766.4],[-683.9,-765],[-678.2,-764.9],
     [-663.4,-767.7],[-658.1,-767.9],[-648.6,-766.4]]
 ]
-export const kaiserplatzTile=(ix,iz)=>ix===-4&&iz===-5
+const tile=[-4,-5],origin=tile.map(i=>i*192)
+export const kaiserplatzTile=(ix,iz)=>ix===tile[0]&&iz===tile[1]
 
 // Height of the lawn against the distance from the centre to the rim.
 const profile=[[0,1.2],[.35,1.14],[.6,.9],[.8,.48],[.93,.15],[1,.03]]
@@ -131,7 +132,7 @@ function pedestal(b){
 export function buildKaiserplatz(mat){
   const root=new Group(),b=new Batch()
   root.name='Kaiserplatz · Kaiser-Wilhelm-Denkmal'
-  root.position.set(centre[0],street,centre[1])
+  root.position.set(origin[0],street,origin[1])
   lawn(b)
   for(const line of paths)path(b,line)
   const figure=new Batch(),top=pedestal(figure),first=figure.p.length
@@ -144,6 +145,11 @@ export function buildKaiserplatz(mat){
   }
   b.attr.push(...figure.attr)
   for(const i of figure.idx)b.idx.push(n+i)
+  // The building fade in landscape.js expects vertices local to the tile.
+  for(let i=0;i<b.p.length;i+=3){
+    b.p[i]+=centre[0]-origin[0]
+    b.p[i+2]+=centre[1]-origin[1]
+  }
   b.mesh(mat.main,root)
   return root
 }

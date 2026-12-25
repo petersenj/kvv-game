@@ -6,6 +6,7 @@ import {designRamp} from './tunnel-grade.js'
 import {fitMarket} from '../stations/tunnel/market-layout.js'
 import {fitYorckPoint} from './yorck.js'
 import {fitRampTracks} from './ramp-tracks.js'
+import {fitMuehlburgerTor} from './muehlburger-tor.js'
 import {tramAnchor,tramContinuation} from '../stations/tram/station-anchors.js'
 import {fitForecourt} from '../stations/hbf/plaza-survey.js'
 import {padEnd} from './track-end.js'
@@ -67,7 +68,7 @@ export function routeEdges(ids,key,selected={},patterns=[]) {
     // The two street platforms have adjoining high and low boarding
     // sections. Follow the actual platform suffix of the service here.
     // Grashofstraße uses a separate pair on the north branch.
-    if(id==='mu'){
+    if(id==='mu'&&!terminalAt(ids,i,patterns[i]||key,selected[i])){
       const pattern=patterns[i]||key,high=platformCode(id,a,b,pattern)?.endsWith('b')
       const north=grashofPlatform(a,b,pattern)
       const toward=b||(north?(a==='k7003'?'eu':'k7003'):a==='k40'||a==='k41'?'eu':'k41')
@@ -316,6 +317,7 @@ export function corridor(service,old,from,active=service.first){
   }
   fitMarket(service,x,z)
   fitYorckPoint(service,x,z,spacing,from)
+  fitMuehlburgerTor(service,x,z,spacing,from)
   const {headings,oneWay}=fitRampTracks(service,x,z,spacing,bed,from)
   const yaw=new Float64Array(n)
   for(let i=0;i<n;i++){
