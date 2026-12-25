@@ -177,6 +177,59 @@ section, shown as a flat white marking. The captions are illustrative.
 At the mapped 2b position the last door of a coupled regional train would be
 about 2 m behind the raised platform, so the game's point is 2.2 m farther on.
 
+## Poststraße–Hauptbahnhof (Vorplatz)–Ebertstraße/Albtalbahnhof
+
+All platforms were checked against live OpenStreetMap data retrieved on
+25 December 2026. No Ne 5 board was found on this stretch. Uncaptioned Sh 7
+boards are shared by all units.
+
+| Station | Platform | Position |
+| --- | --- | --- |
+| Poststraße | 1, westbound | Estimated |
+| Poststraße | 2, eastbound | Estimated |
+| Hauptbahnhof (Vorplatz) | 21, eastbound | [Stop position](https://www.openstreetmap.org/node/655291808) |
+| Hauptbahnhof (Vorplatz) | 22, eastbound | [Stop position](https://www.openstreetmap.org/node/655291807) |
+| Hauptbahnhof (Vorplatz) | 23, westbound | [Uncaptioned](https://www.openstreetmap.org/node/11256026271) |
+| Hauptbahnhof (Vorplatz) | 24, westbound | [Bahn](https://www.openstreetmap.org/node/3506003053) |
+| Ebertstraße | 1, westbound | Estimated |
+| Ebertstraße | 2, eastbound | Estimated |
+| Albtalbahnhof | 1, southbound | [1](https://www.openstreetmap.org/node/3476862570), [2](https://www.openstreetmap.org/node/3476862567) |
+| Albtalbahnhof | 2, northbound | [Uncaptioned](https://www.openstreetmap.org/node/13026610780) |
+| Albtalbahnhof | 3, southbound | [1](https://www.openstreetmap.org/node/4573739629), [2](https://www.openstreetmap.org/node/13026610778) |
+| Albtalbahnhof | 4, northbound | [Uncaptioned](https://www.openstreetmap.org/node/13026610779) |
+
+Poststraße and Ebertstraße use the simulated signal at the far end of the
+platform, as specified by the placement rule:
+
+- The two stop positions at Poststraße are tagged for both trams and trains.
+  They lie at or a few metres beyond the platform ends, which supports
+  stopping at the far end.
+- The two stop positions at Ebertstraße lie near the middle of the platforms
+  and are treated as generic. They are not used.
+
+Platform 2 at Poststraße is full width only along its fence. Its western part
+is a kerb level with the adjoining street. It still counts as part of the
+platform, so coupled trains open all their doors there.
+
+No board is mapped on tracks 21 and 22 of the Vorplatz. Trains of any length
+stop with the nose at the stop position, shown as a flat white H marking. Its
+appearance is illustrative. On tracks 23 and 24, the corresponding stop
+positions lie within five metres of the mapped boards. The raised sections on
+tracks 22 and 23 are placed at the first two doors of a NET 2012 at these
+targets; their exact real location is still unknown.
+
+The boards at Albtalbahnhof are dwarf signs to the left of the track, between
+the two rails of each pair. Only the board for two units on track 1 has a
+mapped caption. The other numbers come from the `ref` tags of the boards and
+their appearance is inferred. The southbound boards mapped on tracks 2 and 4
+are not used, as no service runs south there.
+
+The northern end of platform 1 follows its mapped outline. Its ramp is
+shortened to about two metres, so all doors of a single regional unit open at
+board 1. At board 2, the last door of a coupled ET 2010 is still beyond the
+level part of the platform and stays closed. Doors at all other stopping
+targets on this stretch open completely.
+
 ## Line 1: Mühlburger Tor (Grashofstraße)–Neureut-Heide
 
 Both directions were checked against the Karlsruhe OSM extract dated

@@ -5,6 +5,7 @@ import {tunnelPaths,straightenHall} from './tunnel-alignment.js'
 import {designRamp} from './tunnel-grade.js'
 import {fitMarket} from '../stations/tunnel/market-layout.js'
 import {fitYorckPoint} from './yorck.js'
+import {fitHbfApproach} from './hbf-approach.js'
 import {tramAnchor,tramContinuation} from '../stations/tram/station-anchors.js'
 import {fitForecourt} from '../stations/hbf/plaza-survey.js'
 import {padEnd} from './track-end.js'
@@ -315,6 +316,7 @@ export function corridor(service,old,from,active=service.first){
   }
   fitMarket(service,x,z)
   fitYorckPoint(service,x,z,spacing,from)
+  fitHbfApproach(service,x,z,spacing,bed,from)
   const yaw=new Float64Array(n)
   for(let i=0;i<n;i++){
     const l=Math.max(0,i-2),r=Math.min(n-1,i+2)

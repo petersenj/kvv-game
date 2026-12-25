@@ -103,7 +103,8 @@ function surface(plan,track,stop){
     const start=p.signOnly?minZ:minZ-p.frontRamp
     const at=(z,r)=>{
       const f=track.frame(stop.pos-z)
-      let x=p.at(r)
+      // A platform can taper to its kerb before the last doors.
+      let x=p.at(p.depth&&r>edge?Math.min(r,edge+p.depth(z)):r)
       if(p.fit)x=p.fit(x,z)
       if(profiles.separation && x<-profiles.separation*.5)x+=profiles.separation-2*f.offset
       return point(f,x)

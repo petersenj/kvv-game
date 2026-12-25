@@ -11,6 +11,7 @@ import {regionalLengths,regionalPitch} from '../src/vehicles/models/et-2010.js'
 import {departures,boardingChoice} from '../src/ui/visits.js'
 import {Track} from '../src/simulation/simulation.js'
 import {stationDiagram} from '../src/ui/map/map-station.js'
+import {stopTarget} from '../src/simulation/boarding.js'
 
 const refs=[21,22,23,24]
 const close=(a,b)=>Math.abs(a-b)<.00001
@@ -56,7 +57,7 @@ test('Four forecourt outlines and elevations agree with the 3D surfaces and stat
 test('The first two tram doors open at the 34 cm plates, the other doors at the original 15 cm kerbs',()=>{
   for(const {track,stop,ref,key} of approaches()){
     for(const [i,d] of doorCenters.entries()){
-      const [x,,z]=track.at(stop.pos-d,1.9)
+      const [x,,z]=track.at(stopTarget(track,stop)-d,1.9)
       const [u,v]=toPlan([x,z])
       const target=i<2&&(ref===22||ref===23)?.34:.15
       assert.ok(close(plazaLevel(ref,u)-plazaRail,target),key+' door '+i)

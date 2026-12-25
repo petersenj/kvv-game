@@ -36,8 +36,9 @@ export function trackStopMarkers(root,frame,markings){
 }
 
 // Painted on the surface between the rails, without the tunnel plates' tilt.
-export function flatStopMarkers(root,track,stop,marks){
-  if(!marks.length)return
+// Above paved track at .041 m, but below the rail heads at .063 m.
+export function flatStopMarkers(root,track,stop,marks,lift=.05){
+  if(!marks?.length)return
   const frame=stationFrame(track,stop)
   for(const {id,text,offset,lateral,yaw} of marks){
     const map=canvas(512,256,g=>{
@@ -46,8 +47,7 @@ export function flatStopMarkers(root,track,stop,marks){
       g.font='bold 190px Arial';g.fillText(text,256,136)
     })
     const p=frame.project(lateral,-offset,yaw)
-    // Above paved track at .041 m, but below the rail heads at .063 m.
-    const marker=decal(root,map,[p.x,p.y+.05,p.z],1,.5,p.yaw,-Math.PI/2+(yaw?-p.pitch:p.pitch),false)
+    const marker=decal(root,map,[p.x,p.y+lift,p.z],1,.5,p.yaw,-Math.PI/2+(yaw?-p.pitch:p.pitch),false)
     marker.material.side=T.FrontSide
     marker.name=text
     marker.userData.sourceId=id

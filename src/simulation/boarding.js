@@ -19,7 +19,7 @@ const s1Boards=new Set(['k1103','k1104','k1105','k1106','k1110','k1111','k1114',
   '08215:1156','08215:1157'])
 const reviewedBoards=new Set([
   'go','k3','du','kr','ka','py','et','ko','eu','mu','k13',
-  'k7003','k5','k8','k12','k7009','k40','k602',
+  'k7003','k5','k8','k12','k7009','k40','k602','k89','k91','k98','k1201',
   '08121:31002','08121:31001','08121:31003','08121:31004','08121:31501',
   'k231','k3102','k233','k3301','k3013','08215:1902','08215:1903',
   '08215:32030','08215:32031','08215:1906','08215:32033','08215:32704','08215:32743',
@@ -35,6 +35,10 @@ const reviewedBoards=new Set([
 // of one long platform; the platform of the service decides, not the vehicle.
 // The IDs are mapped OSM nodes, not inferred positions.
 const surveyedBoards={
+  'k89':[{single:655291808,coupled:655291808},{single:655291807,coupled:655291807},
+    {single:11256026271,coupled:11256026271},{single:3506003053,coupled:3506003053}],
+  'k1201':[{single:3476862570,coupled:3476862567},{single:13026610780,coupled:13026610780},
+    {single:4573739629,coupled:13026610778},{single:13026610779,coupled:13026610779}],
   'go':[{single:3547526591,coupled:3547526694,byVehicle:true},
     {single:4109319608,coupled:13263987748,byVehicle:true}],
   'k3':[{single:13263981899,coupled:13263981899},

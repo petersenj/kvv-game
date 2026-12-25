@@ -373,6 +373,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
   const approachX=(x,z)=>{
     const p=layout.bounds?.(1)
     if(!p)return x
+    if(p.reach)x=Math.min(x,p.reach(z))
     for(const [v,r,d] of p.obstacles)if(Math.abs(z-v)<r+.42&&d<p.width){
       x=Math.min(x,Math.max(p.edge+.46,p.outer-d-.35))
     }

@@ -59,7 +59,7 @@ export function plazaLegs({ref,east},connect){
   const west=[stop,...survey.tracks[ref].filter(a=>a[0]<u).reverse()]
   const eastEnd=[stop,...survey.tracks[ref].filter(a=>a[0]>u)]
   if(ref<=22)west.push([-132,-49.1])
-  if(ref===22)eastEnd.push([111.7,-9.12])
+  if(ref===22)eastEnd.push([111.93,-8.68])
   for(const name of ['k91','k1201'])connect(name,west.map(fromPlan),p=>toPlan(p)[0]<-147)
   for(const name of ['k98','k84'])connect(name,eastEnd.map(fromPlan),p=>toPlan(p)[0]>132)
 }

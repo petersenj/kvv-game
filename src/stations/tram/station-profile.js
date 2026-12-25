@@ -17,6 +17,7 @@ import { crossoverSite } from './station-crossovers.js'
 import { pyramidWall } from '../tunnel/station-tunnel-plan.js'
 import { biomeAt } from '../../network/network.js'
 import { tramStopBoards } from '../../data/tram-stop-boards.js'
+import { poststrasseLayout } from './station-poststrasse.js'
 import { reliefDrop } from '../../world/terrain/relief.js'
 import { clamp, smooth } from '../../shared/math.js'
 
@@ -474,6 +475,7 @@ export function stationProfiles(track,stop,regional) {
     active.lamps=[9.42,32.96,56.84]
     active.poleX=3.102
   }
+  if(stop.id==='k98')poststrasseLayout(track,stop,platforms,locate)
   if(stop.id==='k80')kronenLayout(track,stop,active,platforms,(x,z)=>locate(track,stop,x,z))
   if(stop.id==='08215:32704')friedrichstalLayout(track,stop,active,platforms)
   if(stop.id==='k107')rheinbergLayout(track,stop,active,platforms,ranked,

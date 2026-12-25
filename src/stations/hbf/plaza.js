@@ -13,6 +13,8 @@ import { plazaOrigin,plazaSurvey,plazaYaw,localZ,toPlan } from './plaza-survey.j
 import { plazaSections,plazaRail,plazaKerb,plazaLevel,plazaSurface } from './plaza-platforms.js'
 import { plazaPlatform } from './plaza-platform-geometry.js'
 import { stationFrame } from '../station-geometry.js'
+import { flatStopMarkers } from '../station.js'
+import { stopBoardSources,stopTarget } from '../../simulation/boarding.js'
 import { place } from '../../rendering/geometry.js'
 
 // The four paved tram tracks run across the north forecourt. All dimensions
@@ -59,7 +61,7 @@ const plateMat=mat=>new T.ShaderMaterial({
   `)
 })
 function runningWay(b,ref){
-  const left=ref<=22?-119:-128,right=ref===24?34:ref===22?91:112
+  const left=ref<=22?-119:-128,right=ref===24?34:113
   const p=(u,v,h)=>[u,h,localZ(ref,u)+v]
   const strip=(x,u,v,w,y,col,m)=>b.quad(p(x,v,y),p(u,v,y),p(u,w,y),p(x,w,y),col,m)
   for(let x=left;x<right;x+=2){
@@ -193,6 +195,9 @@ function lamps(b){
     }
   }
 }
+// Distance along the direction of travel of the other trams at a stand:
+// the stop positions on 21 and 22, the stopping boards on 23 and 24.
+const waitingAt={21:-10.5,22:-7.7,23:81,24:81.1}
 export function buildPlazaStop(track,stop,mat){
   const root=new T.Group(),b=new Batch(),glass=new Batch(),floor=new Batch()
   const signs=makeSigns(root),ref=Number(stop?.railRef||0)
@@ -253,8 +258,15 @@ export function buildPlazaStop(track,stop,mat){
     const {x,z}=track.frame(stop.pos)
     const [u]=toPlan([x,z])
     const maxZ=ref<=22?u-rows[0][0]:rows.at(-1)[0]-u
+    // Up to the level section short of the front ramp.
+    const minZ=3.5-(ref<=22?rows.at(-1)[0]-u:u-rows[0][0])
+    const markers=place(new T.Group(),track,stop.pos)
+    markers.rotation.x=0
+    // The paving of the square lies .058 m above the general track datum.
+    flatStopMarkers(markers,track,stop,stopBoardSources(track,stop)?.ground,.066)
+    root.updateMatrixWorld();root.attach(markers)
     people=crowd(waiting,mat,stop,doors,[],{
-      minZ:-10,maxZ,project:frame.project,doorOffsets:getDoorOffsets,...entrance(track.route),
+      minZ,maxZ,project:frame.project,doorOffsets:getDoorOffsets,...entrance(track.route),
       at:(x,dir)=>dir>0?2.12+(x-2.5)*.615:(ref===21||ref===24?-3.15:-6.18)+(x-3)*.51
     })
     root.updateMatrixWorld();root.attach(waiting)
@@ -276,7 +288,7 @@ export function buildPlazaStop(track,stop,mat){
     pedestrians.userData.update(sim)
     const seconds=Math.floor(timetableTime(sim))
     if(seconds!==tick){tick=seconds;stationClock(tick,clock)}
-    const passed=!!stop&&sim.s>stop.pos+8,now=Math.floor(seconds/60)
+    const passed=!!stop&&sim.s>stopTarget(sim.track,stop)+8,now=Math.floor(seconds/60)
     if(now!==minute||service!==sim.service||passed!==departed){
       updateBoards(sim)
       minute=now;service=sim.service;departed=passed
@@ -291,7 +303,7 @@ export function buildPlazaStop(track,stop,mat){
         visit.cycle=cycle;visit.offset=offset
       }
       const t=elapsed%87-19
-      const origin=east?-21:63
+      const origin=waitingAt[r]
       const dx=t<0?-.44*t*t:t<17?0:.41*(t-17)**2
       const u=east?origin+dx:-origin-dx
       vehicle.group.visible=u>-112&&u<76&&(!stop||Math.abs(sim.s-stop.pos)<239)
