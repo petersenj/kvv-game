@@ -1,10 +1,17 @@
 import {S} from '../../rendering/geometry.js'
 import {kerb,narrow,platformDepth,wideFrom} from '../../world/roads/poststrasse.js'
 
+// © OpenStreetMap contributors, 2026-12-25, ODbL 1.0 (node 1534526087)
+const signals={1:[329.1,926],2:[407.6,899.39]}
+
 // Platform 2 has room to wait only along its fence. The western part is a
 // plain kerb, level with the street behind it, and the doors open there too.
 // Keep the full length for boarding and shorten the furnished platform.
 export function poststrasseLayout(track,stop,platforms,locate){
+  // The departure signal stands ahead of the cab at the stop position: signal
+  // 155 as mapped on platform 2, estimated on platform 1.
+  const active=platforms.find(p=>p.active),site=active&&signals[active.ref]
+  if(site)active.signalZ=locate(track,stop,...site).along
   const p=platforms.find(p=>p.ref==='2')
   if(!p)return
   const [[a,c],[u,v]]=kerb

@@ -185,8 +185,8 @@ boards are shared by all units.
 
 | Station | Platform | Position |
 | --- | --- | --- |
-| Poststraße | 1, westbound | Estimated |
-| Poststraße | 2, eastbound | Estimated |
+| Poststraße | 1, westbound | [Stop position](https://www.openstreetmap.org/node/1633042846) |
+| Poststraße | 2, eastbound | [Stop position](https://www.openstreetmap.org/node/1633042885) |
 | Hauptbahnhof (Vorplatz) | 21, eastbound | [Stop position](https://www.openstreetmap.org/node/655291808) |
 | Hauptbahnhof (Vorplatz) | 22, eastbound | [Stop position](https://www.openstreetmap.org/node/655291807) |
 | Hauptbahnhof (Vorplatz) | 23, westbound | [Uncaptioned](https://www.openstreetmap.org/node/11256026271) |
@@ -198,10 +198,12 @@ boards are shared by all units.
 | Albtalbahnhof | 3, southbound | [1](https://www.openstreetmap.org/node/4573739629), [2](https://www.openstreetmap.org/node/13026610778) |
 | Albtalbahnhof | 4, northbound | [Uncaptioned](https://www.openstreetmap.org/node/13026610779) |
 
-Poststraße uses the simulated signal at the far end of the platform, as
-specified by the placement rule. Its two stop positions are tagged for both
-trams and trains. They lie at or a few metres beyond the platform ends, which
-supports stopping at the far end.
+The two stop positions at Poststraße are confirmed by local observation and
+apply to trams and light rail alike; their category was corrected in
+OpenStreetMap on 25 December 2026. Trains of any length stop with the nose
+there, shown as a flat white H marking whose appearance is illustrative. The
+westbound position lies a few metres beyond the end of platform 1, but all
+doors still open at the platform.
 
 The stop positions at Ebertstraße were corrected in OpenStreetMap on
 25 December 2026 to match the ground markings. Westbound trams stop about 45 m

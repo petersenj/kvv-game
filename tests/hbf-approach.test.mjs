@@ -70,6 +70,7 @@ test('A late change of route keeps the train in place and returns to the mapped 
 
 test('Trains stop at the mapped boards, stop positions and platform ends',()=>{
   const boards={21:[655291808],22:[655291807],23:[11256026271],24:[3506003053]}
+  const post={1:[1633042846],2:[1633042885]}
   const ebert={1:[25033878],2:[660327501]}
   const albtal={1:[3476862570,3476862567],2:[13026610780],3:[4573739629,13026610778],4:[13026610779]}
   const sites=new Map([...signalTiles().values()].flat().map(site=>[site.id,site]))
@@ -78,17 +79,12 @@ test('Trains stop at the mapped boards, stop positions and platform ends',()=>{
     const target=stopTarget(track,stop),sources=stopBoardSources(track,stop)
     const nose=track.frame(target),centers=doorCentersFor(track.route)
     const expected=stop.id==='k89'?boards[stop.railRef]:stop.id==='k1201'?albtal[stop.platformCode]:
-      stop.id==='k91'?ebert[stop.platformCode]:null
+      stop.id==='k91'?ebert[stop.platformCode]:post[stop.platformCode]
     const mask=releaseAt(track,stop,target,centers,1)
     // At the board for two units on track 1, the last door of a coupled
     // ET 2010 stands beyond the mapped northern end of the platform.
     const missing=stop.id==='k1201'&&stop.platformCode==='1'&&centers.length===8?1:0
     assert.equal(mask,2**(centers.length-missing)-1,name+' doors at '+stop.id)
-    if(!expected){
-      assert.equal(sources,null)
-      assert.ok(target>stop.pos+12,name+' '+stop.id)
-      continue
-    }
     const source=coupledVehicle(track.route)?sources.coupled:sources.single
     assert.equal(source.id,coupledVehicle(track.route)?expected.at(-1):expected[0],name+' '+stop.id)
     used.add(source.id)
@@ -98,7 +94,7 @@ test('Trains stop at the mapped boards, stop positions and platform ends',()=>{
     assert.ok(Math.abs(ahead-stopBoardLead)<.1,name+' '+ahead)
     assert.ok(signalAlignment(track)(site),name+' board hidden: '+source.id)
   }
-  assert.equal(used.size,12)
+  assert.equal(used.size,14)
 })
 
 test('The footpath below Ebertstraße leaves the carriageways and the tram tracks level',()=>{

@@ -35,6 +35,7 @@ const reviewedBoards=new Set([
 // of one long platform; the platform of the service decides, not the vehicle.
 // The IDs are mapped OSM nodes, not inferred positions.
 const surveyedBoards={
+  'k98':[{single:1633042846,coupled:1633042846},{single:1633042885,coupled:1633042885}],
   'k89':[{single:655291808,coupled:655291808},{single:655291807,coupled:655291807},
     {single:11256026271,coupled:11256026271},{single:3506003053,coupled:3506003053}],
   'k91':[{single:25033878,coupled:25033878,marks:[3016662818]},

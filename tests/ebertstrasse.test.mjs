@@ -1,12 +1,14 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {DoubleSide,Group,MeshBasicMaterial,Raycaster,Vector3} from 'three'
+import {Batch} from '../src/rendering/geometry.js'
 import {lines,route} from '../src/network/network.js'
 import {Track} from '../src/track/track.js'
 import {stationProfiles} from '../src/stations/tram/station-profile.js'
 import {stopTarget,stopBoardSources} from '../src/simulation/boarding.js'
 import {vehicleLength} from '../src/vehicles/vehicle-layout.js'
 import {roadTunnels,crossingProfile} from '../src/world/roads/road-tunnels-profile.js'
-import {ebertOpenings,ebertStairsCut,fitEbertRoad,flatEbertStairs} from '../src/world/roads/ebert-stairs.js'
+import {addEbertStairs,ebertOpenings,ebertStairsCut,fitEbertRoad,flatEbertStairs} from '../src/world/roads/ebert-stairs.js'
 
 const services=lines.flatMap((_,i)=>[false,true].map(reverse=>route(i,reverse)))
   .filter(r=>r.stops.some(s=>s.id==='k91'))
@@ -71,6 +73,26 @@ test('the stairs are open from above and lead into the passage',()=>{
     }
   }
   assert.ok(Math.abs(width-2*1.84)<.01,width)
+})
+
+test('paving or stairs replace every terrain cell removed at the stairs',()=>{
+  const n=97,cut=ebertStairsCut({x:-384,z:960},n,null),b=new Batch()
+  addEbertStairs({ix:-2,iz:5,b})
+  const group=new Group();b.mesh(new MeshBasicMaterial({side:DoubleSide}),group)
+  group.updateMatrixWorld(true)
+  const ray=new Raycaster(),down=new Vector3(0,-1,0)
+  let cells=0
+  for(let i=0;i<cut.length;i++){
+    if(!cut[i])continue
+    cells++
+    const j=(i>>1)%n,k=Math.floor((i>>1)/n)
+    for(const [u,v] of [[.02,.02],[.94,.02],[.02,.94],[.33,.33],[.48,.48]]){
+      const x=2*(j+(i&1?1-u:u)),z=2*(k+(i&1?1-v:v))
+      ray.set(new Vector3(x,5,z),down)
+      assert.ok(ray.intersectObject(group,true).length,`Gap at ${x-384},${z+960}`)
+    }
+  }
+  assert.ok(cells>30)
 })
 
 test('no carriageway or footpath covers the stairs',()=>{

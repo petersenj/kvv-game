@@ -83,3 +83,11 @@ test('both tracks in Poststraße lie in asphalt',()=>{
     assert.ok(track.bed[600+Math.round(stop.pos+d)]&(16|8192))
   }
 })
+
+test('the departure signal stands just ahead of the cab at Poststraße',()=>{
+  for(const {r,track,stop} of services){
+    const {active}=stationProfiles(track,stop,false)
+    const ahead=-active.signalZ-(stopTarget(track,stop)-stop.pos)
+    assert.ok(ahead>.8&&ahead<2.5,`${r.name} ${active.ref}: ${ahead}`)
+  }
+})

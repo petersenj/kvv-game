@@ -167,7 +167,8 @@ export function buildStation(track,stop,mat,trainTrack=track) {
   const hidesBoard=['go','k7','k7n'].includes(stop.id)&&sources?.sites.some(site=>
     Math.abs(signalZ+site.offset+stopBoardLead-3)<5)
   if(!bay?.arrival&&!active.signOnly&&!hidesBoard&&!(sources?.single?.flags&tramMainSignal)){
-    b.box(signalX,1.62,signalZ,.115,2.65,.115,steel,S.steel)
+    // Down to the rails: the post may stand on or beyond a platform ramp.
+    b.box(signalX,1.47,signalZ,.115,2.95,.115,steel,S.steel)
     b.box(signalX,2.91,signalZ,.433,.72,.272,0x141b1f)
     b.bar([signalX,2.768,signalZ+.15],[signalX,2.768,signalZ+.17],.121,0x50ffab,S.light,16)
     b.bar([signalX,3.033,signalZ+.15],[signalX,3.033,signalZ+.17],.121,0x361921,S.rubber,16)
