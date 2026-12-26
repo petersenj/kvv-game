@@ -188,7 +188,7 @@ export function menus(api){
       <button class="confirm" id="return">${icon('swap')} ${sim.here.loop?.length?'Rückfahrt über Wendeschleife':'Rückfahrt'}</button><button id="choose">Andere Strecke</button>`)
     $('return').onclick=()=>api.start(sim.service.custom?
       plannedService(shortestPath(sim.here.id,sim.service.ids[sim.service.first])):
-      makeService(returnPath(sim.service.ids,sim.service.key),sim.service.key,0,!sim.service.reverse),sim.free,0,undefined,sim.here.loop)
+      makeService(returnPath(sim.service.ids,sim.service.key),sim.service.key,0,!sim.service.reverse,{},[],sim.service.vehicle),sim.free,0,undefined,sim.here.loop)
     $('choose').onclick=()=>routes()
     $('dismiss').hidden=true
   }

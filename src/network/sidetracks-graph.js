@@ -26,9 +26,10 @@ function friedrichstalRail(path,ref){
 }
 
 // Moltkestraße runs on asphalt through the Kußmaulstraße platforms. OSM tags
-// embedded rails on the road sections at both ends, but not in between.
+// embedded rails on the road sections at both ends, but not in between. The
+// same applies to Poststraße, from the square to Ettlinger Straße.
 function streetRail(path){
-  const inside=(x,z)=>x>-2153.5&&x<-2072&&z>-1546&&z<-1493.5
+  const inside=(x,z)=>x>-2153.5&&x<-2072&&z>-1546&&z<-1493.5||x>277&&x<424.5&&z>887&&z<951
   const scale=data.scale
   let x=path[1],z=path[2]
   if(!(path[0]&1)||!inside(x/scale,z/scale))return path

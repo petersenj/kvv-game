@@ -106,7 +106,7 @@ export function albtalProfiles(track,stop){
   // island the two lengths differ by up to three metres in track space.
   const ends=[null]
   for(let i=1;i<=4;i++){
-    const north=[0,1049.43,1049.11,1049.48,1049.86][i]
+    const north=[0,1048.4,1049.11,1049.48,1049.86][i]
     const j=cache.findIndex(q=>(q[i].z-north)*axis>=0)
     const a=cache[j-1][i],b=cache[j][i],t=(north-a.z)/(b.z-a.z)
     const target=a.distance+t*(b.distance-a.distance)+axis*length
@@ -131,7 +131,11 @@ export function albtalProfiles(track,stop){
     const width=island?4.45:i===1?3.725:2.26,outer=edge+width
     const at=x=>origin(i)+d*x
     const [start,end]=ends[i],[farStart,farEnd]=island?ends[5-i]:ends[i]
-    const frontRamp=3.12+Math.abs(farStart-start)/2,backRamp=3.12+Math.abs(farEnd-end)/2
+    // At the board for a single unit on track 1 its last door stands two
+    // metres short of the mapped northern end. The ramp there is shorter.
+    const steep=i===1?1.1:0
+    const frontRamp=3.12+Math.abs(farStart-start)/2-(south?0:steep)
+    const backRamp=3.12+Math.abs(farEnd-end)/2-(south?steep:0)
     const minZ=(start+farStart)/2+frontRamp,maxZ=(end+farEnd)/2-backRamp
     const height=z=>level-(level+.128)*clamp(Math.max((minZ-z)/frontRamp,(z-maxZ)/backRamp),0,1)
     const fit=(x,z)=>{

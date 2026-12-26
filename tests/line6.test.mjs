@@ -14,7 +14,7 @@ test('Line 6 uses the two-cab train at every stop and after changing ends',()=>{
     assert.deepEqual(doorCentersFor(service),dualDoors)
     for(const stop of service.stops){
       sim.current=stop.index
-      sim.s=stop.pos
+      sim.s=sim.stopTarget(stop)
       assert.equal(sim.doorMask,0b1111,stop.name)
     }
     const terminus=sim.here.id

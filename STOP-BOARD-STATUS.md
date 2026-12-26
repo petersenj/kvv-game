@@ -96,6 +96,18 @@ Both positions are shown as track-centre ground markings: NF for trams and
 2S for regional vehicles, inclined 45 degrees towards approaching trains.
 Their lettering follows the user's observation; the appearance is an estimate.
 
+## Augartenstraße
+
+Trams and light rail have separate stop positions in OpenStreetMap, checked
+against live data on 26 December 2026. Low-floor trams stop at the 34 cm
+platform, light rail at the 55 cm section beyond it. All doors open for trains
+of every length. The NF and 2S ground markings are illustrative.
+
+| Platform | Low-floor (NF) | Light rail (2S) |
+| --- | --- | --- |
+| 1, southbound | [12529534380](https://www.openstreetmap.org/node/12529534380) | [7683568908](https://www.openstreetmap.org/node/7683568908) |
+| 2, northbound | [12529534379](https://www.openstreetmap.org/node/12529534379) | [7683568910](https://www.openstreetmap.org/node/7683568910) |
+
 ## Other underground stations
 
 The Karlsruhe OSM extract dated 19 December 2026 provides separate low-floor
@@ -123,13 +135,22 @@ Kronenplatz their extent is estimated from the two stopping positions.
 At Europaplatz westbound, the regional front door is on the transition into
 the mapped raised section in the model.
 
-Marktplatz Pyramide's terminal track 5 has a regional stop-position node
+Bidirectional vehicles with doors on both sides that terminate at Marktplatz
+Pyramide from the south use track 5, and their return trips start there.
+Vehicles with doors on the right only (GT6-70D/N and GT8-70D/N) arrive on
+track 4 and start again from track 3. Track 5 has a regional stop-position node
 [9332104959](https://www.openstreetmap.org/node/9332104959); no separate
-low-floor position was found. The game places a 2S marking there. At this
-target the model does not fit every door of a coupled ET 2010 on the bay
-platform, so those doors remain disabled. The model's bay tracks also differ
-between travel directions, causing a visible shift at one end of a coupled
-train when it reverses.
+low-floor position was found. The game places a 2S marking there and uses it
+for single units and low-floor trams. Coupled trains draw up to about two
+metres before the buffer, so that the whole train stands at the platform and stays there when it
+changes direction. An H board at the southern entrance marks where the leading
+cab of a departing train may stand at most. Its existence follows local
+observation; its exact position and appearance are estimated.
+
+The hall of track 5 ends at the mapped northern edge of the platform, just
+behind the buffer. The platform ends at its mapped southern edge, where the track
+begins its curve towards track 4. The curve follows the mapped rails; the
+portal around it is an estimate.
 
 ## Gottesauer Platz
 
@@ -176,6 +197,67 @@ section, shown as a flat white marking. The captions are illustrative.
 
 At the mapped 2b position the last door of a coupled regional train would be
 about 2 m behind the raised platform, so the game's point is 2.2 m farther on.
+
+## Poststraße–Hauptbahnhof (Vorplatz)–Ebertstraße/Albtalbahnhof
+
+All platforms were checked against live OpenStreetMap data retrieved on
+25 December 2026. No Ne 5 board was found on this stretch. Uncaptioned Sh 7
+boards are shared by all units.
+
+| Station | Platform | Position |
+| --- | --- | --- |
+| Poststraße | 1, westbound | [Stop position](https://www.openstreetmap.org/node/1633042846) |
+| Poststraße | 2, eastbound | [Stop position](https://www.openstreetmap.org/node/1633042885) |
+| Hauptbahnhof (Vorplatz) | 21, eastbound | [Stop position](https://www.openstreetmap.org/node/655291808) |
+| Hauptbahnhof (Vorplatz) | 22, eastbound | [Stop position](https://www.openstreetmap.org/node/655291807) |
+| Hauptbahnhof (Vorplatz) | 23, westbound | [Uncaptioned](https://www.openstreetmap.org/node/11256026271) |
+| Hauptbahnhof (Vorplatz) | 24, westbound | [Bahn](https://www.openstreetmap.org/node/3506003053) |
+| Ebertstraße | 1, westbound | [Stop position](https://www.openstreetmap.org/node/25033878) |
+| Ebertstraße | 2, eastbound | [Stop position](https://www.openstreetmap.org/node/660327501) |
+| Albtalbahnhof | 1, southbound | [1](https://www.openstreetmap.org/node/3476862570), [2](https://www.openstreetmap.org/node/3476862567) |
+| Albtalbahnhof | 2, northbound | [Uncaptioned](https://www.openstreetmap.org/node/13026610780) |
+| Albtalbahnhof | 3, southbound | [1](https://www.openstreetmap.org/node/4573739629), [2](https://www.openstreetmap.org/node/13026610778) |
+| Albtalbahnhof | 4, northbound | [Uncaptioned](https://www.openstreetmap.org/node/13026610779) |
+
+The two stop positions at Poststraße are confirmed by local observation and
+apply to trams and light rail alike; their category was corrected in
+OpenStreetMap on 25 December 2026. Trains of any length stop with the nose
+there, shown as a flat white H marking whose appearance is illustrative. The
+westbound position lies a few metres beyond the end of platform 1, but all
+doors still open at the platform.
+
+The stop positions at Ebertstraße were corrected in OpenStreetMap on
+25 December 2026 to match the ground markings. Westbound trams stop about 45 m
+before the far end of platform 1, eastbound trams about 7 m before the
+pedestrian crossing. Buses have their own markings at platforms
+[A](https://www.openstreetmap.org/node/3016662818) and
+[B](https://www.openstreetmap.org/node/14521796401), east of the crossing. The
+markings are shown flat on the track; their lettering is illustrative. The same
+position is used for trains of any length. The bus platforms are shown 18 cm
+high, which is an estimate, as no height is mapped.
+
+Platform 2 at Poststraße is full width only along its fence. Its western part
+is a kerb level with the adjoining street. It still counts as part of the
+platform, so coupled trains open all their doors there.
+
+No board is mapped on tracks 21 and 22 of the Vorplatz. Trains of any length
+stop with the nose at the stop position, shown as a flat white H marking. Its
+appearance is illustrative. On tracks 23 and 24, the corresponding stop
+positions lie within five metres of the mapped boards. The raised sections on
+tracks 22 and 23 are placed at the first two doors of a NET 2012 at these
+targets; their exact real location is still unknown.
+
+The boards at Albtalbahnhof are dwarf signs to the left of the track, between
+the two rails of each pair. Only the board for two units on track 1 has a
+mapped caption. The other numbers come from the `ref` tags of the boards and
+their appearance is inferred. The southbound boards mapped on tracks 2 and 4
+are not used, as no service runs south there.
+
+The northern end of platform 1 follows its mapped outline. Its ramp is
+shortened to about two metres, so all doors of a single regional unit open at
+board 1. At board 2, the last door of a coupled ET 2010 is still beyond the
+level part of the platform and stays closed. Doors at all other stopping
+targets on this stretch open completely.
 
 ## Line 1: Mühlburger Tor (Grashofstraße)–Neureut-Heide
 
