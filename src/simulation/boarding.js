@@ -248,6 +248,17 @@ export function estimatedBoardOffset(track,stop,profile){
 export function stopBoardOffset(track,stop,profile){
   if(!reviewedBoards.has(stop.id)||track.route.rail&&s1Boards.has(stop.id)||stop.technical||stop.virtual)return null
   const sources=stopBoardSources(track,stop)
+  if(stop.bay){
+    // The bay has one mapped position, used by low-floor trams as well. Its
+    // offset depends on the vehicle length, which changes on the same Track
+    // when switching to the Sprint, so it stays out of the caches below.
+    const offset=sources?.coupled?.offset
+    if(offset==null)return null
+    const length=vehicleLength(track.route),leaving=stop.index===0
+    // A coupled train needs the whole bay platform. It draws up to the buffer
+    // instead of the mapped position, with its rear at the entrance board.
+    return coupledVehicle(track.route)?bayCoupledOffset(leaving,length):offset+(leaving?length:0)
+  }
   const coupled=sources?.bySection?/b$/i.test(stop.platformCode):
     sources?.byVehicle?!track.route.sprint&&regionalVehicle(track.route):
     coupledVehicle(track.route)&&!(sources?.shortPairUsesSingle&&shortVehicle(track.route))
@@ -255,15 +266,8 @@ export function stopBoardOffset(track,stop,profile){
   let cache=boardCache.get(track)
   if(!cache)boardCache.set(track,cache=new Map())
   if(!cache.has(stop)){
-    // The bay has one mapped position, used by low-floor trams as well.
-    const source=coupled||stop.bay?sources?.coupled:sources?.single
-    const offset=source?.offset
-    // A coupled train needs the whole bay platform. It draws up to the buffer
-    // instead of the mapped position, with its rear at the entrance board.
-    if(stop.bay&&offset!=null&&coupledVehicle(track.route))
-      cache.set(stop,bayCoupledOffset(stop.index===0,vehicleLength(track.route)))
-    else cache.set(stop,offset==null?(stop.bay?null:estimatedBoardOffset(track,stop,profile)):
-      offset+(stop.bay&&stop.index===0?vehicleLength(track.route):0))
+    const offset=(coupled?sources?.coupled:sources?.single)?.offset
+    cache.set(stop,offset??estimatedBoardOffset(track,stop,profile))
   }
   return cache.get(stop)
 }

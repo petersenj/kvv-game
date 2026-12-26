@@ -143,9 +143,10 @@ Vehicles with doors on the right only (GT6-70D/N and GT8-70D/N) arrive on
 track 4 and start again from track 3. Track 5 has a regional stop-position node
 [9332104959](https://www.openstreetmap.org/node/9332104959); no separate
 low-floor position was found. The game places a 2S marking there and uses it
-for single units and low-floor trams. Coupled trains draw up to about two
-metres before the buffer, so that the whole train stands at the platform and stays there when it
-changes direction. An H board at the southern entrance marks where the leading
+for single units, including low-floor trams. Coupled trains, including coupled
+low-floor NET 2012 units, do not use this position. They draw up to about two
+metres before the buffer, so that the whole train stands at the platform and
+stays there when it changes direction. An H board at the southern entrance marks where the leading
 cab of a departing train may stand at most. Its existence follows local
 observation; its exact position and appearance are estimated.
 

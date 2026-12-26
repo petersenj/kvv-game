@@ -94,6 +94,23 @@ test('Pyramide bay uses its mapped regional stop and keeps the stopping offset o
   assert.ok(distance(sim.track.frame(sim.s),rear)<.6)
 })
 
+test('Pyramide bay stop target follows the vehicle length when switching to the Sprint',()=>{
+  for(const id of ['S12','S1','S52']){
+    const sim=new Simulation(makeService(['ko','et','py'],id,1),true)
+    sim.current=2;sim.s=stopTarget(sim.track,sim.service.stops[2])
+    sim.reverse()
+    const {track,here}=sim
+    assert.ok(here.bay&&here.index===0,id)
+    const target=stopTarget(track,here)
+    assert.ok(sim.selectSprint(true))
+    assert.equal(sim.track,track)
+    const mapped=stopBoardSources(track,here).coupled.offset
+    assert.ok(Math.abs(stopTarget(track,here)-here.pos-mapped-20)<.001,id)
+    assert.ok(sim.selectSprint(false))
+    assert.equal(stopTarget(track,here),target,id)
+  }
+})
+
 test('Pyramide bay leaves its platform on the mapped curve towards track 4',()=>{
   // Distance of way 1226629402 from track 4, by metres south of the hall centre.
   for(const [d,gap] of [[30,14.1],[40,14.2],[48,13.4],[57,11.8],[67,9.5],[77,6.9],[87,4.1],[97,1.4]])

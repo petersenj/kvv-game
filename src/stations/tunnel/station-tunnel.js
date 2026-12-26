@@ -60,7 +60,8 @@ function pyramidBay(scene,side){
   const place=(u,h,d)=>[at(u),h,z(d)]
   for(let d=bayEnd;d<half;d++){
     branchTrack(b,place,d,d+1,false,[])
-    const wire=q=>place(r*turnout(q),4.55+.21*(q-bayEnd)/(half-bayEnd),q)
+    // Same height above the rails as the contact wire of the approach.
+    const wire=q=>place(r*turnout(q),4.76+bayDepth*turnout(q),q)
     b.bar(wire(d),wire(d+1),.013,0x7d604b,S.steel,5)
   }
   for(const h of [.62,1.05])b.box(at((wall+edge-.9)*.5),floor+h,z(bayEnd-.12),edge-.9-wall,.045,.045,0x47535d,S.steel)
