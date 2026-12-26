@@ -195,6 +195,27 @@ platform, and doors outside it stay closed. Four nodes at Kolpingplatz tagged
 only `railway:signal:stop=yes` (3781163467 to 3781163470) do not say what kind
 of sign they are and are left out.
 
+## Kronenplatz to Tivoli (street level)
+
+OSM data retrieved on 26 December 2026, with the same terms as above.
+
+| Platform | Board or position |
+| --- | --- |
+| Kronenplatz 3, southbound | [1T](https://www.openstreetmap.org/node/9335649093), moved 2.8 m ahead, coupled trams [2T](https://www.openstreetmap.org/node/9335649092) |
+| Kronenplatz 4, northbound | [Uncaptioned board](https://www.openstreetmap.org/node/9335649094) |
+| Rüppurrer Tor, Rüppurrer Straße southbound | [Position](https://www.openstreetmap.org/node/2509332326) |
+| Rüppurrer Tor, Rüppurrer Straße northbound | [Position](https://www.openstreetmap.org/node/2509332322) |
+| Rüppurrer Tor, Kriegsstraße westbound | [NF](https://www.openstreetmap.org/node/9332297059), [2S](https://www.openstreetmap.org/node/12529534377) |
+| Rüppurrer Tor, Kriegsstraße eastbound | [NF](https://www.openstreetmap.org/node/6775697760), [2S](https://www.openstreetmap.org/node/12529534378) |
+| Werderstraße, southbound | [Position](https://www.openstreetmap.org/node/1633043184) |
+| Werderstraße, northbound | [Position](https://www.openstreetmap.org/node/2023224149) |
+| Tivoli, line 6 (track 3) | [Uncaptioned board](https://www.openstreetmap.org/node/3625848415), left of the track |
+| Tivoli, southbound | [1T](https://www.openstreetmap.org/node/3977833859), coupled trams [2T](https://www.openstreetmap.org/node/3977827952) |
+| Tivoli, northbound | [Uncaptioned board](https://www.openstreetmap.org/node/14341958826) |
+
+At the mapped 1T board of Kronenplatz 3 the last door of a 40 m tram would be
+behind the platform, so the game's board is 2.8 m farther on.
+
 ## Mühlburger Tor (Kaiserallee)
 
 No Sh 7 or Ne 5 board is mapped on the east-west platforms, only stop
