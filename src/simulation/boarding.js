@@ -28,7 +28,7 @@ const reviewedBoards=new Set([
   '08215:214','08215:215','08215:217','08215:218','08215:219','08215:220',
   '08215:1500','08215:1501',
   'k37','k37w','k61','k61e','k62','k62w','k63',
-  'k80','k83','k84','k85','k71','k622','k623',
+  'k80','k83','k84','k85','k71','k621','k622','k623','k624',
   'k41','k1101','k521','k522','k523','k524','k525','k237','k238','k239','k240','k7','k7n',...s1Boards])
 
 // Each pair is a reviewed approach; null means that length needs an estimate.
@@ -89,6 +89,8 @@ const surveyedBoards={
     {single:11288510993,coupled:11288510994,byVehicle:true}],
   'k622':[{single:13343024421,coupled:3506705355},{single:13343024433,coupled:13343024433}],
   'k623':[{single:3656667193,coupled:3656667193},{single:13343024424,coupled:13343024426}],
+  'k621':[{single:6179799541,coupled:6179799551},{single:12695208457,coupled:12695208457}],
+  'k624':[{single:5211213680,coupled:5211213680},{single:13343024434,coupled:13343024434}],
   'k41':[{single:30030050,coupled:12529534387,byVehicle:true},
     {single:1637997552,coupled:12529534386,byVehicle:true},
     {single:1637997565,coupled:1637997565}],

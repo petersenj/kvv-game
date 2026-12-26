@@ -62,6 +62,26 @@ test('Kriegsstraße and Ludwig-Erhard-Allee run in a lawn with paved crossings',
   }
 })
 
+test('the line on to Tullastraße and the one in Philipp-Reis-Straße have two tracks in a lawn',()=>{
+  const pairs=catenaryInventory().spans.filter(s=>s.mode===4&&s.a.form===3&&s.b.form===3)
+  for(const [line,from,to,share] of [['5','k623','k7',.75],['17','k621','k622',.6]])for(const reverse of [false,true]){
+    const track=service(line,reverse),[a,b]=[at(track,from).pos,at(track,to).pos].sort((p,q)=>p-q)
+    let lawn=0,length=0
+    for(let s=a;s<=b;s++){
+      const f=track.frame(s),bed=track.bed[s+600],name=`${line} ${f.x.toFixed()},${f.z.toFixed()}`
+      assert.ok(track.railOffset(s)>1.4,'single track at '+name)
+      // Beyond these the junctions begin.
+      if(line==='5'?f.z< -237:f.x>1240)continue
+      assert.ok(bed&(16|4096|8192),'ballast at '+name)
+      length++
+      if(bed&4096)lawn++
+      if(line==='5'&&f.x<1960||line==='17'&&f.x<925)continue
+      assert.ok(pairs.some(o=>o.drops.some(p=>Math.hypot(p.x-f.x,p.z-f.z)<34)),'no wire at '+name)
+    }
+    assert.ok(lawn>share*length,`${line} ${lawn} of ${length} m`)
+  }
+})
+
 test('the wires between Ebertstraße and Kaiserplatz hang from the houses',()=>{
   const {spans}=catenaryInventory(),own=spans.filter(s=>s.mode===4)
   assert.equal(own.length,walls.spans.length)
@@ -108,7 +128,7 @@ test('the turns at Karlstor and Mathystraße follow the surveyed rails',()=>{
 })
 
 test('every stop on the way has its mapped stopping point within reach of the doors',()=>{
-  const ids=new Set(['k63','k62','k62w','k61','k61e','k37','k37w','k80','k83','k84','k85','k71','k622','k623'])
+  const ids=new Set(['k63','k62','k62w','k61','k61e','k37','k37w','k80','k83','k84','k85','k71','k621','k622','k623','k624'])
   for(const line of ['1 Oberirdisch','2','3','4','5','6','17'])for(const reverse of [false,true]){
     const track=service(line,reverse)
     for(const stop of track.route.stops)if(ids.has(stop.id)){

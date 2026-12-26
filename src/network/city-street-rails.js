@@ -71,6 +71,22 @@ export function cityStreetRail(path,scale){
   return paved||green?[path[0]|(paved?16:4096),...path.slice(1)]:path
 }
 
+// Philipp-Reis-Straße and the line on to Tullastraße. Single OSM ways cover
+// both lawn and roads there, so the surface follows the position along the
+// track instead: [west, east, north, south, flag]. Mapped crossings remain.
+// Read from the same aerial photo.
+const sections=[
+  [895,926,-130,-108,16],[926,1066,-130,-108,4096],[1072,1092,-130,-108,4096],[1107,1142,-130,-108,4096],
+  [1142,1152.5,-125,-100,16],[1152.5,1235,-122,-92,4096],[1205,1235,-147,-127,4096],[1225,1260,-192,-147,16],
+  [1876,1914,5,22,4096],[1938,2299,-70,8,4096],
+  [2300,2385,-132,-89,4096],[2300,2385,-176,-142,4096],[2300,2385,-237.5,-189,4096]
+]
+export function surfaceAt(x,z,flags){
+  if(flags&&!(flags&1)||flags&8192||x<895||x>2385||z<-238||z>22)return flags
+  const part=sections.find(([a,b,c,d])=>x>=a&&x<b&&z>=c&&z<d)
+  return part?flags&~(16|4096)|part[4]:flags
+}
+
 // The survey of the curve off Karlstor (way 822870404) turns by 14° at a
 // single node, which puts a wave into the rail. Spread the change over the
 // nodes around it, for drawing only: speeds are tied to the surveyed spans.

@@ -1,6 +1,6 @@
 // Place the cross-span wires between Ebertstraße and Kaiserplatz and between
 // Durlacher Tor and Poststraße on the
-// facades beside the track, and those of Kriegsstraße on its masts: node scripts/build-wall-anchors.mjs [--check]
+// facades beside the track, and those from Kriegsstraße to Tullastraße on masts: node scripts/build-wall-anchors.mjs [--check]
 //
 // These streets have no mapped catenary masts. The wires
 // hang between the houses. Their exact positions are estimates: every anchor
@@ -172,7 +172,8 @@ const spans=chain.map(({f,a,b,dx,dz})=>{
 // Kriegsstraße is too wide for wires between the houses. Pairs of masts stand
 // beside the track. West of Mendelssohnplatz they were read from the aerial
 // photo DOP20 (LGL Baden-Württemberg, dl-de/by-2-0) to about half a metre.
-// Farther east they are OSM nodes tagged power=catenary_mast.
+// Farther east, as far as Tullastraße, they are OSM nodes tagged
+// power=catenary_mast. Those of Philipp-Reis-Straße come from the photo again.
 const pairs=[
   [-153,-248,-153,-233.5],[-108,-247.9,-108.2,-234],[-58.5,-248,-59.2,-234.4],[-1,-249.6,2.3,-235.7],
   [40.7,-248.7,40.2,-236.8],[82,-248.2,81.7,-237],[111,-248.3,111,-236.3],[138,-245,139.3,-230.3],
@@ -186,14 +187,32 @@ const pairs=[
   [1395.3,-156.4,1391.5,-146.5],[1424.8,-146,1421.1,-135.8],[1452.9,-136.4,1450.5,-126.1],
   [1509.6,-116.7,1506,-106.3],[1565.8,-97.3,1561.9,-86.9],[1619.2,-78.9,1615.4,-68.5],
   [1675.7,-59.1,1672.1,-48.6],[1731.4,-39.4,1728.4,-28.8],[1762.5,-29.3,1758.9,-18.8],
-  [1816.7,-10.5,1813.2,0],[1862.3,6.8,1859.8,14.8],[1897.2,10.7,1897.7,19.5],[1931.6,2.2,1934.6,9.7]
+  [1816.7,-10.5,1813.2,0],[1862.3,6.8,1859.8,14.8],[1897.2,10.7,1897.7,19.5],[1931.6,2.2,1934.6,9.7],
+  [1962,-20.4,1968.4,-6.5],[1987.7,-20.2,1989.2,-12.2],[2013,-21.3,2013.1,-12.9],[2045.9,-21.3,2045.8,-13.6],
+  [2070.9,-21.3,2071,-13.4],[2093.9,-23.3,2094,-11.8],[2121,-23.5,2121,-12.1],[2146.7,-23.8,2147,-12.1],
+  [2173.7,-22.1,2173.7,-15.2],[2196.3,-24.1,2197.5,-16],[2216.2,-29.3,2218.7,-21.5],[2234.2,-36.5,2237.9,-29.4],
+  [2253.9,-45.8,2256.7,-38.7],[2270.9,-55.1,2274.2,-48.7],[2287.9,-66.2,2292.4,-59.5],[2303.8,-81.2,2312.3,-71.4],
+  [2317.7,-90.8,2324.4,-85.8],[2327.9,-106.1,2335.5,-101.9],[2334.2,-122.7,2342.4,-120.2],
+  [2341.8,-147.7,2349.9,-145.3],[2348.8,-172.6,2357,-170.1],[2354.5,-191.8,2363,-189.3],
+  [2358,-203.2,2366.3,-200.8],[2361.4,-215,2369.5,-212.3],[2364.7,-226.4,2372.8,-224],[2367.9,-237.4,2376.2,-235.1]
 ]
-const allee=new Track(route(lines.findIndex(l=>l.id==='5'),true)),at=id=>allee.route.stops.find(s=>s.id===id).pos
-const poles=pairs.map(([ax,az,bx,bz])=>{
+const branch=[
+  [929.8,-125.2,929.8,-112.1],[948.5,-126,948.5,-112.4],[968.8,-126.3,968.6,-112.7],[992.5,-126.8,992.3,-113.6],
+  [1016.3,-126.8,1016,-117.8],[1039.2,-127.1,1039.4,-117.9],[1064.6,-128.7,1066,-117.8],[1086,-131.6,1088.5,-117],
+  [1114,-127.4,1112.9,-119.3],[1133,-122.4,1130.6,-114.5],[1156.3,-112.2,1152.7,-104.4],
+  [1174.2,-104.7,1171.6,-96.4],[1196.6,-105.8,1200.2,-97.6],[1205.9,-112.4,1212.2,-106],
+  [1220.3,-140.2,1227.4,-137.6],[1226.7,-159.2,1234.3,-156.8],[1229.4,-185.3,1245.3,-176.8]
+]
+const ride=(line,from,before,to,after)=>{
+  const track=new Track(route(lines.findIndex(l=>l.id===line),true)),at=id=>track.route.stops.find(s=>s.id===id).pos
+  return {track,from:at(from)-before,to:at(to)+after}
+}
+const allee=ride('5','k61e',60,'k7',0),arm=ride('17','k621',45,'k622',0)
+const poles=[...pairs.map(p=>[p,allee]),...branch.map(p=>[p,arm])].map(([[ax,az,bx,bz],{track,from,to}])=>{
   const length=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/length,dz=(bz-az)/length
   let best,miss=Infinity
-  for(let s=at('k61e')-60;s<at('k623')+160;s+=.1){
-    const f=allee.frame(s),x=f.x-f.offset*f.c-ax,z=f.z-f.offset*f.b-az,off=Math.abs(x*dz-z*dx)
+  for(let s=from;s<to;s+=.1){
+    const f=track.frame(s),x=f.x-f.offset*f.c-ax,z=f.z-f.offset*f.b-az,off=Math.abs(x*dz-z*dx)
     if(off<miss&&x*dx+z*dz>0&&x*dx+z*dz<length){miss=off;best={f,d:x*dx+z*dz}}
   }
   const {f,d}=best||{},half=Math.abs(f?.offset/(dx*f?.c+dz*f?.b)),rails=[d-half,d+half]

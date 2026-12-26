@@ -195,7 +195,7 @@ platform, and doors outside it stay closed. Four nodes at Kolpingplatz tagged
 only `railway:signal:stop=yes` (3781163467 to 3781163470) do not say what kind
 of sign they are and are left out.
 
-## Kronenplatz to Tivoli and Kriegsstraße (street level)
+## Kronenplatz to Tivoli, Kriegsstraße (street level) and Philipp-Reis-Straße
 
 OSM data retrieved on 26 December 2026, with the same terms as above.
 
@@ -218,6 +218,10 @@ OSM data retrieved on 26 December 2026, with the same terms as above.
 | Ostendstraße, westbound | [Uncaptioned board](https://www.openstreetmap.org/node/13343024433) |
 | Wolfartsweierer Straße, eastbound | [Uncaptioned board](https://www.openstreetmap.org/node/3656667193) |
 | Wolfartsweierer Straße, westbound | [1T](https://www.openstreetmap.org/node/13343024424), coupled trams [2T](https://www.openstreetmap.org/node/13343024426) |
+| Philipp-Reis-Straße, eastbound | [1T](https://www.openstreetmap.org/node/6179799541), coupled trams [2T](https://www.openstreetmap.org/node/6179799551) |
+| Philipp-Reis-Straße, westbound | [Uncaptioned board](https://www.openstreetmap.org/node/12695208457) |
+| Schloss Gottesaue, eastbound | [ST](https://www.openstreetmap.org/node/5211213680) |
+| Schloss Gottesaue, westbound | [ST](https://www.openstreetmap.org/node/13343024434) |
 
 The two boards per direction at Ettlinger Tor are assigned by the mapped stop
 positions beside them, which name the platform height.

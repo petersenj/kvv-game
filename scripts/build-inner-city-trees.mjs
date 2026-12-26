@@ -65,10 +65,16 @@ for(let s=stop('k3').pos-90;s<stop('k98').pos-60;s+=2){
   const f=track.frame(s)
   eastern.push([f.x-f.offset*f.c,f.z-f.offset*f.b])
 }
-// The same for Kriegsstraße from Karlstor to Wolfartsweierer Straße.
-const crossing=route(lines.findIndex(l=>l.id==='5'),true),allee=new Track(crossing),halt=id=>crossing.stops.find(s=>s.id===id)
-for(let s=halt('k61e').pos-30;s<halt('k623').pos+120;s+=2){
-  const f=allee.frame(s)
+// The same for Kriegsstraße from Karlstor to Tullastraße and for the line in
+// Philipp-Reis-Straße.
+const reverse=id=>{
+  const service=route(lines.findIndex(l=>l.id===id),true)
+  return {track:new Track(service),halt:id=>service.stops.find(s=>s.id===id)}
+}
+const allee=reverse('5'),arm=reverse('17')
+const rides=[[allee.track,allee.halt('k61e').pos-30,allee.halt('k7').pos],[arm.track,arm.halt('k621').pos-70,arm.halt('k622').pos]]
+for(const [track,from,to] of rides)for(let s=from;s<to;s+=2){
+  const f=track.frame(s)
   eastern.push([f.x-f.offset*f.c,f.z-f.offset*f.b])
 }
 const inEast=(x,z)=>x>400||x>-232&&z>-300&&z<-180
@@ -95,7 +101,8 @@ function visible(x,z){
   })
 }
 // Trees beside a platform stand behind its rear edge, clear of the fence.
-const platforms=[...['k3','k80','k85','k83','k84'].map(id=>[track,stop(id)]),...['k61e','k71','k85','k622','k623'].map(id=>[allee,halt(id)])]
+const platforms=[...['k3','k80','k85','k83','k84'].map(id=>[track,stop(id)]),
+  ...['k61e','k71','k85','k622','k623','k624','k7'].map(id=>[allee.track,allee.halt(id)]),[arm.track,arm.halt('k621')]]
   .flatMap(([track,stop])=>Object.values(stationProfiles(track,stop,false))
   .filter(p=>p?.outer!==undefined).map(p=>{
     const rows=[]
@@ -117,8 +124,8 @@ for(let s=stop('k3').pos-90;s<stop('k98').pos;s+=60){
   flow.update({track,s,v:0,time:s,travel:s})
   for(const {lane} of flow.streams.values())lanes.set(lane.id,lane)
 }
-for(let s=halt('k61e').pos;s<halt('k623').pos+120;s+=60){
-  flow.update({track:allee,s,v:0,time:s,travel:s})
+for(const [track,from,to] of rides)for(let s=from+30;s<to;s+=60){
+  flow.update({track,s,v:0,time:s,travel:s})
   for(const {lane} of flow.streams.values())lanes.set(lane.id,lane)
 }
 function clearOfCars(x,z){
