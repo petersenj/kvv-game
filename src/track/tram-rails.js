@@ -4,6 +4,7 @@ import {islands,kauflandLink} from './island-stops.js'
 import {fitAlbtal} from './albtal.js'
 import {runningSpan} from '../network/terminal-rails.js'
 import {fitYorck} from './yorck.js'
+import {surfaceAt} from '../network/city-street-rails.js'
 
 // GTFS connects stop areas. An OSM way can be either one of two running
 // tracks or the only rail on a street. Intersect the actual rails with a
@@ -74,6 +75,8 @@ const localPairs={
   k4497:[76,2.33,5.16],'08215:1156':[78,2.32,5.16],
   '08215:220':[77,2.05,5.16],'08215:214':[67,2.08,5.16],
   'k9/k10':[440,2.25,5.16], 'k45/k51':[230,2.2,5.16],
+  // East of the roundabout at Wolfartsweierer Straße the ways nearly touch.
+  'k624/k623':[215,2.21,5.16],
   'k237/k238':[420,2.05,5.16]
 }
 function crossSection(x,z,c,b,limits){
@@ -235,5 +238,6 @@ export function lineProfiles(service,x,z){
     }
   }
   fitYorck(service,x,z,gap,bed)
+  for(let k=0;k<x.length;k++)bed[k]=surfaceAt(x[k],z[k],bed[k])
   return {gap,bed}
 }

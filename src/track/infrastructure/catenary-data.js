@@ -1,4 +1,5 @@
 import survey from '../../data/catenary-data.json' with {type:'json'}
+import walls from '../../data/wall-anchors.json' with {type:'json'}
 
 // OSM way 291698157 lacks the electrified tag between two electrified
 // sections. Match only its surveyed fragments in Ittersbach Industrie.
@@ -45,6 +46,23 @@ export function catenaryInventory(){
     spans.push(link)
     add(tiles,gridKey(tile((a.x+b.x)*.5),tile((a.z+b.z)*.5)),link)
     for(const {x,z}of drops)add(bins,gridKey(cell(x),cell(z)),{x,z,dx,dz})
+  }
+  // Between Ebertstraße and Kaiserplatz the wires hang from the houses, see
+  // scripts/build-wall-anchors.mjs. The few masts stand on open squares.
+  // Unlike the surveyed spans, these can cross the track at an angle. Bin
+  // them with the track normal, so they replace the generic masts as well.
+  for(const [ax,az,ah,am,bx,bz,bh,bm,yaw,rails] of walls.spans){
+    const [a,b]=[[ax,az,ah,am],[bx,bz,bh,bm]].map(([x,z,h,mast])=>{
+      const post={id:posts.length,x:x*.01,z:z*.01,height:h*.01,base:0,source:0,form:mast?3:5,flags:0,links:[]}
+      posts.push(post)
+      return post
+    })
+    const length=Math.hypot(b.x-a.x,b.z-a.z),dx=(b.x-a.x)/length,dz=(b.z-a.z)/length
+    const drops=rails.map(d=>({d:d*.01,x:a.x+dx*d*.01,z:a.z+dz*d*.01,high:false}))
+    const link={mode:4,a,b,dx,dz,length,drops}
+    a.links.push(link);b.links.push(link);spans.push(link)
+    add(tiles,gridKey(tile((a.x+b.x)*.5),tile((a.z+b.z)*.5)),link)
+    for(const {x,z}of drops)add(bins,gridKey(cell(x),cell(z)),{x,z,dx:Math.cos(yaw*1e-4),dz:Math.sin(yaw*1e-4)})
   }
   for(const post of posts)add(tiles,gridKey(tile(post.x),tile(post.z)),post)
   inventory={bins,tiles,posts,spans}

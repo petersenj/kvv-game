@@ -40,6 +40,7 @@ Lege Rohdaten in `raw-data/` und Zwischenergebnisse in `.cache/` ab. Beide Ordne
 | Gebäude | [build-city.py](build-city.py) verarbeitet das [Karlsruher 3D-Modell](https://transparenz.karlsruhe.de/dataset/3d-gebaudemodell-der-stadt-karlsruhe). [build-region.py](build-region.py) erfasst weitere Gebäude. [build-terrain.py](build-terrain.py) liefert unter anderem die entfernten Dächer. |
 | Straßen und Verkehr | [build-roads.py](build-roads.py) berücksichtigt die aktuelle Gleislage. Erzeuge die Fahrspuren mit [build-traffic.py](build-traffic.py) erst danach. |
 | Höhen und Gelände | [height_raster.py](height_raster.py) bereitet Höhenraster vor. [build-ground.py](build-ground.py) setzt die Daten aus [build-grades.py](build-grades.py), [build-relief.py](build-relief.py) und [build-roads.py](build-roads.py) voraus. |
+| Fahrleitung in der Innenstadt | [build-wall-anchors.mjs](build-wall-anchors.mjs) sucht zwischen Ebertstraße und Kaiserplatz sowie zwischen Durlacher Tor und Poststraße Hausfassaden für die Querseile, setzt in der Kriegsstraße bis zur Tullastraße und in der Philipp-Reis-Straße die Mastpaare aus Luftbild (DOP20, LGL Baden-Württemberg, dl-de/by-2-0) und OSM und schreibt `src/data/wall-anchors.json`. Nach Änderungen an Gebäuden oder Gleislage neu ausführen, `--check` prüft den Stand. |
 
 Die S2-Sonderfahrt zur Messe ist in `network.py` ergänzt. Sie fährt ohne Halt durch Hallenbad. Ihre Wendefahrt hinter Hallenbad und die Rückfahrt über das Leichtsandstraße-Abstellgleis verwenden die gesonderten Gleisverläufe aus [rails.py](rails.py). Im Gegenverkehr erscheint sie nur während derselben Sonderfahrt und wird bei der Zugauswahl doppelt gewichtet.
 Auch die Kurzfahrten der Linie 1 zur Auer Straße und Pfinztalstraße sind vom Gegenverkehr ausgeschlossen.
@@ -54,6 +55,15 @@ Die zusätzlichen Standorte stammen aus dem [Baumkataster der Stadt Karlsruhe](h
 mkdir -p raw-data
 curl -fLsS 'https://geoportal.karlsruhe.de/ags04/rest/services/Hosted/Baumkataster/FeatureServer/2/query?where=stadtteil%3D%27Nordstadt%27&outFields=stadtteil%2Cbaumart_allgemein&outSR=25832&returnGeometry=true&f=json' -o raw-data/nordstadt.json
 node scripts/build-nordstadt-trees.mjs raw-data/nordstadt.json
+```
+
+### Baumstandorte in der Innenstadt
+
+Die Straßenbäume an der Kaiserstraße, am Karlstor, in der Mathystraße, zwischen Durlacher Tor und Poststraße, in der Kriegsstraße und weiter bis zur Tullastraße, in der Philipp-Reis-Straße und auf den angrenzenden Plätzen stammen aus demselben Baumkataster, abgerufen am 26.12.2026. Der Import übernimmt nur Standorte mit Baum in den Bereichen, die von der Bahn aus zu sehen sind, und lässt bereits vorhandene Bäume aus. Bäume am Rand einer zu breit gezeichneten Fahrbahn rückt er um höchstens 1,8 m an den Bordstein. Im Osten verschiebt er außerdem ältere Bäume, die 1,5 bis 6 m neben ihrem Standort im Kataster stehen (`moved`), und stellt Bäume an Haltestellen hinter den Bahnsteig. In `src/data/inner-city-trees.json` stehen die Bäume der Kaiserstraße zwischen Europaplatz und Kaiserplatz und die der Rüppurrer Straße in Metern (dort kennzeichnet die dritte Zahl Platanen), alle anderen wie bei der Nordstadt in Dezimetern relativ zur Kachel. Die dritte Zahl ist 1 für Nadelbäume, dazu kommen 2 für einen genauer modellierten Stamm am Gleis und 4 für eine Baumscheibe im Belag. 8 steht für die jungen Bäume im Grünstreifen der Kriegsstraße, die dort alle älteren Baumdaten ersetzen. Die Größen sind geschätzt.
+
+```sh
+curl -fLsS 'https://geoportal.karlsruhe.de/ags04/rest/services/Hosted/Baumkataster/FeatureServer/2/query?where=1%3D1&geometry=455380%2C5427000%2C458600%2C5428950&geometryType=esriGeometryEnvelope&inSR=25832&spatialRel=esriSpatialRelIntersects&outFields=genutzt%2Cbaumart_allgemein%2Cartdeut&outSR=25832&returnGeometry=true&f=json' -o raw-data/inner-city.json
+node scripts/build-inner-city-trees.mjs raw-data/inner-city.json
 ```
 
 ### Beispiel für eine Aktualisierung der Gebäudedaten

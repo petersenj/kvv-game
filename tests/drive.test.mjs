@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import {stopTarget} from '../src/simulation/boarding.js'
 import { Simulation, Track, lines, route } from '../src/simulation/simulation.js'
 import { chooseBranch, initialRoute, makeService, shortestPath, stations } from '../src/network/network.js'
 import { doorRelease, hasRegionalPlatforms, platformSide } from '../src/stations/regional/regional-platforms-data.js'
@@ -190,10 +191,11 @@ test('Express trains keep the platforms but skip calls in line mode',()=>{
     const free=new Simulation(service,true)
     for(const s of service.stops.filter(s=>s.nonstop)){
       sim.current=free.current=s.index-1
-      sim.s=free.s=s.pos
+      sim.s=s.pos
+      free.s=stopTarget(free.track,s)
       assert.equal(sim.missed,false)
       assert.ok(sim.remaining>7)
-      assert.equal(free.remaining,0)
+      assert.ok(Math.abs(free.remaining)<1e-9)
       assert.equal(free.next.id,s.id)
     }
   }
