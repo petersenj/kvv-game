@@ -278,7 +278,7 @@ export function signalModels(sites,align,ox,oz,detail,mat){
         ctx.label(.36,y,.24,.18,.18,'1')
       }
     }
-    if(state.singleBoard&&kind==='ne5'&&(!site.ref||/^GT\s*8$/i.test(site.ref)))
+    if(state.singleBoard&&(kind==='ne5'||kind==='sh7')&&(!site.ref||/^GT\s*8$/i.test(site.ref)))
       squareSign(ctx,site.ref?1.38:1.75,.28,.22,'1')
     for(let i=first;i<b.p.length;i+=3){
       const u=b.p[i],v=b.p[i+2]

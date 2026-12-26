@@ -3,6 +3,7 @@ import { inflateBytes } from '../../shared/packed-data.js'
 import data from '../../data/city-data.json' with {type:'json'}
 import { cityMaterial } from './city-facades.js'
 import { reliefDrop,reliefTile } from '../terrain/relief.js'
+import { lowerRoof } from '../../stations/station-clearance.js'
 
 const tileSize=192, ground=11.5
 // Facade families in scripts/build-city.py. Styles 16+ are roof finishes.
@@ -316,7 +317,7 @@ export function buildCityTile(ix,iz,mat,suppress){
     const building=appearance(style,seed,floor,flags,flags&64 ? rgb() : 0,flags&128 ? rgb() : 0)
     const points=read(),faces=read(),base=offset,heights=base+4*points
     offset=heights+2*points
-    let skip=false
+    let skip=false,lift=0
     if(suppress){
       let xMin=Infinity,xMax=-Infinity,zMin=Infinity,zMax=-Infinity
       for(let j=base;j<heights;j+=4){
@@ -326,6 +327,7 @@ export function buildCityTile(ix,iz,mat,suppress){
       }
       const x=group.position.x+96+(xMin+xMax)*.01,z=group.position.z+96+(zMin+zMax)*.01
       skip=suppress({ix,iz,style,seed,x,z})
+      lift=-lowerRoof({style,x,z})
     }
     if(!skip)group.userData.buildings++
     const start=batch.vertices,details=batch.trim.length
@@ -339,8 +341,8 @@ export function buildCityTile(ix,iz,mat,suppress){
       }
       const first=batch.vertices
       for(let i=0;i<n;i++){
-        const id=read(),j=base+4*id
-        batch.point(96+view.getInt16(j,true)*.02,view.getInt16(heights+2*id,true)*.02,96+view.getInt16(j+2,true)*.02)
+        const id=read(),j=base+4*id,y=view.getInt16(heights+2*id,true)*.02
+        batch.point(96+view.getInt16(j,true)*.02,y>1?y+lift:y,96+view.getInt16(j+2,true)*.02)
       }
       if(tag&2){
         const size=read()

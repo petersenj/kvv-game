@@ -107,7 +107,27 @@ export const tramStopBoards=[
   [6179799551,99620,-11990,15477,278,0,'sh7','2T'],
   [12695208457,92160,-12150,-16013,278,0,'sh7',''],
   [5211213680,215810,-1680,15577,278,0,'sh7','ST'],
-  [13343024434,208440,-1920,-15577,278,0,'sh7','ST']
+  [13343024434,208440,-1920,-15577,278,0,'sh7','ST'],
+  // Albtalbahnhof. The boards are mapped on the left between two tracks. They
+  // stand on the platform here, where they are clear of both. Those of track 1
+  // are moved 2.1 m and 6.5 m ahead, so that the last door opens.
+  [4573739629,-17615,109399,-30369,190,22,'sh7',''],
+  [13026610778,-17578,112603,29556,190,0,'sh7',''],
+  [13026610779,-16739,105086,215,190,0,'sh7',''],
+  [3476862570,-18698,108722,-29955,210,22,'sh7',''],
+  [3476862567,-19216,112460,-29915,210,22,'sh7','2'],
+  [13026610780,-17680,104955,2716,260,0,'sh7',''],
+  // Schloss Rüppurr: on the exit signal and below a speed sign.
+  [1122039505,37819,250311,29373,278,0,'ne5',''],
+  [1835258108,37657,245993,-472,278,45,'ne5','1'],
+  // Ettlingen Neuwiesenreben, Wasen and Erbprinz. Boards mapped on the left
+  // stand on the platform here, there is no room for a mast between the tracks.
+  [12966318856,12866,557782,7816,278,45,'ne5',''],
+  [12966318857,9975,560216,-23595,278,45,'ne5','1'],
+  [12966318858,7308,562885,-23638,278,45,'ne5','2'],
+  [12989515199,-3007,642086,-849,278,45,'sh7','2'],
+  [3991762768,39081,696024,23477,278,45,'ne5',''],
+  [3991762775,35811,692756,-8744,278,45,'ne5','1']
 ]
 
 // These are stop positions, not surveyed locations of physical signs.

@@ -7,6 +7,9 @@ const shelters=[
   [12,-4162.73,-3065.39], // k105
   [12,-4507.61,-3587.34], // k107
   [12,4750.24,359.14], // k11
+  [12,358.78,2087.38], // k1206, shelter 1388621883
+  [12,373.04,2495.9], // k1207, roof 1387186902
+  [12,434.6,4273.53], // k1210, shelter 1254842457
   [12,-1642.52,-2331.39], // k1104, opposite canopies at platforms 35778585/88
   [12,-1629.98,-2302.72], // k1104
   [12,-1563.13,-3307.01], // k1106
@@ -82,7 +85,11 @@ for(const item of shelters){
   tiles.get(key).push(item)
 }
 
-export const tramBuildingTile=(ix,iz)=>tiles.has(ix*65536+iz)
+// The survey puts the low roof over the bicycles east of Albtalbahnhof (OSM
+// way 543289294) on 9 m posts. Lower it to the height of the usual roofs.
+export const lowerRoof=({style,x,z})=>style===12&&Math.abs(x+166.7)<.025&&Math.abs(z-1113.48)<.025?6.2:0
+
+export const tramBuildingTile=(ix,iz)=>tiles.has(ix*65536+iz)||ix===-1&&iz===5
 export function suppressTramBuilding({ix,iz,style,x,z}){
   return tiles.get(ix*65536+iz)?.some(([type,u,v])=>
     type===style&&Math.abs(u-x)<.025&&Math.abs(v-z)<.025)??false

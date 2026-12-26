@@ -188,9 +188,8 @@ export function fitBerth(id,legs,i,item){
     // At request stops shorter than the gap between the door pairs,
     // centre the first pair instead of stopping between the two pairs.
     const center=len/2+(len<22?8.125:18.5)
-    // At Schloss Rüppurr the articulated section of the western platform
-    // leaves a break between the two stopping areas. Use the complete
-    // upstream section so all five low-floor doorways face the platform.
+    // The berth at Schloss Rüppurr was surveyed in two sections. Keep the
+    // reference point on the longer upstream one.
     const target=id==='k1207'&&label==='2'?44:reversal?at+18.5:at
     const nose=high<low?center:clamp(target,low,high)
     const arrival=sample(rail,nose)

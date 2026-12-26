@@ -279,7 +279,7 @@ export function corridor(service,old,from,active=service.first){
   }
   // Two cabs occupy opposite ends of a train at a reversing station.
   // Never smooth a 180° change or interpolate between those two cabs.
-  const {gap,bed}=lineProfiles(service,x,z)
+  const {gap,bed,solo}=lineProfiles(service,x,z)
   if(high.pos<end){
     const last=legs[high.index-1].points.at(-1)
     x[high.pos+600]=last[0];z[high.pos+600]=last[1]
@@ -310,7 +310,7 @@ export function corridor(service,old,from,active=service.first){
       x[i]=old.east[i]*(1-t)+x[i]*t
       z[i]=old.north[i]*(1-t)+z[i]*t
       spacing[i]=old.spacing[i]*(1-t)+spacing[i]*t
-      if(t<.5)bed[i]=old.bed[i]
+      if(t<.5){bed[i]=old.bed[i];solo[i]=old.solo?.[i]??0}
     }
   }
   fitMarket(service,x,z)
@@ -320,5 +320,5 @@ export function corridor(service,old,from,active=service.first){
     const l=Math.max(0,i-2),r=Math.min(n-1,i+2)
     yaw[i]=Math.atan2(x[r]-x[l],z[l]-z[r])
   }
-  return {east:x,north:z,yaw,spacing,bed,low:low.index,high:high.index,begin,finish}
+  return {east:x,north:z,yaw,spacing,bed,solo,low:low.index,high:high.index,begin,finish}
 }

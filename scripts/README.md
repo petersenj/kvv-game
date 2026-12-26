@@ -66,6 +66,21 @@ curl -fLsS 'https://geoportal.karlsruhe.de/ags04/rest/services/Hosted/Baumkatast
 node scripts/build-inner-city-trees.mjs raw-data/inner-city.json
 ```
 
+### Bahnsteige der Albtalbahn
+
+In `src/data/regional-platforms-data.json` sind Dammerstock, Schloss Rüppurr, Ostendorfplatz und Battstraße von Hand auf den OSM-Stand vom 26.12.2026 gebracht: der durchgehende Westbahnsteig am Schloss Rüppurr und die Lage der Wartehallen. Ausstattung neben den Wartehallen ist dafür etwas verschoben. `build-platforms.py` schreibt die Datei neu; diese Stationen danach prüfen. Am Schloss Rüppurr ist die nordöstliche Ecke des Westbahnsteigs 35 cm vom Gleis abgerückt, und die Aussparung für die Wartehalle am Ostbahnsteig ist geschlossen. Die weiße Ziegelmauer in `src/world/roads/ostendorf-wall.js` fehlt in OSM. Sie beginnt am nördlichen Ende des Bahnsteigs stadtauswärts am Ostendorfplatz, folgt dessen Rückkante und dann dem Gleis bis zur Tulpenstraße. Ihre Höhe ist geschätzt. Das Feld `fences` enthält die Zäune an der Rückseite der Bahnsteige. Ostendorfplatz (Richtung Innenstadt) und Tulpenstraße (stadtauswärts) folgen OSM. An der Battstraße (Richtung Innenstadt) fehlt der Zaun in OSM und steht über die ganze Länge.
+
+Am Schloss Rüppurr führt auf beiden Seiten eine Treppe zur Fußgängerbrücke. `build-platforms.py` hält sie für einen Abgang im Bahnsteig; das Feld `stairs` am Ostbahnsteig ist deshalb entfernt. Läufe, Podeste und Stufenzahl in `src/world/bridges/rueppurr-stairs.js` stammen aus OSM, Breiten und Stahlbau sind geschätzt.
+
+### Baumstandorte an der Albtalbahn
+
+Die Bäume zwischen Albtalbahnhof und Battstraße stammen aus demselben Baumkataster, abgerufen am 26.12.2026. Der Import übernimmt Standorte mit Baum bis 60 m neben der Strecke, die von der Bahn aus zu sehen sind, und lässt vorhandene Bäume aus. Er prüft Abstände zu Gleisen, Bahnsteigen, Straßen, Gebäuden, Gewässern und zur Unterführung Schwarzwaldstraße. Das Format von `src/data/albtal-trees.json` entspricht `tiles` und `moved` in der Innenstadt. 8 steht hier für die schmalen Säulenahorne direkt am Gleis nördlich der Battstraße. Sie rücken um höchstens 0,65 m vom Gleis ab. Die Größen sind geschätzt.
+
+```sh
+curl -fLsS 'https://geoportal.karlsruhe.de/ags04/rest/services/Hosted/Baumkataster/FeatureServer/2/query?where=1%3D1&geometry=455650%2C5423600%2C456750%2C5427100&geometryType=esriGeometryEnvelope&inSR=25832&spatialRel=esriSpatialRelIntersects&outFields=genutzt%2Cbaumart_allgemein%2Cartdeut&outSR=25832&returnGeometry=true&f=json' -o raw-data/albtal.json
+node scripts/build-albtal-trees.mjs raw-data/albtal.json
+```
+
 ### Beispiel für eine Aktualisierung der Gebäudedaten
 
 Die regionalen Werkzeuge erwarten fünf [Geofabrik-Auszüge](https://download.geofabrik.de/europe/germany.html) desselben Stands mit den Namen `karlsruhe.osm.pbf`, `stuttgart.osm.pbf`, `freiburg.osm.pbf`, `tuebingen.osm.pbf` und `rheinland-pfalz.osm.pbf`. Für die Abgrenzung des Stadtmodells brauchst du zusätzlich `cityjson.zip`. Die folgenden Befehle schreiben neue Spieldaten. Nutze sie nur bei einem beabsichtigten Import.

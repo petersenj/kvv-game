@@ -491,6 +491,69 @@ outside the platform remain disabled.
 | Mörsch Am Hang | Reworked (estimated) | Reworked (estimated) |
 | Mörsch Bach-West | Reworked (estimated) | Reworked (estimated) |
 
+## S1/S11/S12: Albtalbahnhof–Rüppurr Battstraße
+
+OSM data retrieved on 26 December 2026. Without a prefix, the boards are
+Ne 5, those at Albtalbahnhof Sh 7. "Coupled" covers the 75 m trains of S1,
+S11 and S7. These targets apply to scheduled services, not to free driving
+on the rail network.
+
+| Platform | Single unit | Coupled |
+| --- | --- | --- |
+| Albtalbahnhof 1, southbound | [Board](https://www.openstreetmap.org/node/3476862570), moved 2.1 m ahead | [2](https://www.openstreetmap.org/node/3476862567), moved 6.5 m ahead |
+| Albtalbahnhof 2, northbound | [Board](https://www.openstreetmap.org/node/13026610780) | Same board |
+| Albtalbahnhof 3, southbound | [Board](https://www.openstreetmap.org/node/4573739629) | [Board](https://www.openstreetmap.org/node/13026610778) |
+| Albtalbahnhof 4, northbound | [Board](https://www.openstreetmap.org/node/13026610779) | Same board |
+| Dammerstock, southbound | [1](https://www.openstreetmap.org/node/3991814961) | Estimated at the platform end |
+| Dammerstock, northbound | [Board](https://www.openstreetmap.org/node/3089036894) | Same board |
+| Schloss Rüppurr, southbound | [Board](https://www.openstreetmap.org/node/1122039505) | Same board |
+| Schloss Rüppurr, northbound | [1](https://www.openstreetmap.org/node/1835258108) | [2; GT 8+8](https://www.openstreetmap.org/node/12841617107) |
+| Ostendorfplatz, southbound | [1](https://www.openstreetmap.org/node/1636970361) | [2](https://www.openstreetmap.org/node/9740180115) |
+| Ostendorfplatz, northbound | [Board](https://www.openstreetmap.org/node/12837237494) | Same board |
+| Tulpenstraße, southbound | [1](https://www.openstreetmap.org/node/3991814960) | [2 GT8+8](https://www.openstreetmap.org/node/3991814959) |
+| Tulpenstraße, northbound | Estimated at the platform end | Estimated at the platform end |
+| Battstraße, southbound | [1](https://www.openstreetmap.org/node/4538450454) | [2](https://www.openstreetmap.org/node/1636969600) |
+| Battstraße, northbound | [Board](https://www.openstreetmap.org/node/5198651863) | Same board |
+| Ettlingen Neuwiesenreben, southbound | [1](https://www.openstreetmap.org/node/12966318857) | [2](https://www.openstreetmap.org/node/12966318858) |
+| Ettlingen Neuwiesenreben, northbound | [Board](https://www.openstreetmap.org/node/12966318856) | Same board |
+| Ettlingen Wasen, southbound | Estimated at the platform end | Estimated at the platform end |
+| Ettlingen Wasen, northbound | Estimated at the platform end | [2](https://www.openstreetmap.org/node/12989515199) |
+| Ettlingen Erbprinz, southbound | [Board](https://www.openstreetmap.org/node/3991762768) | Same board |
+| Ettlingen Erbprinz, northbound | [1](https://www.openstreetmap.org/node/3991762775) | [2 GT8+8](https://www.openstreetmap.org/node/3991762778) |
+| Ettlingen Stadt 1, southbound | [Board](https://www.openstreetmap.org/node/12971453142) | Same board |
+| Ettlingen Stadt 1, northbound | [1](https://www.openstreetmap.org/node/12971445753) | [2 GT8+8](https://www.openstreetmap.org/node/3991760538) |
+| Ettlingen Stadt 2, both directions | Estimated, level with the board of track 1 | Estimated, level with the board of track 1 |
+| Ettlingen Stadt 3 and 4, both directions | Estimated at the far platform end | Same position |
+
+At Albtalbahnhof the boards are mapped to the left of the track, between two
+tracks. The game places them on the platform. The two boards on track 1 are
+moved so that the last door opens. Where a separate board for coupled trains
+is known, a single-unit board without a caption shows an inferred 1.
+
+Northbound at Tulpenstraße there is no stop board or ground marking on site,
+as confirmed by the project owner on 26 December 2026. The estimated board at
+the platform end stays.
+
+The platform at Schloss Rüppurr, southbound, and the position of the 2 board
+at Battstraße, southbound, follow the OSM edits of 26 December 2026.
+
+The boards at Neuwiesenreben and the southbound board at Erbprinz are mapped
+to the left of the track. The game places them on the platform.
+
+At Ettlingen Stadt the board at the level crossing (12971453142) is for
+southbound trains only. Trains can be shunted in both directions, so track 1
+has boards for both. The project owner assumes that the boards of track 1 also
+apply to track 2, and that all through trains on tracks 3 and 4 stop at the
+far end without a separate H 1. Neither is verified on site, so tracks 2 to 4
+keep the design of an estimated board. At track 4 the
+last two doors of a coupled train stay closed at that position.
+
+Some doors stay closed at the mapped position. Southbound at Ettlingen Wasen
+the platform is shorter than a coupled train, so two doors stay closed. Northbound at Tulpenstraße the
+platform outline has a short gap. Southbound at Battstraße the last door of a
+coupled train stands behind the start of the platform. These are model
+results, not verified platform dimensions.
+
 ## Karlsruhe and Heilbronn forum reports
 
 The following stops were checked in both directions. The bundled signal data

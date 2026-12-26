@@ -1,4 +1,4 @@
-import { hasRegionalPlatforms,doorRelease } from '../stations/regional/regional-platforms-data.js'
+import { alignedSurvey,hasRegionalPlatforms,doorRelease,platformSide,sections } from '../stations/regional/regional-platforms-data.js'
 import { coupledVehicle,regionalVehicle,shortVehicle,vehicleLength } from '../vehicles/vehicle-layout.js'
 import { stationProfiles } from '../stations/tram/station-profile.js'
 import { toPlan } from '../stations/hbf/plaza-survey.js'
@@ -17,6 +17,8 @@ const s1Boards=new Set(['k1103','k1104','k1105','k1106','k1110','k1111','k1114',
   '08215:1124','08215:1120','08215:1122','08215:1123','08215:1131','08215:1132',
   '08215:1133','08215:1151','08215:1152','08215:1153','08215:1154','08215:1155',
   '08215:1156','08215:1157'])
+// Regional platforms of the Alb valley line from Dammerstock to Ettlingen Stadt.
+const albBoards=['k1206','k1207','k1208','k1209','k1210','08215:1220','08215:1221','08215:1223','08215:1231']
 const reviewedBoards=new Set([
   'go','k3','du','kr','ka','py','et','ko','eu','mu','k13',
   'k7003','k5','k8','k12','k7009','k40','k602',
@@ -29,7 +31,7 @@ const reviewedBoards=new Set([
   '08215:1500','08215:1501',
   'k37','k37w','k61','k61e','k62','k62w','k63',
   'k80','k83','k84','k85','k71','k621','k622','k623','k624',
-  'k41','k1101','k521','k522','k523','k524','k525','k237','k238','k239','k240','k7','k7n',...s1Boards])
+  'k41','k1101','k521','k522','k523','k524','k525','k237','k238','k239','k240','k7','k7n','k1201',...s1Boards,...albBoards])
 
 // Each pair is a reviewed approach; null means that length needs an estimate.
 // For byVehicle pairs, single and coupled represent NF and 2S respectively.
@@ -91,6 +93,17 @@ const surveyedBoards={
   'k623':[{single:3656667193,coupled:3656667193},{single:13343024424,coupled:13343024426}],
   'k621':[{single:6179799541,coupled:6179799551},{single:12695208457,coupled:12695208457}],
   'k624':[{single:5211213680,coupled:5211213680},{single:13343024434,coupled:13343024434}],
+  'k1201':[{single:4573739629,coupled:13026610778},{single:13026610779,coupled:13026610779},
+    {single:3476862570,coupled:3476862567},{single:13026610780,coupled:13026610780}],
+  'k1206':[{single:3991814961,coupled:null},{single:3089036894,coupled:3089036894}],
+  'k1207':[{single:1122039505,coupled:1122039505},{single:1835258108,coupled:12841617107}],
+  'k1208':[{single:1636970361,coupled:9740180115},{single:12837237494,coupled:12837237494}],
+  'k1209':[{single:3991814960,coupled:3991814959}],
+  'k1210':[{single:4538450454,coupled:1636969600},{single:5198651863,coupled:5198651863}],
+  '08215:1220':[{single:12966318857,coupled:12966318858},{single:12966318856,coupled:12966318856}],
+  '08215:1221':[{single:null,coupled:12989515199}],
+  '08215:1223':[{single:3991762768,coupled:3991762768},{single:3991762775,coupled:3991762778}],
+  '08215:1231':[{single:12971445753,coupled:3991760538},{single:12971453142,coupled:12971453142}],
   'k41':[{single:30030050,coupled:12529534387,byVehicle:true},
     {single:1637997552,coupled:12529534386,byVehicle:true},
     {single:1637997565,coupled:1637997565}],
@@ -149,7 +162,7 @@ export function platformSignalZ(profile){
   return profile.signOnly?null:profile.signalZ??profile.minZ+1.18
 }
 
-function sourcePosition(track,stop,id,opposing=false,bothDirections=false){
+function sourcePosition(track,stop,id,opposing=false,bothDirections=false,reach=0){
   if(!id)return null
   const row=surveyedSites.get(id)
   if(!row)throw Error('Missing reviewed stop-board source '+id)
@@ -163,7 +176,7 @@ function sourcePosition(track,stop,id,opposing=false,bothDirections=false){
     const distance=Math.hypot(f.x-x/100,f.z-z/100)
     if(distance<best){best=distance;at=d}
   }
-  if(best>(opposing?5:wideMatch.has(stop.id)?2.3:1.5))return null
+  if(best>(reach||(opposing?5:wideMatch.has(stop.id)?2.3:1.5)))return null
   const f=track.frame(stop.pos+at)
   at+=(x/100-f.x)*f.b-(z/100-f.z)*f.c
   return {id,kind,ref:row[7]||'',flags:row[8]||0,offset:at-(kind==='position'?0:stopBoardLead)}
@@ -229,15 +242,36 @@ export function stopBoardSources(track,stop){
   return result
 }
 
+// Where the boarding edge ends ahead of the train, relative to the stop.
+function platformEnd(track,stop){
+  const station=alignedSurvey(track,stop),side=platformSide(track,stop)
+  for(let d=90;d>-20;d-=.25){
+    if(sections(track.frame(stop.pos+d),station).some(q=>q.side===side&&q.edge>=1.15&&q.edge<2.6))return d
+  }
+  return null
+}
+
 export function estimatedBoardOffset(track,stop,profile){
   const active=profile||stationProfiles(track,stop,regionalVehicle(track.route)).active
+  if(stop.id==='08215:1231'){
+    // Boards are only mapped at track 1 of Ettlingen Stadt. They probably apply
+    // to track 2 as well. On tracks 3 and 4 trains of any length stop at the far
+    // end of the platform. None of this is verified on site, so these tracks
+    // keep the design of an estimated board.
+    if(stop.railRef==='2')for(const {single,coupled} of surveyedBoards[stop.id]){
+      const level=sourcePosition(track,stop,coupledVehicle(track.route)?coupled:single,false,false,10)
+      if(level)return level.offset
+    }
+    const end=platformEnd(track,stop)
+    if(end!=null)return end-stopBoardLead
+  }
   if(hasRegionalPlatforms(stop))return -active.minZ-2
   const signal=platformSignalZ(active)
   return signal===null?-active.minZ-2:-signal-stopBoardLead
 }
 
 export function stopBoardOffset(track,stop,profile){
-  if(!reviewedBoards.has(stop.id)||track.route.rail&&s1Boards.has(stop.id)||stop.technical||stop.virtual)return null
+  if(!reviewedBoards.has(stop.id)||track.route.rail&&(s1Boards.has(stop.id)||albBoards.includes(stop.id))||stop.technical||stop.virtual)return null
   const sources=stopBoardSources(track,stop)
   const coupled=sources?.bySection?/b$/i.test(stop.platformCode):
     sources?.byVehicle?!track.route.sprint&&regionalVehicle(track.route):
