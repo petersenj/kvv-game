@@ -1,5 +1,5 @@
 import { counterServices,lines } from '../network/network.js'
-import { flashing,period } from './turn-signals.js'
+import { flashing,period,turnAhead } from './turn-signals.js'
 import { counterFits,vehicleLength } from '../vehicles/vehicle-layout.js'
 
 export const counterSpeed=10.4,counterPeriod=1040,counterRange=212
@@ -50,6 +50,22 @@ export function createGreeting(random=Math.random){
     }
     const t=sim.time-since
     return t<flashes*period&&flashing(sim.time,since)?side:0
+  }
+}
+
+// The oncoming train runs along our track in reverse. It indicates only turns
+// its own line takes, and a turn always takes precedence over a greeting.
+function counterTurn(sim,service){
+  const {track}=sim,turn=turnAhead(track,sim.s+sim.counterDistance,counterSpeed,-1)
+  return turn&&matches(counterServices(track.route,turn.end).services,service)?turn.side:0
+}
+export function createCounterSignal(greet=createGreeting()){
+  let side=0,since=0
+  return (sim,service)=>{
+    const greeting=greet(sim),turn=service?counterTurn(sim,service):0
+    if(turn!==side){side=turn;since=sim.time}
+    // Stay dark between the flashes of a turn instead of showing the greeting.
+    return side?(flashing(sim.time,since)?side:0):greeting
   }
 }
 

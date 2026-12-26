@@ -32,30 +32,36 @@ const heading=(track,s)=>track.frame(s).a
 const between=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 // The strongest change of direction beside a set of points, or null if the
 // train carries straight on. The distances mark where the bend begins and ends.
+// With `from` beyond `to` the bend is seen by a train running the other way.
 export function bendAt(track,from,to){
-  const first=heading(track,from),turn=[]
-  for(let s=from;s<=to;s+=step)turn.push(between(first,heading(track,s)))
+  const first=heading(track,from),turn=[],way=from>to?-step:step
+  for(let s=from;(to-s)*way>=0;s+=way)turn.push(between(first,heading(track,s)))
   let peak=0
   for(let i=1;i<turn.length;i++)if(Math.abs(turn[i])>Math.abs(turn[peak]))peak=i
   const size=Math.abs(turn[peak]),side=Math.sign(turn[peak])
   if(size<least)return null
   const start=turn.findIndex(a=>a*side>size*.1),end=turn.findIndex(a=>a*side>size*.9)
-  return {side,start:from+start*step,end:from+end*step,size}
+  return {side,start:from+start*way,end:from+end*way,size}
 }
 
 const bends=new WeakMap()
-function junctionBend(track,kind,pos){
+function junctionBend(track,kind,pos,dir){
   if(!bends.has(track))bends.set(track,new Map())
-  const known=bends.get(track),key=kind+pos
-  if(!known.has(key))known.set(key,kind==='facing'?bendAt(track,pos,pos+reach):bendAt(track,pos-reach,pos))
+  const known=bends.get(track),key=kind+dir+pos
+  if(!known.has(key)){
+    const [low,high]=kind==='facing'?[pos,pos+reach]:[pos-reach,pos]
+    known.set(key,dir>0?bendAt(track,low,high):bendAt(track,high,low))
+  }
   return known.get(key)
 }
 
-export function junctionTurns(track,s,ahead=200){
+// `dir` is -1 for a train that runs against the direction of the track.
+export function junctionTurns(track,s,ahead=200,dir=1){
   const service=track.route,turns=[]
   const add=(kind,pos)=>{
-    if(pos<s-reach||pos>s+ahead+reach)return
-    const bend=junctionBend(track,kind,pos)
+    const distance=(pos-s)*dir
+    if(distance<-reach||distance>ahead+reach)return
+    const bend=junctionBend(track,kind,pos,dir)
     if(bend)turns.push(bend)
   }
   for(const b of service.branches)add('facing',b.pos)
@@ -64,16 +70,20 @@ export function junctionTurns(track,s,ahead=200){
     const pos=mergeAt(service,i)
     if(pos!=null)add('trailing',pos)
   }
-  return turns.sort((a,b)=>a.start-b.start)
+  return turns.sort((a,b)=>(a.start-b.start)*dir)
 }
 
-// The autopilot indicates about four seconds before the bend and cancels
-// once the front of the train has come round.
+// Drivers indicate about four seconds before the bend and cancel once the
+// front of the train has come round.
+export function turnAhead(track,s,v,dir=1){
+  const lead=Math.max(35,v*4)
+  return junctionTurns(track,s,lead,dir).find(t=>(t.start-s)*dir<=lead&&(t.end-s)*dir>-12)
+}
+
 export function autopilotSignal(sim){
   if(sim.doorMode==='open'||sim.doorMode==='opening')return 0
   // Call at the platform first when the bend lies beyond it.
   const stop=sim.next&&!sim.missed?sim.s+sim.remaining:-Infinity
-  const lead=Math.max(35,sim.v*4)
-  const turn=junctionTurns(sim.track,sim.s,lead).find(t=>sim.s>=t.start-lead&&sim.s<t.end+12)
+  const turn=turnAhead(sim.track,sim.s,sim.v)
   return !turn||stop>sim.s+.8&&stop<=turn.start?0:turn.side
 }
