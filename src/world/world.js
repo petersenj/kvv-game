@@ -147,7 +147,6 @@ export class World {
   }
   reroute(sim,from) {
     this.track=sim.track
-    this.train.setDestination(sim.service.id,sim.service.destination)
     for (const [i,sec] of this.sections) if((i+1)*48>=from-12) {
       dispose(sec,this.mat.shared);this.sections.delete(i)
     }
@@ -200,7 +199,7 @@ export class World {
             // Beyond the drawn rails, only the distance across the street counts.
             const f=sim.track.frame(sim.s)
             const s=place.track===track?sim.s:place.stop.pos-Math.hypot(f.x-p.x,f.z-p.z)
-            other.userData.update({s,time:sim.time,timetableTime:timetableTime(sim),service:sim.service,track:place.track,
+            other.userData.update({s,time:sim.time,timetableTime:timetableTime(sim),service:sim.service,lineId:sim.lineId,track:place.track,
               dwell:0,doors:0,doorMode:'closed'})
           }
         }
@@ -331,6 +330,8 @@ export class World {
     u.uForward.value.copy(vector(track.at(s+2,0,1)).sub(u.uHead.value)).normalize()
     scene.background.set(0x0c1522).lerp(new T.Color(sim.night?0x4b5870:sim.rain?0xc3cbd3:0x9bc8e3),sun)
     train.move(track,s,sim.doors,0,false,sim.platformSide,sim.doorMask)
+    // Switching between line service and free driving also changes the sign.
+    train.setDestination(sim.lineId,sim.service.destination)
     train.updateDisplays?.(sim)
     train.signal(sim.braking,sim.turnLit)
     if(this.counter)this.counter.group.visible=false
