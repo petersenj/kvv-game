@@ -38,6 +38,7 @@ const boxes=[
   [842,913,-152,-86], // Baumeisterstraße
   [844,912,676,806], // Tivoli
   [424,471,800,882], // Ettlinger Straße
+  [407,436,870,900], // curve into Poststraße
   [107,145,-250,-232], // Kriegsstraße at Ritterstraße
   [356,402,-244,-226], // Ettlinger Tor
   [997,1036,-296,-272], // Kapellenstraße
