@@ -1,8 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import {counterServices} from '../src/network/network.js'
 import {Simulation,route,lines} from '../src/simulation/simulation.js'
-import {createGreeting} from '../src/simulation/counter-traffic.js'
+import {createCounterSignal,createGreeting,counterSpeed} from '../src/simulation/counter-traffic.js'
 import {bendAt,junctionTurns,hazard} from '../src/simulation/turn-signals.js'
 import {sidePositions} from '../src/vehicles/train-lamps.js'
 import {lamps as dualLamps} from '../src/vehicles/models/gt8-100c-2s.js'
@@ -119,6 +120,43 @@ test('Four in five oncoming drivers greet, decided once per pass',()=>{
     greeted+=lit
   }
   assert.equal(greeted,16)
+})
+
+test('An oncoming train indicates its own junction turns, which win over a greeting',()=>{
+  const matches=(q,o)=>q.id===o.id&&q.destination===o.destination
+  let turns=0,diverging=0
+  for(const id of ['2','4','S4']){
+    const {track}=started(id)
+    const all=track.route.branches.flatMap(b=>junctionTurns(track,b.pos,0,-1))
+    for(const turn of new Set(all)){
+      assert.ok(turn.start>turn.end)
+      // The heading changes the other way round for the oncoming driver.
+      const a=track.frame(turn.start).a,b=track.frame(turn.end).a
+      assert.equal(Math.sign(Math.sin(b-a)),turn.side,id)
+      const taking=counterServices(track.route,turn.end).services
+      const other=counterServices(track.route,turn.start+counterSpeed*4).services.find(q=>!taking.some(o=>matches(q,o)))
+      const run=service=>{
+        const lit=new Set(),signal=createCounterSignal(()=>-turn.side)
+        const sim={track,s:0,v:0,time:0}
+        for(let front=turn.start;front>turn.end;front-=counterSpeed/60,sim.time+=1/60){
+          sim.counterDistance=front
+          lit.add(signal(sim,service))
+        }
+        return lit
+      }
+      if(taking.length){
+        turns++
+        const lit=run(taking[0])
+        assert.ok(lit.has(turn.side)&&!lit.has(-turn.side),id+' at '+turn.start)
+      }
+      if(other){diverging++;assert.deepEqual([...run(other)],[-turn.side],'only greets')}
+    }
+  }
+  assert.ok(turns>5,'turns: '+turns)
+  assert.ok(diverging>0,'diverging: '+diverging)
+  // Away from junctions and without a train the greeting is unchanged.
+  const {track}=started('2'),signal=createCounterSignal(()=>1)
+  assert.equal(signal({track,s:0,v:0,time:0,counterDistance:Infinity},null),1)
 })
 
 test('Side indicators match the number on each prototype, including coupled units',()=>{
