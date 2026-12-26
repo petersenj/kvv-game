@@ -3,7 +3,8 @@ import {linePaint} from '../../network/line-colors.js'
 import * as T from 'three'
 import { canvas, decal } from '../../rendering/geometry.js'
 import { Parts, mount, ink, seal, alloy, steel, rubber, enamel, powder, lit, doors, ready, braking } from './cab-parts.js'
-import { timetableTime } from '../../simulation/timetable.js'
+import { preciseClock, timetableTime } from '../../simulation/timetable.js'
+import { eventStatus } from '../../simulation/driver-plan.js'
 
 const white='#f3faff', blue='#afc9da', amber='#ffd257', green='#71ebbb', red='#ff7967'
 const constrain=(v,max)=>Math.max(0,Math.min(v,max))
@@ -72,19 +73,31 @@ function drawDriver(p,sim) {
   text(p,label,376,244,30,color,313)
 }
 
-function drawRoute(p,sim,branch) {
+function drawRoute(p,sim,branch,event) {
   const service=sim.service
   fill(p,0,0,472,270,'#0d1d2b')
   fill(p,0,0,472,64,'#243b4b')
   fill(p,8,7,82,50,service.color||amber)
   text(p,service.id,49,33,36,linePaint(service.id).ink,70,'center',800)
   text(p,service.destination,107,34,32,white,348)
+  // The countdown stays visible while a junction replaces the stop list.
+  if(event){
+    fill(p,0,64,472,48,'#152e40')
+    text(p,event.departing?'Abfahrt':'Ankunft',20,89,24,blue,95)
+    text(p,event.clock,122,89,26,white,125)
+    text(p,event.text,452,89,32,event.late?red:amber,195,'right',760)
+  }
   if(branch){
     const {index,options,title,distance,target}=branch
     const name=options[index]?.name||target
-    text(p,'WEICHE',20,97,23,amber)
-    text(p,meters(distance),450,97,28,amber,177,'right')
-    text(p,title,20,136,28,blue,427)
+    if(event){
+      text(p,title,20,137,27,blue,285)
+      text(p,meters(distance),450,137,28,amber,130,'right')
+    }else{
+      text(p,'WEICHE',20,97,23,amber)
+      text(p,meters(distance),450,97,28,amber,177,'right')
+      text(p,title,20,136,28,blue,427)
+    }
     fill(p,12,164,448,92,'#193d40')
     // Show the selected path, including junctions with more than two options.
     const n=options.length, step=Math.min(32,75/Math.max(1,n-1))
@@ -96,6 +109,20 @@ function drawRoute(p,sim,branch) {
     line(p,65,220,65+step*(index-(n-1)/2),184,7,green)
     text(p,'Fahrweg '+(index+1)+' / '+n,125,190,20,green)
     text(p,name,125,226,32,white,324)
+    return
+  }
+  if(event){
+    const stops=(sim.next?[sim.next,sim.call(2),sim.call(3)]:[sim.here]).filter(Boolean)
+    line(p,35,139,35,139+(stops.length-1)*51,5,'#627e8c')
+    for(let i=0;i<stops.length;i++){
+      const y=139+i*51,color=i?white:amber
+      const arrival=sim.schedule[stops[i].index]?.arrival
+      if(!i)fill(p,58,y-22,406,45,'#293943')
+      disk(p,35,y,i?9:13,color)
+      if(i)disk(p,35,y,5,'#0d1d2b')
+      text(p,stops[i].name,72,y+1,i?27:30,color,264)
+      if(arrival!=null)text(p,preciseClock(arrival+sim.timetableOffset),455,y+1,25,color,108,'right')
+    }
     return
   }
   const stops=[sim.here,sim.next,sim.call(2),sim.call(3)].filter(Boolean)
@@ -232,9 +259,11 @@ export function instruments(root,material,desk,add,model){
     // In free mode the current switch selection is always available.
     const upcoming=sim.switchInfo
     const branch=sim.free||upcoming?.distance<=sim.remaining?upcoming:null
-    const key=branch?[branch.title,branch.index,branch.target,meters(branch.distance)].join('|'):sim.current+'/'+sim.free
+    const event=eventStatus(sim)
+    const key=[sim.current,sim.free,event?.departing,event?.clock,event?.text,
+      ...(branch?[branch.title,branch.index,branch.target,meters(branch.distance)]:[])].join('|')
     if(change||routeKey!==key){
-      drawRoute(route.image.getContext('2d'),sim,branch)
+      drawRoute(route.image.getContext('2d'),sim,branch,event)
       route.needsUpdate=true;routeKey=key
     }
   }

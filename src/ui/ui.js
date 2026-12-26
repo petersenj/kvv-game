@@ -1,9 +1,9 @@
-import {graceSeconds} from '../simulation/driver-plan.js'
+import {eventStatus} from '../simulation/driver-plan.js'
 import {linePaint} from '../network/line-colors.js'
 import { label } from '../network/network.js'
 import {modes} from '../world/world.js'
 import {canWalk} from '../simulation/walk.js'
-import {timetableTime,preciseClock,countdown,punctuality} from '../simulation/timetable.js'
+import {timetableTime} from '../simulation/timetable.js'
 const paths={
  info:'M22 12a10 10 0 11-20 0 10 10 0 0120 0ZM12 11v6M12 7v.25',
  schedule:'M4 5h16v15H4zM4 10h16M9 10v10M4 15h16M8 3v4m8-4v4',
@@ -138,18 +138,13 @@ export function setupRoute(sim) {
   document.body.classList.toggle('fast',!!sim.service.sprint)
 }
 function updatePlan(sim){
-  const button=$('driverPlan'),row=sim.scheduledEvent
-  button.hidden=!row
-  if(!row)return
-  const departing=row.stop===sim.here&&row.departure!=null
-  const target=departing?row.departure:row.arrival
-  const delta=(departing?null:row.actual)??Math.floor(sim.time)
-  const delay=delta-target
-  write('planStop',label(row.stop))
-  write('planTime',(departing?'Ab ':'An ')+preciseClock(target+sim.timetableOffset))
-  write('planDelta',!departing&&row.actual!=null?punctuality(delay):
-    delay>0?punctuality(delay):delay===0?'jetzt':'noch '+countdown(-delay))
-  button.classList.toggle('late',delay > graceSeconds)
+  const button=$('driverPlan'),event=eventStatus(sim)
+  button.hidden=!event
+  if(!event)return
+  write('planStop',label(event.stop))
+  write('planTime',(event.departing?'Ab ':'An ')+event.clock)
+  write('planDelta',event.text)
+  button.classList.toggle('late',event.late)
 }
 
 export function updateUI(sim,input,mode) {
