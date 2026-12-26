@@ -1,6 +1,6 @@
 // Place the cross-span wires between Ebertstraße and Kaiserplatz and between
 // Durlacher Tor and Poststraße on the
-// facades beside the track: node scripts/build-wall-anchors.mjs [--check]
+// facades beside the track, and those of Kriegsstraße on its masts: node scripts/build-wall-anchors.mjs [--check]
 //
 // These streets have no mapped catenary masts. The wires
 // hang between the houses. Their exact positions are estimates: every anchor
@@ -169,6 +169,40 @@ const spans=chain.map(({f,a,b,dx,dz})=>{
   const rails=[-1,1].map(side=>cm(a.d+side*f.offset/cos))
   return [cm(a.x),cm(a.z),cm(a.h),a.mast||0,cm(b.x),cm(b.z),cm(b.h),b.mast||0,Math.round(f.a*1e4),rails]
 })
+// Kriegsstraße is too wide for wires between the houses. Pairs of masts stand
+// beside the track. West of Mendelssohnplatz they were read from the aerial
+// photo DOP20 (LGL Baden-Württemberg, dl-de/by-2-0) to about half a metre.
+// Farther east they are OSM nodes tagged power=catenary_mast.
+const pairs=[
+  [-153,-248,-153,-233.5],[-108,-247.9,-108.2,-234],[-58.5,-248,-59.2,-234.4],[-1,-249.6,2.3,-235.7],
+  [40.7,-248.7,40.2,-236.8],[82,-248.2,81.7,-237],[111,-248.3,111,-236.3],[138,-245,139.3,-230.3],
+  [189.7,-243.3,189.1,-228.2],[229.3,-243.1,229.2,-228],[269.5,-242.7,269,-227.7],[309,-242.6,309.3,-227.7],
+  [359.4,-240,357,-226],[395.7,-240.3,395.7,-227.3],[445.3,-238.1,445.1,-228],[500.7,-241,501,-229.3],
+  [545.7,-244.3,546.5,-232.5],[588.3,-249,591.2,-237.7],[634,-254,636,-245],[687.3,-263.3,689.3,-254.9],
+  [732.5,-270.6,738.3,-260.3],[789.3,-282,788,-269.3],[816,-287,815.5,-274.3],
+  [996.7,-296.3,994.5,-278.2],[1034.1,-282.1,1027.8,-265.8],[1074.4,-267.2,1071.7,-259.6],
+  [1121.1,-250.6,1118.4,-243.2],[1167.5,-234.1,1165.1,-226.9],[1219.9,-217.8,1216.8,-208.2],
+  [1248.2,-209.7,1245.3,-198.9],[1312.8,-185.2,1308.7,-174.2],[1359.1,-169.5,1355,-157.9],
+  [1395.3,-156.4,1391.5,-146.5],[1424.8,-146,1421.1,-135.8],[1452.9,-136.4,1450.5,-126.1],
+  [1509.6,-116.7,1506,-106.3],[1565.8,-97.3,1561.9,-86.9],[1619.2,-78.9,1615.4,-68.5],
+  [1675.7,-59.1,1672.1,-48.6],[1731.4,-39.4,1728.4,-28.8],[1762.5,-29.3,1758.9,-18.8],
+  [1816.7,-10.5,1813.2,0],[1862.3,6.8,1859.8,14.8],[1897.2,10.7,1897.7,19.5],[1931.6,2.2,1934.6,9.7]
+]
+const allee=new Track(route(lines.findIndex(l=>l.id==='5'),true)),at=id=>allee.route.stops.find(s=>s.id===id).pos
+const poles=pairs.map(([ax,az,bx,bz])=>{
+  const length=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/length,dz=(bz-az)/length
+  let best,miss=Infinity
+  for(let s=at('k61e')-60;s<at('k623')+160;s+=.1){
+    const f=allee.frame(s),x=f.x-f.offset*f.c-ax,z=f.z-f.offset*f.b-az,off=Math.abs(x*dz-z*dx)
+    if(off<miss&&x*dx+z*dz>0&&x*dx+z*dz<length){miss=off;best={f,d:x*dx+z*dz}}
+  }
+  const {f,d}=best||{},half=Math.abs(f?.offset/(dx*f?.c+dz*f?.b)),rails=[d-half,d+half]
+  // The clearance keeps a mast 1.5 m from the nearest rail axis.
+  if(!(miss<.2)||rails[0]<1.5||rails[1]>length-1.5)throw Error('No track between the masts at '+ax+','+az+' '+rails)
+  const h=carrier+1.3
+  return [cm(ax),cm(az),cm(h),1,cm(bx),cm(bz),cm(h),1,Math.round(f.a*1e4),rails.map(cm)]
+})
+spans.push(...poles)
 const text='{"spans":[\n'+spans.map(row=>JSON.stringify(row)).join(',\n')+'\n]}\n'
 if(process.argv.includes('--check')){
   if(await readFile(output,'utf8')!==text)throw Error('wall-anchors.json is out of date')
@@ -177,5 +211,6 @@ for(const list of chains){
   const gaps=list.slice(1).map((n,i)=>n.s-list[i].s)
   console.log(list.length+' spans, '+list.reduce((n,q)=>n+(q.a.mast||0)+(q.b.mast||0),0)+' masts, gaps '+Math.min(...gaps)+'-'+Math.max(...gaps)+' m')
 }
+console.log(poles.length+' pairs of masts')
 if(process.argv.includes('--list'))for(const n of chain)console.log(n.s,n.f.x.toFixed(0),n.f.z.toFixed(0),
   n.a.d.toFixed(1)+(n.a.mast?'M':''),n.b.d.toFixed(1)+(n.b.mast?'M':''),'cost',n.cost.toFixed(1))

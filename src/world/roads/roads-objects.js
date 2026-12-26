@@ -4,6 +4,7 @@ import { entenfangFoliage } from '../terrain/entenfang-woods.js'
 import nordstadt from '../../data/nordstadt-trees.json' with {type:'json'}
 import innerCity from '../../data/inner-city-trees.json' with {type:'json'}
 import { onRueppurrer,addRueppurrer } from './rueppurrer-strasse.js'
+import { onBoulevard } from './boulevard.js'
 import { S, tint, random, Batch } from '../../rendering/geometry.js'
 import { Details } from '../scenery-atlas.js'
 import { tileMask } from '../terrain/terrain-woods.js'
@@ -200,6 +201,13 @@ export function parkTrees(ctx){
     // parked cars and roadside vegetation unchanged after each import.
     const extra={...ctx,r:random(1+Math.abs(ctx.ix*65536+ctx.iz))}
     for(const [x,z,form] of planted){
+      if(form&8){
+        // Young trees with a slim crown, as planted in the boulevard.
+        const height=5+extra.r()*1.2,drop=ctx.drop?.(x/10,z/10)??0
+        ctx.b.bar([x/10,-drop,z/10],[x/10,height*.62-drop,z/10],.075,0x786855,0,5,.04)
+        tree(extra,x/10,z/10,height,1.9+extra.r()*.5,false,false)
+        continue
+      }
       const height=8+extra.r()*6
       if(form&4){
         // An open pit in the asphalt or paving.
@@ -427,7 +435,10 @@ function registered({ix,iz},x,z){
 // parked cars; lamps and other objects of the tile stand on its surface.
 function raised(ctx,kind,point){
   const at=ctx.ix===4&&ctx.iz>=0&&ctx.iz<4?onRueppurrer(ctx.ix*192+point.x,ctx.iz*192+point.y):null
-  if(!at)return ctx
+  if(!at){
+    const replaced=(kind===TREE||kind===PINE)&&onBoulevard(ctx.ix*192+point.x,ctx.iz*192+point.y)
+    return replaced?{...ctx,b:new Batch(),d:new Details()}:ctx
+  }
   // Read and draw to nowhere, so the rest of the tile keeps its scenery.
   if(kind===TREE||kind===CAR)return {...ctx,b:new Batch(),d:new Details()}
   return {...ctx,drop:()=>-at.height}

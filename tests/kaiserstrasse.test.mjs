@@ -11,6 +11,7 @@ import {getRailGraph} from '../src/network/sidetracks-graph.js'
 import {parkTrees} from '../src/world/roads/roads-objects.js'
 import {buildCityTile} from '../src/world/buildings/city.js'
 import {onRueppurrer,rueppurrerCars,rueppurrerLift,rueppurrerTrees} from '../src/world/roads/rueppurrer-strasse.js'
+import {onBoulevard} from '../src/world/roads/boulevard.js'
 import {deckStreets} from '../src/world/roads/road-decks-layout.js'
 import {treeSurvey} from '../src/world/terrain/entenfang-woods.js'
 import register from '../src/data/inner-city-trees.json' with {type:'json'}
@@ -171,8 +172,8 @@ test('the registered inner-city trees clear rails, roads, each other and older t
     const older=[],streets=[]
     for(let i=ix-1;i<=ix+1;i++)for(let j=iz-1;j<=iz+1;j++){
       // Older trees stand where the register has them, or not at all where
-      // Rüppurrer Straße draws its own.
-      older.push(...treeSurvey(i,j).trees.filter(([a,b])=>!onRueppurrer(a,b)).map(([a,b])=>{
+      // Rüppurrer Straße and the boulevard have their own.
+      older.push(...treeSurvey(i,j).trees.filter(([a,b])=>!onRueppurrer(a,b)&&!onBoulevard(a,b)).map(([a,b])=>{
         const row=moved[i+','+j]?.find(([c,d])=>Math.hypot(i*192+c/10-a,j*192+d/10-b)<.1)
         return row?[i*192+row[2]/10,j*192+row[3]/10]:[a,b]
       }))
@@ -180,7 +181,9 @@ test('the registered inner-city trees clear rails, roads, each other and older t
     for(const [u,v,form] of points){
       const x=ix*192+u/10,z=iz*192+v/10
       const rail=Math.min(99,...graph.nearby(x,z,20).filter(e=>e.flags&1).map(e=>graph.project(e,x,z).distance))
-      assert.ok(rail>3.3,`rail ${rail} at ${x},${z}`)
+      assert.equal(!!(form&8),onBoulevard(x,z))
+      // Young trees have crowns up to 2.4 m wide, clear of a 2.65 m tram.
+      assert.ok(rail>(form&8?2.45:3.3),`rail ${rail} at ${x},${z}`)
       assert.ok([...older,...seen].every(([a,b])=>Math.hypot(a-x,b-z)>2.9),`tree at ${x},${z}`)
       // Trees with a pit stand on asphalt which is drawn too wide.
       if(!(form&4))for(const s of streets)if(s.reach>2){
@@ -190,7 +193,7 @@ test('the registered inner-city trees clear rails, roads, each other and older t
       seen.push([x,z])
     }
   }
-  assert.ok(seen.length>300)
+  assert.ok(seen.length>500)
   for(const [key,rows] of Object.entries(moved)){
     const [ix,iz]=key.split(',').map(Number),{trees}=treeSurvey(ix,iz)
     for(const [a,b,c,d] of rows){

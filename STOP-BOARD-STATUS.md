@@ -195,7 +195,7 @@ platform, and doors outside it stay closed. Four nodes at Kolpingplatz tagged
 only `railway:signal:stop=yes` (3781163467 to 3781163470) do not say what kind
 of sign they are and are left out.
 
-## Kronenplatz to Tivoli (street level)
+## Kronenplatz to Tivoli and Kriegsstraße (street level)
 
 OSM data retrieved on 26 December 2026, with the same terms as above.
 
@@ -212,6 +212,15 @@ OSM data retrieved on 26 December 2026, with the same terms as above.
 | Tivoli, line 6 (track 3) | [Uncaptioned board](https://www.openstreetmap.org/node/3625848415), left of the track |
 | Tivoli, southbound | [1T](https://www.openstreetmap.org/node/3977833859), coupled trams [2T](https://www.openstreetmap.org/node/3977827952) |
 | Tivoli, northbound | [Uncaptioned board](https://www.openstreetmap.org/node/14341958826) |
+| Ettlinger Tor, eastbound | low-floor [uncaptioned board](https://www.openstreetmap.org/node/11288510992), 55 cm [uncaptioned board](https://www.openstreetmap.org/node/11288510995) |
+| Ettlinger Tor, westbound | low-floor [uncaptioned board](https://www.openstreetmap.org/node/11288510993), 55 cm [uncaptioned board](https://www.openstreetmap.org/node/11288510994) |
+| Ostendstraße, eastbound | [1T](https://www.openstreetmap.org/node/13343024421), coupled trams [2T](https://www.openstreetmap.org/node/3506705355) |
+| Ostendstraße, westbound | [Uncaptioned board](https://www.openstreetmap.org/node/13343024433) |
+| Wolfartsweierer Straße, eastbound | [Uncaptioned board](https://www.openstreetmap.org/node/3656667193) |
+| Wolfartsweierer Straße, westbound | [1T](https://www.openstreetmap.org/node/13343024424), coupled trams [2T](https://www.openstreetmap.org/node/13343024426) |
+
+The two boards per direction at Ettlinger Tor are assigned by the mapped stop
+positions beside them, which name the platform height.
 
 At the mapped 1T board of Kronenplatz 3 the last door of a 40 m tram would be
 behind the platform, so the game's board is 2.8 m farther on.

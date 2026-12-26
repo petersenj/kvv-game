@@ -7,6 +7,7 @@ import {treeSurvey} from '../src/world/terrain/entenfang-woods.js'
 import {deckStreets} from '../src/world/roads/road-decks-layout.js'
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
 import {buildCityTile} from '../src/world/buildings/city.js'
+import {onBoulevard} from '../src/world/roads/boulevard.js'
 import {onKaiserstrasse} from '../src/world/roads/kaiserstrasse.js'
 import {onRueppurrer} from '../src/world/roads/rueppurrer-strasse.js'
 import {lines,route} from '../src/network/network.js'
@@ -34,7 +35,7 @@ function surroundings(ix,iz){
   if(!nearby.has(key)){
     const city=buildCityTile(ix,iz,mat)
     city.updateMatrixWorld()
-    nearby.set(key,{city,streets:deckStreets(ix,iz),trees:treeSurvey(ix,iz).trees.slice()})
+    nearby.set(key,{city,streets:deckStreets(ix,iz),trees:treeSurvey(ix,iz).trees.filter(([x,z])=>!onBoulevard(x,z))})
   }
   return nearby.get(key)
 }
@@ -64,6 +65,13 @@ for(let s=stop('k3').pos-90;s<stop('k98').pos-60;s+=2){
   const f=track.frame(s)
   eastern.push([f.x-f.offset*f.c,f.z-f.offset*f.b])
 }
+// The same for Kriegsstraße from Karlstor to Wolfartsweierer Straße.
+const crossing=route(lines.findIndex(l=>l.id==='5'),true),allee=new Track(crossing),halt=id=>crossing.stops.find(s=>s.id===id)
+for(let s=halt('k61e').pos-30;s<halt('k623').pos+120;s+=2){
+  const f=allee.frame(s)
+  eastern.push([f.x-f.offset*f.c,f.z-f.offset*f.b])
+}
+const inEast=(x,z)=>x>400||x>-232&&z>-300&&z<-180
 function visible(x,z){
   let near=0,best=Infinity
   for(const [i,[u,v]] of eastern.entries()){
@@ -87,10 +95,11 @@ function visible(x,z){
   })
 }
 // Trees beside a platform stand behind its rear edge, clear of the fence.
-const platforms=['k3','k80','k85','k83','k84'].flatMap(id=>Object.values(stationProfiles(track,stop(id),false))
+const platforms=[...['k3','k80','k85','k83','k84'].map(id=>[track,stop(id)]),...['k61e','k71','k85','k622','k623'].map(id=>[allee,halt(id)])]
+  .flatMap(([track,stop])=>Object.values(stationProfiles(track,stop,false))
   .filter(p=>p?.outer!==undefined).map(p=>{
     const rows=[]
-    for(let d=p.minZ-p.frontRamp;d<p.maxZ+p.backRamp;d++)rows.push(track.frame(stop(id).pos-d))
+    for(let d=p.minZ-p.frontRamp;d<p.maxZ+p.backRamp;d++)rows.push(track.frame(stop.pos-d))
     return {edge:p.edge,outer:p.outer,dir:Math.sign(p.outer-p.edge),rows}
   }))
 function behindPlatform(x,z){
@@ -108,6 +117,10 @@ for(let s=stop('k3').pos-90;s<stop('k98').pos;s+=60){
   flow.update({track,s,v:0,time:s,travel:s})
   for(const {lane} of flow.streams.values())lanes.set(lane.id,lane)
 }
+for(let s=halt('k61e').pos;s<halt('k623').pos+120;s+=60){
+  flow.update({track:allee,s,v:0,time:s,travel:s})
+  for(const {lane} of flow.streams.values())lanes.set(lane.id,lane)
+}
 function clearOfCars(x,z){
   for(const {points:q,width} of lanes.values())for(let i=3;i<q.length;i+=3){
     const u=q[i]-q[i-3],v=q[i+1]-q[i-2],t=Math.max(0,Math.min(1,((x-q[i-3])*u+(z-q[i-2])*v)/(u*u+v*v||1)))
@@ -120,6 +133,12 @@ function place(x,z){
   const spots=[],platform=behindPlatform(x,z)
   if(platform===null)return null
   if(platform)spots.push([platform,4])
+  else if(onBoulevard(x,z)){
+    // Young trees are slim and stand close to the track. Where the road is
+    // drawn too wide they move towards the rails, by 2.4 m at most.
+    const e=graph.nearby(x,z,20).filter(e=>e.flags&1).map(e=>graph.project(e,x,z)).sort((a,b)=>a.distance-b.distance)[0]
+    for(let d=0;d<=2.4;d+=.3)spots.push([[x+(e.x-x)*d/e.distance,z+(e.z-z)*d/e.distance],0])
+  }
   else spots.push([beside(x,z).map(v=>v/10),0],[[x,z],4])
   for(const [spot,form] of spots){
     const [u,v]=spot.map(q=>Math.round(q*10)/10),why=obstacle(u,v,railAt(u,v))
@@ -129,7 +148,7 @@ function place(x,z){
 }
 // The rail distance keeps trunks and most of the crown out of the trams.
 function obstacle(x,z,rail){
-  if(rail<3.4)return 'track'
+  if(rail<(onBoulevard(x,z)?2.5:3.4))return 'track'
   let road=false
   const ix=Math.floor(x/tile),iz=Math.floor(z/tile)
   for(let i=ix-1;i<=ix+1;i++)for(let j=iz-1;j<=iz+1;j++){
@@ -156,7 +175,7 @@ let count=0,corrected=0
 // Pair the older, coarser positions with the register, nearest first. Trees
 // which are off by 1.5 to 6 m move, provided the place is free.
 const pairs=[],taken=new Set(),done=new Set()
-const sight=points.filter(([e,n])=>e>4000&&!onRueppurrer(e/10,n/10)&&visible(e/10,n/10))
+const sight=points.filter(([e,n])=>inEast(e/10,n/10)&&!onRueppurrer(e/10,n/10)&&visible(e/10,n/10))
 for(const [i,[e,n]] of sight.entries()){
   const x=e/10,z=n/10,ix=Math.floor(x/tile),iz=Math.floor(z/tile)
   for(const old of surroundings(ix,iz).trees){
@@ -201,8 +220,8 @@ for(const point of points){
   const ix=Math.floor(x/tile),iz=Math.floor(z/tile),key=ix+','+iz
   if(nordstadt[key])throw Error('Tile '+key+' already has trees')
   surroundings(ix,iz).trees.push([x,z,2.8])
-  // 1: conifer, 2: detailed trunk for trees next to the track, 4: tree pit.
-  ;(tiles[key]??=[]).push([east-ix*tile*10,south-iz*tile*10,pine+2*Number(rail<16)+form])
+  // 1: conifer, 2: detailed trunk for trees next to the track, 4: tree pit, 8: young tree.
+  ;(tiles[key]??=[]).push([east-ix*tile*10,south-iz*tile*10,onBoulevard(x,z)?8+form:pine+2*Number(rail<16)+form])
   count++
 }
 if(!count||!kaiserstrasse.length)throw Error('No trees selected')

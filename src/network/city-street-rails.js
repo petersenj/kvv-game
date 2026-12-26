@@ -17,6 +17,15 @@ const eastern=[
   [899,600],[901,679],[898,705],[880,742],[855,790],[847,801],[830,812],[797,815],[758,817],[690,826.5],
   [630,836],[540,836],[460,834.5],[433,861],[415,885],[398,902]
 ]
+// Kriegsstraße and Ludwig-Erhard-Allee from Karlstor to Wolfartsweierer
+// Straße. The track lies in a lawn; only the crossings are paved. Read from
+// the aerial photo DOP20, LGL Baden-Württemberg, dl-de/by-2-0.
+const lawn=[
+  [-232.2,-241],[83.8,-242.3],[111.9,-241.6],[211.6,-236.5],[431.6,-234.1],[487.6,-235.2],[551.4,-239.5],
+  [610.9,-246.6],[828.2,-282.1],[852,-285.1],[883.5,-291],[899.5,-292.5],[919.5,-293.2],[939.6,-292.8],
+  [963.6,-291],[983.5,-288.7],[1003.4,-285.3],[1019,-281.4],[1038.1,-275.3],[1193.2,-221.6],[1264.7,-195.9],
+  [1778.7,-17.8],[1846.8,5.7],[1866,11.4],[1877.9,13.8],[1890,14.7],[1902.2,14.1],[1914.1,12],[1933.2,5.6]
+]
 const reach=7.5
 const boxes=[
   [-368,-343,935,963.5], // curve out of Ebertstraße
@@ -28,7 +37,11 @@ const boxes=[
   [835,915,-332,-244], // Mendelssohnplatz
   [842,913,-152,-86], // Baumeisterstraße
   [844,912,676,806], // Tivoli
-  [424,471,800,882] // Ettlinger Straße
+  [424,471,800,882], // Ettlinger Straße
+  [107,145,-250,-232], // Kriegsstraße at Ritterstraße
+  [356,402,-244,-226], // Ettlinger Tor
+  [997,1036,-296,-272], // Kapellenstraße
+  [1236,1286,-213,-180] // Ostendstraße
 ]
 function beside(axis,x,z){
   for(let i=1;i<axis.length;i++){
@@ -44,16 +57,18 @@ function inside(x,z){
 }
 
 // Paths are [flags,x,z,dx,dz,...] in 1/scale metres. 1 is a tram track and
-// 16 an embedded one. A path counts only if it lies in the street entirely.
+// 16 an embedded one, 4096 lies in a lawn and 8192 in a crossing. A path counts only if it lies in the street entirely.
 export function cityStreetRail(path,scale){
   if(!(path[0]&1)||path[0]&16)return path
   let x=path[1],z=path[2]
-  if(!inside(x/scale,z/scale))return path
-  for(let i=3;i<path.length;i+=2){
+  const grass=(x,z)=>x>-235&&x<1935&&z>-300&&z<20&&!(path[0]&8192)&&beside(lawn,x,z)
+  let paved=inside(x/scale,z/scale),green=grass(x/scale,z/scale)
+  for(let i=3;i<path.length&&(paved||green);i+=2){
     x+=path[i];z+=path[i+1]
-    if(!inside(x/scale,z/scale))return path
+    paved&&=inside(x/scale,z/scale)
+    green&&=grass(x/scale,z/scale)
   }
-  return [path[0]|16,...path.slice(1)]
+  return paved||green?[path[0]|(paved?16:4096),...path.slice(1)]:path
 }
 
 // The survey of the curve off Karlstor (way 822870404) turns by 14° at a

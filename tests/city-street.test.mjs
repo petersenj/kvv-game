@@ -39,10 +39,33 @@ test('the eastern route is paved from Durlacher Tor to the junction before Posts
   }
 })
 
+test('Kriegsstraße and Ludwig-Erhard-Allee run in a lawn with paved crossings',()=>{
+  for(const reverse of [false,true]){
+    const track=service('5',reverse),[a,b]=[at(track,'k61e').pos,at(track,'k623').pos].sort((p,q)=>p-q)
+    let lawn=0
+    for(let s=a;s<=b;s++){
+      const bed=track.bed[s+600]
+      assert.ok(bed&(16|4096|8192),'ballast at '+s)
+      if(bed&4096)lawn++
+    }
+    assert.ok(lawn>.8*(b-a),`${lawn} of ${b-a} m`)
+  }
+  // Pairs of masts carry the wires, with both tracks between them.
+  const pairs=catenaryInventory().spans.filter(s=>s.mode===4&&s.a.form===3&&s.b.form===3&&s.a.z>-300&&s.a.z<20&&s.a.x>-160)
+  assert.ok(pairs.length>=45)
+  const track=service('5',true)
+  for(let s=at(track,'k61e').pos+45;s<at(track,'k623').pos+90;s+=5){
+    const f=track.frame(s)
+    // The junction at Mendelssohnplatz has its own supports.
+    if(f.x>820&&f.x<975)continue
+    assert.ok(pairs.some(o=>o.drops.some(p=>Math.hypot(p.x-f.x,p.z-f.z)<34)),'gap at '+s)
+  }
+})
+
 test('the wires between Ebertstraße and Kaiserplatz hang from the houses',()=>{
   const {spans}=catenaryInventory(),own=spans.filter(s=>s.mode===4)
   assert.equal(own.length,walls.spans.length)
-  const posts=own.flatMap(s=>[s.a,s.b])
+  const posts=own.filter(s=>s.a.form===5||s.b.form===5).flatMap(s=>[s.a,s.b])
   assert.ok(posts.filter(p=>p.form===5).length>=posts.length*.9)
   for(const {a,b,length,drops} of own){
     assert.ok(drops.length>=2&&drops.every(p=>p.d>1&&p.d<length-1))
@@ -85,7 +108,7 @@ test('the turns at Karlstor and Mathystraße follow the surveyed rails',()=>{
 })
 
 test('every stop on the way has its mapped stopping point within reach of the doors',()=>{
-  const ids=new Set(['k63','k62','k62w','k61','k61e','k37','k37w','k80','k83','k84','k85'])
+  const ids=new Set(['k63','k62','k62w','k61','k61e','k37','k37w','k80','k83','k84','k85','k71','k622','k623'])
   for(const line of ['1 Oberirdisch','2','3','4','5','6','17'])for(const reverse of [false,true]){
     const track=service(line,reverse)
     for(const stop of track.route.stops)if(ids.has(stop.id)){
