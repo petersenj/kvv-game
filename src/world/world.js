@@ -245,11 +245,12 @@ export class World {
       const hall=nearest.id==='k90' && Math.abs(nearest.pos-s)<110
       const durlach=nearest.id==='k801' && Math.abs(nearest.pos-s)<92
       if(plaza){
-        // Look along the four platforms from just in front of the north
-        // facade. Leave room below the west stop board for the route strip.
-        const [tx,tz]=fromPlan([-36,-21])
-        target=new T.Vector3(tx,12.35,tz)
-        const [x,z]=fromPlan([-91,-56.5])
+        // Look east along the four platforms with the station building behind
+        // them. Westbound trains stop at the western end, so stand beyond it, with
+        // leaves of the street tree in the corner and room for the route strip.
+        const [tx,tz]=fromPlan([-44,-19])
+        target=new T.Vector3(tx,4,tz)
+        const [x,z]=fromPlan([-103,-51])
         cam.position.set(x,31,z)
       }else if(hall||durlach){
         target=vector(track.at(s-10,0,1.61))
@@ -266,7 +267,7 @@ export class World {
         hall?Math.asin(Math.min(.998,6.35/radius)):1.52)
       orbitView(this,cam.position,target,a,h,radius,!plaza&&!hall,
         this.halls.get(nearest.index),sim,Math.abs(s-nearest.pos)<8)
-      cam.fov=Math.min(87,(plaza?39:hall||durlach?52:49)+19*(wide-1))
+      cam.fov=Math.min(87,(plaza?51:hall||durlach?52:49)+19*(wide-1))
     }else if(this.mode===0) {
       const portrait=Math.max(0,1.35/cam.aspect-1)
       const hall=this.halls.get(nearest.index)
