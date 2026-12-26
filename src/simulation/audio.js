@@ -395,6 +395,12 @@ export class Sound {
     const v = clamp(sim.v,0,(sprint?320:160)/3.6)
     this.environment(sim,t)
     this.passing(sim.next ? sim.counterDistance : null,v,t)
+    // The bell of a closing level crossing, fading with the distance.
+    if (sim.crossingBell > 0 && !(this.crossingStrike > t)) {
+      this.crossingStrike = t+.46
+      this.play('sine',1244,.05*sim.crossingBell,.4,0,1240,.002)
+      this.play('sine',3010,.018*sim.crossingBell,.21,0,3010,.002)
+    }
 
     // Remove gravity and drag from the measured acceleration. A tram running
     // downhill with the power off should coast without a traction whine.

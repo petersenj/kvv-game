@@ -1,4 +1,5 @@
 import data from '../../data/rail-signals-data.json' with {type:'json'}
+import levelCrossings from '../../data/level-crossings.json' with {type:'json'}
 import { hasRegionalPlatforms } from '../../stations/regional/regional-platforms-data.js'
 import { stopBoardSources,stopTarget } from '../../simulation/boarding.js'
 import { tramGroundBoard,tramGroundBoardPole,tramStopBoards } from '../../data/tram-stop-boards.js'
@@ -14,7 +15,7 @@ let tiles
 export function signalTiles(){
   if(tiles)return tiles
   tiles=new Map()
-  for(const [id,x,z,a,offset,base,kind,ref='',flags=0] of [...data.items,...tramStopBoards]){
+  for(const [id,x,z,a,offset,base,kind,ref='',flags=0] of [...data.items,...tramStopBoards,...levelCrossings.signs]){
     if((flags&tramGroundBoard)&&!(flags&tramGroundBoardPole))continue
     const c=Math.cos(a/10000),b=Math.sin(a/10000)
     const u=(x+c*offset)/100,v=(z+b*offset)/100

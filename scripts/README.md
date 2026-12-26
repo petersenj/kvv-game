@@ -94,6 +94,18 @@ Das aktive [OSM-Gleis 1230923510](https://www.openstreetmap.org/way/1230923510/h
 
 `node scripts/build-short-loops.mjs` erzeugt `src/data/short-loops.json` aus dem aufbereiteten OSM-Gleisnetz und den Strecken in `src/data/rail-data.json`. Die Vorzeichen der Gleisnummern im Skript geben die Fahrtrichtung im Graphen an. Nach einem neuen Import von `sidetracks-data.json` können sich die Nummern ändern. Prüfe dann die Fahrwege und Haltepunkte. Der Import prüft die Weichenverbindungen und die Lage der Bahnsteige. Mit `node --test tests/short-loops.test.mjs` prüfst du die Fahrt durch die Schleifen.
 
+### Bahnübergänge
+
+[`level-crossings.json`](../src/data/level-crossings.json) enthält die Schranken, Lichtzeichen, Andreaskreuze, Umlaufsperren und Bahnübergangs-Kennzeichentafeln zwischen Neuwiesenreben und Ettlingen Stadt. Die Art der Sicherung und die Beschriftung stammen aus OSM. Die Standorte der Masten und Schranken sind aus Straßenbreite, Gehwegen und Gleisabstand berechnet und nicht vor Ort geprüft. Auch die Schließzeiten sind geschätzt.
+
+Für einen weiteren Übergang trägst du seine OSM-Knoten in der Liste `sites` in [`build-level-crossings.mjs`](build-level-crossings.mjs) ein, je Straße oder Fußweg einen Eintrag unter `passages`. Für die Kennzeichentafeln passt du bei Bedarf `signArea` an. Danach lädst du die Daten und erzeugst die Datei neu:
+
+```sh
+node scripts/build-level-crossings.mjs --query > query.txt
+curl -A osm-import/1.0 --data-urlencode "data@query.txt" https://overpass-api.de/api/interpreter -o crossings-osm.json
+node scripts/build-level-crossings.mjs crossings-osm.json
+```
+
 ## Abhängigkeiten pflegen
 
 Ändere direkte Python-Abhängigkeiten in [requirements.in](requirements.in). Mit `uv pip compile --python-version 3.12 --universal --no-header --no-annotate scripts/requirements.in -o scripts/requirements.txt` erzeugst du die festgelegten Paketversionen neu. Prüfe die Installation in einer frischen Umgebung. Die CI verwendet ausschließlich [requirements.txt](requirements.txt).
