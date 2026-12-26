@@ -3,7 +3,9 @@
 import { entenfangFoliage } from '../terrain/entenfang-woods.js'
 import nordstadt from '../../data/nordstadt-trees.json' with {type:'json'}
 import innerCity from '../../data/inner-city-trees.json' with {type:'json'}
-import { S, tint, random } from '../../rendering/geometry.js'
+import { onRueppurrer,addRueppurrer } from './rueppurrer-strasse.js'
+import { S, tint, random, Batch } from '../../rendering/geometry.js'
+import { Details } from '../scenery-atlas.js'
 import { tileMask } from '../terrain/terrain-woods.js'
 import { groundElevation } from '../terrain/terrain-dem.js'
 import { spray,shrub,roundCrown,bough } from '../foliage.js'
@@ -199,6 +201,11 @@ export function parkTrees(ctx){
     const extra={...ctx,r:random(1+Math.abs(ctx.ix*65536+ctx.iz))}
     for(const [x,z,form] of planted){
       const height=8+extra.r()*6
+      if(form&4){
+        // An open pit in the asphalt or paving.
+        const drop=ctx.drop?.(x/10,z/10)??0
+        ctx.b.bar([x/10,.03-drop,z/10],[x/10,.055-drop,z/10],.75,0x776b50,S.lawn,8)
+      }
       tree(extra,x/10,z/10,height,4.6+extra.r(),!!(form&1),!!(form&2))
     }
     return
@@ -410,12 +417,37 @@ function streetMark(b,q,kind,width) {
   }else stripe(-.236,.173,.1,r-.13)
 }
 
+// Some trees of the tile are a few metres off their registered position.
+function registered({ix,iz},x,z){
+  const row=innerCity.moved[ix+','+iz]?.find(([a,b])=>Math.abs(a/10-x)<.06&&Math.abs(b/10-z)<.06)
+  return row?[row[2]/10,row[3]/10]:[x,z]
+}
+
+// Rüppurrer Straße is built above the ordinary road. It has its own trees and
+// parked cars; lamps and other objects of the tile stand on its surface.
+function raised(ctx,kind,point){
+  const at=ctx.ix===4&&ctx.iz>=0&&ctx.iz<4?onRueppurrer(ctx.ix*192+point.x,ctx.iz*192+point.y):null
+  if(!at)return ctx
+  // Read and draw to nowhere, so the rest of the tile keeps its scenery.
+  if(kind===TREE||kind===CAR)return {...ctx,b:new Batch(),d:new Details()}
+  return {...ctx,drop:()=>-at.height}
+}
+export function rueppurrerStreet(ctx){
+  const {b,d}=ctx,r=random(29+ctx.iz)
+  addRueppurrer(ctx,{
+    tree(x,y,z,height,width){tree({...ctx,r,drop:()=>-y},x,z,height,width,false,true)},
+    car(x,y,z,angle){vehicle({b,d,r},frame(x,z,angle,-y),false)}
+  })
+}
+
 export function roadsideObject(ctx,kind,point,read) {
+  ctx=raised(ctx,kind,point)
   const {x,y:z}=point
   const {b}=ctx
   if(kind===TREE || kind===PINE){
     const height=read.byte()/10,crown=read.byte()
-    tree(ctx,x,z,height,(crown&127)/10,kind===PINE,!(crown&128))
+    const [u,v]=registered(ctx,x,z)
+    tree(ctx,u,v,height,(crown&127)/10,kind===PINE,!(crown&128))
     return
   }
   const angle=read.byte()*tau/256

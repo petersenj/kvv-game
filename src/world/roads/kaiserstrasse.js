@@ -1,5 +1,6 @@
 import { S,canvas,decal } from '../../rendering/geometry.js'
 import { smooth } from '../../shared/math.js'
+import { streetLine } from './street-line.js'
 import { roadsideObject } from './roads-objects.js'
 import { waitingBus } from '../traffic/street-tracks.js'
 import register from '../../data/inner-city-trees.json' with {type:'json'}
@@ -13,9 +14,7 @@ import register from '../../data/inner-city-trees.json' with {type:'json'}
 // Stadt Karlsruhe, Baumkataster, see scripts/build-inner-city-trees.mjs.
 // Widths follow way 36966884 and a street-level photo; parked cars are made up.
 const axis=[[-357,-752.83],[-382.7,-754.95],[-477,-762.2],[-538,-766.8],[-576.5,-769.95],[-607,-772.4]]
-const chain=[0]
-for(let i=1;i<axis.length;i++)chain.push(chain[i-1]+Math.hypot(axis[i][0]-axis[i-1][0],axis[i][1]-axis[i-1][1]))
-const total=chain.at(-1)
+const {chain,total,world,local}=streetLine(axis)
 // Half widths: the edge of the track paving, the kerb, the parking strip and
 // a line inside the houses. v is positive on the southern side.
 const inner=2.6,kerb=5.9,strip=8.15,wall=12.3
@@ -66,22 +65,6 @@ function busSign(){
     g.font='800 25px Inter';g.fillText('73',w/2,172)
     g.font='500 13px Inter';g.fillText('Neureut Kirchfeld',w/2,198,w-16)
   })
-}
-
-function world(u,v){
-  let i=1
-  while(i<axis.length-1&&chain[i]<u)i++
-  const [a,b]=axis[i-1],[c,d]=axis[i],l=chain[i]-chain[i-1],dx=(c-a)/l,dz=(d-b)/l,t=u-chain[i-1]
-  return [a+t*dx+v*dz,b+t*dz-v*dx]
-}
-function local(x,z){
-  let best=Infinity,u=0,v=0
-  for(let i=1;i<axis.length;i++){
-    const [a,b]=axis[i-1],l=chain[i]-chain[i-1],dx=(axis[i][0]-a)/l,dz=(axis[i][1]-b)/l
-    const t=Math.max(0,Math.min(l,(x-a)*dx+(z-b)*dz)),d=Math.hypot(x-a-t*dx,z-b-t*dz)
-    if(d<best){best=d;u=chain[i-1]+t;v=(x-a)*dz-(z-b)*dx}
-  }
-  return {u,v}
 }
 
 // Height above the street datum. Both ends run down to the ordinary roads.

@@ -1,7 +1,8 @@
-// Place the cross-span wires between Ebertstraße and Kaiserplatz on the
+// Place the cross-span wires between Ebertstraße and Kaiserplatz and between
+// Durlacher Tor and Poststraße on the
 // facades beside the track: node scripts/build-wall-anchors.mjs [--check]
 //
-// Karlstraße and Kaiserstraße have no mapped catenary masts here. The wires
+// These streets have no mapped catenary masts. The wires
 // hang between the houses. Their exact positions are estimates: every anchor
 // lies on a wall of the city model (city-data.json), high enough above the
 // shops and below the eaves. A mast stands in only where a square leaves no
@@ -12,6 +13,8 @@ import {lines,route} from '../src/network/network.js'
 import {Track} from '../src/track/track.js'
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
 import {buildCityTile,hasCityTile} from '../src/world/buildings/city.js'
+import {deckStreets} from '../src/world/roads/road-decks-layout.js'
+import {stationProfiles} from '../src/stations/tram/station-profile.js'
 
 const output=new URL('../src/data/wall-anchors.json',import.meta.url)
 const ground=11.3,carrier=6.2,spacing=30,reach=34
@@ -39,6 +42,7 @@ function addWalls(ix,iz){
   }
 }
 for(let ix=-4;ix<=-1;ix++)for(let iz=-5;iz<=4;iz++)addWalls(ix,iz)
+for(let ix=2;ix<=8;ix++)for(let iz=-5;iz<=5;iz++)addWalls(ix,iz)
 
 // Distance to the first wall at height h above the street.
 function wallAt(x,z,dx,dz,h){
@@ -72,8 +76,40 @@ function facade(x,z,dx,dz){
   if(Math.abs(hit.d-first.d)>.3||Math.abs(above.d-first.d)>.3)return
   return {x:x+dx*hit.d,z:z+dz*hit.d,d:hit.d,h:height}
 }
+// The eastern streets are wider. A mast may not stand on a carriageway, cycle
+// lane or platform there.
+const paths=new Map()
+function onStreet(x,z){
+  for(let i=Math.floor(x/192)-1;i<=Math.floor(x/192)+1;i++)for(let j=Math.floor(z/192)-1;j<=Math.floor(z/192)+1;j++){
+    const key=i+','+j
+    if(!paths.has(key))paths.set(key,deckStreets(i,j))
+    for(const s of paths.get(key)){
+      const t=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
+      if(Math.hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)<s.reach+.25)return true
+    }
+  }
+  return false
+}
+const platforms=service.stops.filter(s=>['k3','k80','k85','k83','k84','k98'].includes(s.id)).flatMap(s=>
+  Object.values(stationProfiles(track,s,false)).filter(p=>p?.outer!==undefined).map(p=>{
+    const rows=[]
+    for(let d=p.minZ-p.frontRamp-1;d<p.maxZ+p.backRamp+1;d++)rows.push(track.frame(s.pos-d))
+    return {from:Math.min(p.edge,p.outer)-.4,to:Math.max(p.edge,p.outer)+.4,rows}
+  }))
+function onPlatform(x,z){
+  return platforms.some(({from,to,rows})=>rows.some(f=>{
+    const u=(x-f.x)*f.c+(z-f.z)*f.b
+    return u>from&&u<to&&Math.abs((x-f.x)*f.b-(z-f.z)*f.c)<1
+  }))
+}
 // The nearest free place for a mast on an open side, clear of every rail.
-function mast(x,z,dx,dz){
+function mast(x,z,dx,dz,open){
+  if(open)for(let d=5;d<=24;d+=.5){
+    const u=x+dx*d,v=z+dz*d
+    if(getRailGraph().nearby(u,v,2.6).length||onStreet(u,v)||onPlatform(u,v))continue
+    if(wallAt(x,z,dx,dz,3).d<d+1)return
+    return {x:u,z:v,d,h:carrier+1.3,mast:1}
+  }
   for(let d=9;d<=14;d+=.5){
     const u=x+dx*d,v=z+dz*d
     if(getRailGraph().nearby(u,v,3.2).length)continue
@@ -82,39 +118,49 @@ function mast(x,z,dx,dz){
   }
 }
 
-const candidates=[]
-const from=stop('k91')+95,to=stop('k37w')+286
-for(let s=from;s<=to;s++){
-  const f=track.frame(s),x=f.x-f.offset*f.c,z=f.z-f.offset*f.b
-  // Try oblique wires only where the shortest one is not already clear.
-  for(const skew of [0,4,-4,8,-8,12,-12,16,-16,20,-20,24,-24,28,-28,32,-32,36,-36]){
-    if(skew&&candidates.at(-1)?.s===s&&candidates.at(-1).cost<=Math.abs(skew)*.35)break
-    const t=skew*Math.PI/180,dx=f.c*Math.cos(t)-f.b*Math.sin(t),dz=f.b*Math.cos(t)+f.c*Math.sin(t)
-    let a=facade(x,z,-dx,-dz),b=facade(x,z,dx,dz)
-    let cost=Math.abs(skew)*.35
-    if(!a){a=mast(x,z,-dx,-dz);cost+=60}
-    if(!b){b=mast(x,z,dx,dz);cost+=60}
-    if(!a||!b)continue
-    cost+=.35*Math.max(0,a.d+b.d-26)
-    candidates.push({s,f,a,b,dx,dz,cost})
+// Supports are about 30 m apart and never over 46 m. On the wider streets in
+// the east the schematic masts may take over where neither side has a place.
+function hang(from,to,wide){
+  const candidates=[]
+  for(let s=from;s<=to;s++){
+    const f=track.frame(s),x=f.x-f.offset*f.c,z=f.z-f.offset*f.b
+    // Try oblique wires only where the shortest one is not already clear.
+    for(const skew of [0,4,-4,8,-8,12,-12,16,-16,20,-20,24,-24,28,-28,32,-32,36,-36]){
+      if(skew&&candidates.at(-1)?.s===s&&candidates.at(-1).cost<=Math.abs(skew)*.35)break
+      const t=skew*Math.PI/180,dx=f.c*Math.cos(t)-f.b*Math.sin(t),dz=f.b*Math.cos(t)+f.c*Math.sin(t)
+      let a=facade(x,z,-dx,-dz),b=facade(x,z,dx,dz)
+      // Pillars of the bridge over Kronenplatz are not a facade.
+      if(wide&&a?.d<8)a=null
+      if(wide&&b?.d<8)b=null
+      let cost=Math.abs(skew)*.35
+      if(!a){a=mast(x,z,-dx,-dz,wide);cost+=60}
+      if(!b){b=mast(x,z,dx,dz,wide);cost+=60}
+      if(!a||!b||wide&&a.d+b.d>56)continue
+      cost+=.35*Math.max(0,a.d+b.d-26)
+      candidates.push({s,f,a,b,dx,dz,cost})
+    }
   }
-}
-// Shortest chain of supports, about 30 m apart and never over 46 m.
-const best=new Map()
-for(const c of candidates){const old=best.get(c.s);if(!old||c.cost<old.cost)best.set(c.s,c)}
-const nodes=[...best.values()].sort((a,b)=>a.s-b.s)
-for(const node of nodes){
-  node.total=node.s-from<20?node.cost+node.s-from:Infinity
-  for(const prev of nodes){
-    const gap=node.s-prev.s
-    if(gap<16||gap>46)continue
-    const total=prev.total+node.cost+.12*(gap-spacing)**2+4
-    if(total<node.total){node.total=total;node.prev=prev}
+  // Shortest chain of supports.
+  const best=new Map()
+  for(const c of candidates){const old=best.get(c.s);if(!old||c.cost<old.cost)best.set(c.s,c)}
+  const nodes=[...best.values()].sort((a,b)=>a.s-b.s)
+  for(const node of nodes){
+    node.total=node.s-from<20?node.cost+node.s-from:Infinity
+    for(const prev of nodes){
+      const gap=node.s-prev.s,far=wide&&gap>=58&&gap<140
+      if(gap<16||gap>46&&!far)continue
+      const total=prev.total+node.cost+(far?160+gap:.12*(gap-spacing)**2+4)
+      if(total<node.total){node.total=total;node.prev=prev}
+    }
   }
+  let end=nodes.filter(n=>to-n.s<20).sort((a,b)=>a.total+to-a.s-b.total-to+b.s)[0]
+  const chain=[]
+  for(;end;end=end.prev)chain.unshift(end)
+  if(!chain.length)throw Error('No chain of supports')
+  return chain
 }
-let end=nodes.filter(n=>to-n.s<20).sort((a,b)=>a.total+to-a.s-b.total-to+b.s)[0]
-const chain=[]
-for(;end;end=end.prev)chain.unshift(end)
+const chains=[hang(stop('k91')+95,stop('k37w')+286,false),hang(stop('k3')+58,stop('k98')-68,true)]
+const chain=chains.flat()
 
 const cm=v=>Math.round(v*100)
 const spans=chain.map(({f,a,b,dx,dz})=>{
@@ -127,7 +173,9 @@ const text='{"spans":[\n'+spans.map(row=>JSON.stringify(row)).join(',\n')+'\n]}\
 if(process.argv.includes('--check')){
   if(await readFile(output,'utf8')!==text)throw Error('wall-anchors.json is out of date')
 }else await writeFile(output,text)
-const gaps=chain.slice(1).map((n,i)=>n.s-chain[i].s)
-console.log(spans.length+' spans, '+spans.reduce((n,r)=>n+r[3]+r[7],0)+' masts, gaps '+Math.min(...gaps)+'-'+Math.max(...gaps)+' m')
-if(process.argv.includes('--list'))for(const n of chain)console.log(n.s-from,n.f.x.toFixed(0),n.f.z.toFixed(0),
+for(const list of chains){
+  const gaps=list.slice(1).map((n,i)=>n.s-list[i].s)
+  console.log(list.length+' spans, '+list.reduce((n,q)=>n+(q.a.mast||0)+(q.b.mast||0),0)+' masts, gaps '+Math.min(...gaps)+'-'+Math.max(...gaps)+' m')
+}
+if(process.argv.includes('--list'))for(const n of chain)console.log(n.s,n.f.x.toFixed(0),n.f.z.toFixed(0),
   n.a.d.toFixed(1)+(n.a.mast?'M':''),n.b.d.toFixed(1)+(n.b.mast?'M':''),'cost',n.cost.toFixed(1))

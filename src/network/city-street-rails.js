@@ -7,20 +7,40 @@ const axis=[
   [-366,937],[-345.7,640],[-313.4,248],[-300.5,126],[-295,60],[-282.6,-110],[-275,-208],[-270.7,-284],
   [-257.9,-495],[-248.8,-643],[-243.8,-712],[-247,-730],[-256,-742],[-271,-746.5],[-338,-751.3],[-630,-775.5]
 ]
+// Eastern Kaiserstraße, Fritz-Erler-Straße and Rüppurrer Straße, from
+// Durlacher Tor to the curve at the end of Poststraße. Short ballast strips
+// remained at the platforms and junctions here as well.
+const eastern=[
+  [1543,-716],[1512,-695],[1487,-680],[1454,-662],[1414,-639],[1400,-632],[1356,-625.5],[1334,-624.5],[1291,-628.5],
+  [980,-651],[924,-655],[890,-657],[873,-648],[862,-630],[856,-600],[854,-560],[852.5,-502],[861,-400],
+  [873,-325],[878,-256],[878.5,-200],[879,-150],[880,-88],[881,44],[886,204],[890,285],[893,380],[895,500],
+  [899,600],[901,679],[898,705],[880,742],[855,790],[847,801],[830,812],[797,815],[758,817],[690,826.5],
+  [630,836],[540,836],[460,834.5],[433,861],[415,885],[398,902]
+]
 const reach=7.5
 const boxes=[
   [-368,-343,935,963.5], // curve out of Ebertstraße
   [-330,-244,55,131], // Mathystraße
-  [-281,-224,-292,-203] // Karlstor
+  [-281,-224,-292,-203], // Karlstor
+  [1345,1424,-647,-595], // Durlacher Tor
+  [1420,1503,-616,-584], // Durlacher Tor, southern platforms
+  [853,906,-665,-620], // Kaiserstraße and Fritz-Erler-Straße
+  [835,915,-332,-244], // Mendelssohnplatz
+  [842,913,-152,-86], // Baumeisterstraße
+  [844,912,676,806], // Tivoli
+  [424,471,800,882] // Ettlinger Straße
 ]
-function inside(x,z){
-  if(boxes.some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d))return true
+function beside(axis,x,z){
   for(let i=1;i<axis.length;i++){
     const [a,b]=axis[i-1],dx=axis[i][0]-a,dz=axis[i][1]-b
     const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
-    if(Math.hypot(x-a-t*dx,z-b-t*dz)<reach&&x>=-630)return true
+    if(Math.hypot(x-a-t*dx,z-b-t*dz)<reach)return true
   }
   return false
+}
+function inside(x,z){
+  if(x<-640||x>1550||z<-790||z>970)return false
+  return boxes.some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d)||x>=-630&&x<0&&beside(axis,x,z)||x>0&&beside(eastern,x,z)
 }
 
 // Paths are [flags,x,z,dx,dz,...] in 1/scale metres. 1 is a tram track and

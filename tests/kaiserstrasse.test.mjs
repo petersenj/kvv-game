@@ -1,3 +1,4 @@
+import {Raycaster,Vector3} from 'three'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Track,lines,route} from '../src/simulation/simulation.js'
@@ -8,6 +9,8 @@ import {Batch} from '../src/rendering/geometry.js'
 import {Details} from '../src/world/scenery-atlas.js'
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
 import {parkTrees} from '../src/world/roads/roads-objects.js'
+import {buildCityTile} from '../src/world/buildings/city.js'
+import {onRueppurrer,rueppurrerCars,rueppurrerLift,rueppurrerTrees} from '../src/world/roads/rueppurrer-strasse.js'
 import {deckStreets} from '../src/world/roads/road-decks-layout.js'
 import {treeSurvey} from '../src/world/terrain/entenfang-woods.js'
 import register from '../src/data/inner-city-trees.json' with {type:'json'}
@@ -95,8 +98,68 @@ test('parked cars leave the carriageway free and the street meets the roads at i
   assert.ok(Math.abs(kaiserstrasseHeight(120,0)-.241)<.01)
 })
 
+test('cars share the rails of Rüppurrer Straße and Ettlinger Straße with the trams',()=>{
+  const lanes=streetTrackLanes.slice(3)
+  assert.equal(lanes.length,4)
+  for(const reverse of [false,true]){
+    const service=route(lines.findIndex(l=>l.id==='3'),reverse),track=new Track(service),flow=new TrafficFlow(),seen=new Set()
+    const pos=id=>service.stops.find(s=>s.id===id).pos,[from,to]=reverse?['k84','k85']:['k85','k84']
+    const found=shape=>[...flow.streams.values()].map(s=>s.lane).find(l=>l.shared&&Math.hypot(l.points[0]-shape.points[0][0],l.points[1]-shape.points[0][1])<1)
+    let s=pos(from)+110
+    flow.update({track,s,v:0,time:0,travel:0})
+    // Both directions follow their rail where the street is shared.
+    for(const shape of lanes.slice(0,2)){
+      const lane=found(shape)
+      assert.ok(lane)
+      if((shape===lanes[1])!==reverse)continue
+      for(let d=pos(from);d<pos(to);d+=5){
+        const f=track.frame(d)
+        if(f.z<6||f.z>615)continue
+        const q=projectLane(lane,f.x,f.z),p=pointAt(lane,q.s),n=pointAt(lane,q.s+1)
+        assert.ok(q.distance<.75,`${d}: ${q.distance}`)
+        assert.ok((n.x-p.x)*f.b-(n.z-p.z)*f.c>.9)
+      }
+    }
+    for(let t=0;t<90;t+=.1){
+      flow.update({track,s:s+t*8,v:8,time:t,travel:t*8})
+      for(const {cars,tram} of onStreet(flow))for(const car of cars){
+        seen.add(car)
+        if(tram&&t>1)assert.ok(car.s-car.half>tram.nose||car.s+car.half<tram.tail,'a car stands in the tram')
+      }
+    }
+    assert.ok(seen.size>3,`${seen.size} cars`)
+  }
+})
+
+test('Rüppurrer Straße has room for its parked cars, trees and crossing traffic',()=>{
+  const cars=rueppurrerCars(),ray=new Raycaster(),down=new Vector3(0,-1,0)
+  assert.ok(cars.length>40&&cars.length<90)
+  const city=[-1,0,1,2,3].map(iz=>buildCityTile(4,iz,{uniforms:{},shared:new Set()}))
+  city.forEach(tile=>tile.updateMatrixWorld())
+  const built=(x,z)=>{ray.set(new Vector3(x,200,z),down);return ray.intersectObjects(city,true).length>0}
+  const place=[]
+  for(const {part,u,v,right} of cars){
+    const [along,across]=right?[.95,2.35]:[2.35,.95]
+    assert.ok(Math.abs(v)-across>5.75,'behind the kerb')
+    for(const a of [-along,0,along])for(const c of [-across,0,across])
+      assert.ok(!built(...part.world(u+a,v+c)),`car in a house at ${part.world(u,v)}`)
+    for(const [x,z] of rueppurrerTrees){
+      const p=part.local(x,z)
+      assert.ok(Math.abs(p.u-u)>along+.2||Math.abs(p.v-v)>across+.2||onRueppurrer(x,z).part!==part,`tree at ${x},${z}`)
+    }
+    assert.ok(place.every(o=>o.part!==part||o.v*v<0||Math.abs(o.u-u)>along+o.along))
+    place.push({part,u,v,along})
+  }
+  assert.ok(rueppurrerTrees.length>45)
+  for(const [x,z] of rueppurrerTrees)assert.ok(Math.abs(onRueppurrer(x,z).v)>6,`tree on the road at ${x},${z}`)
+  assert.equal(rueppurrerLift(700,100),0)
+  assert.ok(Math.abs(rueppurrerLift(882.6,106.7)-.202)<.01)
+  // The carriageway starts level with the ordinary road.
+  assert.ok(rueppurrerLift(881.1,4.1)<.01)
+})
+
 test('the registered inner-city trees clear rails, roads, each other and older trees',()=>{
-  const graph=getRailGraph(),seen=[],{tiles,kaiserstrasse}=register
+  const graph=getRailGraph(),seen=[],{tiles,kaiserstrasse,moved}=register
   assert.ok(kaiserstrasse.length>=26)
   // They stand in the paved strip between the kerb and the pavement.
   for(const [x,z] of kaiserstrasse)assert.ok(onKaiserstrasse(x,z))
@@ -106,18 +169,33 @@ test('the registered inner-city trees clear rails, roads, each other and older t
     parkTrees({ix,iz,d,b:new Batch(),r:()=>assert.fail('Changed the road tile random sequence')})
     assert.equal(d.crowns.length,7*points.length)
     const older=[],streets=[]
-    for(let i=ix-1;i<=ix+1;i++)for(let j=iz-1;j<=iz+1;j++){older.push(...treeSurvey(i,j).trees);streets.push(...deckStreets(i,j))}
-    for(const [u,v] of points){
+    for(let i=ix-1;i<=ix+1;i++)for(let j=iz-1;j<=iz+1;j++){
+      // Older trees stand where the register has them, or not at all where
+      // Rüppurrer Straße draws its own.
+      older.push(...treeSurvey(i,j).trees.filter(([a,b])=>!onRueppurrer(a,b)).map(([a,b])=>{
+        const row=moved[i+','+j]?.find(([c,d])=>Math.hypot(i*192+c/10-a,j*192+d/10-b)<.1)
+        return row?[i*192+row[2]/10,j*192+row[3]/10]:[a,b]
+      }))
+      streets.push(...deckStreets(i,j))}
+    for(const [u,v,form] of points){
       const x=ix*192+u/10,z=iz*192+v/10
       const rail=Math.min(99,...graph.nearby(x,z,20).filter(e=>e.flags&1).map(e=>graph.project(e,x,z).distance))
       assert.ok(rail>3.3,`rail ${rail} at ${x},${z}`)
       assert.ok([...older,...seen].every(([a,b])=>Math.hypot(a-x,b-z)>2.9),`tree at ${x},${z}`)
-      for(const s of streets)if(s.reach>2){
+      // Trees with a pit stand on asphalt which is drawn too wide.
+      if(!(form&4))for(const s of streets)if(s.reach>2){
         const t=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
         assert.ok(Math.hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)>s.reach+.1,`road at ${x},${z}`)
       }
       seen.push([x,z])
     }
   }
-  assert.ok(seen.length>130)
+  assert.ok(seen.length>300)
+  for(const [key,rows] of Object.entries(moved)){
+    const [ix,iz]=key.split(',').map(Number),{trees}=treeSurvey(ix,iz)
+    for(const [a,b,c,d] of rows){
+      assert.ok(trees.some(([x,z])=>Math.hypot(ix*192+a/10-x,iz*192+b/10-z)<.1),`no tree at ${key} ${a} ${b}`)
+      assert.ok(Math.hypot(c-a,d-b)<85)
+    }
+  }
 })

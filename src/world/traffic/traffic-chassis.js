@@ -1,6 +1,7 @@
 import {roadPoint} from './traffic-roads.js'
 import {wheelOffset} from './traffic-vehicles.js'
 import {laneSurface} from './street-tracks.js'
+import {rueppurrerLift} from '../roads/rueppurrer-strasse.js'
 
 const limit=(v,m)=>Math.min(m,Math.max(-m,v))
 const left={},right={},middle={}
@@ -30,6 +31,7 @@ function axleContact(car,z,out){
     }
   }
   out.bank=limit(out.bank,.135)
+  out.height+=rueppurrerLift(u,v)
 }
 
 export function roadPose(car){

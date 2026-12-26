@@ -28,6 +28,17 @@ test('Karlstraße is paved from the Ebertstraße curve to Europaplatz',()=>{
   }
 })
 
+test('the eastern route is paved from Durlacher Tor to the junction before Poststraße',()=>{
+  for(const reverse of [false,true]){
+    const track=service('3',reverse),[a,b]=[at(track,'k3').pos,at(track,'k98').pos].sort((p,q)=>p-q)
+    for(let s=a;s<=b;s++){
+      const f=track.frame(s)
+      // The curve at Poststraße belongs to another change.
+      if(f.x>410)assert.ok(track.bed[s+600]&16,(reverse?'back ':'out ')+s)
+    }
+  }
+})
+
 test('the wires between Ebertstraße and Kaiserplatz hang from the houses',()=>{
   const {spans}=catenaryInventory(),own=spans.filter(s=>s.mode===4)
   assert.equal(own.length,walls.spans.length)
@@ -39,10 +50,11 @@ test('the wires between Ebertstraße and Kaiserplatz hang from the houses',()=>{
   }
   // No generic mast may fill a gap along the route.
   const track=service('3')
-  for(let s=at(track,'k63').pos;s<at(track,'k37w').pos;s+=5){
-    const f=track.frame(s)
-    assert.ok(own.some(o=>o.drops.some(p=>Math.hypot(p.x-f.x,p.z-f.z)<24)),'gap at '+s)
-  }
+  for(const [from,to] of [[at(track,'k63').pos,at(track,'k37w').pos],[at(track,'k3').pos+58,at(track,'k98').pos-68]])
+    for(let s=from;s<to;s+=5){
+      const f=track.frame(s)
+      assert.ok(own.some(o=>o.drops.some(p=>Math.hypot(p.x-f.x,p.z-f.z)<24)),'gap at '+s)
+    }
 })
 
 test('the northbound platforms clear the tracks turning east',()=>{
@@ -73,8 +85,8 @@ test('the turns at Karlstor and Mathystraße follow the surveyed rails',()=>{
 })
 
 test('every stop on the way has its mapped stopping point within reach of the doors',()=>{
-  const ids=new Set(['k63','k62','k62w','k61','k61e','k37','k37w'])
-  for(const line of ['2','3','4','5','17'])for(const reverse of [false,true]){
+  const ids=new Set(['k63','k62','k62w','k61','k61e','k37','k37w','k80','k83','k84','k85'])
+  for(const line of ['1 Oberirdisch','2','3','4','5','6','17'])for(const reverse of [false,true]){
     const track=service(line,reverse)
     for(const stop of track.route.stops)if(ids.has(stop.id)){
       assert.ok(stopBoardSources(track,stop),line+' '+stop.id)

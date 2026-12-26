@@ -28,6 +28,7 @@ const reviewedBoards=new Set([
   '08215:214','08215:215','08215:217','08215:218','08215:219','08215:220',
   '08215:1500','08215:1501',
   'k37','k37w','k61','k61e','k62','k62w','k63',
+  'k80','k83','k84','k85',
   'k41','k1101','k521','k522','k523','k524','k525','k237','k238','k239','k240','k7','k7n',...s1Boards])
 
 // Each pair is a reviewed approach; null means that length needs an estimate.
@@ -78,6 +79,12 @@ const surveyedBoards={
     {single:9332286107,coupled:9332286107,byVehicle:true}],
   'k37':[{single:1787493456,coupled:1787493456},{single:1124168178,coupled:1124168178}],
   'k37w':[{single:3181300893,coupled:3181300893},{single:13456677352,coupled:13456677352}],
+  'k80':[{single:9335649093,coupled:9335649092},{single:9335649094,coupled:9335649094}],
+  'k83':[{single:1633043184,coupled:1633043184},{single:2023224149,coupled:2023224149}],
+  'k84':[{single:3625848415,coupled:3625848415},{single:3977833859,coupled:3977827952},
+    {single:14341958826,coupled:14341958826}],
+  'k85':[{single:2509332322,coupled:2509332322},{single:2509332326,coupled:2509332326},
+    {single:9332297059,coupled:12529534377,byVehicle:true},{single:6775697760,coupled:12529534378,byVehicle:true}],
   'k41':[{single:30030050,coupled:12529534387,byVehicle:true},
     {single:1637997552,coupled:12529534386,byVehicle:true},
     {single:1637997565,coupled:1637997565}],
