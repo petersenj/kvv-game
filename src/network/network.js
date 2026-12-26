@@ -156,7 +156,8 @@ export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[
     if(id==='k314')stop.platformSide=ids[index-1]==='k313'?-1:1
     if(id==='k308')stop.platformSide=ids[index+1]==='k307'?-1:1
     if(id==='py'&&(ids[index-1]==='et'||ids[index+1]==='et')){
-      stop.bay=(!index||index===ids.length-1)&&(selected[index]==='5'||stop.platformCode==='5')
+      // Trains from the south that terminate here always use the bay track.
+      stop.bay=!index||index===ids.length-1
       if(stop.bay){
         stop.railRef=stop.platformCode='5'
         stop.platformSide=index?-1:1

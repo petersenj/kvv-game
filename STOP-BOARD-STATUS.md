@@ -135,11 +135,12 @@ Kronenplatz their extent is estimated from the two stopping positions.
 At Europaplatz westbound, the regional front door is on the transition into
 the mapped raised section in the model.
 
-Marktplatz Pyramide's terminal track 5 has a regional stop-position node
+All trains from the south that terminate at Marktplatz Pyramide use track 5,
+and their return trips start there. It has a regional stop-position node
 [9332104959](https://www.openstreetmap.org/node/9332104959); no separate
 low-floor position was found. The game places a 2S marking there and uses it
-for single units and low-floor trams. Coupled trains draw up to about two metres before the
-buffer, so that the whole train stands at the platform and stays there when it
+for single units and low-floor trams. Coupled trains draw up to about two
+metres before the buffer, so that the whole train stands at the platform and stays there when it
 changes direction. An H board at the southern entrance marks where the leading
 cab of a departing train may stand at most. Its existence follows local
 observation; its exact position and appearance are estimated.

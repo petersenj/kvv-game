@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { DoubleSide,Group,MeshBasicMaterial,Raycaster,Vector3 } from 'three'
 import { Simulation,Track } from '../src/simulation/simulation.js'
 import { makeService } from '../src/network/network.js'
+import { returnPath } from '../src/network/terminal-rails.js'
 import { marketRoutes,marketSpans } from '../src/stations/tunnel/market-layout.js'
 import { buildMarketChamber } from '../src/stations/tunnel/market-chamber.js'
 import { baySide,bayDepth,bayEnd,joint,turnout } from '../src/track/pyramid.js'
@@ -223,4 +224,28 @@ test('Pyramide bay overrun is clamped relative to its mapped target',()=>{
   sim.step(.01)
   assert.ok(Math.abs(sim.s-(target+16))<.001)
   assert.equal(sim.v,0)
+})
+
+test('Every train from the south that terminates at Pyramide uses track 5',()=>{
+  for(const id of ['S53','S52','S4','S7','S1','2']){
+    const sim=new Simulation(makeService(['ko','et','py'],id,1),true)
+    const stop=sim.service.stops.at(-1),length=vehicleLength(sim.service),doors=doorCentersFor(sim.service)
+    assert.equal(stop.platformCode,'5',id)
+    sim.current=stop.index
+    sim.s=stopTarget(sim.track,stop)
+    assert.equal(releaseAt(sim.track,stop,sim.s,doors,sim.platformSide),2**doors.length-1,id)
+    const rear=sim.track.frame(sim.s-length)
+    // The return trip offered in the menu after arrival.
+    const back=new Simulation(makeService(returnPath(sim.service.ids,sim.service.key),sim.service.key,0,!sim.service.reverse))
+    assert.equal(back.here.platformCode,'5',id)
+    assert.ok(distance(back.track.frame(back.s),rear)<.1,id)
+    sim.reverse()
+    assert.equal(sim.here.platformCode,'5',id)
+    assert.ok(distance(sim.track.frame(sim.s),rear)<.1,id)
+    assert.ok(Math.abs(sim.s-stopTarget(sim.track,sim.here))<.1,id)
+    assert.equal(releaseAt(sim.track,sim.here,sim.s,doors,sim.platformSide),2**doors.length-1,id)
+  }
+  // A through train keeps track 4, and so does one that ends beyond.
+  assert.equal(makeService(['ko','et','py','ka'],'S7',1).stops[2].platformCode,'4')
+  assert.equal(makeService(['ka','py','et'],'S7',0).stops[1].platformCode,'3')
 })
