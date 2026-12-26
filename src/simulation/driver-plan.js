@@ -1,6 +1,7 @@
 import { label } from '../network/network.js'
 import { Track } from '../track/track.js'
 import { dwell, stopTarget, stopZone } from './boarding.js'
+import { countdown, preciseClock, punctuality } from './timetable.js'
 
 const passengerStopSeconds = 10
 export const graceSeconds = 4
@@ -47,6 +48,21 @@ export function makePlan(sim, start) {
     from = stop
   }
   return rows
+}
+
+// Shared wording for the timetable button and the cab display.
+export function eventStatus(sim) {
+  const row = sim.scheduledEvent
+  if (!row) return null
+  const departing = row.stop === sim.here && row.departure != null
+  const target = departing ? row.departure : row.arrival
+  const actual = departing ? null : row.actual
+  const delay = (actual ?? Math.floor(sim.time)) - target
+  return {
+    stop: row.stop, departing, late: delay > graceSeconds,
+    clock: preciseClock(target + sim.timetableOffset),
+    text: actual != null || delay > 0 ? punctuality(delay) : delay === 0 ? 'jetzt' : 'noch ' + countdown(-delay)
+  }
 }
 
 export function arrivalResult(sim, error) {
