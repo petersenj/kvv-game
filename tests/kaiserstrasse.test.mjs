@@ -202,3 +202,11 @@ test('the registered inner-city trees clear rails, roads, each other and older t
     }
   }
 })
+
+test('a young tree in the asphalt keeps its pit',()=>{
+  const [key,points]=Object.entries(register.tiles).find(([,list])=>list.some(p=>p[2]===12))
+  const [ix,iz]=key.split(',').map(Number),b=new Batch(),pits=[],bar=b.bar
+  b.bar=function(a,c,r,...rest){if(r===.75)pits.push([a[0],a[2]]);return bar.call(this,a,c,r,...rest)}
+  parkTrees({ix,iz,d:new Details(),b,r:()=>0})
+  assert.deepEqual(pits,points.filter(p=>p[2]&4).map(([x,z])=>[x/10,z/10]))
+})

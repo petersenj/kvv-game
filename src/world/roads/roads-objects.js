@@ -201,6 +201,11 @@ export function parkTrees(ctx){
     // parked cars and roadside vegetation unchanged after each import.
     const extra={...ctx,r:random(1+Math.abs(ctx.ix*65536+ctx.iz))}
     for(const [x,z,form] of planted){
+      if(form&4){
+        // An open pit in the asphalt or paving.
+        const drop=ctx.drop?.(x/10,z/10)??0
+        ctx.b.bar([x/10,.03-drop,z/10],[x/10,.055-drop,z/10],.75,0x776b50,S.lawn,8)
+      }
       if(form&8){
         // Young trees with a slim crown, as planted in the boulevard.
         const height=5+extra.r()*1.2,drop=ctx.drop?.(x/10,z/10)??0
@@ -209,11 +214,6 @@ export function parkTrees(ctx){
         continue
       }
       const height=8+extra.r()*6
-      if(form&4){
-        // An open pit in the asphalt or paving.
-        const drop=ctx.drop?.(x/10,z/10)??0
-        ctx.b.bar([x/10,.03-drop,z/10],[x/10,.055-drop,z/10],.75,0x776b50,S.lawn,8)
-      }
       tree(extra,x/10,z/10,height,4.6+extra.r(),!!(form&1),!!(form&2))
     }
     return

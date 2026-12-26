@@ -6,6 +6,7 @@ import {Group,Mesh,BufferGeometry,Matrix4,Vector3,MeshBasicMaterial,ShaderMateri
 import {registerRoad,roadPoint,signalDrop} from '../src/world/traffic/traffic-roads.js'
 import {roadPose} from '../src/world/traffic/traffic-chassis.js'
 import {pavementPatch} from '../src/world/traffic/traffic-shadows.js'
+import {rueppurrerLift} from '../src/world/roads/rueppurrer-strasse.js'
 import {vehicles,wheelOffset} from '../src/world/traffic/traffic-vehicles.js'
 import {TrafficFlow,pointAt} from '../src/world/traffic/traffic-motion.js'
 import {buildTraffic} from '../src/world/traffic/traffic.js'
@@ -350,4 +351,20 @@ test('Traffic on the mapped Durlach underpass is independent of the tram above i
   assert.ok(actual.some(v=>v>4))
   assert.deepEqual(actual,speeds(30))
   assert.notDeepEqual(actual,speeds(-6))
+})
+
+test('the shadow of a car lies on the raised Rüppurrer Straße',()=>{
+  // At the start of the street the surface rises from the ordinary road.
+  for(const z of [10,106]){
+    const c={...car(vehicles[0]),x:882,z,dx:0,dz:1},pose=roadPose(c),{geometry,place}=pavementPatch(1)
+    place(0,c,1)
+    const {position,uv}=geometry.attributes
+    for(let i=0;i<position.count;i+=3){
+      const row=uv.getY(i),u=position.getY(i)*c.half+position.getZ(i)+uv.getX(i)
+      const y=geometry.attributes['road'+(row>>1)].array[2*(row%2)]
+      close(pose.height+y,roadPoint(c.x,c.z-u,0,1).height+rueppurrerLift(c.x,c.z-u),1e-5)
+    }
+    assert(rueppurrerLift(882,106)>.15)
+    geometry.dispose()
+  }
 })

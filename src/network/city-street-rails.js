@@ -86,6 +86,25 @@ export function surfaceAt(x,z,flags){
   const part=sections.find(([a,b,c,d])=>x>=a&&x<b&&z>=c&&z<d)
   return part?flags&~(16|4096)|part[4]:flags
 }
+// Where a straight span enters or leaves one of the sections, as fractions of
+// its length from 0 to 1. The surface is uniform between two of them.
+export function surfaceCuts(p,q,flags){
+  const cuts=[0,1]
+  if(flags&&!(flags&1)||flags&8192||Math.max(p.x,q.x)<895||Math.min(p.x,q.x)>2385)return cuts
+  for(const [west,east,north,south] of sections){
+    let from=0,to=1
+    for(const [a,b,lo,hi] of [[p.x,q.x,west,east],[p.z,q.z,north,south]]){
+      if(a===b){
+        if(a<lo||a>=hi)to=-1
+        continue
+      }
+      const t=(lo-a)/(b-a),u=(hi-a)/(b-a)
+      from=Math.max(from,Math.min(t,u));to=Math.min(to,Math.max(t,u))
+    }
+    if(from<to)cuts.push(from,to)
+  }
+  return [...new Set(cuts)].sort((a,b)=>a-b)
+}
 
 // The survey of the curve off Karlstor (way 822870404) turns by 14° at a
 // single node, which puts a wave into the rail. Spread the change over the

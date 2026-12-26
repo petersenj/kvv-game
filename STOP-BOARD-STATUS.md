@@ -225,8 +225,8 @@ OSM data retrieved on 26 December 2026, with the same terms as above.
 | --- | --- |
 | Kronenplatz 3, southbound | [1T](https://www.openstreetmap.org/node/9335649093), moved 2.8 m ahead, coupled trams [2T](https://www.openstreetmap.org/node/9335649092) |
 | Kronenplatz 4, northbound | [Uncaptioned board](https://www.openstreetmap.org/node/9335649094) |
-| Rüppurrer Tor, Rüppurrer Straße southbound | [Position](https://www.openstreetmap.org/node/2509332326) |
-| Rüppurrer Tor, Rüppurrer Straße northbound | [Position](https://www.openstreetmap.org/node/2509332322) |
+| Rüppurrer Tor, Rüppurrer Straße southbound | [Position](https://www.openstreetmap.org/node/2509332322) |
+| Rüppurrer Tor, Rüppurrer Straße northbound | [Position](https://www.openstreetmap.org/node/2509332326) |
 | Rüppurrer Tor, Kriegsstraße westbound | [NF](https://www.openstreetmap.org/node/9332297059), [2S](https://www.openstreetmap.org/node/12529534377) |
 | Rüppurrer Tor, Kriegsstraße eastbound | [NF](https://www.openstreetmap.org/node/6775697760), [2S](https://www.openstreetmap.org/node/12529534378) |
 | Werderstraße, southbound | [Position](https://www.openstreetmap.org/node/1633043184) |

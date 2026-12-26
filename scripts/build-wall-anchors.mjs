@@ -13,6 +13,7 @@ import {lines,route} from '../src/network/network.js'
 import {Track} from '../src/track/track.js'
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
 import {buildCityTile,hasCityTile} from '../src/world/buildings/city.js'
+import {catenaryRoute} from '../src/track/infrastructure/catenary-route.js'
 import {deckStreets} from '../src/world/roads/road-decks-layout.js'
 import {stationProfiles} from '../src/stations/tram/station-profile.js'
 
@@ -208,7 +209,23 @@ const ride=(line,from,before,to,after)=>{
   return {track,from:at(from)-before,to:at(to)+after}
 }
 const allee=ride('5','k61e',60,'k7',0),arm=ride('17','k621',45,'k622',0)
+// The game leaves out a pair if one of its masts is too close to a rail. The
+// positions are only good to about half a metre, so move such a mast outwards
+// along its wire. The margin covers small differences between the services.
+const clearance=2.12,shift=.8
+const routes=[allee.track,arm.track,...['5','17'].map(id=>new Track(route(lines.findIndex(l=>l.id===id))))].map(catenaryRoute)
+function clearMast(x,z,dx,dz){
+  for(let d=0;d<=shift;d+=.05){
+    const post={x:cm(x+d*dx)*.01,z:cm(z+d*dz)*.01,links:[]}
+    post.id=post.x+','+post.z
+    if(routes.every(r=>r.nearest(post.x,post.z).dist>=clearance&&r.safe(post)))return [post.x,post.z]
+  }
+  throw Error('No clear place for the mast at '+x+','+z)
+}
 const poles=[...pairs.map(p=>[p,allee]),...branch.map(p=>[p,arm])].map(([[ax,az,bx,bz],{track,from,to}])=>{
+  const span=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/span,uz=(bz-az)/span
+  ;[ax,az]=clearMast(ax,az,-ux,-uz)
+  ;[bx,bz]=clearMast(bx,bz,ux,uz)
   const length=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/length,dz=(bz-az)/length
   let best,miss=Infinity
   for(let s=from;s<to;s+=.1){
@@ -216,8 +233,8 @@ const poles=[...pairs.map(p=>[p,allee]),...branch.map(p=>[p,arm])].map(([[ax,az,
     if(off<miss&&x*dx+z*dz>0&&x*dx+z*dz<length){miss=off;best={f,d:x*dx+z*dz}}
   }
   const {f,d}=best||{},half=Math.abs(f?.offset/(dx*f?.c+dz*f?.b)),rails=[d-half,d+half]
-  // The clearance keeps a mast 1.5 m from the nearest rail axis.
-  if(!(miss<.2)||rails[0]<1.5||rails[1]>length-1.5)throw Error('No track between the masts at '+ax+','+az+' '+rails)
+  // Both tracks have to pass between the masts.
+  if(!(miss<.2)||rails[0]<clearance||rails[1]>length-clearance)throw Error('No track between the masts at '+ax+','+az+' '+rails)
   const h=carrier+1.3
   return [cm(ax),cm(az),cm(h),1,cm(bx),cm(bz),cm(h),1,Math.round(f.a*1e4),rails.map(cm)]
 })

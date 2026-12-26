@@ -4,6 +4,8 @@ import {lines,route} from '../src/network/network.js'
 import {Track} from '../src/track/track.js'
 import {stationProfiles} from '../src/stations/tram/station-profile.js'
 import {catenaryInventory} from '../src/track/infrastructure/catenary-data.js'
+import {catenaryRoute} from '../src/track/infrastructure/catenary-route.js'
+import {surfaceAt,surfaceCuts} from '../src/network/city-street-rails.js'
 import {stopBoardSources,stopTarget,releaseAt} from '../src/simulation/boarding.js'
 import {doorCentersFor,coupledVehicle} from '../src/vehicles/vehicle-layout.js'
 import walls from '../src/data/wall-anchors.json' with {type:'json'}
@@ -138,4 +140,23 @@ test('every stop on the way has its mapped stopping point within reach of the do
       assert.equal(releaseAt(track,stop,stopTarget(track,stop),doors,1),(1<<doors.length)-1,line+' '+stop.id)
     }
   }
+})
+
+test('no pair of masts in the east is left out for want of clearance',()=>{
+  const pairs=catenaryInventory().spans.filter(s=>s.mode===4).slice(-88)
+  assert.ok(pairs.every(s=>s.a.form===3&&s.b.form===3))
+  for(const line of ['5','17'])for(const reverse of [false,true]){
+    const wires=catenaryRoute(service(line,reverse))
+    for(const pair of pairs)assert.ok(wires.enabled(pair),`${line} ${pair.a.x},${pair.a.z}`)
+  }
+})
+
+test('a long span changes its surface exactly at a narrow crossing',()=>{
+  // The crossing between two lawns in Philipp-Reis-Straße is 6 m wide.
+  const p={x:1000,z:-120},q={x:1090,z:-118},cuts=surfaceCuts(p,q,1),x=t=>p.x+t*(q.x-p.x)
+  assert.deepEqual(cuts.map(t=>Math.round(x(t)*1e6)/1e6),[1000,1066,1072,1090])
+  const surfaces=cuts.slice(1).map((t,i)=>surfaceAt(x((t+cuts[i])/2),-119,1)&(16|4096))
+  assert.deepEqual(surfaces,[4096,0,4096])
+  assert.deepEqual(surfaceCuts({x:0,z:0},{x:9,z:0},1),[0,1])
+  assert.deepEqual(surfaceCuts(p,q,8193),[0,1])
 })
