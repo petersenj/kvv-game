@@ -1,0 +1,86 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {lines,route} from '../src/network/network.js'
+import {Track} from '../src/track/track.js'
+import {stationProfiles} from '../src/stations/tram/station-profile.js'
+import {catenaryInventory} from '../src/track/infrastructure/catenary-data.js'
+import {stopBoardSources,stopTarget,releaseAt} from '../src/simulation/boarding.js'
+import {doorCentersFor,coupledVehicle} from '../src/vehicles/vehicle-layout.js'
+import walls from '../src/data/wall-anchors.json' with {type:'json'}
+
+const tracks=new Map()
+function service(id,reverse=false){
+  const key=id+reverse
+  if(!tracks.has(key)){
+    const index=lines.findIndex(l=>l.id===id)
+    assert.ok(index>=0,id)
+    tracks.set(key,new Track(route(index,reverse)))
+  }
+  return tracks.get(key)
+}
+const at=(track,id)=>track.route.stops.find(s=>s.id===id)
+
+test('Karlstraße is paved from the Ebertstraße curve to Europaplatz',()=>{
+  for(const reverse of [false,true]){
+    const track=service('3',reverse)
+    const [a,b]=[at(track,'k63').pos,at(track,'k37w').pos].sort((p,q)=>p-q)
+    for(let s=a;s<=b;s++)assert.ok(track.bed[s+600]&16,(reverse?'back ':'out ')+s)
+  }
+})
+
+test('the wires between Ebertstraße and Kaiserplatz hang from the houses',()=>{
+  const {spans}=catenaryInventory(),own=spans.filter(s=>s.mode===4)
+  assert.equal(own.length,walls.spans.length)
+  const posts=own.flatMap(s=>[s.a,s.b])
+  assert.ok(posts.filter(p=>p.form===5).length>=posts.length*.9)
+  for(const {a,b,length,drops} of own){
+    assert.ok(drops.length>=2&&drops.every(p=>p.d>1&&p.d<length-1))
+    assert.ok(a.height>6.12&&b.height>6.12)
+  }
+  // No generic mast may fill a gap along the route.
+  const track=service('3')
+  for(let s=at(track,'k63').pos;s<at(track,'k37w').pos;s+=5){
+    const f=track.frame(s)
+    assert.ok(own.some(o=>o.drops.some(p=>Math.hypot(p.x-f.x,p.z-f.z)<24)),'gap at '+s)
+  }
+})
+
+test('the northbound platforms clear the tracks turning east',()=>{
+  for(const [stop,turning,reverse] of [['k61','5',true],['k62','E Gleis 88',true]]){
+    const through=service('3'),s=at(through,stop),p=stationProfiles(through,s,false).active
+    const branch=service(turning,reverse),from=at(branch,stop).pos,rail=[]
+    for(let d=-90;d<60;d+=.25)rail.push(branch.frame(from+d))
+    for(let z=p.minZ-p.frontRamp;z<p.maxZ+p.backRamp;z+=.5)for(let x=p.edge;x<=p.outer;x+=.35){
+      const f=through.frame(s.pos-z),v=p.fit?.(x,z)??x,px=f.x+v*f.c,pz=f.z+v*f.b
+      const gap=Math.min(...rail.map(r=>Math.hypot(r.x-px,r.z-pz)))
+      assert.ok(gap>1.325,`${stop} ${z.toFixed(1)} ${gap.toFixed(2)}`)
+    }
+  }
+})
+
+test('the turns at Karlstor and Mathystraße follow the surveyed rails',()=>{
+  // OSM ways 822870404 and 145048133.
+  for(const [line,stop,points] of [
+    ['5','k61',[[-270.3,-219.1],[-266.4,-226.6],[-260.9,-232.2],[-251.1,-237.6]]],
+    ['E Gleis 88','k62',[[-296.8,114.9],[-293.7,109.3],[-286.4,101.9],[-279.9,98.5]]]]){
+    const track=service(line,true),{pos}=at(track,stop)
+    for(const [x,z] of points){
+      let best=9
+      for(let d=0;d<70;d+=.2){const f=track.frame(pos+d);best=Math.min(best,Math.hypot(f.x-x,f.z-z))}
+      assert.ok(best<.6,`${stop} ${best}`)
+    }
+  }
+})
+
+test('every stop on the way has its mapped stopping point within reach of the doors',()=>{
+  const ids=new Set(['k63','k62','k62w','k61','k61e','k37','k37w'])
+  for(const line of ['2','3','4','5','17'])for(const reverse of [false,true]){
+    const track=service(line,reverse)
+    for(const stop of track.route.stops)if(ids.has(stop.id)){
+      assert.ok(stopBoardSources(track,stop),line+' '+stop.id)
+      if(coupledVehicle(track.route))continue
+      const doors=doorCentersFor(track.route)
+      assert.equal(releaseAt(track,stop,stopTarget(track,stop),doors,1),(1<<doors.length)-1,line+' '+stop.id)
+    }
+  }
+})

@@ -1,6 +1,6 @@
 import {roadPoint} from './traffic-roads.js'
 import {wheelOffset} from './traffic-vehicles.js'
-import {trackSurface} from './street-tracks.js'
+import {laneSurface} from './street-tracks.js'
 
 const limit=(v,m)=>Math.min(m,Math.max(-m,v))
 const left={},right={},middle={}
@@ -11,7 +11,7 @@ function axleContact(car,z,out){
   const {x,z:worldZ,dx,dz,spec}=car
   const u=x-z*dx,v=worldZ-z*dz
   if(car.lane?.shared){
-    out.height=trackSurface(u,v,dx,dz)
+    out.height=laneSurface(car.lane,u,v,dx,dz,roadPoint(u,v,dx,dz,out).height)
     out.bank=0
     return
   }

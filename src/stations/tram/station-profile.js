@@ -37,6 +37,12 @@ const tunnelSections={
 }
 const flatRoofs=new Set(['k61e','k71','k621','k622','k7n','k237','k238','k239','k240','08121:23','08121:24'])
 const plainPaving=new Set(['k61e','k71','k503','k504','k505','k237','k238','k239','k240','08121:23','08121:24'])
+// The mapped outline includes the sloping ends. Behind them the turnouts of
+// the junctions begin, so no ramp may be added outside the outline.
+const outlinedRamps=new Set(['k61','k62']),outlinedRamp=6.2
+// The northern tips of the northbound platforms swing away from the straight
+// rail and leave room for the track turning east. [platform, shift, length].
+const bentTips={k61:['3',.6,10.5],k62:['3',.95,14]}
 const site=stop=>stop.id.replace(/^(k\d+)[wens]$/,'$1')
 
 // Project the platform centre onto the curved alignment. A tangent at the
@@ -104,6 +110,10 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   if(active&&extra){
     minZ=Math.min(-7.5,minZ)
     maxZ=Math.max(40.5,maxZ)
+  }
+  if(outlinedRamps.has(stop.id)&&row){
+    minZ=Math.min(centre-length*.5,extra?extra.along-extra.length*.5:Infinity)+outlinedRamp
+    maxZ=Math.max(centre+length*.5,extra?extra.along+extra.length*.5:-Infinity)-outlinedRamp
   }
   if(stop.id==='k37w'&&row){
     // Retain the machines and bins at the outer ends of Kaiserstraße.
@@ -177,12 +187,18 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   }:null
   // The Kirchplatz roof and the facade behind it run at an angle to the
   // rails. Skew the waiting area only, preserving the straight kerb.
+  const tip=bentTips[stop.id]
   const fit=siding?(x,z)=>(shape?shape(x,z):x)+separation-siding.offset(z):
     row?.bus?(x,z)=>{
       const d=(z-centre)*row.sign
       return (shape?shape(x,z):x)+dir*clamp((at(x)-edge)/width,0,1)*smooth((d-33)/3)
     }:
-    row?.apron?.skew?(x,z)=>x+dir*(z-centre)*row.sign*row.apron.skew*clamp((at(x)-outer)/3,0,1):shape
+    row?.apron?.skew?(x,z)=>x+dir*(z-centre)*row.sign*row.apron.skew*clamp((at(x)-outer)/3,0,1):
+    tip&&tip[0]===row?.ref?(x,z)=>{
+      const beyond=active?minZ-outlinedRamp+tip[2]-z:z-(maxZ+outlinedRamp-tip[2])
+      const t=clamp(beyond/tip[2],0,1)
+      return (shape?shape(x,z):x)+dir*tip[1]*t*(2-t)*clamp((at(x)-edge)*20+1,0,1)
+    }:shape
   const physicalZ=offset=>centre+offset*(row?.sign||1)
   const near=arr=>(arr||[]).map(physicalZ).filter(z=>z>minZ+3&&z<maxZ-3)
   const parts=[row,extra].filter(Boolean)

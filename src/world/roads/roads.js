@@ -16,6 +16,7 @@ import { addRoadTunnels } from './road-tunnels.js'
 import { registerRoad } from '../traffic/traffic-roads.js'
 import { reliefDrop,roadDrop,reliefTile,hasReliefTile } from '../terrain/relief.js'
 import { medianObjects } from './roads-objects.js'
+import { addKaiserstrasse } from './kaiserstrasse.js'
 
 export { reader }
 
@@ -384,6 +385,7 @@ export function buildRoadTile(ix,iz,mat) {
   parkTrees(ctx)
   kuehlerKrugTrees(ctx)
   addRoadTunnels(ctx)
+  addKaiserstrasse(ctx)
   const cells=cover.finish(mat,root,ix,iz,hasRoadTile)
   if(cells)verge(ctx,cells)
   const streets=b.mesh(mat.main,root)

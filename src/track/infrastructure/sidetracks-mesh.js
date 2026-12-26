@@ -3,6 +3,7 @@ import { railElevation,elevationNear } from '../gradients.js'
 import { catenaryAtIttersbach,catenaryCovered } from './catenary-data.js'
 import { RailBuffer } from './sidetracks-buffer.js'
 import { railTileSize as size } from '../../network/sidetracks-graph.js'
+import { evenRail } from '../../network/city-street-rails.js'
 
 // Flags shared with scripts/build-sidetracks.py.
 const TRAM=1,SERVICE=4,WIRE=8,EMBEDDED=16,BRIDGE=32,BUFFER_A=64,BUFFER_B=128
@@ -84,7 +85,8 @@ function endpoint(g,edge,start,mask,parallel){
 }
 
 function frame(g,mask,edge,i,start,end){
-  const points=edge.points,p=points[i],a=points[i-1]||start.neighbor,b=points[i+1]||end.neighbor
+  const points=edge.points
+  const [p,a,b]=[points[i],points[i-1]||start.neighbor,points[i+1]||end.neighbor].map(evenRail)
   const left=a?tangent(a,p):tangent(p,b),right=b?tangent(p,b):left
   const k=1/Math.max(1.65,1+left[0]*right[0]+left[1]*right[1])
   const s=edge.chain[i]

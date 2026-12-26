@@ -183,8 +183,10 @@ function renderer(mat,group){
   const signals=make('Traffic signals',geometry(signalLenses(),surface),surface,160,true)
   const pose=new T.Matrix4(),local=new T.Matrix4(),part=new T.Matrix4(),spin=new T.Matrix4()
   const color=new T.Color()
-  function model(kind,detail){
-    const spec=vehicles[kind],name=spec.kind+' '+detail
+  function model(car,detail){
+    // Only the nearest body shows the text of a vehicle's own display.
+    const own=detail===2&&car.spec.sign,spec=own?car.spec:vehicles[car.kind]
+    const name=spec.kind+' '+detail+(own?' '+own.join(' '):'')
     if(batches.has(name))return batches.get(name)
     // A negative red component marks the body panels for per-instance paint.
     const batch=detail===3?axle(spec):body(spec,[-1,0,0],detail)
@@ -201,16 +203,16 @@ function renderer(mat,group){
       signals.add(pose,1,1,1,1,signalState(p.id,p.phase,sim.time),0)
     }
     for(const car of cars){
-      const {x,z,kind,paint,spec,angle,dist,brake,opacity}=car
+      const {x,z,paint,spec,angle,dist,brake,opacity}=car
       const level=dist<42?2:dist<115?1:0
       const blink=(sim.time+car.lane.id*.347)%.77<.37?car.turn:0
       const chassis=roadPose(car),height=chassis.height-ground
       pose.makeRotationY(angle).multiply(local.makeRotationX(chassis.pitch))
         .multiply(local.makeRotationZ(chassis.roll)).setPosition(x-head.x,height,z-head.z)
       color.setHex(paint,T.LinearSRGBColorSpace)
-      model(kind,level).add(pose,color.r,color.g,color.b,opacity,+brake,blink)
+      model(car,level).add(pose,color.r,color.g,color.b,opacity,+brake,blink)
       if(level===2){
-        const wheels=model(kind,3)
+        const wheels=model(car,3)
         const r=spec.wheelRadius
         spin.makeRotationX(-car.s/r)
         for(let i=0;i<spec.axles.length;i++){

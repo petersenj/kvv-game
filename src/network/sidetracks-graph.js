@@ -1,5 +1,6 @@
 import data from '../data/sidetracks-data.json' with {type:'json'}
 import { hausBethlehemLoop } from './haus-bethlehem-loop.js'
+import { cityStreetRail } from './city-street-rails.js'
 
 // Coordinates are in the same local metres as alignment.js. Edges are
 // undirected. An oriented traversal is {id, reverse}, with s measured from
@@ -76,7 +77,7 @@ export function getRailGraph(){
   function indexRail(path,link,inactive=false){
     const id=inactive?-1:edges.length
     const [from,to,ref='']=link
-    path=streetRail(friedrichstalRail(path,ref))
+    path=cityStreetRail(streetRail(friedrichstalRail(path,ref)),data.scale)
     let x=path[1],z=path[2],range
     const points=[[x/data.scale,z/data.scale]],chain=[0]
     const edge={id,from,to,flags:path[0],ref,points,chain,length:0}

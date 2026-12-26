@@ -7,7 +7,7 @@ import { roadPoint } from './traffic-roads.js'
 import { counterFits,vehicleLength } from '../../vehicles/vehicle-layout.js'
 import { counterOffset,counterRange,counterSpeed,maxCounterLength } from '../../simulation/counter-traffic.js'
 import { terminalAt } from '../../network/terminal-rails.js'
-import { projectLane,streetTrackLanes,tramBlocksEntry,tramOnLane,tramOverlaps,tramPace,tramRoom } from './street-tracks.js'
+import { projectLane,streetTrackLanes,waitingBus,tramBlocksEntry,tramOnLane,tramOverlaps,tramPace,tramRoom } from './street-tracks.js'
 
 // This file has no renderer state. Distances are in metres, time in simulated
 // seconds. Reversing the tram does not reverse or reset the road vehicles.
@@ -145,9 +145,9 @@ function roadNetwork(){
 function addStreetTracks(roads,register){
   const mapped=roads.length
   let junction=65535
-  for(const {speed,width,rank,points:path} of streetTrackLanes){
+  for(const {speed,width,rank,slope,points:path} of streetTrackLanes){
     const points=new Float64Array(path.length*3),gates=[]
-    const lane={id:roads.length+1,rank,passing:false,shared:true,width,points,
+    const lane={id:roads.length+1,rank,passing:false,shared:true,slope,width,points,
       limits:[{s:0,v:speed/3.6}],zones:[],length:0}
     const xs=path.map(p=>p[0]),zs=path.map(p=>p[1])
     const bounds={minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
@@ -500,11 +500,20 @@ function pose(car,head,stream){
   return car.opacity>0
 }
 
+// A single standing vehicle, drawn with the others and otherwise passive.
+function parkedBus(){
+  const {front:[x,z],dx,dz}=waitingBus,kind=vehicles.findIndex(v=>v.kind==='bus')
+  const spec={...vehicles[kind],sign:waitingBus.sign},half=spec.length/2
+  return {lane:{id:0,shared:true},s:0,v:0,spec,kind,paint:0xffc329,half,brake:false,turn:0,
+    x:x-half*dx,z:z-half*dz,dx,dz,angle:Math.atan2(-dx,-dz),opacity:1,dist:Infinity}
+}
+
 export class TrafficFlow {
   constructor(){
     this.streams=new Map()
     this.busy=new Uint16Array(65536)
     this.cars=[]
+    this.bus=parkedBus()
     this.posts=[]
     this.time=null
     this.center=null
@@ -540,6 +549,9 @@ export class TrafficFlow {
     for(const stream of this.streams.values())for(const car of stream.cars){
       if(pose(car,head,stream))this.cars.push(car)
     }
+    this.bus.dist=distance(this.bus,head)
+    this.bus.opacity=clamp((298-this.bus.dist)/55,0,1)
+    if(this.bus.opacity>0)this.cars.push(this.bus)
     this.time=time
     return true
   }

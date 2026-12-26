@@ -54,6 +54,8 @@ underground tracks. The export does not automatically alter the game.
 - **ST** is a shared stop for all vehicles.
 - **1T** and **2T** distinguish one and two units respectively. A
   **1T/2xGT6** caption also permits a coupled GT6 at the shorter stop.
+  A 1T board farther along the platform than any 2T board, or on its own at
+  the front, also applies to coupled units.
 
 Use the appropriate mapped position for each length. A missing caption in
 the source does not prove that the real board is unmarked. Where a separate
@@ -160,6 +162,38 @@ covered. The decorative light is left out where it would hide a board.
 | 2b, eastbound, 55 cm | [Uncaptioned](https://www.openstreetmap.org/node/11255778574) |
 | 3, Tullastraße southbound | [Uncaptioned](https://www.openstreetmap.org/node/11255774183) |
 | 4, Tullastraße northbound | [ST](https://www.openstreetmap.org/node/3665155931) |
+
+## Karlstraße and Europaplatz (street level)
+
+OSM data retrieved on 26 December 2026. Captions name Sh 7 boards. A
+"Position" is a mapped stop position, shown as a flat white marking, as are
+NF and 2S at Karlstor. The appearance of these markings is an estimate.
+
+| Platform | Board or position |
+| --- | --- |
+| Kolpingplatz 1, northbound | [1T](https://www.openstreetmap.org/node/3526802128) |
+| Kolpingplatz 2, southbound | [Position](https://www.openstreetmap.org/node/1600680321) |
+| Mathystraße 3, northbound | [Position](https://www.openstreetmap.org/node/1587601553) |
+| Mathystraße 4, southbound | [Position](https://www.openstreetmap.org/node/1587601550), coupled trams [2T](https://www.openstreetmap.org/node/4109294629) |
+| Mathystraße 1, westbound | [Position](https://www.openstreetmap.org/node/1585160306), moved 3.6 m ahead, coupled trams [2T](https://www.openstreetmap.org/node/6070492285) |
+| Mathystraße 2, eastbound | [Position](https://www.openstreetmap.org/node/1585160200) |
+| Karlstor 3, northbound | [Position](https://www.openstreetmap.org/node/2552588542) |
+| Karlstor 4, southbound | [Position](https://www.openstreetmap.org/node/2702674060) |
+| Karlstor 1, westbound | [NF](https://www.openstreetmap.org/node/9332286108), [2S](https://www.openstreetmap.org/node/12529534375) |
+| Karlstor 2, eastbound | [NF](https://www.openstreetmap.org/node/9332286107) |
+| Europaplatz 3, northbound | [Position](https://www.openstreetmap.org/node/1787493456) |
+| Europaplatz 4, southbound | [Position](https://www.openstreetmap.org/node/1124168178) |
+| Europaplatz 5, westbound | [Position](https://www.openstreetmap.org/node/3181300893) |
+| Europaplatz 6, eastbound | [Uncaptioned board](https://www.openstreetmap.org/node/13456677352) |
+
+At the mapped position of Mathystraße 1 the last door of a single tram would
+be on the ramp, so the game's point is 3.6 m farther on. The 1T board at
+Kolpingplatz 1 is at the front of the platform and applies to coupled trams
+as well.
+Coupled trams run here on diversions only. They can be longer than the
+platform, and doors outside it stay closed. Four nodes at Kolpingplatz tagged
+only `railway:signal:stop=yes` (3781163467 to 3781163470) do not say what kind
+of sign they are and are left out.
 
 ## Mühlburger Tor (Kaiserallee)
 
