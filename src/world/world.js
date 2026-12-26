@@ -272,7 +272,7 @@ export class World {
       const portrait=Math.max(0,1.35/cam.aspect-1)
       const hall=this.halls.get(nearest.index)
       const cabinOffset=hall?.userData.cameraX??4.37
-      const cameraZ=5.28+portrait*2.7
+      const cameraZ=Math.min(5.28+portrait*2.7,Math.max(2,hall?.userData.cameraReach??Infinity))
       const baseX=nearest.bay&&nearest.index?-2.49:2.49
       const base=bore> -19?1.94:baseX+(cabinOffset-baseX)*station
       const narrow=clamp((riverBridgeDepth(f.x,f.z)+24)/16,0,1)

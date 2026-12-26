@@ -96,6 +96,18 @@ Both positions are shown as track-centre ground markings: NF for trams and
 2S for regional vehicles, inclined 45 degrees towards approaching trains.
 Their lettering follows the user's observation; the appearance is an estimate.
 
+## Augartenstraße
+
+Trams and light rail have separate stop positions in OpenStreetMap, checked
+against live data on 26 December 2026. Low-floor trams stop at the 34 cm
+platform, light rail at the 55 cm section beyond it. All doors open for trains
+of every length. The NF and 2S ground markings are illustrative.
+
+| Platform | Low-floor (NF) | Light rail (2S) |
+| --- | --- | --- |
+| 1, southbound | [12529534380](https://www.openstreetmap.org/node/12529534380) | [7683568908](https://www.openstreetmap.org/node/7683568908) |
+| 2, northbound | [12529534379](https://www.openstreetmap.org/node/12529534379) | [7683568910](https://www.openstreetmap.org/node/7683568910) |
+
 ## Other underground stations
 
 The Karlsruhe OSM extract dated 19 December 2026 provides separate low-floor
@@ -125,11 +137,17 @@ the mapped raised section in the model.
 
 Marktplatz Pyramide's terminal track 5 has a regional stop-position node
 [9332104959](https://www.openstreetmap.org/node/9332104959); no separate
-low-floor position was found. The game places a 2S marking there. At this
-target the model does not fit every door of a coupled ET 2010 on the bay
-platform, so those doors remain disabled. The model's bay tracks also differ
-between travel directions, causing a visible shift at one end of a coupled
-train when it reverses.
+low-floor position was found. The game places a 2S marking there and uses it
+for single units and low-floor trams. Coupled trains draw up to about two metres before the
+buffer, so that the whole train stands at the platform and stays there when it
+changes direction. An H board at the southern entrance marks where the leading
+cab of a departing train may stand at most. Its existence follows local
+observation; its exact position and appearance are estimated.
+
+The hall of track 5 ends at the mapped northern edge of the platform, just
+behind the buffer. The platform ends at its mapped southern edge, where the track
+begins its curve towards track 4. The curve follows the mapped rails; the
+portal around it is an estimate.
 
 ## Gottesauer Platz
 

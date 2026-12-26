@@ -3,7 +3,7 @@ import { coupledVehicle,regionalVehicle,shortVehicle,vehicleLength } from '../ve
 import { stationProfiles } from '../stations/tram/station-profile.js'
 import { toPlan } from '../stations/hbf/plaza-survey.js'
 import { plazaSections } from '../stations/hbf/plaza-platforms.js'
-import { bayBounds } from '../stations/tunnel/station-tunnel-plan.js'
+import { bayBounds,bayCoupledOffset } from '../stations/tunnel/station-tunnel-plan.js'
 import signalData from '../data/rail-signals-data.json' with {type:'json'}
 import { surfaceStopPositions,tramGroundBoard,tramStopBoards,tunnelStopPositions } from '../data/tram-stop-boards.js'
 
@@ -19,7 +19,7 @@ const s1Boards=new Set(['k1103','k1104','k1105','k1106','k1110','k1111','k1114',
   '08215:1156','08215:1157'])
 const reviewedBoards=new Set([
   'go','k3','du','kr','ka','py','et','ko','eu','mu','k13',
-  'k7003','k5','k8','k12','k7009','k40','k602','k89','k91','k98','k1201',
+  'k7003','k5','k8','k12','k7009','k40','k602','k89','k91','k98','k1201','au',
   '08121:31002','08121:31001','08121:31003','08121:31004','08121:31501',
   'k231','k3102','k233','k3301','k3013','08215:1902','08215:1903',
   '08215:32030','08215:32031','08215:1906','08215:32033','08215:32704','08215:32743',
@@ -35,6 +35,8 @@ const reviewedBoards=new Set([
 // of one long platform; the platform of the service decides, not the vehicle.
 // The IDs are mapped OSM nodes, not inferred positions.
 const surveyedBoards={
+  'au':[{single:12529534380,coupled:7683568908,byVehicle:true},
+    {single:12529534379,coupled:7683568910,byVehicle:true}],
   'k98':[{single:1633042846,coupled:1633042846},{single:1633042885,coupled:1633042885}],
   'k89':[{single:655291808,coupled:655291808},{single:655291807,coupled:655291807},
     {single:11256026271,coupled:11256026271},{single:3506003053,coupled:3506003053}],
@@ -231,9 +233,14 @@ export function stopBoardOffset(track,stop,profile){
   let cache=boardCache.get(track)
   if(!cache)boardCache.set(track,cache=new Map())
   if(!cache.has(stop)){
-    const source=coupled?sources?.coupled:sources?.single
+    // The bay has one mapped position, used by low-floor trams as well.
+    const source=coupled||stop.bay?sources?.coupled:sources?.single
     const offset=source?.offset
-    cache.set(stop,offset==null?(stop.bay?null:estimatedBoardOffset(track,stop,profile)):
+    // A coupled train needs the whole bay platform. It draws up to the buffer
+    // instead of the mapped position, with its rear at the entrance board.
+    if(stop.bay&&offset!=null&&coupledVehicle(track.route))
+      cache.set(stop,bayCoupledOffset(stop.index===0,vehicleLength(track.route)))
+    else cache.set(stop,offset==null?(stop.bay?null:estimatedBoardOffset(track,stop,profile)):
       offset+(stop.bay&&stop.index===0?vehicleLength(track.route):0))
   }
   return cache.get(stop)

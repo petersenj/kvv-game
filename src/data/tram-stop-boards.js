@@ -124,6 +124,11 @@ export const tunnelStopPositions=[
 // Generic tram and light-rail stop positions at surface platforms without a
 // mapped sign. The game shows them as white markings flat on the track.
 export const surfaceStopPositions=[
+  // Augartenstraße: trams at the 34 cm platforms, light rail at the raised ends.
+  [12529534380,38562,54230,28817,0,0,'position'],
+  [7683568908,38894,55482,28824,0,0,'position'],
+  [12529534379,37479,48951,-2578,0,0,'position'],
+  [7683568910,37168,47782,-2578,0,0,'position'],
   // Poststraße, platforms 1 and 2.
   [1633042846,33070,92539,-19397,0,0,'position'],
   [1633042885,40647,89980,12243,0,0,'position'],

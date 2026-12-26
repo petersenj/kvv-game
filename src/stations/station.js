@@ -222,6 +222,7 @@ export function buildStation(track,stop,mat,trainTrack=track) {
     passengers(sim)
     boarding?.(sim)
     if(tunnel)root.userData.cameraX=tunnel.cameraX(stop.pos-sim.s)
+    if(tunnel?.cameraReach)root.userData.cameraReach=tunnel.cameraReach(stop.pos-sim.s)
     const tick=Math.floor(timetableTime(sim))
     if(clock&&tick!==second&&Math.abs(sim.s-stop.pos)<120){
       stationClock(tick,clock)

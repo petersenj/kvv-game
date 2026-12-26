@@ -1,12 +1,13 @@
 import { S } from '../../rendering/geometry.js'
-import { baySide,bayDepth } from '../../track/pyramid.js'
+import { baySide,bayDepth,bayEnd,turnout } from '../../track/pyramid.js'
+import { branchTrack } from '../../track/pyramid-track.js'
 import { departureBoard } from '../../rendering/signage.js'
 import { hallShell,platformShell } from './station-tunnel-shell.js'
 import { lightRig,bayRig } from './station-tunnel-light.js'
 import { staircase,lift } from './station-tunnel-access.js'
 import { stationMotion } from './station-tunnel-motion.js'
 import { platformDetails,wallLetters,directionPlate,display } from './station-tunnel-signs.js'
-import { tunnelPlan,centre,half,floor,stone,wallStone,acoustic,bayStart,bayNose,bayBounds } from './station-tunnel-plan.js'
+import { tunnelPlan,centre,half,floor,stone,wallStone,acoustic,bayStart,bayRear,bayNose,bayBounds,entranceStop } from './station-tunnel-plan.js'
 export { hallStart,hallEnd } from './station-tunnel-plan.js'
 
 // Marktplatz (Pyramide). The eastern face of the island is 55 cm high.
@@ -22,24 +23,49 @@ function pyramidBay(scene,side){
   scene.update=sim=>departureBoard(sim.service,other,screen,stop,'5',sim)
   const edge=side.bayEdge,r=baySide,end=16.86
   const x=at(r),start=bayStart
-  const mid=z((start+half)*.5),len=half-start
+  const mid=z((start+bayEnd)*.5),len=bayEnd-start
+  const deck=z((bayEnd+bayRear)*.5),deckLength=bayEnd-bayRear
+  const room=z((half+bayRear)*.5),roomLength=half-bayRear
   const y=bayDepth
   const tan=0xe6e4de
   const cuts=[wall,wall+.5,edge]
   for(let i=1;i<cuts.length;i++){
     const a=cuts[i-1],c=cuts[i]
-    b.box(at((a+c)*.5),.05,z(0),c-a,.63,2*half,0xaaa79e,wallStone)
-    b.quad([at(a),floor,z(-half)],[at(c),floor,z(-half)],
-      [at(c),floor,z(half)],[at(a),floor,z(half)],tan,stone)
+    b.box(at((a+c)*.5),.05,deck,c-a,.63,deckLength,0xaaa79e,wallStone)
+    b.quad([at(a),floor,z(bayRear)],[at(c),floor,z(bayRear)],
+      [at(c),floor,z(bayEnd)],[at(a),floor,z(bayEnd)],tan,stone)
   }
-  b.box(at(edge-.75),floor+.005,z(0),.309,.008,2*half,0x45484b,S.tactile)
-  b.box(at(edge),.109,z(0),.034,.53,2*half,0xcacbc7,wallStone)
-  b.box(at((wall+end)*.5),5.766,z(0),end-wall+.25,.32,2*half,0xe2e1dc,acoustic)
-  b.box(at(end+.078),2.536,z(0),.166,6.43,2*half,tan,wallStone)
-  b.box(at(end-.465),-.073,z(0),.93,.302,2*half,0x84827b,S.matte)
-  for(let d=-52;d<53;d++)b.box(at(end-.465),.076,z(d),.93,.007,.013,0x41403e)
-  b.box(x,y-.252,z(0),3.761,.24,2*half,0x636260,S.ballast)
-  for(let d=start+.318;d<half;d+=.66667){
+  b.box(at(edge-.75),floor+.005,deck,.309,.008,deckLength,0x45484b,S.tactile)
+  b.box(at(edge),.109,deck,.034,.53,deckLength,0xcacbc7,wallStone)
+  b.box(at((wall+end)*.5),5.766,room,end-wall+.25,.32,roomLength,0xe2e1dc,acoustic)
+  b.box(at(end+.078),2.536,room,.166,6.43,roomLength,tan,wallStone)
+  b.box(at(end-.465),-.073,room,.93,.302,roomLength,0x84827b,S.matte)
+  for(let d=Math.ceil(bayRear);d<half;d++)b.box(at(end-.465),.076,z(d),.93,.007,.013,0x41403e)
+  b.box(x,y-.252,deck,3.761,.24,deckLength,0x636260,S.ballast)
+  // South of the platform the track curves towards the chamber. The ballast
+  // fills the width between the dividing wall and the service walkway.
+  b.box(at((wall+end-.93)*.5),y-.262,z((bayEnd+half)*.5),end-.93-wall,.24,half-bayEnd,0x636260,S.ballast)
+  b.box(at(wall+.3),0,z((bayEnd+half)*.5),.64,.76,half-bayEnd,0xaaa79e,wallStone)
+  b.box(at((wall+edge)*.5),-.3,z(bayEnd-.05),edge-wall,.2,.1,0xaaa79e,wallStone)
+  b.box(at(end-.91),-.3,room,.04,.2,roomLength,0x84827b,S.matte)
+  // Stop board for trains leaving the bay: with the cab here, even a coupled
+  // train stands entirely between the buffer and the end of the platform.
+  const post=at(r-1.86),face=(d,x,w,h,depth,color,m,rise=0)=>
+    b.box(post+x,2.515+rise,z(entranceStop+2.21-d),w,h,depth,color,m)
+  b.box(post,1.1,z(entranceStop+2.21),.064,2.7,.064,0x636e74,S.steel)
+  face(0,0,.463,.476,.084,0x1a232f)
+  face(.058,0,.388,.396,.019,0xf4f4ee,S.light)
+  face(.076,0,.236,.064,.016,0x1a232f)
+  for(const k of [-1,1])face(.076,k*.099,.054,.283,.019,0x1a232f)
+  const place=(u,h,d)=>[at(u),h,z(d)]
+  for(let d=bayEnd;d<half;d++){
+    branchTrack(b,place,d,d+1,false,[])
+    const wire=q=>place(r*turnout(q),4.55+.21*(q-bayEnd)/(half-bayEnd),q)
+    b.bar(wire(d),wire(d+1),.013,0x7d604b,S.steel,5)
+  }
+  for(const h of [.62,1.05])b.box(at((wall+edge-.9)*.5),floor+h,z(bayEnd-.12),edge-.9-wall,.045,.045,0x47535d,S.steel)
+  for(let u=wall+.7;u<edge-.8;u+=1.2)b.box(at(u),floor+.53,z(bayEnd-.12),.05,1.06,.05,0x47535d,S.steel)
+  for(let d=start+.318;d<bayEnd;d+=.66667){
     b.box(x,y-.092,z(d),2.526,.116,.239,0x797874,S.concrete)
     for(const s of [-1,1]){
       b.box(x+s*.753,y-.039,z(d),.328,.04,.176,0x303435,S.rubber)
@@ -61,7 +87,7 @@ function pyramidBay(scene,side){
   b.box(x,y+1.17,z(start),.56,.236,.093,0xbc3435)
   b.box(x,y+1.17,z(start+.061),.306,.051,.016,0xe3e6e3)
   b.box(x,4.55,mid,.025,.025,len,0x7d604b,S.steel)
-  for(let d=start;d<half;d+=7){
+  for(let d=start;d<bayEnd;d+=7){
     b.box(x,5.103,z(d),.024,1.118,.023,0x47535d,S.steel)
     b.box(x,4.614,z(d),.626,.043,.048,0x47535d,S.steel)
   }
@@ -72,11 +98,11 @@ function pyramidBay(scene,side){
     signs.add(letters.map,[at(r),2.618,z(d)],letters.w,letters.h,dir*Math.PI/2)
   }
   for(const d of [-18,3,32])display(b,signs,side,screen,plate,plan,d,r-2.88)
-  b.box(at((end+wall)*.5),2.668,z(-half),end-wall+.13,6.13,.321,tan,wallStone)
+  b.box(at((end+wall)*.5),2.668,z(bayRear-.4),end-wall+.13,6.13,.8,tan,wallStone)
   // The separate approach from Ettlinger Tor meets this open portal at
   // d=53. Never span the track with a dark backdrop or a fake tunnel face.
   b.box(at((end+wall)*.5),5.417,z(half-.11),end-wall+.13,.765,.364,tan,S.wall)
-  const inside=r-2.02,outside=r+2.08
+  const gate=r*turnout(half),inside=gate-2.02,outside=gate+2.08
   b.box(at((wall+inside)*.5),2.511,z(half-.125),inside-wall,5.783,.364,tan,S.wall)
   b.box(at((end+outside)*.5),2.511,z(half-.125),end-outside,5.783,.364,tan,S.wall)
   for(const u of [inside-.07,outside+.07])b.box(at(u),1.24,z(half-.325),.069,.213,.043,0xf6d9a1,S.light)
@@ -97,7 +123,7 @@ function pyramidBay(scene,side){
   for(const [a,c] of [[-53,-41],[-36,-31],[20.6,24],[42,53]]){
     const v=z((a+c)*.5)
     b.box(at(wall+.314),2.209,v,.63,3.746,c-a,tan,wallStone)
-    signs.add(letters.map,[at(wall+.65),2.614,v],Math.min(c-a-.45,letters.w),letters.h,dir*Math.PI/2)
+    if(c>bayRear)signs.add(letters.map,[at(wall+.65),2.614,v],Math.min(c-a-.45,letters.w),letters.h,dir*Math.PI/2)
   }
   bayRig(b,side,z,end)
   return {x,y,r,edge,start,dir,at,wall}
@@ -124,7 +150,8 @@ function boardingBay(plan,bay){
   return {
     x,y,side,nose,
     markerX:x+side*1.71,markerZ:nose-2.21,
-    signalX:at(r-1.92),signalZ:plan.z(48.9),arrival:dir===1,
+    // On the walkway side, as mapped (node 11374439501).
+    signalX:at(r+1.42),signalZ:plan.z(48.1),arrival:dir===1,
     layout(frame,doorOffsets){
       return {single:true,bounds:()=>bounds,doorOffsets,floor:.63+y,
         project:(u,v,yaw=0)=>frame.project(x+side*u,nose+v,side===1?yaw:Math.PI-yaw)}
@@ -173,6 +200,8 @@ export function buildTunnel(track,stop,profiles,b,glass,signs,benches,shadow){
   return {
     add:(profile,art)=>platformDetails(scene,plan.sides.find(s=>s.profile===profile),art),
     bounds:dir=>plan.sides.find(s=>s.dir===dir).bounds,
-    cameraX:platformCamera(plan,bay),bay,update:scene.update,finish:motion.finish
+    cameraX:platformCamera(plan,bay),
+    // The platform camera stays between the rear wall and the train.
+    cameraReach:bay?.arrival?distance=>distance+bay.nose-plan.z(bayRear)-.6:undefined,bay,update:scene.update,finish:motion.finish
   }
 }
