@@ -435,7 +435,11 @@ function raised(ctx,kind,point){
 export function rueppurrerStreet(ctx){
   const {b,d}=ctx,r=random(29+ctx.iz)
   addRueppurrer(ctx,{
-    tree(x,y,z,height,width){tree({...ctx,r,drop:()=>-y},x,z,height,width,false,true)},
+    // A row of large trees close to the cab: simple crowns on a round trunk.
+    tree(x,y,z,height,width){
+      b.bar([x,y,z],[x,y+height*.6,z],Math.min(.3,height*.019),0x786855,0,6,.1)
+      tree({...ctx,r,drop:()=>-y},x,z,height,width,false,false)
+    },
     car(x,y,z,angle){vehicle({b,d,r},frame(x,z,angle,-y),false)}
   })
 }

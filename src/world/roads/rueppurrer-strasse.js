@@ -68,8 +68,8 @@ export function rueppurrerCars(){
   let seed=11
   for(const part of parts)for(const [side,from,to,right] of part.bays)for(let u=from+1.6;u<to-1;u+=right?2.75:6.1){
     seed=seed*16807%2147483647
-    // Many bays stay empty.
-    if(seed%100<(right?52:42)||open(part,side,u,right?3:5.5))continue
+    // Most bays stay empty to keep the street quick to draw.
+    if(seed%100<(right?76:71)||open(part,side,u,right?3:5.5))continue
     if(side>0&&part.built.some(([a,b])=>u>a-1&&u<b+1))continue
     if(placed.some(p=>p?.part===part&&p.v*side>0&&Math.abs(p.u-u)<(right?2.3:3.2)))continue
     cars.push({part,u,v:side*(kerb+(right?2.75:1.25)),side,right:!!right,flip:seed%7<2})

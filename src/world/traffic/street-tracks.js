@@ -32,13 +32,14 @@ export const streetTrackLanes=[{speed:50,width:3.24,rank:3,points:[
 // Rüppurrer Straße between Baumeisterstraße and Tivoli, southbound and
 // northbound, and from there to Ettlinger Straße and back. The roads beside
 // the platforms at both ends belong to the mapped traffic. OSM rails
-// 159195052, 250800733, 159234676 and 171742538.
-{speed:30,width:2.9,rank:3,slope:[24,24],points:[
+// 159195052, 250800733, 159234676 and 171742538. spread widens the gaps
+// between cars, as this street is already costly to draw.
+{speed:30,width:2.9,rank:3,spread:2,slope:[24,24],points:[
   [875.9,-24.9],[877.2,-10],[879.4,1.2],[879.4,44],[881.1,106.7],[882,141.2],[884,192.2],[884.5,213.8],[886.8,255.9],
   [888.2,278],[888.3,282.9],[890.6,357.1],[891.3,382.8],[891.1,399.3],[891.2,418.3],[893.3,485.6],[896,568.6],
   [897.7,619.6],[893.3,648],[892.8,679],[892.4,687.9],[893.6,695.4]
 ]},
-{speed:30,width:2.9,rank:3,slope:[70,36],points:[
+{speed:30,width:2.9,rank:3,spread:2,slope:[70,36],points:[
   [914.4,706.5],[912.6,699.4],[907.5,687.6],[906.2,679.9],[904.7,654],[903.3,633.3],[901.3,625],[899.3,568.4],
   [896.5,485.6],[894.4,418.2],[894.3,399.2],[895,376.4],[892.7,294.3],[892.2,277.9],[890,247.6],[887.7,213.8],
   [886.8,192.3],[885.3,141.4],[884.1,106.6],[882.9,44.3],[882.8,8],[884.3,-12],[885.1,-24.7],[885.9,-32.1]

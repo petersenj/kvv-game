@@ -367,6 +367,8 @@ export function buildRoadTile(ix,iz,mat) {
   const ctx={b,d,cover,ix,iz,root,r:random(seed%2147483646+1)}
   ctx.ground=reliefTile(ix,iz)
   if(ctx.ground)ctx.drop=(x,z,road=false)=>reliefDrop(ix*size+x,iz*size+z,road)
+  // Comes first, so the hidden road below it is never shaded.
+  rueppurrerStreet(ctx)
   // Portal squares have an explicit polygon with the ramp cut out of it.
   if(read.byte()!==255)cover.layer(0).quad([0,0,0],[0,0,size],[size,0,size],[size,0,0],land[0][1],S.lawn)
   while(read.more()){
@@ -386,7 +388,6 @@ export function buildRoadTile(ix,iz,mat) {
   kuehlerKrugTrees(ctx)
   addRoadTunnels(ctx)
   addKaiserstrasse(ctx)
-  rueppurrerStreet(ctx)
   const cells=cover.finish(mat,root,ix,iz,hasRoadTile)
   if(cells)verge(ctx,cells)
   const streets=b.mesh(mat.main,root)

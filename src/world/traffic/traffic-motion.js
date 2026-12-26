@@ -145,9 +145,9 @@ function roadNetwork(){
 function addStreetTracks(roads,register){
   const mapped=roads.length
   let junction=65535
-  for(const {speed,width,rank,slope,points:path} of streetTrackLanes){
+  for(const {speed,width,rank,slope,spread=1,points:path} of streetTrackLanes){
     const points=new Float64Array(path.length*3),gates=[]
-    const lane={id:roads.length+1,rank,passing:false,shared:true,slope,width,points,
+    const lane={id:roads.length+1,rank,passing:false,shared:true,slope,spread,width,points,
       limits:[{s:0,v:speed/3.6}],zones:[],length:0}
     const xs=path.map(p=>p[0]),zs=path.map(p=>p[1])
     const bounds={minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
@@ -339,7 +339,7 @@ function streamRoads(previous,center,time,net){
     let stream=previous.get(lane)
     if(!stream){
       const r=random(lane.id*15401+89)
-      const spacing=[144,87,49,44,55,63][lane.rank]*(lane.passing?1.21:1)*(.88+.29*r())
+      const spacing=[144,87,49,44,55,63][lane.rank]*(lane.passing?1.21:1)*(lane.spread||1)*(.88+.29*r())
       stream={lane,cars:[],spacing,r,lo,hi,start:null,end:null,wait:r()*3.5}
       populate(stream,lo,hi,time)
     }else{
