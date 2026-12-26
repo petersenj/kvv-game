@@ -135,8 +135,10 @@ Kronenplatz their extent is estimated from the two stopping positions.
 At Europaplatz westbound, the regional front door is on the transition into
 the mapped raised section in the model.
 
-All trains from the south that terminate at Marktplatz Pyramide use track 5,
-and their return trips start there. It has a regional stop-position node
+Bidirectional vehicles with doors on both sides that terminate at Marktplatz
+Pyramide from the south use track 5, and their return trips start there.
+Vehicles with doors on the right only (GT6-70D/N and GT8-70D/N) arrive on
+track 4 and start again from track 3. Track 5 has a regional stop-position node
 [9332104959](https://www.openstreetmap.org/node/9332104959); no separate
 low-floor position was found. The game places a 2S marking there and uses it
 for single units and low-floor trams. Coupled trains draw up to about two

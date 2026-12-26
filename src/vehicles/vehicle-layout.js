@@ -55,6 +55,8 @@ export const entrance=service=>({floor:regionalVehicle(service)?entranceStep:.43
 export const shortVehicle=service=>vehicleType(service)==='short'
 export const longVehicle=service=>vehicleType(service)==='long'
 export const rightSideOnly=service=>shortVehicle(service)||longVehicle(service)
+// Doors on both sides and a cab at each end, so it can reverse at a stub track.
+export const bidirectionalVehicle=service=>!rightSideOnly(service)
 export const coupledVehicle=service=>!service.sprint&&fleet.coupledLines.includes(codeOf(service))
 export function vehicleMaxSpeed(service){
   const type=vehicleType(service),speed=fleet.types[type]?.maxSpeed

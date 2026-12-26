@@ -226,8 +226,8 @@ test('Pyramide bay overrun is clamped relative to its mapped target',()=>{
   assert.equal(sim.v,0)
 })
 
-test('Every train from the south that terminates at Pyramide uses track 5',()=>{
-  for(const id of ['S53','S52','S4','S7','S1','2']){
+test('Every bidirectional train from the south that terminates at Pyramide uses track 5',()=>{
+  for(const id of ['S53','S52','S4','S7','S1','6']){
     const sim=new Simulation(makeService(['ko','et','py'],id,1),true)
     const stop=sim.service.stops.at(-1),length=vehicleLength(sim.service),doors=doorCentersFor(sim.service)
     assert.equal(stop.platformCode,'5',id)
@@ -248,4 +248,42 @@ test('Every train from the south that terminates at Pyramide uses track 5',()=>{
   // A through train keeps track 4, and so does one that ends beyond.
   assert.equal(makeService(['ko','et','py','ka'],'S7',1).stops[2].platformCode,'4')
   assert.equal(makeService(['ka','py','et'],'S7',0).stops[1].platformCode,'3')
+})
+
+test('Trams with doors on one side end on track 4 at Pyramide and start again from track 3',()=>{
+  for(const id of ['1','2','5','S2']){
+    const sim=new Simulation(makeService(['ko','et','py'],id,1),true)
+    const stop=sim.service.stops.at(-1),all=2**doorCentersFor(sim.service).length-1
+    assert.ok(!stop.bay,id)
+    assert.equal(stop.platformCode,'4',id)
+    assert.ok(!sim.service.branches.some(b=>b.kind==='bay'),id)
+    sim.current=stop.index
+    sim.s=stopTarget(sim.track,stop)
+    assert.equal(sim.platformSide,1,id)
+    assert.equal(sim.doorMask,all,id)
+    sim.reverse()
+    assert.equal(sim.here.id,'py',id)
+    assert.equal(sim.here.platformCode,'3',id)
+    assert.equal(sim.platformSide,1,id)
+    assert.equal(sim.doorMask,all,id)
+  }
+  // Without the option for track 5, a through tram still keeps track 4.
+  const through=makeService(['ko','et','py','ka','eu'],'2',1)
+  assert.equal(through.stops[2].platformCode,'4')
+  assert.ok(!through.branches.some(b=>b.kind==='bay'))
+})
+
+test('The vehicle and not the line decides on the terminal track at Pyramide',()=>{
+  const ends=(key,vehicle)=>[['ko','et','py'],['py','et','ko']]
+    .map((ids,i)=>makeService(ids,key,0,!!i,{},[],vehicle).stops[i?0:2].platformCode)
+  assert.deepEqual(ends('2','S1'),['5','5'])
+  assert.deepEqual(ends('S1','2'),['4','3'])
+  assert.deepEqual(ends('S52','1'),['4','3'])
+  // Reversing keeps the vehicle.
+  const sim=new Simulation(makeService(['ko','et','py'],'S1',1,false,{},[],'2'),true)
+  sim.current=2
+  sim.s=stopTarget(sim.track,sim.service.stops[2])
+  sim.reverse()
+  assert.equal(sim.service.vehicle,'2')
+  assert.equal(sim.here.platformCode,'3')
 })
