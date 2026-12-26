@@ -33,7 +33,10 @@ export class Track {
   }
   // The two directions can use separate rails while their centre still parts.
   oneWayAt(s){return !!this.oneWay?.some(([a,b])=>s>=a&&s<=b)}
-  singleAt(s){return this.railOffset(s)<1.307||this.oneWayAt(s)}
+  // Only the running rail is part of the service here, although the second
+  // track beside it is in its true position.
+  soloAt(s){return !!this.solo?.[Math.floor(s)+600]}
+  singleAt(s){return this.soloAt(s)||this.oneWayAt(s)||this.railOffset(s)<1.307}
   // Normalised portal position for lighting, culling and the tunnel shell.
   // Use height() or frame().y for the physical position.
   level(s){

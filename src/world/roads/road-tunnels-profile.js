@@ -8,6 +8,7 @@ import { deckStreets, kerbs } from './road-decks-layout.js'
 import { crossingTags } from './road-tunnels-tags.js'
 import { boreAt,projection } from '../tunnels/line-tunnels-path.js'
 import { tunnelGrade } from '../tunnels/line-tunnels-grade.js'
+import { hall,hallAt,hallPart,hallPath,hallStation } from './schwarzwald-underpass.js'
 
 const tile=192,key=(ix,iz)=>ix*65536+iz
 const bin=x=>Math.floor(x/tile)
@@ -52,10 +53,7 @@ export const roadTunnels=ground.subways.map(([points,width,flags])=>{
       else right=Math.min(right,reach)
     }
   }
-  // The western cycleway at Karlsruhe Hbf runs next to the lower railway
-  // through the Schwarzwaldstraße underpass. Both share the retaining wall.
-  if(Math.abs(points[0][0]+125.63)<.06&&Math.abs(points[0][1]-1216.21)<.06)shared=1
-  const row={points,width,flags,left,right,motor,shared,field,parallel:0,...tags}
+  const row={points,width,flags,left,right,motor,shared,field,hall:hallPart(points),parallel:0,...tags}
   const radius=Math.max(-left,right)+29
   let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity
   for(const [x,z]of points){
@@ -145,6 +143,7 @@ for(const row of roadTunnels){
 // Keep inferred vegetation off the access ramp. A tree on the hill
 // above the tunnel, or on an unrelated street nearby, stays in place.
 export function roadTunnelPortalAt(x,z,pad){
+  if(hallAt(x,z,pad))return true
   const rows=tileCuttings(bin(x),bin(z))
   if(!rows)return false
   for(const row of rows)for(const end of [0,1]){
@@ -352,11 +351,14 @@ function profile(row){
       const t=6/Math.hypot(u-x,v-z)
       return 11.3-reliefDrop(x+t*(u-x),z+t*(v-z))
     }
+    // Schwarzwaldstraße: the raster smears the embankment into the first
+    // cells. The western path lies level with the tracks beside it.
+    if(row.hall==='path')return hallPath(hallStation(...points.at(-end)).s)
     if(link.kind<=34||Math.abs(link.h-base)<.17)return link.h
     return base
   })
   const low=Math.min(...levels)
-  const headroom=row.limit?row.limit+.31:motor?4.47:kind==='track'?3.04:2.55
+  const headroom=row.limit?row.limit+.31:row.hall?4.88:motor?4.47:kind==='track'?3.04:2.55
   const cover=points.map(([x,z])=>11.3-reliefDrop(x,z))
   const peak=Math.max(...cover)
   // Very long access passages entirely beneath buildings may have neither
@@ -410,6 +412,8 @@ function profile(row){
       if(!Number.isFinite(rail)||rail<p.y+(row.field?1:-.4))continue
       p.limit=Math.min(p.limit,rail-.84)
     }
+    // The tracks beside the path are no obstacle above it.
+    if(row.hall)p.limit=hall.roof
     if(row.field){
       const q=projection(row.field,p.x,p.z)
       p.spandrel=11.5+tunnelGrade(row.field)(q.s)+row.field.height+.73-p.y

@@ -5,6 +5,8 @@ import { Batch, S, random } from '../../rendering/geometry.js'
 import { Details } from '../scenery-atlas.js'
 import { roadsideObject, woodland, barrier, verge, parkTrees, kuehlerKrugTrees } from './roads-objects.js'
 import { retainingWalls } from '../tunnels/retaining-walls.js'
+import { addOstendorfWall } from './ostendorf-wall.js'
+import { addBridgeStairs } from '../bridges/rueppurr-stairs.js'
 import { cutRoadBed } from './road-bed.js'
 import { LandCover } from './roads-cover.js'
 import { fitRoadProfile } from './roads-portals.js'
@@ -399,6 +401,8 @@ export function buildRoadTile(ix,iz,mat) {
   parkTrees(ctx)
   kuehlerKrugTrees(ctx)
   addRoadTunnels(ctx)
+  addOstendorfWall(ctx)
+  addBridgeStairs(ctx)
   addKaiserstrasse(ctx)
   const cells=cover.finish(mat,root,ix,iz,hasRoadTile)
   if(cells)verge(ctx,cells)

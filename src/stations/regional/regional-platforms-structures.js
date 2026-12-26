@@ -240,6 +240,25 @@ function parapet(b,p,path){
   }
 }
 
+// Steel fence along the back of a platform, like those at the city stops.
+// The mapped line follows the platform edge, so stand just inside it.
+function fence(b,p,path){
+  const slate=0x3f4a50,n=p.outline.length
+  const mid=[0,1].map(k=>p.outline.reduce((s,q)=>s+q[k],0)/n)
+  for(let i=1;i<path.length;i++){
+    const line=span(path[i-1],path[i]),{at,length,across}=line
+    if(length<.3)continue
+    const inset=.09*Math.sign(across(mid)),count=Math.ceil(length/1.53)
+    const point=(s,h)=>{
+      const q=at(inset,0,s)
+      q[1]=.07+slabHeight(p,q[0],q[2])+h
+      return q
+    }
+    for(let j=i===1?0:1;j<=count;j++)b.bar(point(length*j/count,0),point(length*j/count,1.04),.036,slate,S.steel,4)
+    for(const h of [.49,.79,1.04])b.bar(point(0,h),point(length,h),h>1?.034:.02,h>1?steel:slate,S.steel,5)
+  }
+}
+
 // Index pairs need not form a rectangle. Edges can taper around switches,
 // change direction or stop at a stairwell, including on an island platform.
 export function platformSlab(b,p,bretten){
@@ -299,6 +318,7 @@ export function platformSlab(b,p,bretten){
   gradePlatform(b,p,edgeStart,deckEnd)
   if(p.grade)foundation(b,p,sections,first,deckEnd)
   if(parapets[p.osm])parapet(b,p,parapets[p.osm])
+  for(const path of p.fences||[])fence(b,p,path)
   // Only the pavement is walkable. Vertical faces, ribs and tactile
   // markings remain in the same draw call but outside this index range.
   return [first,deckEnd]
