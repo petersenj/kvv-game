@@ -491,19 +491,14 @@ outside the platform remain disabled.
 | Mörsch Am Hang | Reworked (estimated) | Reworked (estimated) |
 | Mörsch Bach-West | Reworked (estimated) | Reworked (estimated) |
 
-## S1/S11/S12: Albtalbahnhof–Rüppurr Battstraße
+## S1/S11/S12: Dammerstock–Ettlingen Stadt
 
 OSM data retrieved on 26 December 2026. Without a prefix, the boards are
-Ne 5, those at Albtalbahnhof Sh 7. "Coupled" covers the 75 m trains of S1,
-S11 and S7. These targets apply to scheduled services, not to free driving
-on the rail network.
+Ne 5. "Coupled" covers the 75 m trains of S1 and S11. These targets apply to
+scheduled services, not to free driving on the rail network.
 
 | Platform | Single unit | Coupled |
 | --- | --- | --- |
-| Albtalbahnhof 1, southbound | [Board](https://www.openstreetmap.org/node/3476862570), moved 2.1 m ahead | [2](https://www.openstreetmap.org/node/3476862567), moved 6.5 m ahead |
-| Albtalbahnhof 2, northbound | [Board](https://www.openstreetmap.org/node/13026610780) | Same board |
-| Albtalbahnhof 3, southbound | [Board](https://www.openstreetmap.org/node/4573739629) | [Board](https://www.openstreetmap.org/node/13026610778) |
-| Albtalbahnhof 4, northbound | [Board](https://www.openstreetmap.org/node/13026610779) | Same board |
 | Dammerstock, southbound | [1](https://www.openstreetmap.org/node/3991814961) | Estimated at the platform end |
 | Dammerstock, northbound | [Board](https://www.openstreetmap.org/node/3089036894) | Same board |
 | Schloss Rüppurr, southbound | [Board](https://www.openstreetmap.org/node/1122039505) | Same board |
@@ -525,10 +520,8 @@ on the rail network.
 | Ettlingen Stadt 2, both directions | Estimated, level with the board of track 1 | Estimated, level with the board of track 1 |
 | Ettlingen Stadt 3 and 4, both directions | Estimated at the far platform end | Same position |
 
-At Albtalbahnhof the boards are mapped to the left of the track, between two
-tracks. The game places them on the platform. The two boards on track 1 are
-moved so that the last door opens. Where a separate board for coupled trains
-is known, a single-unit board without a caption shows an inferred 1.
+Where a separate board for coupled trains is known, a single-unit board
+without a caption shows an inferred 1.
 
 Northbound at Tulpenstraße there is no stop board or ground marking on site,
 as confirmed by the project owner on 26 December 2026. The estimated board at

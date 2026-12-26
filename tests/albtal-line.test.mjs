@@ -64,10 +64,10 @@ test('both tracks between Albtalbahnhof and Dammerstock follow their own mapped 
   assert.ok(checked>200,`${checked}`)
 })
 
-test('trains stop at the mapped boards from Albtalbahnhof to Battstraße',()=>{
-  const south={k1201:[4573739629,13026610778],k1206:[3991814961],k1207:[1122039505,1122039505],
+test('trains stop at the mapped boards from Dammerstock to Battstraße',()=>{
+  const south={k1206:[3991814961],k1207:[1122039505,1122039505],
     k1208:[1636970361,9740180115],k1209:[3991814960,3991814959],k1210:[4538450454,1636969600]}
-  const north={k1201:[13026610779,13026610779],k1206:[3089036894,3089036894],k1207:[1835258108,12841617107],
+  const north={k1206:[3089036894,3089036894],k1207:[1835258108,12841617107],
     k1208:[12837237494,12837237494],k1210:[5198651863,5198651863]}
   // Doors beside a notch in the platform or behind its end stay closed.
   const closed={'S1 south k1210':1,'S1 north k1209':1}
@@ -84,11 +84,6 @@ test('trains stop at the mapped boards from Albtalbahnhof to Battstraße',()=>{
       const shut=doors.filter((_,i)=>!(mask&(1<<i))).length
       assert.equal(shut,coupled?closed[`S1 ${reverse?'north':'south'} ${id}`]??0:0,`${id} ${reverse} ${coupled}`)
     }
-  }
-  for(const id of ['S7','S52'])for(const reverse of [false,true]){
-    const {track}=new Simulation(service(id,reverse)),stop=track.route.stops.find(s=>s.id==='k1201')
-    const doors=doorCentersFor(track.route)
-    assert.equal(releaseAt(track,stop,stopTarget(track,stop),doors,platformSide(track,stop)),(1<<doors.length)-1,`${id} ${reverse}`)
   }
 })
 

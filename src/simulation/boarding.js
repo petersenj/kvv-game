@@ -31,7 +31,7 @@ const reviewedBoards=new Set([
   '08215:1500','08215:1501',
   'k37','k37w','k61','k61e','k62','k62w','k63',
   'k80','k83','k84','k85','k71','k621','k622','k623','k624',
-  'k41','k1101','k521','k522','k523','k524','k525','k237','k238','k239','k240','k7','k7n','k1201',...s1Boards,...albBoards])
+  'k41','k1101','k521','k522','k523','k524','k525','k237','k238','k239','k240','k7','k7n',...s1Boards,...albBoards])
 
 // Each pair is a reviewed approach; null means that length needs an estimate.
 // For byVehicle pairs, single and coupled represent NF and 2S respectively.
@@ -93,8 +93,6 @@ const surveyedBoards={
   'k623':[{single:3656667193,coupled:3656667193},{single:13343024424,coupled:13343024426}],
   'k621':[{single:6179799541,coupled:6179799551},{single:12695208457,coupled:12695208457}],
   'k624':[{single:5211213680,coupled:5211213680},{single:13343024434,coupled:13343024434}],
-  'k1201':[{single:4573739629,coupled:13026610778},{single:13026610779,coupled:13026610779},
-    {single:3476862570,coupled:3476862567},{single:13026610780,coupled:13026610780}],
   'k1206':[{single:3991814961,coupled:null},{single:3089036894,coupled:3089036894}],
   'k1207':[{single:1122039505,coupled:1122039505},{single:1835258108,coupled:12841617107}],
   'k1208':[{single:1636970361,coupled:9740180115},{single:12837237494,coupled:12837237494}],

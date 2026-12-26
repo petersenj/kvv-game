@@ -108,15 +108,6 @@ export const tramStopBoards=[
   [12695208457,92160,-12150,-16013,278,0,'sh7',''],
   [5211213680,215810,-1680,15577,278,0,'sh7','ST'],
   [13343024434,208440,-1920,-15577,278,0,'sh7','ST'],
-  // Albtalbahnhof. The boards are mapped on the left between two tracks. They
-  // stand on the platform here, where they are clear of both. Those of track 1
-  // are moved 2.1 m and 6.5 m ahead, so that the last door opens.
-  [4573739629,-17615,109399,-30369,190,22,'sh7',''],
-  [13026610778,-17578,112603,29556,190,0,'sh7',''],
-  [13026610779,-16739,105086,215,190,0,'sh7',''],
-  [3476862570,-18698,108722,-29955,210,22,'sh7',''],
-  [3476862567,-19216,112460,-29915,210,22,'sh7','2'],
-  [13026610780,-17680,104955,2716,260,0,'sh7',''],
   // Schloss Rüppurr: on the exit signal and below a speed sign.
   [1122039505,37819,250311,29373,278,0,'ne5',''],
   [1835258108,37657,245993,-472,278,45,'ne5','1'],
