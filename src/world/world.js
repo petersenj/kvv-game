@@ -143,7 +143,6 @@ export class World {
   }
   reroute(sim,from) {
     this.track=sim.track
-    this.train.setDestination(sim.service.id,sim.service.destination)
     for (const [i,sec] of this.sections) if((i+1)*48>=from-12) {
       dispose(sec,this.mat.shared);this.sections.delete(i)
     }
@@ -192,7 +191,7 @@ export class World {
           const update=station.userData.update
           station.userData.update=sim=>{
             update(sim)
-            other.userData.update({s:sim.s,time:sim.time,timetableTime:timetableTime(sim),service:sim.service,track,
+            other.userData.update({s:sim.s,time:sim.time,timetableTime:timetableTime(sim),service:sim.service,lineId:sim.lineId,track,
               dwell:0,doors:0,doorMode:'closed'})
           }
         }
@@ -321,6 +320,8 @@ export class World {
     u.uForward.value.copy(vector(track.at(s+2,0,1)).sub(u.uHead.value)).normalize()
     scene.background.set(0x0c1522).lerp(new T.Color(sim.night?0x4b5870:sim.rain?0xc3cbd3:0x9bc8e3),sun)
     train.move(track,s,sim.doors,0,false,sim.platformSide,sim.doorMask)
+    // Switching between line service and free driving also changes the sign.
+    train.setDestination(sim.lineId,sim.service.destination)
     train.updateDisplays?.(sim)
     if(this.counter)this.counter.group.visible=false
     if(service){

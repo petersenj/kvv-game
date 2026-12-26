@@ -147,7 +147,7 @@ export function departureRows(route,other,stop,ref='',sim={},limit=3){
     if(duplicate>=0)plan.splice(duplicate,1)
   }
   if(!playerTrack||left)return plan.slice(0,limit)
-  const first={line:route.id,target:next?route.destination||'Sonderfahrt':'Zug endet hier',
+  const first={line:sim.lineId||route.id,target:next?route.destination||'Sonderfahrt':'Zug endet hier',
     ref:active||board,own:true,when:next?'jetzt':'Ankunft'}
   return [first,...plan.slice(0,limit-1)]
 }

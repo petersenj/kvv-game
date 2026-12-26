@@ -34,7 +34,7 @@ Beim Umschalten auf Nacht springt die Fahrplanuhr auf 02:00 Uhr der nächsten Na
 | **T** | Türen schließen oder öffnen. In der freien Fahrt geht das im Stand bis zu 15 m vor dem Haltepunkt. Nur Türen am Bahnsteig öffnen sich. |
 | **W** / **S** | Beschleunigen oder bremsen |
 | **I** | Fahrplan mit Soll- und Ist-Zeiten öffnen oder schließen |
-| **G** | Zwischen Linienfahrt und freier Fahrt wechseln |
+| **G** | Zwischen Linienfahrt und freier Fahrt wechseln. In der freien Fahrt fährst du als Linie E mit unverändertem Ziel. |
 | **Q** / **E** | In der freien Fahrt die nächste Weiche stellen |
 | **L** / **O** | Netzplan oder Gleiswahl öffnen |
 | **C** | Kamera wechseln |

@@ -76,8 +76,9 @@ function drawRoute(p,sim,branch) {
   const service=sim.service
   fill(p,0,0,472,270,'#0d1d2b')
   fill(p,0,0,472,64,'#243b4b')
-  fill(p,8,7,82,50,service.color||amber)
-  text(p,service.id,49,33,36,linePaint(service.id).ink,70,'center',800)
+  const paint=linePaint(sim.lineId)
+  fill(p,8,7,82,50,service.rail?service.color:paint.fill)
+  text(p,sim.lineId,49,33,36,paint.ink,70,'center',800)
   text(p,service.destination,107,34,32,white,348)
   if(branch){
     const {index,options,title,distance,target}=branch
@@ -232,7 +233,7 @@ export function instruments(root,material,desk,add,model){
     // In free mode the current switch selection is always available.
     const upcoming=sim.switchInfo
     const branch=sim.free||upcoming?.distance<=sim.remaining?upcoming:null
-    const key=branch?[branch.title,branch.index,branch.target,meters(branch.distance)].join('|'):sim.current+'/'+sim.free
+    const key=sim.lineId+'/'+(branch?[branch.title,branch.index,branch.target,meters(branch.distance)].join('|'):sim.current+'/'+sim.free)
     if(change||routeKey!==key){
       drawRoute(route.image.getContext('2d'),sim,branch)
       route.needsUpdate=true;routeKey=key

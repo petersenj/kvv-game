@@ -129,12 +129,12 @@ export function setupRoute(sim) {
   $('mode').setAttribute('aria-pressed',String(sim.free))
   write('driveMode',sim.service.rail?'Gleisfahrt':'Freie Fahrt')
   $('mode').title=sim.free?'Zur Linienfahrt wechseln (G)':'Freie Fahrt einschalten (G)'
-  write('lineId',sim.service.id);write('destination',sim.service.destination)
-  $('lineId').style.background=sim.service.color
-  const paint=linePaint(sim.service.id)
+  write('lineId',sim.lineId);write('destination',sim.service.destination)
+  const paint=linePaint(sim.lineId)
+  $('lineId').style.background=sim.service.rail?sim.service.color:paint.fill
   $('lineId').style.color=paint.ink
   document.documentElement.style.setProperty('--route',paint.highlight)
-  $('lineId').dataset.length=sim.service.id.length
+  $('lineId').dataset.length=sim.lineId.length
   document.body.classList.toggle('fast',!!sim.service.sprint)
 }
 function updatePlan(sim){

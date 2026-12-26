@@ -9,7 +9,7 @@ export function tripReport(sim, camera, model) {
   const distance = offset ? Math.abs(offset) + ' m ' + (offset < 0 ? 'vor' : 'nach') : 'am'
   const mode = service.rail ? 'Gleisfahrt' : sim.free ? 'Freie Fahrt' : 'Linienfahrt'
   return [
-    `${service.id} Richtung ${service.destination} · ${mode}`,
+    `${sim.lineId} Richtung ${service.destination} · ${mode}`,
     location,
     `Zug ${distance} ${stop.virtual ? 'Wegpunkt' : 'Haltepunkt'}`,
     `${model} · ${camera} · ${Math.round(sim.speed)} km/h`,
