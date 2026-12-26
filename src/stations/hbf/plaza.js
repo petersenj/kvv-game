@@ -4,7 +4,7 @@ import { makeSigns,poster,kiosk,stationClock,departureBoard } from '../../render
 import { scheduledDepartures,timetableTime } from '../../simulation/timetable.js'
 import { linePaint } from '../../network/line-colors.js'
 import { platformLines } from '../pole-lines.js'
-import { crowd } from '../../passengers/passengers.js'
+import { crowd,plannedDoorPositions } from '../../passengers/passengers.js'
 import { buildPlazaPeople } from './plaza-people.js'
 import { buildPlazaKvv } from './plaza-kvv.js'
 import { makeTrain,getDoorOffsets,doorCentersFor } from '../../vehicles/train.js'
@@ -198,6 +198,17 @@ function lamps(b){
 // Distance along the direction of travel of the other trams at a stand:
 // the stop positions on 21 and 22, the stopping boards on 23 and 24.
 const waitingAt={21:-10.5,22:-7.7,23:81,24:81.1}
+export function plazaCrowdLayout(track,stop){
+  const ref=Number(stop.railRef),rows=plazaSections(ref)
+  const {x,z}=track.frame(stop.pos)
+  const [u]=toPlan([x,z])
+  const maxZ=ref<=22?u-rows[0][0]:rows.at(-1)[0]-u
+  // Up to the level section short of the front ramp.
+  const minZ=3.5-(ref<=22?rows.at(-1)[0]-u:u-rows[0][0])
+  return {minZ,maxZ,doorOffsets:getDoorOffsets,keepDoorsClear:true,...entrance(track.route),
+    doorPositions:plannedDoorPositions(track,stop,getDoorOffsets),
+    at:(x,dir)=>dir>0?2.12+(x-2.5)*.615:(ref===21||ref===24?-3.15:-6.18)+(x-3)*.51}
+}
 export function buildPlazaStop(track,stop,mat){
   const root=new T.Group(),b=new Batch(),glass=new Batch(),floor=new Batch()
   const signs=makeSigns(root),ref=Number(stop?.railRef||0)
@@ -254,21 +265,12 @@ export function buildPlazaStop(track,stop,mat){
       return (level??.058)-.375
     })
     const doors=doorCentersFor(track.route)
-    const rows=plazaSections(ref)
-    const {x,z}=track.frame(stop.pos)
-    const [u]=toPlan([x,z])
-    const maxZ=ref<=22?u-rows[0][0]:rows.at(-1)[0]-u
-    // Up to the level section short of the front ramp.
-    const minZ=3.5-(ref<=22?rows.at(-1)[0]-u:u-rows[0][0])
     const markers=place(new T.Group(),track,stop.pos)
     markers.rotation.x=0
     // The paving of the square lies .058 m above the general track datum.
     flatStopMarkers(markers,track,stop,stopBoardSources(track,stop)?.ground,.066)
     root.updateMatrixWorld();root.attach(markers)
-    people=crowd(waiting,mat,stop,doors,[],{
-      minZ,maxZ,project:frame.project,doorOffsets:getDoorOffsets,...entrance(track.route),
-      at:(x,dir)=>dir>0?2.12+(x-2.5)*.615:(ref===21||ref===24?-3.15:-6.18)+(x-3)*.51
-    })
+    people=crowd(waiting,mat,stop,doors,[],{...plazaCrowdLayout(track,stop),project:frame.project})
     root.updateMatrixWorld();root.attach(waiting)
   }
   const visits=[]

@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Object3D} from 'three'
+import {Group,Object3D} from 'three'
 import {Batch} from '../src/rendering/geometry.js'
 import {plazaPlatform} from '../src/stations/hbf/plaza-platform-geometry.js'
 import {plazaOutline,plazaSections,plazaLevel,plazaSurface,plazaRail} from '../src/stations/hbf/plaza-platforms.js'
@@ -11,7 +11,11 @@ import {regionalLengths,regionalPitch} from '../src/vehicles/models/et-2010.js'
 import {departures,boardingChoice} from '../src/ui/visits.js'
 import {Track} from '../src/simulation/simulation.js'
 import {stationDiagram} from '../src/ui/map/map-station.js'
-import {stopTarget} from '../src/simulation/boarding.js'
+import {stopTarget,releaseAt} from '../src/simulation/boarding.js'
+import {plazaCrowdLayout} from '../src/stations/hbf/plaza.js'
+import {crowd} from '../src/passengers/passengers.js'
+import {getDoorOffsets} from '../src/vehicles/train.js'
+import {doorCentersFor,unitDoorCentersFor} from '../src/vehicles/vehicle-layout.js'
 
 const refs=[21,22,23,24]
 const close=(a,b)=>Math.abs(a-b)<.00001
@@ -63,6 +67,31 @@ test('The first two tram doors open at the 34 cm plates, the other doors at the 
       assert.ok(close(plazaLevel(ref,u)-plazaRail,target),key+' door '+i)
       assert.ok(close(plazaSurface(u,v)-plazaRail,target),key+' face '+i)
     }
+  }
+})
+
+test('Forecourt passengers wait at every released door, clear of anyone standing there',()=>{
+  // Single and coupled low-floor and regional trains, GT8 and dual-voltage cars.
+  for(const {choice,stop,key:approach} of approaches())for(const vehicle of ['3','S1','S52','S4','S7','2','6']){
+    const track=new Track({...choice.service,vehicle}),key=approach+' '+vehicle
+    const target=stopTarget(track,stop),centers=doorCentersFor(track.route)
+    const sills=getDoorOffsets(track,target).map(d=>stop.pos-target+d.z)
+    const spots=new Map()
+    const root=new Group()
+    crowd(root,{shadow:null},stop,centers,[],{...plazaCrowdLayout(track,stop),
+      project:(x,z,yaw)=>{
+        if(yaw!==undefined&&x>1.4)spots.set(x+'/'+z,[x,z])
+        return {x,z,y:0,yaw:yaw??0}
+      }})
+    const mask=releaseAt(track,stop,target,centers,1),perUnit=unitDoorCentersFor(track.route).length
+    // The remaining doors are for passengers getting off, or not used.
+    const boarding=sills.filter((_,i)=>mask>>i&1&&(i%perUnit===1||perUnit===4&&i%perUnit===3))
+    assert.ok(boarding.length,key)
+    const waiting=boarding.map(z=>[...spots.values()].find(p=>Math.abs(p[1]-z-1.04)<1e-4))
+    assert.ok(waiting.every(Boolean),key+' waiting at the doors')
+    for(const a of waiting)for(const b of spots.values())
+      assert.ok(a===b||Math.hypot(a[0]-b[0],a[1]-b[1])>.8,key+' overlap at '+a[1])
+    for(const child of root.children){child.geometry.dispose();child.material?.dispose()}
   }
 })
 
