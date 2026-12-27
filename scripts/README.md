@@ -74,7 +74,7 @@ Am Schloss Rüppurr führt auf beiden Seiten eine Treppe zur Fußgängerbrücke.
 
 ### Hecken an der Albtalbahn
 
-Zwischen dem Bahnübergang Hermann-Löns-Weg und dem Erbprinz in Ettlingen stehen beidseits der Strecke Hecken. Sie fehlen in OSM; Lage, Breite und Höhe sind geschätzt. `node scripts/build-albtal-hedges.mjs` legt sie neben das Gleis und spart Bahnsteige, Bahnübergänge, Straßen, Wege, Gebäude und Signale aus. Das Ergebnis steht in Dezimetern in `src/data/albtal-hedges.json`.
+Zwischen dem Bahnübergang Hermann-Löns-Weg und dem Erbprinz in Ettlingen stehen beidseits der Strecke Hecken. Sie fehlen in OSM; Lage, Breite und Höhe sind geschätzt. `node scripts/build-albtal-hedges.mjs` legt sie neben das Gleis und spart Bahnsteige, Bahnübergänge, Straßen, Wege, Gebäude und Signale aus. Zwischen Erbprinz und Ettlingen Stadt steht die Hecke nur am Gleis Richtung Karlsruhe; neben dem Gleis Richtung Bad Herrenalb setzt das Skript einzelne Bäume mit geschätzten Standorten. Das Ergebnis steht in Dezimetern in `src/data/albtal-hedges.json`. Die Bäume (`trees`) haben das Format von `tiles` in `albtal-trees.json`.
 
 ### Baumstandorte an der Albtalbahn
 

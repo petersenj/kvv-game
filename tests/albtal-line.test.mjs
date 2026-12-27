@@ -26,9 +26,11 @@ import { bridgeStairs,stairLevels,addBridgeStairs } from '../src/world/bridges/r
 import { applyStreetGrade } from '../src/track/street-grades.js'
 import { regionalSurvey } from '../src/stations/regional/regional-platforms-data.js'
 import { buildCityTile } from '../src/world/buildings/city.js'
-import { suppressTramBuilding } from '../src/stations/station-clearance.js'
+import { regionalBuildings } from '../src/world/buildings/region.js'
+import { suppressTramBuilding,suppressTramFootprint } from '../src/stations/station-clearance.js'
 import { railProfile } from '../src/world/terrain/terrain-rails.js'
 import register from '../src/data/albtal-trees.json' with {type:'json'}
+import ettlingen from '../src/data/albtal-hedges.json' with {type:'json'}
 
 const service=(id,reverse,vehicle)=>{
   const s={...route(lines.findIndex(l=>l.id===id),reverse)}
@@ -179,6 +181,20 @@ test('shelters stand at their mapped places without the survey shells on tall po
     for(const [x,z] of [[358.78,2087.38],[373.04,2495.9],[434.6,4273.53]])
       assert.ok(shells.every(([u,v])=>Math.hypot(u-x,v-z)>3),`${x},${z}`)
   }
+})
+
+test('the glass shelters at Erbprinz replace their two closed footprints and nothing else',()=>{
+  const {origin:[u,v],platforms}=regionalSurvey({id:'08215:1223'})
+  const shelters=platforms.flatMap(p=>p.fixtures).filter(([kind])=>kind==='shelter').map(([,x,z])=>[x+u,z+v])
+  const gone=regionalBuildings(1,36).filter(([h,ring])=>suppressTramFootprint(1,36,h,ring))
+  assert.equal(shelters.length,2)
+  assert.equal(gone.length,2)
+  const middle=(ring,k)=>{
+    const values=ring.filter((_,i)=>i%2===k)
+    return (Math.min(...values)+Math.max(...values))/2
+  }
+  for(const [x,z] of shelters)
+    assert.ok(gone.some(([,ring])=>Math.hypot(192+middle(ring,0)-x,6912+middle(ring,1)-z)<1),`${x},${z}`)
 })
 
 test('the white brick wall follows the southbound track to Tulpenstraße clear of the trams',()=>{
@@ -389,10 +405,10 @@ test('the boards at Ostendorfplatz hang in front of the wall',()=>{
   }
 })
 
-test('hedges line the track from Hermann-Löns-Weg to Erbprinz clear of trams and crossings',()=>{
+test('hedges line the track from Hermann-Löns-Weg to Ettlingen Stadt clear of trams and crossings',()=>{
   let total=0
   for(const line of hedgeLines)for(const [i,[x,z]] of line.entries()){
-    assert.ok(z>6132&&z<6965)
+    assert.ok(z>6132&&z<7210)
     for(const e of graph.nearby(x,z,8)){
       const d=graph.project(e,x,z).distance
       assert.ok(d>hedgeWidth/2+2.4,`rail ${d} at ${x},${z}`)
@@ -402,8 +418,42 @@ test('hedges line the track from Hermann-Löns-Weg to Erbprinz clear of trams an
   }
   assert.ok(total>1000,`${total}`)
   const d=new Details()
-  for(let ix=-1;ix<3;ix++)for(let iz=31;iz<37;iz++)addTrackHedges({ix,iz,d})
+  for(let ix=-1;ix<4;ix++)for(let iz=31;iz<38;iz++)addTrackHedges({ix,iz,d})
   assert.ok(d.p.length&&d.p.every(Number.isFinite))
+})
+
+test('between Erbprinz and Ettlingen Stadt the hedge follows the northbound track, trees the southbound one',()=>{
+  const stretch=reverse=>{
+    const track=new Track(service('S1',reverse))
+    const [from,to]=['08215:1223','08215:1231'].map(id=>track.route.stops.find(s=>s.id===id).pos).sort((a,b)=>a-b)
+    return Array.from({length:Math.floor(to-from)},(_,i)=>track.frame(from+i))
+  }
+  const side=(frames,x,z)=>{
+    const f=frames.reduce((a,b)=>Math.hypot(a.x-x,a.z-z)<Math.hypot(b.x-x,b.z-z)?a:b)
+    return (x-f.x)*f.c+(z-f.z)*f.b
+  }
+  const north=stretch(true),south=stretch(false)
+  let length=0
+  for(const line of hedgeLines.filter(l=>l.every(([x])=>x>370)))for(const [i,[x,z]] of line.entries()){
+    assert.ok(side(north,x,z)>3,`hedge at ${x},${z}`)
+    if(i)length+=Math.hypot(x-line[i-1][0],z-line[i-1][1])
+  }
+  assert.ok(length>200,`${length}`)
+  let count=0
+  for(const [key,points] of Object.entries(ettlingen.trees)){
+    const [ix,iz]=key.split(',').map(Number),d=new Details()
+    assert.ok(!register.tiles[key])
+    d.crowns=[]
+    parkTrees({ix,iz,d,b:new Batch(),r:()=>assert.fail('Changed the road tile random sequence')})
+    assert.equal(d.crowns.length,7*points.length)
+    for(const [u,v] of points){
+      const x=ix*192+u/10,z=iz*192+v/10
+      assert.ok(side(south,x,z)>4,`tree at ${x},${z}`)
+      for(const e of graph.nearby(x,z,8))assert.ok(graph.project(e,x,z).distance>4.4,`rail at ${x},${z}`)
+      count++
+    }
+  }
+  assert.ok(count>10)
 })
 
 test('the outside camera stays on the track side of walls and hedges',()=>{
