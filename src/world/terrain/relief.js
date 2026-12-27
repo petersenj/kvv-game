@@ -1,4 +1,5 @@
 import { inflateBytes } from '../../shared/packed-data.js'
+import { riverBeds } from './river-beds.js'
 import { wildbadGround } from './wildbad-ground.js'
 import { durlachGround } from '../roads/durlach-underpass.js'
 import survey from '../../data/ground-data.json' with {type:'json'}
@@ -60,6 +61,7 @@ export function reliefTile(ix,iz){
       const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
       grid=Int16Array.from({length:plane},(_,i)=>view.getInt16(i*2,true))
     }
+    riverBeds(grid,ix,iz)
     if(ix===56&&iz>=145&&iz<=147)wildbadGround(grid,ix,iz,n)
     durlachGround(grid,ix,iz,n)
     if(cache.size>=100)cache.delete(cache.keys().next().value)

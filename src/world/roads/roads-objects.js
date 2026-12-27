@@ -245,6 +245,15 @@ for(const bridge of riverBridges){
     }
   }
 }
+// The woodland survey knows water areas, but not the narrower rivers and streams.
+function inStream(streams,x,z,margin){
+  return !!streams?.some(({points,r})=>points.some((b,i)=>{
+    if(!i)return false
+    const a=points[i-1],u=b.x-a.x,v=b.y-a.y
+    const t=Math.max(0,Math.min(1,((x-a.x)*u+(z-a.y)*v)/(u*u+v*v||1)))
+    return Math.hypot(x-a.x-t*u,z-a.y-t*v)<r+margin
+  }))
+}
 export function woodland(ctx,ix,iz,read) {
   const {d,r}=ctx
   const steps=stepTiles.get(ix*65536+iz)
@@ -260,7 +269,7 @@ export function woodland(ctx,ix,iz,read) {
       const hash=Math.imul(h^(h>>>13),0x7feb352d)
       const x=u*8+4+((hash&255)-127.5)*.019,z=v*8+4+(((hash>>>8)&255)-127.5)*.019
       if(steps?.some(path=>path.project(ix*192+x,iz*192+z).distance<1.94)||
-        roadTunnelPortalAt(ix*192+x,iz*192+z,kind===3?1.77:2.41))continue
+        roadTunnelPortalAt(ix*192+x,iz*192+z,kind===3?1.77:2.41)||inStream(ctx.streams,x,z,kind===3?.8:.4))continue
       if(kind===3){
         const color=pick(r,greens),a=r()*tau,height=1.38+r()*2.2
         const first=d.p.length,crowns=d.crowns?.length||0
