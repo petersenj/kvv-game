@@ -271,13 +271,20 @@ function build(){
         const need=deckHeight(s,c.x,c.z)-deckDepth(s)-freeboard(width)
         const dig=open[i]-need
         if(dig>.02&&dig<deepest)for(let j=Math.max(0,i-r-45);j<=Math.min(m-1,i+r+45);j++){
-          const h=Math.abs(j-i)<=r?Math.min(need,open[j]):open[j]-dig*(1-(Math.abs(j-i)-r)/45)
+          const h=Math.abs(j-i)<=r?Math.min(need,open[j]):Math.max(Math.min(need,open[j]),open[j]-dig*(1-(Math.abs(j-i)-r)/45))
           if(h<bed[j]-.02){bed[j]=h;active[j]=1;found=true}
         }
         if(found)stats.bridges++
       }
     }
     for(let i=0;i<m;i++)if(active[i])carve(line[i].x,line[i].z,half,bed[i])
+    // Lead back into the survey with a ramp. Its channel can run beside the
+    // mapped one, so that half of the water would end at a step.
+    for(let i=0;i<m;i++)if(active[i])for(const way of [-1,1])for(let k=1;k<=12;k++){
+      const j=i+way*k
+      if(j<0||j>=m||active[j])break
+      carve(line[j].x,line[j].z,half,Math.max(bed[i],open[j])+.12*step*k)
+    }
   }
 
   // Wider rivers are mapped as areas. Continue the open water level beneath the deck.
@@ -304,7 +311,7 @@ function build(){
         const across=Math.abs((b-z)*s.dx-(a-x)*s.dz)
         // The deck leaves shoulders in the survey. Farther out only the digging fades.
         const d=Math.max(0,across-s.reach-3)
-        const h=d?Math.min(level+d*.5,height(a,b)-Math.max(0,open-level)*Math.max(0,1-d/21)):level
+        const h=d?Math.min(level+d*.5,Math.max(level,height(a,b)-Math.max(0,open-level)*Math.max(0,1-d/21))):level
         if(h<height(a,b)-.15)found=true
         lower(a,b,h)
       }
