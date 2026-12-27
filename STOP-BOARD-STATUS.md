@@ -615,6 +615,11 @@ at Battstraße, southbound, follow the OSM edits of 26 December 2026.
 
 The boards at Neuwiesenreben and the southbound board at Erbprinz are mapped
 to the left of the track. The game places them on the platform.
+A level crossing sign on the same OSM node hangs below the board on its mast.
+
+Both southbound boards at Ostendorfplatz are bolted to the wall behind the
+platform, as reported by the project owner on 27 December 2026. Their positions
+along the track still follow OSM.
 
 At Ettlingen Stadt the board at the level crossing (12971453142) is for
 southbound trains only. Trains can be shunted in both directions, so track 1

@@ -9,6 +9,12 @@ const localNames={'08215:1551':'Bretten Bf',k90:'Karlsruhe Hbf',k801:'Karlsruhe-
 // outer platforms carry seven evenly spaced supports each.
 const roofOverrides={w64797644:{height:8,columns:{
   count:7,inset:1.1,platforms:['w819186416','w1432785238']
+}},
+// The roof at Ettlingen Stadt spans all four tracks in the same way. Its
+// steeper gable stands on nine cast-iron columns per side. The ridge is high
+// enough to keep the slopes above the wires of the two outer tracks.
+w4615192:{height:9.2,shape:'gabled',angle:16,castIron:true,columns:{
+  count:9,inset:.8,margin:.6,platforms:['w289565550','w289565553']
 }}}
 export function stationName(stop){
   const name=localNames[stop.id]||furniture.names[stop.id]||stop.name

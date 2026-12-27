@@ -18,14 +18,19 @@ import { roadTunnels,crossingProfile,tileCrossings } from '../src/world/roads/ro
 import { addRoadTunnels } from '../src/world/roads/road-tunnels.js'
 import { roadTunnelCut } from '../src/world/roads/road-tunnels-cut.js'
 import { hall,hallAt,hallPoint,hallStation } from '../src/world/roads/schwarzwald-underpass.js'
-import { wallLine,addOstendorfWall } from '../src/world/roads/ostendorf-wall.js'
+import { wallLine,erbprinzWall,albgaubadWalls,addTrackWalls } from '../src/world/roads/track-walls.js'
+import { hedgeLines,hedgeWidth,addTrackHedges } from '../src/world/roads/track-hedges.js'
+import { cameraRoom } from '../src/world/track-screens.js'
+import { signalTiles } from '../src/track/infrastructure/rail-signals-route.js'
 import { bridgeStairs,stairLevels,addBridgeStairs } from '../src/world/bridges/rueppurr-stairs.js'
 import { applyStreetGrade } from '../src/track/street-grades.js'
 import { regionalSurvey } from '../src/stations/regional/regional-platforms-data.js'
 import { buildCityTile } from '../src/world/buildings/city.js'
-import { suppressTramBuilding } from '../src/stations/station-clearance.js'
+import { regionalBuildings } from '../src/world/buildings/region.js'
+import { suppressTramBuilding,suppressTramFootprint } from '../src/stations/station-clearance.js'
 import { railProfile } from '../src/world/terrain/terrain-rails.js'
 import register from '../src/data/albtal-trees.json' with {type:'json'}
+import ettlingen from '../src/data/albtal-hedges.json' with {type:'json'}
 
 const service=(id,reverse,vehicle)=>{
   const s={...route(lines.findIndex(l=>l.id===id),reverse)}
@@ -178,6 +183,20 @@ test('shelters stand at their mapped places without the survey shells on tall po
   }
 })
 
+test('the glass shelters at Erbprinz replace their two closed footprints and nothing else',()=>{
+  const {origin:[u,v],platforms}=regionalSurvey({id:'08215:1223'})
+  const shelters=platforms.flatMap(p=>p.fixtures).filter(([kind])=>kind==='shelter').map(([,x,z])=>[x+u,z+v])
+  const gone=regionalBuildings(1,36).filter(([h,ring])=>suppressTramFootprint(1,36,h,ring))
+  assert.equal(shelters.length,2)
+  assert.equal(gone.length,2)
+  const middle=(ring,k)=>{
+    const values=ring.filter((_,i)=>i%2===k)
+    return (Math.min(...values)+Math.max(...values))/2
+  }
+  for(const [x,z] of shelters)
+    assert.ok(gone.some(([,ring])=>Math.hypot(192+middle(ring,0)-x,6912+middle(ring,1)-z)<1),`${x},${z}`)
+})
+
 test('the white brick wall follows the southbound track to Tulpenstraße clear of the trams',()=>{
   const track=new Track(service('S1',false)),stop=id=>track.route.stops.find(s=>s.id===id).pos
   const frames=[]
@@ -197,7 +216,7 @@ test('the white brick wall follows the southbound track to Tulpenstraße clear o
   let meshes=0
   for(let ix=0;ix<4;ix++)for(let iz=15;iz<20;iz++){
     const b=new Batch()
-    addOstendorfWall({ix,iz,b})
+    addTrackWalls({ix,iz,b})
     if(b.idx.length)meshes++
     assert.ok(b.p.every(Number.isFinite))
   }
@@ -355,5 +374,114 @@ test('the distant track shows both rails of the line to Ettlingen',()=>{
     assert.ok(other.length>.95*pieces.length/2,`${other.length} of ${pieces.length}`)
     for(const {start} of other)if(start.beside!=null)assert.ok(start.beside<-2.6&&start.beside>-6.5,`${start.beside}`)
     field.dispose()
+  }
+})
+
+test('walls stand behind the platforms at Erbprinz and Albgaubad and leave the footpath open',()=>{
+  const gap=([x,z],points,closed)=>Math.min(...points.map(([a,c],i)=>{
+    if(!i&&!closed)return Infinity
+    const [u,v]=points.at(i-1),t=Math.max(0,Math.min(1,((x-a)*(u-a)+(z-c)*(v-c))/((u-a)**2+(v-c)**2)))
+    return Math.hypot(x-a-t*(u-a),z-c-t*(v-c))
+  }))
+  for(const [id,osm,lines] of [['08215:1223','w396366679',[erbprinzWall]],['08215:1235','w404291872',albgaubadWalls]]){
+    const {origin:[u,v],platforms}=regionalSurvey({id})
+    const outline=platforms.find(p=>p.osm===osm).outline.map(([x,z])=>[x+u,z+v])
+    for(const p of lines.flat())assert.ok(gap(p,outline,true)>.15&&gap(p,outline,true)<.35,`${id} ${p}`)
+  }
+  const path=[[1149.4,7397.4],[1129.8,7447.6]]
+  for(const line of albgaubadWalls)for(const p of line)assert.ok(gap(p,path)>1.4,`${p}`)
+})
+
+test('the boards at Ostendorfplatz hang in front of the wall',()=>{
+  const sites=[...signalTiles().values()].flat()
+  for(const id of [1636970361,9740180115]){
+    const {x,z}=sites.find(s=>s.id===id)
+    const d=Math.min(...wallLine.slice(1).map(([a,c],i)=>{
+      const [u,v]=wallLine[i],t=Math.max(0,Math.min(1,((x-a)*(u-a)+(z-c)*(v-c))/((u-a)**2+(v-c)**2)))
+      return Math.hypot(x-a-t*(u-a),z-c-t*(v-c))
+    }))
+    // Half the wall and half the board fit in between.
+    assert.ok(d>.12+.24&&d<.5,`${id} ${d}`)
+  }
+})
+
+test('hedges line the track from Hermann-Löns-Weg to Ettlingen Stadt clear of trams and crossings',()=>{
+  let total=0
+  for(const line of hedgeLines)for(const [i,[x,z]] of line.entries()){
+    assert.ok(z>6132&&z<7210)
+    for(const e of graph.nearby(x,z,8)){
+      const d=graph.project(e,x,z).distance
+      assert.ok(d>hedgeWidth/2+2.4,`rail ${d} at ${x},${z}`)
+      if(e.flags&8192)assert.ok(d>6,`crossing ${d} at ${x},${z}`)
+    }
+    if(i)total+=Math.hypot(x-line[i-1][0],z-line[i-1][1])
+  }
+  assert.ok(total>1000,`${total}`)
+  const d=new Details()
+  for(let ix=-1;ix<4;ix++)for(let iz=31;iz<38;iz++)addTrackHedges({ix,iz,d})
+  assert.ok(d.p.length&&d.p.every(Number.isFinite))
+})
+
+test('between Erbprinz and Ettlingen Stadt the hedge follows the northbound track, trees the southbound one',()=>{
+  const stretch=reverse=>{
+    const track=new Track(service('S1',reverse))
+    const [from,to]=['08215:1223','08215:1231'].map(id=>track.route.stops.find(s=>s.id===id).pos).sort((a,b)=>a-b)
+    return Array.from({length:Math.floor(to-from)},(_,i)=>track.frame(from+i))
+  }
+  const side=(frames,x,z)=>{
+    const f=frames.reduce((a,b)=>Math.hypot(a.x-x,a.z-z)<Math.hypot(b.x-x,b.z-z)?a:b)
+    return (x-f.x)*f.c+(z-f.z)*f.b
+  }
+  const north=stretch(true),south=stretch(false)
+  let length=0
+  for(const line of hedgeLines.filter(l=>l.every(([x])=>x>370)))for(const [i,[x,z]] of line.entries()){
+    assert.ok(side(north,x,z)>3,`hedge at ${x},${z}`)
+    if(i)length+=Math.hypot(x-line[i-1][0],z-line[i-1][1])
+  }
+  assert.ok(length>200,`${length}`)
+  let count=0
+  for(const [key,points] of Object.entries(ettlingen.trees)){
+    const [ix,iz]=key.split(',').map(Number),d=new Details()
+    assert.ok(!register.tiles[key])
+    d.crowns=[]
+    parkTrees({ix,iz,d,b:new Batch(),r:()=>assert.fail('Changed the road tile random sequence')})
+    assert.equal(d.crowns.length,7*points.length)
+    for(const [u,v] of points){
+      const x=ix*192+u/10,z=iz*192+v/10
+      assert.ok(side(south,x,z)>4,`tree at ${x},${z}`)
+      for(const e of graph.nearby(x,z,8))assert.ok(graph.project(e,x,z).distance>4.4,`rail at ${x},${z}`)
+      count++
+    }
+  }
+  assert.ok(count>10)
+})
+
+test('the outside camera stays on the track side of walls and hedges',()=>{
+  const track=new Track(service('S1',false)),at=id=>track.route.stops.find(s=>s.id===id).pos
+  for(let s=at('k1208')+60;s<at('k1209')-60;s+=5){
+    const room=cameraRoom(track.frame(s))
+    assert.ok(room>1.7&&room<2.13,`${room}`)
+  }
+  assert.equal(cameraRoom(track.frame(at('k1207'))),Infinity)
+})
+
+test('both tracks at Dammerstock are paved at every foot crossing',()=>{
+  for(const reverse of [false,true]){
+    const track=new Track(service('S1',reverse)),stop=track.route.stops.find(s=>s.id==='k1206').pos
+    for(const z of [2052.9,2067,2186.7]){
+      const s=Array.from({length:300},(_,i)=>stop-150+i).reduce((a,b)=>Math.abs(track.frame(a).z-z)<Math.abs(track.frame(b).z-z)?a:b)
+      assert.ok(track.bed[s+600]&8192,`${reverse} ${z}`)
+    }
+  }
+})
+
+test('trains starting at Albgaubad leave on track 2',()=>{
+  const index=lines.findIndex(l=>l.id==='S1 Hochstetten - Ettlingen Albgaubad')
+  const track=new Track(route(index,true)),[from,to]=track.route.stops
+  assert.deepEqual([from.id,to.id],['08215:1235','08215:1231'])
+  for(let s=from.pos;s<to.pos;s+=10){
+    const {x,z}=track.frame(s)
+    const near=graph.nearby(x,z,1).filter(e=>graph.project(e,x,z).distance<.4)
+    assert.ok(near.some(e=>e.ref==='2'&&!(e.flags&4)),`${s-from.pos}`)
   }
 })

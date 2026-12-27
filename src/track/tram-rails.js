@@ -5,7 +5,7 @@ import {fitAlbtal} from './albtal.js'
 import {runningSpan} from '../network/terminal-rails.js'
 import {fitYorck} from './yorck.js'
 import {surfaceAt} from '../network/city-street-rails.js'
-import {regionalSurface} from './regional-surface.js'
+import {pavedCrossings,regionalSurface} from './regional-surface.js'
 import {albtalRunning,soloFrom,soloEnd} from './albtal-line.js'
 
 // GTFS connects stop areas. An OSM way can be either one of two running
@@ -233,6 +233,7 @@ export function lineProfiles(service,x,z){
     }
     if(a.id==='k1201'&&b.id==='k1206'||a.id==='k1206'&&b.id==='k1201'){
       projectAlbtal(x,z,gap,bed,solo,start,legs[l],a.id,b.id)
+      pavedCrossings(x,z,bed,start,b.pos+600)
       continue
     }
     if(!urban){

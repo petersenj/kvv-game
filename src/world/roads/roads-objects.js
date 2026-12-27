@@ -4,6 +4,7 @@ import { entenfangFoliage } from '../terrain/entenfang-woods.js'
 import nordstadt from '../../data/nordstadt-trees.json' with {type:'json'}
 import innerCity from '../../data/inner-city-trees.json' with {type:'json'}
 import albtal from '../../data/albtal-trees.json' with {type:'json'}
+import ettlingen from '../../data/albtal-hedges.json' with {type:'json'}
 import { onRueppurrer,addRueppurrer } from './rueppurrer-strasse.js'
 import { onBoulevard } from './boulevard.js'
 import { S, tint, random, Batch } from '../../rendering/geometry.js'
@@ -196,7 +197,7 @@ export const durlachPestalozzischuleTrees=[
   [4546,411,12,6.8],[4574,411,10.8,6.4],[4588,418,12.6,7.2]
 ]
 export function parkTrees(ctx){
-  const key=ctx.ix+','+ctx.iz,planted=nordstadt[key]??innerCity.tiles[key]??albtal.tiles[key]
+  const key=ctx.ix+','+ctx.iz,planted=nordstadt[key]??innerCity.tiles[key]??albtal.tiles[key]??ettlingen.trees[key]
   if(planted){
     // Use the existing low-detail tree batches. A separate seed leaves
     // parked cars and roadside vegetation unchanged after each import.

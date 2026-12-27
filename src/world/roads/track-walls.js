@@ -23,29 +23,51 @@ export const wallLine=[
   [381.9,3512.62],[379.74,3520.4],[378.04,3528.29],[376.87,3536.29]
 ]
 export const wallHeight=3
+
+// Two more walls of the same kind, reported on site on 2026-12-27. Both follow
+// the back edge of the mapped platform (20 cm behind it). At Ettlingen Erbprinz
+// this is the northbound platform, up to the crossing at Rastatter Straße. At
+// Ettlingen Albgaubad the wall only leaves out the footpath that meets the
+// southbound platform at a right angle.
+export const erbprinzWall=[
+  [393.23,6952.67],[389.84,6949.57],[376.1,6937.92],[376.76,6937.09],[369.79,6931.27],[369.36,6931.79],[342.77,6908.67],
+  [334.7,6901.66],[326.62,6894.63]
+]
+export const albgaubadWalls=[[
+  [1097.19,7386.82],[1116.55,7392.3],[1146.96,7399.33]
+],[
+  [1150.1,7400.04],[1177.43,7406.08]
+]]
+export const trackWalls=[wallLine,erbprinzWall,...albgaubadWalls]
 const half=.12,size=192,piece=2,courses=20
 const bricks=[0xf6f5f1,0xe6e4de,0xfaf9f6,0xeceae4]
 
-const parts=[]
-for(let i=1;i<wallLine.length;i++){
-  const [x,z]=wallLine[i-1],[u,v]=wallLine[i],n=Math.ceil(Math.hypot(u-x,v-z)/piece)
-  for(let j=0;j<n;j++)parts.push([x+(u-x)*j/n,z+(v-z)*j/n])
-}
-parts.push(wallLine.at(-1))
 // Mitre the corners around the shelters, so the wall keeps its thickness.
 const normal=(a,b)=>{
   const l=Math.hypot(b[0]-a[0],b[1]-a[1])
   return [-(b[1]-a[1])/l,(b[0]-a[0])/l]
 }
-const rows=parts.map(([x,z],i)=>{
-  const next=parts[i+1],prev=parts[i-1]
-  const m=normal(prev||parts[i],prev?parts[i]:next),n=next?normal(parts[i],next):m
-  const d=1+m[0]*n[0]+m[1]*n[1]
-  return {x,z,nx:(m[0]+n[0])/d,nz:(m[1]+n[1])/d}
+const walls=trackWalls.map(line=>{
+  const parts=[]
+  for(let i=1;i<line.length;i++){
+    const [x,z]=line[i-1],[u,v]=line[i],n=Math.ceil(Math.hypot(u-x,v-z)/piece)
+    for(let j=0;j<n;j++)parts.push([x+(u-x)*j/n,z+(v-z)*j/n])
+  }
+  parts.push(line.at(-1))
+  return parts.map(([x,z],i)=>{
+    const next=parts[i+1],prev=parts[i-1]
+    const m=normal(prev||parts[i],prev?parts[i]:next),n=next?normal(parts[i],next):m
+    const d=1+m[0]*n[0]+m[1]*n[1]
+    return {x,z,nx:(m[0]+n[0])/d,nz:(m[1]+n[1])/d}
+  })
 })
+const tiles=new Set(walls.flat().flatMap(({x,z})=>[-1,1].map(d=>Math.floor((x+d)/size)+','+Math.floor((z+d)/size))))
 
-export function addOstendorfWall({ix,iz,b}){
-  if(ix<1||ix>2||iz<15||iz>18)return
+export function addTrackWalls({ix,iz,b}){
+  if(tiles.has(ix+','+iz))for(const rows of walls)addWall({ix,iz,b},rows)
+}
+
+function addWall({ix,iz,b},rows){
   const at=(p,side,y)=>[p.x+side*p.nx-ix*size,y-reliefDrop(p.x,p.z),p.z+side*p.nz-iz*size]
   for(let i=1;i<rows.length;i++){
     const p=rows[i-1],q=rows[i]

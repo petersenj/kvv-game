@@ -95,15 +95,17 @@ export function suppressTramBuilding({ix,iz,style,x,z}){
     type===style&&Math.abs(u-x)<.025&&Math.abs(v-z)<.025)??false
 }
 
-// The four OSM polygons have amenity=shelter, shelter_type=public_transport.
+// These OSM polygons have amenity=shelter, shelter_type=public_transport.
 // Match both corners and height before replacing a closed footprint with glass.
 const covered=new Map([
+  // Ettlingen Erbprinz, one shelter on each platform.
+  [1*65536+36,[[368.75,6931.55,376.5,6938.45],[379.8,6955.45,386.5,6961.35]]],
   [26*65536-32,[[5073.7,-5988.6,5079.15,-5978.95],[5047.15,-5957.15,5053.1,-5947.55]]],
   [28*65536-36,[[5379.3,-6777.15,5382.85,-6766.9]]],
   [30*65536-61,[[5788.1,-11688.15,5790.95,-11678.6]]]
 ])
 export function suppressTramFootprint(ix,iz,height,coords){
-  if(height!==3||coords.length!==8)return false
+  if(height!==3||coords.length>12)return false
   const areas=covered.get(ix*65536+iz)
   if(!areas)return false
   let x=Infinity,z=Infinity,u=-Infinity,v=-Infinity

@@ -56,7 +56,23 @@ export const streetTrackLanes=[{speed:50,width:3.24,rank:3,points:[
 
 // The bus of line 73 waits at its terminus Europaplatz (Sparkasse), between
 // the kerb and the southern track. OSM node 402502204 gives the front.
-export const waitingBus={front:[-379.6,-749.9],dx:.997,dz:.077,sign:['73','NEUREUT-','KIRCHFELD']}
+export const waitingBus={front:[-379.6,-749.9],dx:.997,dz:.077,sign:['73','NEUREUT-','KIRCHFELD'],onTrack:true}
+
+// Buses at Ettlingen Stadtbahnhof. Stops, line numbers and destinations are from
+// OSM, 2026-12-27 (route relations at nodes 477593707, 489642190 and platform
+// 289565553). `along` is the front in metres from node 5186720581 on Am
+// Stadtbahnhof, `side` 1 the southern kerb. Position and paint are estimates.
+const yellow=0xffc329,red=0xc4202a,white=0xe8eae6
+const ettlingenBuses=[
+  {along:30,side:1,paint:red,sign:['101','VÖLKERS-','BACH']},
+  {along:16.5,side:1,paint:white,sign:['102','SCHÖLL-','BRONN']},
+  {along:2,side:-1,paint:red,sign:['106','NEUBURG-','WEIER']},
+  {along:15.5,side:-1,paint:yellow,sign:['107','DURLACH']}
+].map(({along,side,...bus})=>{
+  const dx=.891,dz=.454,across=side*3.85
+  return {...bus,front:[724.6+along*dx-across*dz,7214.7+along*dz+across*dx],dx:side*dx,dz:side*dz}
+})
+export const waitingBuses=[waitingBus,...ettlingenBuses]
 
 // Height of a wheel on the lane between the level of the road and the rails.
 export function laneSurface(lane,x,z,dx,dz,road){

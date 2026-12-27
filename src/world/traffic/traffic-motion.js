@@ -7,7 +7,7 @@ import { roadPoint } from './traffic-roads.js'
 import { counterFits,vehicleLength } from '../../vehicles/vehicle-layout.js'
 import { counterOffset,counterRange,counterSpeed,maxCounterLength } from '../../simulation/counter-traffic.js'
 import { terminalAt } from '../../network/terminal-rails.js'
-import { projectLane,streetTrackLanes,waitingBus,tramBlocksEntry,tramOnLane,tramOverlaps,tramPace,tramRoom } from './street-tracks.js'
+import { projectLane,streetTrackLanes,waitingBuses,tramBlocksEntry,tramOnLane,tramOverlaps,tramPace,tramRoom } from './street-tracks.js'
 
 import { amber,roadArms } from '../crossings/level-crossings-state.js'
 
@@ -525,10 +525,10 @@ function pose(car,head,stream){
 }
 
 // A single standing vehicle, drawn with the others and otherwise passive.
-function parkedBus(){
-  const {front:[x,z],dx,dz}=waitingBus,kind=vehicles.findIndex(v=>v.kind==='bus')
-  const spec={...vehicles[kind],sign:waitingBus.sign},half=spec.length/2
-  return {lane:{id:0,shared:true},s:0,v:0,spec,kind,paint:0xffc329,half,brake:false,turn:0,
+function parkedBus({front:[x,z],dx,dz,sign,onTrack=false,paint=0xffc329}){
+  const kind=vehicles.findIndex(v=>v.kind==='bus')
+  const spec={...vehicles[kind],sign},half=spec.length/2
+  return {lane:{id:0,shared:onTrack},s:0,v:0,spec,kind,paint,half,brake:false,turn:0,
     x:x-half*dx,z:z-half*dz,dx,dz,angle:Math.atan2(-dx,-dz),opacity:1,dist:Infinity}
 }
 
@@ -537,7 +537,7 @@ export class TrafficFlow {
     this.streams=new Map()
     this.busy=new Uint16Array(65536)
     this.cars=[]
-    this.bus=parkedBus()
+    this.buses=waitingBuses.map(parkedBus)
     this.posts=[]
     this.time=null
     this.center=null
@@ -573,9 +573,11 @@ export class TrafficFlow {
     for(const stream of this.streams.values())for(const car of stream.cars){
       if(pose(car,head,stream))this.cars.push(car)
     }
-    this.bus.dist=distance(this.bus,head)
-    this.bus.opacity=clamp((298-this.bus.dist)/55,0,1)
-    if(this.bus.opacity>0)this.cars.push(this.bus)
+    for(const bus of this.buses){
+      bus.dist=distance(bus,head)
+      bus.opacity=clamp((298-bus.dist)/55,0,1)
+      if(bus.opacity>0)this.cars.push(bus)
+    }
     this.time=time
     return true
   }
