@@ -3,6 +3,7 @@ import { platformLevel } from '../stations/regional/regional-platforms-data.js'
 import { buildTraffic } from './traffic/traffic.js'
 import { buildSidetracks } from '../track/infrastructure/sidetracks.js'
 import { buildYardTrains } from '../vehicles/yard-trains.js'
+import { buildParkedTrams } from '../vehicles/parked-trams.js'
 import { buildRailSignals } from '../track/infrastructure/rail-signals.js'
 import { buildCatenary } from '../track/infrastructure/catenary.js'
 import { buildLineTunnels,lineTunnelDepth,lineTunnel } from './tunnels/line-tunnels.js'
@@ -111,13 +112,14 @@ export class World {
     this.traffic=buildTraffic(this.mat)
     this.adjacent=buildSidetracks(this.mat)
     this.yardTrains=buildYardTrains(this.mat)
+    this.parkedTrams=buildParkedTrams(this.mat)
     this.railSignals=buildRailSignals(this.mat)
     this.catenary=buildCatenary(this.mat)
     this.lineTunnels=buildLineTunnels(this.mat)
     this.riverBridges=buildRiverBridges(this.mat)
     this.overpasses=buildOverpasses(this.mat)
     this.scene.add(this.overpasses)
-    this.scene.add(this.terrain,this.traffic,this.adjacent,this.yardTrains,this.railSignals,this.catenary,this.lineTunnels,this.riverBridges)
+    this.scene.add(this.terrain,this.traffic,this.adjacent,this.yardTrains,this.parkedTrams,this.railSignals,this.catenary,this.lineTunnels,this.riverBridges)
     this.train=sim.service.sprint?createSprint(this.mat,sim.service):makeTrain(this.mat,sim.service)
     this.cab=createCab(this.mat,this.train.model)
     this.scene.add(this.cab.group,this.train.group)
@@ -159,6 +161,7 @@ export class World {
     this.traffic.userData.update(sim)
     this.adjacent.userData.update(sim)
     this.yardTrains.userData.update(sim)
+    this.parkedTrams.userData.update(sim)
     this.railSignals.userData.update(sim)
     this.catenary.userData.update(sim)
     this.lineTunnels.userData.update(sim)
@@ -341,7 +344,7 @@ export class World {
     u.uRainTime.value=sim.time
     u.uTimetableTime.value=timetableTime(sim)
     // Containers stream their own children, so look one level into them.
-    const containers=[this.traffic,this.adjacent,this.yardTrains,this.railSignals,this.catenary,this.lineTunnels,this.riverBridges,this.overpasses]
+    const containers=[this.traffic,this.adjacent,this.yardTrains,this.parkedTrams,this.railSignals,this.catenary,this.lineTunnels,this.riverBridges,this.overpasses]
     this.warmup.update([...scene.children,...containers.flatMap(group=>group.children)],scene,cam,this.lens.sceneTarget(this.plan,u),this.initial)
     if(this.initial&&!this.warmed){this.warmed=true;this.lens.warm(renderer,cam)}
     this.initial=false

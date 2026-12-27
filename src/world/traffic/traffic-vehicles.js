@@ -347,6 +347,7 @@ const type={
   K:'55655',A:'25755',E:'74647',S:'74217',O:'75557',N:'65555',D:'65556',
   R:'65655',F:'74644',H:'55755',T:'72222',' ':'00000',
   C:'74447',I:'72227',L:'44447',U:'55557','-':'00700',
+  V:'55552',B:'65656',W:'55575',G:'34553','Ö':'50757',
   0:'75557',1:'26227',2:'71747',3:'71717',4:'55711',5:'74717',6:'74757',7:'71222',8:'75757',9:'75717'
 }
 function lettering(b,p,text,x,y,unit,c,m,d) {
@@ -609,7 +610,7 @@ function cityBus(b,v,near) {
   if(near) {
     if(v.sign){
       const [line,...rows]=v.sign
-      lettering(b,front,line,-.68,2.531,.048,0xffb534,S.light,-.009)
+      lettering(b,front,line,-.68,2.531,line.length>2?.036:.048,0xffb534,S.light,-.009)
       rows.forEach((row,i)=>lettering(b,front,row,-.24,2.604-i*.146,.026,0xffb534,S.light,-.009))
     }else lettering(b,front,'E SONDERFAHRT',-.905,2.53,.036,0xffb534,S.light,-.009)
     for(let i=0;i<5;i++)rect(b,rear,0,.976+i*.053,1.504,.014,metal,S.steel,.009)

@@ -178,7 +178,7 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
       dual.dualSide(b,glass,group,car,d,z0,z1,openings,sign,logos,sidePane,windowWallSpans)
       if(!info)for(const z of openings)for(const sgn of [-1,1])dual.dualLeaf(b,glass,d,sgn,d*side,z+sgn*dual.leafOffset,sidePane)
     }
-  }else if(!info)trafficBody(group,b,glass,car,z0,z1,openings,regional,sign,windows,gt70&&{len,pantograph:section===1})
+  }else if(!info)trafficBody(group,b,glass,car,z0,z1,openings,regional,sign,windows,gt70&&{len,pantograph:section===1},mechanisms.parked)
   else {
     if(regional)regionalGear(b,car,z0,z1,len)
     else {
@@ -229,7 +229,7 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
     if(layout.dual)dual.dualFront(body,windows,parent,mat,sign,logos,tail,info?regionalCabin:trafficCab,!info)
     else if(regional)regionalFront(body,windows,parent,mat,sign,logos,tail,info?regionalCabin:trafficCab,!info)
     else if(gt70)gt70Front(body,windows,parent,mat,sign,logos.id,tail,!info,trafficCab)
-    else front(body,windows,parent,mat,sign,logos.id,tail,!info,trafficCab)
+    else front(body,windows,parent,mat,sign,logos.id,tail,!info,mechanisms.parked?b=>trafficCab(b,true):trafficCab)
   }
   if(car===0){
     cab(b,glass,group,false)
@@ -310,7 +310,7 @@ function coupling(mat,group,rear,length,front){
 
 function buildVehicle(mat,service,traffic) {
   const group=new T.Group(),doors=[],steps=[],opposite=[]
-  const mechanisms={doors,steps,opposite}
+  const mechanisms={doors,steps,opposite,parked:service.parked}
   const layout=layoutFor(service)
   const {lengths,pitch,regional}=layout
   const sign=canvas(1280,224,g=>drawSign(g,service.id,service.destination))
