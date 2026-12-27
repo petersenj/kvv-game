@@ -202,3 +202,18 @@ test('A walk follows the full rise even when the low end is more than 30 cm belo
   }
   assert.equal(walk.height(0,0),null)
 })
+
+test('Ettlingen Stadt roof clears all tracks and stands on the two outer platforms',()=>{
+  const service=makeService(['08215:1223','08215:1231','08215:1235'],'S1')
+  const track=new Track(service),station=stationLayout(alignedSurvey(track,service.stops[1]))
+  const pillars=[]
+  canopy(new Batch(),new Batch(),station.roofs[0],station,pillars)
+  assert.equal(station.roofs[0].height,8)
+  assert.equal(pillars.length,14)
+  const inside=([x,z],ring)=>ring.reduce((odd,[a,b],i)=>{
+    const [c,d]=ring.at(i-1)
+    return (b>z)!==(d>z)&&x<a+(z-b)*(c-a)/(d-b)?!odd:odd
+  },false)
+  const outer=['w289565550','w289565553'].map(osm=>station.platforms.find(p=>p.osm===osm).outline)
+  for(const p of pillars)assert.ok(outer.some(ring=>inside(p,ring)),`${p}`)
+})

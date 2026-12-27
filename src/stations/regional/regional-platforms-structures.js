@@ -641,9 +641,9 @@ export function canopy(b,glass,roof,record,pillars=[]){
   }
   const first=pillars.length
   if(roof.columns){
-    const {count,inset,platforms}=roof.columns
+    const {count,inset,platforms,margin=.2}=roof.columns
     for(let i=0;i<count;i++){
-      const s=from+.2+(to-from-.4)*i/(count-1),xs=crossSection(ring,s)
+      const s=from+margin+(to-from-2*margin)*i/(count-1),xs=crossSection(ring,s)
       const mid=(xs[0]+xs[1])/2
       for(const [side,osm] of platforms.entries()){
         const platform=record.platforms.find(p=>p.osm===osm)

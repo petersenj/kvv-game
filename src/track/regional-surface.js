@@ -44,6 +44,14 @@ export function regionalSurface(x,z,bed,from,to){
   }
 }
 
+// Tram sections take their surface from a sample every few metres and can miss
+// a narrow crossing on one of the two tracks.
+export function pavedCrossings(x,z,bed,from,to){
+  const found=new Uint16Array(bed.length)
+  regionalSurface(x,z,found,from,to)
+  for(let k=from;k<=to;k++)bed[k]|=found[k]&8192
+}
+
 // Lateral distance to the running track beside this one, 0 without any. A
 // regional line draws just its own rail, the mapped neighbour is scenery.
 export function trackBeside({x,z,c,b}){

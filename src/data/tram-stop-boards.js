@@ -4,6 +4,13 @@
 export const tramMainSignal=1024
 export const tramGroundBoard=2048
 export const tramGroundBoardPole=4096
+export const tramWallBoard=8192
+// Boards bolted to the wall behind the platform at Ostendorfplatz, southbound:
+// distance from the mapped track centre to the face of the wall in centimetres.
+// See src/world/roads/track-walls.js.
+export const wallBoards=new Map([[1636970361,374],[9740180115,325]])
+// Length of the bracket between the wall and the centre of the board.
+export const wallBracket=32
 export const tramStopBoards=[
   [3547526591,192256,-45481,-12773,480,0,'sh7','NF'],
   [3547526694,190600,-45968,-12757,480,0,'sh7','2S'],

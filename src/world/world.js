@@ -23,6 +23,7 @@ import { streamStations } from './nearby-stations.js'
 import { streamMarket } from '../stations/tunnel/market-scene.js'
 import { sectionsNear } from './vicinity.js'
 import { orbitView,platformView } from './camera-clearance.js'
+import { cameraRoom } from './track-screens.js'
 import { buildTerrain } from './terrain/terrain.js'
 import { buildSection } from '../track/track-mesh.js'
 import { createCab } from '../vehicles/cab/cab.js'
@@ -275,7 +276,7 @@ export class World {
       const baseX=nearest.bay&&nearest.index?-2.49:2.49
       const base=bore> -19?1.94:baseX+(cabinOffset-baseX)*station
       const narrow=clamp((riverBridgeDepth(f.x,f.z)+24)/16,0,1)
-      const cameraX=base+(1.94-base)*narrow*narrow*(3-2*narrow)
+      const cameraX=Math.min(cameraRoom(track.frame(s+cameraZ)),base+(1.94-base)*narrow*narrow*(3-2*narrow))
       cam.position.set(...track.at(s+cameraZ,cameraX,1.53+bob))
       target=vector(track.at(s-2.65,.23,1.78))
       if(nearest.surface)platformView(this,cam.position,target,hall,sim,cameraX,cameraZ)
