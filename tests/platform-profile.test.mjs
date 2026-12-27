@@ -206,10 +206,25 @@ test('A walk follows the full rise even when the low end is more than 30 cm belo
 test('Ettlingen Stadt roof clears all tracks and stands on the two outer platforms',()=>{
   const service=makeService(['08215:1223','08215:1231','08215:1235'],'S1')
   const track=new Track(service),station=stationLayout(alignedSurvey(track,service.stops[1]))
-  const pillars=[]
-  canopy(new Batch(),new Batch(),station.roofs[0],station,pillars)
-  assert.equal(station.roofs[0].height,8)
-  assert.equal(pillars.length,14)
+  const pillars=[],solid=new Batch(),glass=new Batch(),root=new T.Group()
+  canopy(solid,glass,station.roofs[0],station,pillars)
+  const {frame,from,to,half,level}=roofProfile(station.roofs[0],station)
+  assert.equal(pillars.length,18)
+  for(const side of [-1,1])assert.equal(pillars.filter(([x,z])=>Math.sign(frame.across([x,z]))===side).length,9)
+  assert.ok(level(0,from)-level(half,from)>3,'pointed gable')
+  const material=new T.MeshBasicMaterial({side:T.DoubleSide})
+  solid.mesh(material,root)
+  glass.mesh(material,root)
+  root.updateMatrixWorld(true)
+  // Rails of tracks 1 to 4, measured across the axis of the roof.
+  const ray=new T.Raycaster()
+  for(const rail of [-7.1,-1.17,3.05,8.3])for(const offset of [-1.25,0,1.25]){
+    for(let s=from+.1;s<to;s+=.7){
+      ray.set(new T.Vector3(...frame.at(rail+offset,-1,s)),new T.Vector3(0,1,0))
+      const hit=ray.intersectObject(root,true)[0]
+      assert.ok(hit?.point.y>=6.5,`${hit?.point.y} m at ${s}, ${rail+offset}`)
+    }
+  }
   const inside=([x,z],ring)=>ring.reduce((odd,[a,b],i)=>{
     const [c,d]=ring.at(i-1)
     return (b>z)!==(d>z)&&x<a+(z-b)*(c-a)/(d-b)?!odd:odd
