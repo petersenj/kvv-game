@@ -11,7 +11,43 @@ import { elevationNear,weinwegUnderpass } from '../../track/gradients.js'
 // This keeps arbitrary polygon holes, river islands and rendering order
 // without subdividing every multi-kilometre cadastral edge.
 const edge=384,scale=edge/192
-function covers(batch){
+// The mapped width of a river can exceed the opening of a bridge. Water does
+// not climb the walls beside it: paint them like the bank, where the shader
+// shows stone on a steep slope. The limit is a rise of 55 cm per metre.
+const WATER=25,bank=[0x6a/255,0x76/255,0x4f/255],steep=(.55*40)**2
+function dryWalls(pixels,grid,n){
+  const walls=[]
+  const dry=i=>{
+    for(let c=0;c<3;c++)pixels[4*i+c]=Math.round(255*bank[c])
+    pixels[4*i+3]=0
+  }
+  for(let z=0;z<edge;z++)for(let x=0;x<edge;x++){
+    const k=4*(z*edge+x)
+    if(pixels[k+3]!==WATER)continue
+    const u=(x+.5)/4,v=(z+.5)/4,j=Math.floor(u),l=Math.floor(v),i=l*n+j,upper=u-j+v-l>1
+    const dx=upper?grid[i+n+1]-grid[i+n]:grid[i+1]-grid[i]
+    const dz=upper?grid[i+n+1]-grid[i+1]:grid[i+n]-grid[i]
+    if(dx*dx+dz*dz<=steep)continue
+    walls.push(k/4)
+  }
+  walls.forEach(dry)
+  // A ledge above a wall keeps a puddle of up to 100 m² that the river cannot reach.
+  const seen=new Uint8Array(walls.length?edge*edge:0)
+  const next=i=>[i%edge?i-1:-1,i%edge<edge-1?i+1:-1,i-edge,i+edge]
+  for(const wall of walls)for(const start of next(wall)){
+    if(start<0||start>=edge*edge||seen[start]||pixels[4*start+3]!==WATER)continue
+    const pool=[start]
+    let open=false
+    seen[start]=1
+    for(const i of pool){
+      const x=i%edge,z=Math.floor(i/edge)
+      if(!x||!z||x===edge-1||z===edge-1)open=true
+      for(const j of next(i))if(j>=0&&j<edge*edge&&!seen[j]&&pixels[4*j+3]===WATER){seen[j]=1;pool.push(j)}
+    }
+    if(!open&&pool.length<=100*scale*scale)pool.forEach(dry)
+  }
+}
+function covers(batch,grid){
   const pixels=new Uint8Array(edge*edge*4),values=new Uint32Array(pixels.buffer)
   const {p,idx,attr}=batch
   const paint=new Uint8Array(4),packed=new Uint32Array(paint.buffer)
@@ -44,6 +80,7 @@ function covers(batch){
       if(end>start)values.fill(color,r*edge+start,r*edge+end)
     }
   }
+  dryWalls(pixels,grid,97)
   const map=new T.DataTexture(pixels,edge,edge,T.RGBAFormat)
   map.name='Flussufer und Uferwege'
   map.needsUpdate=true
@@ -122,12 +159,12 @@ function boreCut(grid,origin,n){
 }
 
 export function drape(batch,grid,mat,root){
-  const tex=covers(batch)
   const n=97,indices=[],vertices=new Float32Array(n*n*3)
   // Share the slope on both sides of each 192 m border. A central
   // difference covers 4 m horizontally, one grid unit equals 5 cm.
   const ix=root.position.x/192,iz=root.position.z/192
   grid=approachGrid(grid,ix,iz)
+  const tex=covers(batch,grid)
   const west=approachGrid(reliefTile(ix-1,iz),ix-1,iz),east=approachGrid(reliefTile(ix+1,iz),ix+1,iz)
   const north=approachGrid(reliefTile(ix,iz-1),ix,iz-1),south=approachGrid(reliefTile(ix,iz+1),ix,iz+1)
   const normals=new Int8Array(vertices.length)

@@ -59,6 +59,30 @@ test('River beds never undercut a railway beside its bridge and match at tile bo
   assert.ok(count>70000)
 })
 
+test('Water does not climb the walls beside a narrow bridge',t=>{
+  t.mock.method(Details.prototype,'finish',()=>{})
+  // Berghausen, Söllingen, Etzenrot and Bad Wildbad.
+  for(const [ix,iz] of [[42,-3],[58,14],[19,66],[58,140]]){
+    const root=buildRoadTile(ix,iz,{main:new ShaderMaterial(),shared:new Set()})
+    t.after(()=>root.traverse(o=>o.geometry?.dispose()))
+    const ground=root.getObjectByName('OSM Landnutzung')
+    ground.onBeforeRender()
+    const pixels=ground.material.uniforms.uCover.value.image.data,at=(x,z)=>height(ix*192+x,iz*192+z)
+    let water=0
+    for(let j=0;j<384;j++)for(let i=0;i<384;i++){
+      if(pixels[4*(j*384+i)+3]!==25)continue
+      const x=(i+.5)/2,z=(j+.5)/2,rise=4*Math.hypot(at(x+.12,z)-at(x-.12,z),at(x,z+.12)-at(x,z-.12))
+      water++
+      // The sample can straddle an edge of the 2 m grid.
+      assert.ok(rise<.9||[[.12,0],[-.12,0],[0,.12],[0,-.12]].some(([a,b])=>{
+        const u=(x+a)%2,v=(z+b)%2
+        return u<.3||v<.3||u>1.7||v>1.7||Math.abs(u+v-2)<.3
+      }),`Water on a wall at ${ix*192+x},${iz*192+z}`)
+    }
+    assert.ok(water>2000,`${ix},${iz}`)
+  }
+})
+
 test('Water crosses the corner of four tiles near Wasen without a gap',t=>{
   t.mock.method(Details.prototype,'finish',()=>{})
   const water=new Map()

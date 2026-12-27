@@ -167,12 +167,13 @@ function build(){
     targets.set(key,Math.min(h,targets.get(key)??Infinity))
   }
   // A level bed as wide as the water, then a bank of 45 degrees. Higher
-  // ground than the dam itself is the natural side of the valley.
+  // ground than the dam itself is the natural side of the valley. Within the
+  // width of the water nothing may stand.
   function carve(x,z,half,h){
     const top=height(x,z)+1,r=half+1+clamp(top-h,0,8)
     for(let a=Math.ceil((x-r)/step)*step;a<=x+r;a+=step)for(let b=Math.ceil((z-r)/step)*step;b<=z+r;b+=step){
       const d=Math.hypot(a-x,b-z)
-      if(d<=r&&height(a,b)<top+(d<half?2:0))lower(a,b,h+Math.max(0,d-half-1))
+      if(d<=r&&height(a,b)<(d<half+1?h+12:top))lower(a,b,h+Math.max(0,d-half-1))
     }
   }
 
