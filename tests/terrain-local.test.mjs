@@ -39,6 +39,8 @@ test('Gerenderte Straßen liegen in drei Regionen über dem Boden, ohne die Verm
     roots.push(root)
     root.updateMatrixWorld()
     const ground=root.getObjectByName('OSM Landnutzung')
+    // Without depth the far side of a hill is drawn over the near one.
+    assert.equal(ground.material.depthWrite,true)
     const street=root.children.find(c=>c.material===mat.main)
     ray.ray.origin.set(x,1000,z)
     const bank=ray.intersectObject(ground)[0].point.y-.012

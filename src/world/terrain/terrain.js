@@ -99,18 +99,22 @@ uniform sampler2D uRegional,uDetail,uNoise;
 uniform sampler2D uBedHeights,uLocalGround;
 uniform float uStride;
 uniform vec2 uLocalOrigin,uTreeRange;
+// Correct the elevation model by the survey, up to and under the train.
+// Fading towards the train's own level would sink a hill on approach.
 float localSurface(vec2 p,float h){
   float range=length(p-uTrack);
   if(range>=592.)return h;
-  vec2 texel=(p-uLocalOrigin)/uStride;
-  vec2 sampleHeight=texelFetch(uLocalGround,ivec2(round(texel)),0).rg;
-  float weight=sampleHeight.y*smoothstep(75.,163.,range)*(1.-smoothstep(348.,592.,range));
-  return mix(h,sampleHeight.x,weight);
+  vec2 texel=(p-uLocalOrigin)/uStride,f=fract(texel);
+  ivec2 cell=ivec2(floor(texel));
+  vec2 a=texelFetch(uLocalGround,cell,0).rg,b=texelFetch(uLocalGround,cell+ivec2(1,0),0).rg;
+  vec2 c=texelFetch(uLocalGround,cell+ivec2(0,1),0).rg,d=texelFetch(uLocalGround,cell+ivec2(1,1),0).rg;
+  vec4 weight=vec4(a.y,b.y,c.y,d.y)*vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y);
+  return h+dot(weight,vec4(a.x,b.x,c.x,d.x)-h)*(1.-smoothstep(348.,592.,range));
 }
 uniform vec2 uBedOrigin;
 attribute vec3 houseOrigin;
 uniform vec2 uRegionalOrigin,uDetailOrigin,uCity;
-uniform float uDatum,uStep,uReference,uSurface;
+uniform float uDatum,uStep;
 varying vec3 vLand,vNormal,vWorld;
 varying float vRange;
 varying vec2 vTree;
@@ -132,7 +136,7 @@ void main(){
   if(vHouse>.5){
     vec2 offset=houseOrigin.xz-eye;
     float d=length(offset);
-    float h=uSurface+smoothstep(220.,555.,d)*(houseOrigin.y-uReference);
+    float h=localSurface(houseOrigin.xz,houseOrigin.y);
     float scale=smoothstep(uTreeRange.x,uTreeRange.y,length(houseOrigin.xz-uTrack))*(1.-smoothstep(1280.,1460.,d));
     vec3 ray=vec3(offset.x,h-cameraPosition.y,offset.y)+position*scale;
     vTree=vec2(fract(dot(houseOrigin.xz,vec2(.37597,.08833))),0.);
@@ -164,19 +168,18 @@ void main(){
     }
   }
   float city=smoothstep(uCity.x,uCity.x+uCity.y,length(p));
-  float local=smoothstep(220.,555.,d);
-  // The regional DEM has a fixed origin. uSurface already adds the
-  // changing elevation of the observer's railway to the local blend.
-  float relief=(land.r-uDatum)*city+11.30-uReference;
+  // The regional DEM, the survey and the railway share a fixed datum. No
+  // term may follow the train, or the landscape heaves as it passes.
+  float relief=(land.r-uDatum)*city+11.30;
   // Keep the surface buildings at grade. Woodland has a small, irregular
   // crown above the already filtered surface sampled by EU-DEM.
   float crown=texture2D(uNoise,p/(256.*19.)).a;
   float woodland=smoothstep(.04,.39,survey(p,length(p-uTrack)).r);
-  float h=uSurface+local*(relief+woodland*land.g*(2.+5.*crown)-d*d/12742000.);
+  float h=relief+woodland*land.g*(2.+5.*crown)-d*d/12742000.;
   // Keep the continuous surface of the Rhine below the approaches to
   // Maxau as the foreground mesh blends into the far elevation data.
   float rhine=(1.-smoothstep(610.,1170.,length(p-vec2(-6921.,-3748.))))*smoothstep(.42,.85,land.a);
-  h=mix(localSurface(p,h),uSurface-11.26,rhine);
+  h=mix(localSurface(p,h),4.35,rhine);
   ${railHeight}
   vTree=position.y<0.?vec2(fract(-position.y)-.5,1.):vec2(0.);
   float woods=smoothstep(.02,.36,land.g);
@@ -337,7 +340,7 @@ export function buildTerrain(mat){
     group.visible=level>3.4
     if(!group.visible)return
     track.set(x,z)
-    maps.update(x,z,sim)
+    maps.update(x,z)
     local.update(x,z)
     woods.update(x,z)
     terrain.update(x,z,rail.update(sim,x,z))

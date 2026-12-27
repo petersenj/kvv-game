@@ -3,7 +3,7 @@ import {reliefTile} from './relief.js'
 
 // The distant mesh uses a 32 m grid. Feed its inner rings from the same
 // elevation samples as the 2 m foreground. Using the train's elevation for
-// every point on a ring flattened whole valleys as the camera approached.
+// nearby points flattened whole valleys as the camera approached.
 export function localHeights(stride){
   const half=20,width=2*half+1,step=stride/2
   const pixels=new Float32Array(width*width*2)
