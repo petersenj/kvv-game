@@ -11,6 +11,7 @@ import { buildForbachShed } from '../stations/regional/depot-buildings-forbach.j
 import { buildForbachChurch } from './buildings/forbach-town.js'
 import { tramBuildingTile,suppressTramBuilding,suppressTramFootprint } from '../stations/station-clearance.js'
 import { buildRoadTile, hasRoadTile } from './roads/roads.js'
+import { hillsideBuildings } from './terrain/terrain-roofs.js'
 import { detailRange } from './scenery-atlas.js'
 import { buildTunnelEntrances,hasTunnelEntrances,suppressTunnelEntrance } from '../stations/tunnel/station-tunnel-entrances.js'
 import { suppressTunnelFootprint } from './tunnels/line-tunnels-path.js'
@@ -65,6 +66,19 @@ function fadeBuildings(block,mat,items){
   })
 }
 
+// A few hillside buildings are already part of a survey.
+function hillside(ix,iz,taken){
+  return hillsideBuildings(ix,iz).filter(([,c])=>{
+    const x=(c[0]+c[4])/2,z=(c[1]+c[5])/2
+    return !taken.some(([u,v,r])=>Math.hypot(u-x,v-z)<r)
+  })
+}
+const middle=([,c])=>{
+  let x=0,z=0
+  for(let i=0;i<c.length;i+=2){x+=c[i];z+=c[i+1]}
+  return [2*x/c.length,2*z/c.length,8]
+}
+
 function* tileSteps(ix,iz,mat){
   const root=new T.Group()
   if(hasRoadTile(ix,iz))root.add(buildRoadTile(ix,iz,mat))
@@ -78,7 +92,12 @@ function* tileSteps(ix,iz,mat){
   const suppress=o=>suppressCityStationBuilding(o)||suppressTunnelEntrance(o)||suppressTramBuilding(o)||suppressHbfBuilding(o)||suppressHbfSquare(o)||suppressRegionalPlatformBuilding(o)||
     (o.ix===0&&o.iz===5&&((o.style===12&&[116,180,100,23,34,122,99].includes(o.seed))||
       (o.style===9&&o.seed===61)))
-  const local=hasCityTile(ix,iz)?buildCityTile(ix,iz,mat,hub||ix===24&&iz===1||entrances||tramBuildingTile(ix,iz)?suppress:undefined):null
+  const taken=[]
+  const replace=hub||ix===24&&iz===1||entrances||tramBuildingTile(ix,iz)
+  const local=hasCityTile(ix,iz)?buildCityTile(ix,iz,mat,o=>{
+    taken.push([o.x-ix*size,o.z-iz*size,8])
+    return replace&&suppress(o)
+  }):null
   yield
   if(ix===0 && iz===5){
     const building=yield* hbfBuildingSteps(mat)
@@ -87,7 +106,9 @@ function* tileSteps(ix,iz,mat){
     yield
     root.userData.update=sim=>building.userData.updateClock?.(sim)
   }
-  const region=[...regionalBuildings(ix,iz),...forbachTownBuildings(ix,iz)].filter(([height,coords])=>
+  const mapped=[...regionalBuildings(ix,iz),...forbachTownBuildings(ix,iz)]
+  taken.push(...mapped.map(middle))
+  const region=[...mapped,...hillside(ix,iz,taken)].filter(([height,coords])=>
     !suppressTramFootprint(ix,iz,height,coords)&&!suppressStationBuilding(ix,iz,height,coords)&&
     !suppressTunnelFootprint(ix,iz,coords)&&!suppressRiverFootprint(ix,iz,height,coords))
   const outside=region.length?buildFootprints(ix,iz,mat,region):null

@@ -118,7 +118,7 @@ uniform float uDatum,uStep;
 varying vec3 vLand,vNormal,vWorld;
 varying float vRange;
 varying vec2 vTree;
-flat varying float vHouse;
+flat varying float vHouse,vFade;
 vec4 sampleGrid(sampler2D grid,vec2 origin,vec2 p,float stepSize,out vec3 n){
   vec2 texel=1./vec2(textureSize(grid,0));
   vec2 uv=((p-origin)/stepSize+.5)*texel;
@@ -131,15 +131,21 @@ void main(){
   float r=position.y<0.?floor(-position.y):position.y;
   // World.draw shifts the scene by the eye position before every pass.
   vec2 eye=cameraPosition.xz-modelMatrix[3].xz;
+  vFade=1.;
   ${railVertex}
-  vHouse=float(dot(houseOrigin.xz,houseOrigin.xz)>0.);
+  // Half a metre in z marks a church.
+  vHouse=dot(houseOrigin.xz,houseOrigin.xz)>0.?1.+2.*fract(houseOrigin.z):0.;
   if(vHouse>.5){
-    vec2 offset=houseOrigin.xz-eye;
+    // Buildings without a detailed version stay, see terrain-roofs.js. The
+    // others go once the detailed one in front is opaque, see landscape.js.
+    bool stays=fract(houseOrigin.x)>.25;
+    vec2 home=floor(houseOrigin.xz),offset=home-eye;
     float d=length(offset);
-    float h=localSurface(houseOrigin.xz,houseOrigin.y);
-    float scale=smoothstep(uTreeRange.x,uTreeRange.y,length(houseOrigin.xz-uTrack))*(1.-smoothstep(1280.,1460.,d));
-    vec3 ray=vec3(offset.x,h-cameraPosition.y,offset.y)+position*scale;
-    vTree=vec2(fract(dot(houseOrigin.xz,vec2(.37597,.08833))),0.);
+    float h=localSurface(home,houseOrigin.y);
+    float near=smoothstep(uTreeRange.x,mix(uTreeRange.x,uTreeRange.y,.28),length(home-uTrack));
+    vFade=(stays?1.:near)*(1.-smoothstep(1280.,1460.,d));
+    vec3 ray=vec3(offset.x,h-cameraPosition.y,offset.y)+position;
+    vTree=vec2(fract(dot(home,vec2(.37597,.08833))),0.);
     vWorld=position;
     vRange=d;
     vNormal=vec3(0.,1.,0.);vLand=vec3(0.);
@@ -205,15 +211,18 @@ uniform vec4 uOppositeMouth;
 varying vec3 vLand,vNormal,vWorld;
 varying float vRange;
 varying vec2 vTree;
-flat varying float vHouse;
+flat varying float vHouse,vFade;
 ${railFragment}
 vec3 town(){
   vec3 n=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
   float colour=vTree.x;
   vec3 brick=mix(vec3(.541,.48,.392),vec3(.783,.75,.692),colour);
   vec3 roof=mix(vec3(.492,.218,.153),vec3(.215,.216,.213),smoothstep(.34,.91,colour));
-  if(n.y>.96)roof=vec3(.388,.385,.368);
-  vec2 q=vec2(dot(vWorld.xz,vec2(n.z,-n.x)),vWorld.y)/vec2(3.1,3.05);
+  bool church=vHouse>1.5;
+  if(church){
+    brick=vec3(.62,.375,.275);roof=vec3(.29,.285,.285);
+  }else if(n.y>.96)roof=vec3(.388,.385,.368);
+  vec2 q=vec2(dot(vWorld.xz,vec2(n.z,-n.x)),vWorld.y)/(church?vec2(5.45,17.):vec2(3.1,3.05));
   vec2 panes=1.-smoothstep(vec2(.12),vec2(.245)+min(fwidth(q)*.19,vec2(.16)),abs(fract(q)-.5));
   float glass=panes.x*panes.y*step(.5,vWorld.y)*step(n.y,.2);
   float blind=fract(colour+dot(floor(q),vec2(.307,.228)));
@@ -304,6 +313,7 @@ vec3 landColour(){
   return mix(day,night,uNight);
 }
 void main(){
+  if(vFade<=0.)discard;
   vec3 paint=vHouse>.5?town():vHouse<-.5?railColour():landColour();
   vec3 air=mix(vec3(.64,.756,.847),vec3(.87,.884,.875),smoothstep(2200.,28400.,vRange));
   air=mix(air,vec3(.787,.827,.866),uRain);
@@ -311,7 +321,7 @@ void main(){
   float clear=mix(.84,.59,uRain)*exp(-vRange*mix(.000131,.00055,uRain));
   vec3 rgb=mix(air,paint,clear);
   rgb=mix(vec3(.042,.069,.113),rgb,smoothstep(.005,.32,max(uSun,uOppositeMouth.w)));
-  gl_FragColor=vec4(rgb,1.);
+  gl_FragColor=vec4(rgb,vFade);
   if(uLinear>.5)gl_FragColor=sRGBTransferEOTF(gl_FragColor);
 }`
 
@@ -326,7 +336,10 @@ export function buildTerrain(mat){
     vertexShader,fragmentShader,
     uniforms:{...mat.uniforms,...maps.uniforms,...local.uniforms,...woods.uniforms,...rail.uniforms,
       uWoodline:{value:crown},uStride:{value:stride},uTrack:{value:track},uTreeRange:detailRange(mat)},
-    depthTest:true,depthWrite:false
+    depthTest:true,depthWrite:false,
+    // Only distant buildings blend, over the land drawn behind them.
+    blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,
+    blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor
   })
   // The program outlives this terrain, see shader-warmup.js.
   terrain.geometry.addEventListener('dispose',()=>{maps.dispose();local.dispose();crown.dispose();woods.dispose();rail.dispose()})
