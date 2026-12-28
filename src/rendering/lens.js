@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { createShadows } from './lens-shadows.js'
 import { createLamps } from './lens-lamps.js'
+import { renderClipped,warmClipped } from './clipping.js'
 import { lineTunnelMouth } from '../world/tunnels/line-tunnels-path.js'
 import { tunnelEnvelope } from '../world/tunnels/line-tunnels-grade.js'
 
@@ -278,6 +279,9 @@ export function beyondReflection(o,head){
     o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere)
   return offset.copy(sphere.center).applyMatrix4(o.matrixWorld).sub(head).setY(0).length()>reflectionRange
 }
+// The mirror image is stored in screen space. It still fits one frame later
+// unless the view turned by about a pixel or moved by a few millimetres.
+export const steady=(a,b)=>a.elements.every((v,i)=>Math.abs(v-b.elements[i])<(i<12?.001:.004))
 
 export function createLens(){
   const view=new T.Camera()
@@ -328,7 +332,11 @@ export function createLens(){
   // still fits. Alternate between them unless the surroundings have changed.
   const captured=new T.Vector3(),eye=new T.Vector3()
   let capturedKey,nextSide=false
+  // The salon mirrors take turns as well while the passenger looks ahead.
+  const salonView=[null,null]
+  let salonCar,salonKey,salonSide=0
   function reflectScenery(renderer,scene,camera,uniforms){
+    salonCar=null
     eye.copy(uniforms.uHead.value).sub(scene.position)
     const key=[u.night.value,u.rain.value,uniforms.uPhoto.value,scene.children[0]?.id].join()
     const both=key!==capturedKey||captured.distanceToSquared(eye)>400
@@ -406,11 +414,18 @@ export function createLens(){
       mirrorCamera.updateMatrixWorld()
       uniforms.uSalonClip.value=side
       renderer.setRenderTarget(map)
-      renderer.render(car.parent,mirrorCamera)
+      renderClipped(renderer,car.parent,mirrorCamera)
     }
+    const key=[u.night.value,u.rain.value,camera.zoom,camera.aspect,camera.fov].join()
+    const fresh=car===salonCar&&key===salonKey
+    salonCar=car;salonKey=key
+    salonSide=1-salonSide
     try {
-      capture(1,aheadMap)
-      capture(-1,sideMap)
+      for(const [i,side,map] of [[0,1,aheadMap],[1,-1,sideMap]]){
+        if(fresh&&i!==salonSide&&steady(salonView[i],cameraToCar))continue
+        salonView[i]=cameraToCar.clone()
+        capture(side,map)
+      }
     } finally {
       renderer.setRenderTarget(null)
       uniforms.uSalonClip.value=0
@@ -428,11 +443,12 @@ export function createLens(){
   const sceneTarget=(plan,uniforms)=>
     isProcessed(plan,uniforms,uniforms.uRain.value*uniforms.uSun.value>.002)?probe:null
   // Weather, daylight and shadows need these passes later in the trip.
-  function warm(renderer,camera){
+  function warm(renderer,camera,scene,mat){
     const before=renderer.getRenderTarget()
     renderer.setRenderTarget(probe)
     for(const pass of [sky,simpleSky,ambient,scatter])renderer.compile(pass,camera)
-    shadows.warm(renderer,camera)
+    shadows.warm(renderer,camera,scene)
+    if(mat)warmClipped(renderer,camera,[mat.main,mat.tunnel,mat.tunnelMotion,mat.glazing])
     renderer.setRenderTarget(null)
     for(const pass of [simpleSky,compose,rainOnly])renderer.compile(pass,camera)
     renderer.setRenderTarget(before)

@@ -4,8 +4,9 @@ import { makeSigns,poster,kiosk,stationClock,departureBoard } from '../../render
 import { scheduledDepartures,timetableTime } from '../../simulation/timetable.js'
 import { linePaint } from '../../network/line-colors.js'
 import { platformLines } from '../pole-lines.js'
-import { crowd,plannedDoorPositions } from '../../passengers/passengers.js'
-import { buildPlazaPeople } from './plaza-people.js'
+import { complete } from '../../shared/steps.js'
+import { crowdSteps,plannedDoorPositions } from '../../passengers/passengers.js'
+import { plazaPeopleSteps } from './plaza-people.js'
 import { buildPlazaKvv } from './plaza-kvv.js'
 import { makeTrain,getDoorOffsets,doorCentersFor } from '../../vehicles/train.js'
 import { entrance } from '../../vehicles/vehicle-layout.js'
@@ -209,15 +210,20 @@ export function plazaCrowdLayout(track,stop){
     doorPositions:plannedDoorPositions(track,stop,getDoorOffsets),
     at:(x,dir)=>dir>0?2.12+(x-2.5)*.615:(ref===21||ref===24?-3.15:-6.18)+(x-3)*.51}
 }
-export function buildPlazaStop(track,stop,mat){
+export const buildPlazaStop=(...args)=>complete(plazaSteps(...args))
+
+export function* plazaSteps(track,stop,mat){
   const root=new T.Group(),b=new Batch(),glass=new Batch(),floor=new Batch()
   const signs=makeSigns(root),ref=Number(stop?.railRef||0)
   root.name='Karlsruhe Hbf · Bahnhofsvorplatz'
   root.userData.plaza=true
   root.position.set(plazaOrigin[0],11.5,plazaOrigin[1]);root.rotation.y=plazaYaw
-  const pedestrians=buildPlazaPeople(mat)
+  const pedestrians=yield* plazaPeopleSteps(mat)
+  yield
   root.add(pedestrians,buildPlazaKvv(mat))
+  yield
   plazaGround(floor)
+  yield
   const screens=new Map()
   const updateBoards=sim=>{
     for(const r of refs){
@@ -229,13 +235,19 @@ export function buildPlazaStop(track,stop,mat){
     }
   }
   updateBoards()
+  yield
   for(const r of refs){
     runningWay(b,r)
     plazaPlatform(floor,b,r)
     fixtures(b,signs,r,screens.get(r))
+    yield
   }
   const prints=[poster(stop,1),poster(stop,2)]
-  plazaSurvey.roofs.forEach((poly,i)=>roof(b,glass,signs,poly,prints[i%2]))
+  yield
+  for(const [i,poly] of plazaSurvey.roofs.entries()){
+    roof(b,glass,signs,poly,prints[i%2])
+    yield
+  }
   lamps(b)
   const machine=kiosk()
   for(const [x,z,dir] of [[-23.84,-18.14,-1],[-62.13,-40.81,1]]){
@@ -249,10 +261,14 @@ export function buildPlazaStop(track,stop,mat){
     b.bar([x-.104,2.97,z],[x+.104,2.97,z],.397,ink,S.steel,20)
     for(const d of [-1,1])signs.add(clock,[x+d*.108,2.97,z],.733,.733,d*Math.PI/2)
   }
-  floor.mesh(plateMat(mat),root)
-  b.mesh(mat.main,root)
-  glass.mesh(mat.glazing,root)
+  yield
+  yield* floor.meshSteps(plateMat(mat),root)
+  yield
+  yield* b.meshSteps(mat.main,root)
+  yield
+  yield* glass.meshSteps(mat.glazing,root)
   signs.finish()
+  yield
   let people
   if(track){
     const waiting=place(new T.Group(),track,stop.pos)
@@ -270,7 +286,7 @@ export function buildPlazaStop(track,stop,mat){
     // The paving of the square lies .058 m above the general track datum.
     flatStopMarkers(markers,track,stop,stopBoardSources(track,stop)?.ground,.066)
     root.updateMatrixWorld();root.attach(markers)
-    people=crowd(waiting,mat,stop,doors,[],{...plazaCrowdLayout(track,stop),project:frame.project})
+    people=yield* crowdSteps(waiting,mat,stop,doors,[],{...plazaCrowdLayout(track,stop),project:frame.project})
     root.updateMatrixWorld();root.attach(waiting)
   }
   const visits=[]
@@ -280,6 +296,7 @@ export function buildPlazaStop(track,stop,mat){
     root.add(vehicle.group)
     const approach={at:s=>[east?s:-s,0,localZ(r,east?s:-s)]}
     visits.push({vehicle,approach,east,r})
+    yield
   }
   root.userData.cameraX=ref===21||ref===24?3.11:2.962
   // Both deck levels must be within the height range of the walking grid.

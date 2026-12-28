@@ -14,7 +14,7 @@ const sides=[-1,1], halfTurn=Math.PI, across=Math.PI/2
 
 // Each station owns its textures. Pack all fixed signs, including the two
 // different reading directions on an island, into one material and draw call.
-function signSheet(root,faces,dynamic=false) {
+function* signSheet(root,faces,dynamic=false) {
   if(!faces.length)return
   const art=new Map(faces.map(f=>[f.key,f]))
   const width=dynamic?(art.size>16?1536:768):1024
@@ -25,15 +25,17 @@ function signSheet(root,faces,dynamic=false) {
     x+=item.w;row=Math.max(row,item.h)
   }
   const height=y+row
-  const paint=(g,sim)=>{
-    for(const entry of art.values()){
-      g.save()
-      g.translate(entry.u,entry.v)
-      entry.draw(g,entry.w,entry.h,sim)
-      g.restore()
-    }
+  const paint=(g,entry,sim)=>{
+    g.save()
+    g.translate(entry.u,entry.v)
+    entry.draw(g,entry.w,entry.h,sim)
+    g.restore()
   }
-  const map=canvas(width,height,g=>paint(g))
+  const map=canvas(width,height,()=>{})
+  for(const entry of art.values()){
+    paint(map.image.getContext('2d'),entry)
+    yield
+  }
   const pos=[],uv=[],idx=[]
   for(const face of faces){
     const {u,v,w,h}=art.get(face.key)
@@ -51,7 +53,7 @@ function signSheet(root,faces,dynamic=false) {
   geo.setIndex(idx)
   root.add(new T.Mesh(geo,new T.MeshBasicMaterial({map})))
   if(dynamic)return sim=>{
-    paint(map.image.getContext('2d'),sim)
+    for(const entry of art.values())paint(map.image.getContext('2d'),entry,sim)
     map.needsUpdate=true
   }
 }
@@ -681,11 +683,12 @@ export function makeFixtures(mat,station){
     place(b.p,start)
     place(glass.p,glassStart)
   }
-  function finish(group){
-    b.mesh(mat.main,root)
-    glass.mesh(mat.glazing,root)
-    signSheet(root,faces)
-    refresh=signSheet(root,boards,true)
+  function* finish(group){
+    yield* b.meshSteps(mat.main,root)
+    yield
+    yield* glass.meshSteps(mat.glazing,root)
+    yield* signSheet(root,faces)
+    refresh=yield* signSheet(root,boards,true)
     signs.finish()
     if(shadows.length && mat.shadow){
       const spots=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
