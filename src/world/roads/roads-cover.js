@@ -10,12 +10,14 @@ import { drape } from '../terrain/relief-mesh.js'
 // millimetre offsets cease to be distinguishable in the depth buffer from
 // the overhead camera. Paint them in map order, over the real terrain and
 // behind all three-dimensional objects, with no writes to the depth buffer.
+// Draped tiles are a single surface with the map painted into a texture.
+// They do write depth, otherwise the far side of a hill shows through it.
 const regular=new WeakMap(),banks=new WeakMap()
 function coverMaterial(mat,raised=false){
   const materials=raised?banks:regular
   if(materials.has(mat.main))return materials.get(mat.main)
   const material=new T.ShaderMaterial({
-    uniforms:{...mat.main.uniforms,...surfaceUniforms,uGroundRange:detailRange(mat),uCover:{value:null}},side:T.DoubleSide,transparent:true,depthWrite:false,
+    uniforms:{...mat.main.uniforms,...surfaceUniforms,uGroundRange:detailRange(mat),uCover:{value:null}},side:T.DoubleSide,transparent:true,depthWrite:raised,
     defines:raised?{BANKS:1}:{},
     depthFunc:T.LessDepth,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:1,
     vertexShader:`

@@ -103,29 +103,38 @@ float linearDepth(vec2 uv) {
 float blocked(float dz,float radius){
   return clamp(dz/radius,-1.,1.)*(1.-smoothstep(.9,4.1,abs(dz)/radius));
 }
-float horizon(vec2 delta,float z,float radius) {
-  float a=linearDepth(vUV+delta);
-  float b=linearDepth(vUV-delta);
+// This pass has half the resolution, so vUV lies on the border between depth
+// texels. Start from a texel centre and move by whole texels. Otherwise
+// opposite samples round unevenly and draw lines and dots on open slopes.
+vec2 centre(){return (floor(vUV/texel+.25)+.5)*texel;}
+float horizon(vec2 uv,vec2 delta,float z,float radius) {
+  delta=floor(delta/texel+.5)*texel;
+  float a=linearDepth(uv+delta);
+  float b=linearDepth(uv-delta);
   // Opposite samples cancel on a plane, even if viewed at a grazing angle.
-  return max(0.,blocked(z-a,radius)+blocked(z-b,radius)-.033);
+  // Allow for the steps of the 24-bit depth buffer, about 5 mm at 60 m.
+  // They would otherwise draw lines and dots across open ground.
+  float grain=3.*z*z/(nearPlane*16777216.);
+  return max(0.,blocked(z-a,radius)+blocked(z-b,radius)-.033-grain/radius);
 }
-float occlusion(float z) {
+float occlusion(vec2 uv,float z) {
   float noise=fract(52.982*.999*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   float r=clamp(.145*scale/z,1.7,14.)*(.72+.57*noise);
   vec2 rot=vec2(cos(noise*6.283),sin(noise*6.283));
   mat2 circle=mat2(rot,vec2(-rot.y,rot.x));
   float radius=r*z/scale;
   vec2 axis=texel*r;
-  float a=horizon(axis*(circle*vec2(.34,.08)),z,radius*.32)
-         +horizon(axis*(circle*vec2(-.084,.483)),z,radius*.46)
-         +horizon(axis*(circle*vec2(.471,.621)),z,radius*.74)
-         +horizon(axis*(circle*vec2(-.81,.591)),z,radius)
-         +horizon(axis*(circle*vec2(.22,-1.423)),z,radius*1.43);
+  float a=horizon(uv,axis*(circle*vec2(.34,.08)),z,radius*.32)
+         +horizon(uv,axis*(circle*vec2(-.084,.483)),z,radius*.46)
+         +horizon(uv,axis*(circle*vec2(.471,.621)),z,radius*.74)
+         +horizon(uv,axis*(circle*vec2(-.81,.591)),z,radius)
+         +horizon(uv,axis*(circle*vec2(.22,-1.423)),z,radius*1.43);
   return 1.-min(.47,a*.083);
 }
 void main() {
-  float z=linearDepth(vUV);
-  float occluded=z<75.?occlusion(z):1.;
+  vec2 uv=centre();
+  float z=linearDepth(uv);
+  float occluded=z<75.?occlusion(uv,z):1.;
   gl_FragColor=vec4(occluded,0.,0.,1.);
 }`
 
