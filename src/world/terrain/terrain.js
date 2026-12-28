@@ -5,7 +5,7 @@ import { treeline } from './terrain-forest.js'
 import { woodlandMask } from './terrain-woods.js'
 import { detailRange } from '../scenery-atlas.js'
 import { railProfile,railVertex,railHeight,railFragment } from './terrain-rails.js'
-import { hillsideGeometry } from './terrain-roofs.js'
+import { hillsideGeometry,deepest,highest } from './terrain-roofs.js'
 export { groundElevation } from './terrain-dem.js'
 
 // View-centred annuli, drawn from the outer rim inwards. Along any sight
@@ -144,9 +144,14 @@ void main(){
     float h=localSurface(home,houseOrigin.y);
     float near=smoothstep(uTreeRange.x,mix(uTreeRange.x,uTreeRange.y,.28),length(home-uTrack));
     vFade=(stays?1.:near)*(1.-smoothstep(1280.,1460.,d));
-    vec3 ray=vec3(offset.x,h-cameraPosition.y,offset.y)+position;
+    vec3 part=position;
+    if(part.y<=${highest}.){
+      float land=localSurface(home+part.xz,houseOrigin.y+part.y);
+      part.y=clamp(land-h-.5,-${deepest}.,${highest}.);
+    }
+    vec3 ray=vec3(offset.x,h-cameraPosition.y,offset.y)+part;
     vTree=vec2(fract(dot(home,vec2(.37597,.08833))),0.);
-    vWorld=position;
+    vWorld=part;
     vRange=d;
     vNormal=vec3(0.,1.,0.);vLand=vec3(0.);
     gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*ray,1.);
