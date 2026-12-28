@@ -4,6 +4,7 @@ import * as T from 'three'
 import { canvas, decal } from '../../rendering/geometry.js'
 import { Parts, mount, ink, seal, alloy, steel, rubber, enamel, powder, lit, doors, ready, braking } from './cab-parts.js'
 import { timetableTime } from '../../simulation/timetable.js'
+import { createRefresh } from './cab-refresh.js'
 
 const white='#f3faff', blue='#afc9da', amber='#ffd257', green='#71ebbb', red='#ff7967'
 const constrain=(v,max)=>Math.max(0,Math.min(v,max))
@@ -40,54 +41,80 @@ function status(sim) {
   return [sim.free?'Freie Fahrt':sim.speed>.1?'Fahrt':'Fahrbereit',green]
 }
 
-function drawDriver(p,sim) {
-  const speed=Math.round(sim.speed)
-  const time=new Date(8*3600000+12*60000+timetableTime(sim)*1000)
+// A view has everything that a display shows. Drawing uses nothing else, so an
+// unchanged view never needs another upload.
+export function driverView(sim) {
+  const speed=Math.round(sim.speed),change=sim.nextLimit
+  const [label,color]=status(sim)
+  const view={
+    speed,fast:speed>sim.limit,limit:(sim.limitEstimated?'≈':'')+sim.limit,
+    doors:sim.partialRelease?'Teilfreigabe':sim.doorMode==='closed'?'Türen zu':sim.platformSide<0?'Tür links':'Tür rechts',
+    open:!!sim.doors,
+    // Steps of a few pixels hide the small fluctuations of the acceleration.
+    effort:Math.sign(sim.acc)*Math.round(constrain(Math.abs(sim.acc)/1.4,1)*20)/20||0,
+    time:new Date(8*3600000+12*60000+timetableTime(sim)*1000).toISOString().slice(11,19),
+    heading:sim.next?'NÄCHSTER HALT'+(sim.platformRef?'   Gl. '+sim.platformRef:''):'ENDSTATION',
+    stop:(sim.next||sim.here).name,
+    distance:sim.next?meters(sim.remaining):'Ziel erreicht',
+    change:change&&{lower:change.limit<sim.limit,
+      text:(change.limit<sim.limit?'↓ ':'↑ ')+(change.estimated?'≈':'')+change.limit+' in '+meters(Math.max(1,change.start-sim.s))},
+    label,color
+  }
+  return {...view,urgent:[label,view.doors,view.open,view.limit,view.stop].join('|')}
+}
+
+function drawDriver(p,view) {
   fill(p,0,0,720,288,'#0b1c2a')
   fill(p,0,0,288,288,'#152e40')
   text(p,'km/h',144,39,29,blue,260,'center')
-  text(p,speed,144,132,108,speed>sim.limit?amber:white,255,'center')
-  text(p,sim.partialRelease?'Teilfreigabe':sim.doorMode==='closed'?'Türen zu':sim.platformSide<0?'Tür links':'Tür rechts',144,224,29,sim.doors?amber:green,268,'center')
+  text(p,view.speed,144,132,108,view.fast?amber:white,255,'center')
+  text(p,view.doors,144,224,29,view.open?amber:green,268,'center')
   fill(p,24,263,240,10,'#486479')
-  fill(p,144,263,Math.sign(sim.acc)*constrain(Math.abs(sim.acc)/1.4,1)*118,10,sim.acc<0?amber:green)
+  fill(p,144,263,view.effort*118,10,view.effort<0?amber:green)
   fill(p,142,258,4,19,white)
   line(p,296,16,296,271,2,'#36515f')
   fill(p,315,14,385,47,'#253f51')
   text(p,'LIMIT',329,38,23,blue)
-  text(p,(sim.limitEstimated?'≈':'')+sim.limit,412,38,34,amber,100)
-  text(p,time.toISOString().slice(11,19),685,38,27,white,167,'right')
-  text(p,sim.next?'NÄCHSTER HALT'+(sim.platformRef?'   Gl. '+sim.platformRef:''):'ENDSTATION',320,89,22,blue)
-  text(p,(sim.next||sim.here).name,319,128,40,white,384)
-  const change=sim.nextLimit
-  text(p,sim.next?meters(sim.remaining):'Ziel erreicht',319,179,35,amber,change?172:370)
-  if(change){
-    const lower=change.limit<sim.limit
-    const value=(lower?'↓ ':'↑ ')+(change.estimated?'≈':'')+change.limit
-    text(p,value+' in '+meters(Math.max(1,change.start-sim.s)),692,179,24,lower?amber:green,191,'right')
-  }
-  const [label,color]=status(sim)
+  text(p,view.limit,412,38,34,amber,100)
+  text(p,view.time,685,38,27,white,167,'right')
+  text(p,view.heading,320,89,22,blue)
+  text(p,view.stop,319,128,40,white,384)
+  text(p,view.distance,319,179,35,amber,view.change?172:370)
+  if(view.change)text(p,view.change.text,692,179,24,view.change.lower?amber:green,191,'right')
   fill(p,316,214,386,59,'#172d3a')
-  fill(p,316,214,8,59,color)
-  disk(p,351,243,9,color)
-  text(p,label,376,244,30,color,313)
+  fill(p,316,214,8,59,view.color)
+  disk(p,351,243,9,view.color)
+  text(p,view.label,376,244,30,view.color,313)
 }
 
-function drawRoute(p,sim,branch) {
-  const service=sim.service
-  fill(p,0,0,472,270,'#0d1d2b')
-  fill(p,0,0,472,64,'#243b4b')
-  fill(p,8,7,82,50,service.color||amber)
-  text(p,service.id,49,33,36,linePaint(service.id).ink,70,'center',800)
-  text(p,service.destination,107,34,32,white,348)
+export function routeView(sim,branch) {
+  const {id,destination,color}=sim.service
+  const line={id,destination,color:color||amber}
   if(branch){
     const {index,options,title,distance,target}=branch
     const name=options[index]?.name||target
+    return {...line,branch:{index,count:options.length,title,name,distance:meters(distance)},
+      urgent:[id,destination,title,index,name].join('|')}
+  }
+  const stops=[sim.here,sim.next,sim.call(2),sim.call(3)].filter(Boolean).map(stop=>stop.name)
+  return {...line,stops,next:!!sim.next,urgent:[id,destination,...stops].join('|')}
+}
+
+function drawRoute(p,view) {
+  const {branch,stops}=view
+  fill(p,0,0,472,270,'#0d1d2b')
+  fill(p,0,0,472,64,'#243b4b')
+  fill(p,8,7,82,50,view.color)
+  text(p,view.id,49,33,36,linePaint(view.id).ink,70,'center',800)
+  text(p,view.destination,107,34,32,white,348)
+  if(branch){
+    const {index,count:n,title,name,distance}=branch
     text(p,'WEICHE',20,97,23,amber)
-    text(p,meters(distance),450,97,28,amber,177,'right')
+    text(p,distance,450,97,28,amber,177,'right')
     text(p,title,20,136,28,blue,427)
     fill(p,12,164,448,92,'#193d40')
     // Show the selected path, including junctions with more than two options.
-    const n=options.length, step=Math.min(32,75/Math.max(1,n-1))
+    const step=Math.min(32,75/Math.max(1,n-1))
     for(let i=0;i<n;i++) {
       const x=65+step*(i-(n-1)/2)
       line(p,65,220,x,184,6,i===index?green:'#688891')
@@ -98,16 +125,15 @@ function drawRoute(p,sim,branch) {
     text(p,name,125,226,32,white,324)
     return
   }
-  const stops=[sim.here,sim.next,sim.call(2),sim.call(3)].filter(Boolean)
   line(p,35,94,35,94+(stops.length-1)*49,5,'#627e8c')
   for(let i=0;i<stops.length;i++){
     const y=94+i*49
-    const active=sim.next?i===1:i===0
+    const active=view.next?i===1:i===0
     const color=active?amber:i===0?'#95b0c1':white
     if(active)fill(p,58,y-21,400,44,'#293943')
     disk(p,35,y,active?13:9,color)
     if(!active)disk(p,35,y,5,'#0d1d2b')
-    text(p,stops[i].name,72,y+1,active?30:27,color,377)
+    text(p,stops[i],72,y+1,active?30:27,color,377)
   }
 }
 
@@ -120,7 +146,10 @@ function display(g,material,x,y,w,h,texture){
   b.box(x-w*.5+.018,y-h*.5-.014,.017,.008,.003,.001,0x72ffa9,lit)
   b.mesh(material,g)
   texture.minFilter=T.LinearMipmapNearestFilter
-  decal(g,texture,[x,y,.0195],w,h,0,0,false)
+  // Uploading a canvas to an sRGB texture is several times slower in Chrome.
+  // Keep the plain bytes and let the shader decode them, as for a video.
+  texture.colorSpace=T.NoColorSpace
+  decal(g,texture,[x,y,.0195],w,h,0,0,false).material.defines={DECODE_VIDEO_TEXTURE:''}
 }
 
 function speedometer(root,material){
@@ -164,31 +193,37 @@ function speedometer(root,material){
   }
 }
 
-function diagnostics(p,sim,model){
+export function statusView(sim){
+  const side=sim.platformSide<0?-1:1,units=coupledVehicle(sim.service)?2:1
+  const [label,color]=status(sim)
+  const doors=doorCentersFor(sim.service).map((s,i)=>[-1,1].map(d=>!!sim.doors&&side===d&&!!(sim.doorMask&(1<<i))))
+  return {
+    label,color,units,doors,at:doorCentersFor(sim.service).map(s=>s/vehicleLength(sim.service)),
+    values:[['Bremsdruck',(sim.speed<.2?2.9:constrain(-sim.acc*2.35,5.6)).toFixed(1)+' bar'],
+      ['Antrieb',sim.acc>0?'Zugkraft':sim.acc<-.22?'Bremsen':'Bereit'],
+      ['Wischer',sim.wiper===1?'Ein':sim.wiper===-1?'Aus':'Auto']],
+    urgent:[label,doors,sim.wiper].join('|')
+  }
+}
+
+function drawStatus(p,view,model){
   fill(p,0,0,640,420,'#11262d')
   fill(p,0,0,640,70,'#294c58')
   text(p,model,26,34,32,white,226)
   text(p,'Fahrzeugstatus',614,34,28,white,315,'right')
   text(p,'Türen',26,115,29,blue)
-  text(p,status(sim)[0],615,115,30,status(sim)[1],380,'right')
-  const side=sim.platformSide<0?-1:1
-  const n=coupledVehicle(sim.service)?2:1
+  text(p,view.label,615,115,30,view.color,380,'right')
+  const n=view.units
   for(let i=0;i<n;i++){
     const x=28+i*585/n,w=585/n-8
     fill(p,x,172,w,70,'#59747b')
     fill(p,x+5,177,w-10,60,'#193d45')
   }
-  const carLength=vehicleLength(sim.service)
-  for(const [i,s] of doorCentersFor(sim.service).entries()){
-    const x=28+577*s/carLength,w=20/n
-    for(const d of [-1,1]){
-      const open=sim.doors&&side===d&&(sim.doorMask&(1<<i))
-      fill(p,x-w,d===-1?163:233,w*2,18,open?amber:green)
-    }
+  for(const [i,open] of view.doors.entries()){
+    const x=28+577*view.at[i],w=20/n
+    for(const k of [0,1])fill(p,x-w,k?233:163,w*2,18,open[k]?amber:green)
   }
-  for(const [i,name,value] of [[0,'Bremsdruck',(sim.speed<.2?2.9:constrain(-sim.acc*2.35,5.6)).toFixed(1)+' bar'],
-    [1,'Antrieb',sim.acc>0?'Zugkraft':sim.acc<-.22?'Bremsen':'Bereit'],
-    [2,'Wischer',sim.wiper===1?'Ein':sim.wiper===-1?'Aus':'Auto']]){
+  for(const [i,[name,value]] of view.values.entries()){
     text(p,name,26+i*205,315,25,blue,188)
     text(p,value,26+i*205,367,32,white,182)
   }
@@ -217,25 +252,24 @@ export function instruments(root,material,desk,add,model){
   add(side,'settings','Einstellungen',0,0,.02,.345,.224)
   const gauge=speedometer(desk,material)
   add(desk,'focus','Pultansicht wechseln · D',-.065,.032,.025,.146,.146)
-  let lastTime=-1,previous,service,lastStatus,routeKey
-  return sim=>{
+  // The needle moves in every frame. The figures next to it change four times
+  // per second, the route twice and the vehicle status once.
+  const screens=[[driver,drawDriver],[route,drawRoute],[aux,(p,view)=>drawStatus(p,view,model)]]
+  const refresh=createRefresh([250,500,1000])
+  let lastTime,previous,service
+  return (sim,scale=1,now=performance.now())=>{
     gauge(sim)
-    const state=[sim.doorMode,sim.emergency,sim.auto,sim.free,sim.cruise,sim.cue,sim.current,sim.wiper,sim.limit,sim.limitEstimated,sim.night].join('|')
-    const change=sim!==previous||service!==sim.service
-    if(change||state!==lastStatus||sim.time<lastTime||sim.time-lastTime>=.083){
-      drawDriver(driver.image.getContext('2d'),sim)
-      diagnostics(aux.image.getContext('2d'),sim,model)
-      aux.needsUpdate=driver.needsUpdate=true
-      lastTime=sim.time;previous=sim;service=sim.service;lastStatus=state
-    }
     // On a scheduled run, show the stops until the branch is on this leg.
     // In free mode the current switch selection is always available.
     const upcoming=sim.switchInfo
     const branch=sim.free||upcoming?.distance<=sim.remaining?upcoming:null
-    const key=branch?[branch.title,branch.index,branch.target,meters(branch.distance)].join('|'):sim.current+'/'+sim.free
-    if(change||routeKey!==key){
-      drawRoute(route.image.getContext('2d'),sim,branch)
-      route.needsUpdate=true;routeKey=key
+    const views=[driverView(sim),routeView(sim,branch),statusView(sim)]
+    const change=sim!==previous||service!==sim.service||sim.time<lastTime
+    lastTime=sim.time;previous=sim;service=sim.service
+    for(const i of refresh(views,now,scale,change)){
+      const [texture,draw]=screens[i]
+      draw(texture.image.getContext('2d'),views[i])
+      texture.needsUpdate=true
     }
   }
 }

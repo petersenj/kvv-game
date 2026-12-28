@@ -383,7 +383,7 @@ export class World {
       u.uMirror.value=0;u.uFade.value=hall;u.uFloor.value=this.floor.texture
     }
     this.cab.group.visible=this.mode===1
-    if(this.mode===1)this.cab.update(sim,cam)
+    if(this.mode===1)this.cab.update(sim,this.graphics.adaptive?this.pacer.scale:1)
     const vehicle=this.mode===1?this.cab.group:this.mode===4?this.train.group:null
     renderer.setOpaqueSort(vehicle&&vehicleFirst(vehicle))
     this.lens.render(renderer,scene,cam,mat,this.plan,this.mode,sim.time,sim)
