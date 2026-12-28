@@ -17,6 +17,7 @@ import { plazaSteps } from '../stations/hbf/plaza.js'
 import { fromPlan } from '../stations/hbf/plaza-survey.js'
 import { createPacer, graphicsPresets, graphicsSettings, readGraphics, renderPlan, savedGraphics, saveGraphics } from '../rendering/graphics.js'
 import { createLens } from '../rendering/lens.js'
+import { vehicleFirst } from '../rendering/draw-order.js'
 import { createWarmup } from '../rendering/shader-warmup.js'
 import { renderClipped } from '../rendering/clipping.js'
 import { streamLandscape } from './landscape.js'
@@ -382,7 +383,10 @@ export class World {
     }
     this.cab.group.visible=this.mode===1
     if(this.mode===1)this.cab.update(sim,cam)
+    const vehicle=this.mode===1?this.cab.group:this.mode===4?this.train.group:null
+    renderer.setOpaqueSort(vehicle&&vehicleFirst(vehicle))
     this.lens.render(renderer,scene,cam,mat,this.plan,this.mode,sim.time,sim)
+    renderer.setOpaqueSort(null)
     this.warmup.restore()
     scene.position.set(0,0,0)
   }

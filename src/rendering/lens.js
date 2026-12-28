@@ -260,6 +260,10 @@ function triangle(fragmentShader, uniforms, defines={}) {
   mesh.frustumCulled=false
   return mesh
 }
+// The mirror image is stored in screen space. It still fits one frame later
+// unless the view turned by about a pixel or moved by a few millimetres.
+export const steady=(a,b)=>a.elements.every((v,i)=>Math.abs(v-b.elements[i])<(i<12?.001:.004))
+
 export function createLens(){
   const view=new T.Camera()
   const u={
@@ -309,7 +313,11 @@ export function createLens(){
   // still fits. Alternate between them unless the surroundings have changed.
   const captured=new T.Vector3(),eye=new T.Vector3()
   let capturedKey,nextSide=false
+  // The salon mirrors take turns as well while the passenger looks ahead.
+  const salonView=[null,null]
+  let salonCar,salonKey,salonSide=0
   function reflectScenery(renderer,scene,camera,uniforms){
+    salonCar=null
     eye.copy(uniforms.uHead.value).sub(scene.position)
     const key=[u.night.value,u.rain.value,uniforms.uPhoto.value,scene.children[0]?.id].join()
     const both=key!==capturedKey||captured.distanceToSquared(eye)>400
@@ -393,9 +401,16 @@ export function createLens(){
       renderer.setRenderTarget(map)
       renderClipped(renderer,car.parent,mirrorCamera)
     }
+    const key=[u.night.value,u.rain.value,camera.zoom,camera.aspect,camera.fov].join()
+    const fresh=car===salonCar&&key===salonKey
+    salonCar=car;salonKey=key
+    salonSide=1-salonSide
     try {
-      capture(1,aheadMap)
-      capture(-1,sideMap)
+      for(const [i,side,map] of [[0,1,aheadMap],[1,-1,sideMap]]){
+        if(fresh&&i!==salonSide&&steady(salonView[i],cameraToCar))continue
+        salonView[i]=cameraToCar.clone()
+        capture(side,map)
+      }
     } finally {
       renderer.setRenderTarget(null)
       uniforms.uSalonClip.value=0
