@@ -155,22 +155,24 @@ export function buildSection(track,start,mat) {
     }
     const stop=near.find(q=>q.pos+hallStart<=s+step*.5 && q.pos+hallEnd>=s+step*.5)
     const altitude=track.level(s+step*.5)
-    const single=track.soloAt?.((s+to)*.5)||track.railOffset((s+to)*.5)<.055
+    const narrow=track.railOffset((s+to)*.5)<.055
+    const single=track.soloAt?.(from)||narrow
     const d=py?projection(py.pos,north?1:-1,(s+to)/2):0
     const approach=d>=53&&d<204
-    const first=b.p.length
-    // Road and path crossings can be narrower than a section.
+    // Road and path crossings can be narrower than a section, and the second
+    // track can be handed over to the surroundings within one.
     for(let a=from;a<to;){
+      const first=b.p.length,solo=track.soloAt?.(a)
       let c=a+1
-      while(c<to&&track.bed[c+600]===track.bed[a+600])c++
-      railway(b,a,c,approach&&d>150||stop&&!stop.surface,single,altitude>11.38,track.bed[a+600])
+      while(c<to&&track.bed[c+600]===track.bed[a+600]&&track.soloAt?.(c)===solo)c++
+      railway(b,a,c,approach&&d>150||stop&&!stop.surface,solo||narrow,altitude>11.38,track.bed[a+600])
+      // A paired span can end on a single rail. Its end vertices still
+      // need the lateral shift, even when the gap there has reached zero.
+      // Keep poles and other single-track scenery out of this correction.
+      if(!solo&&!narrow&&(track.railOffset(from)<=.055||track.railOffset(to)<=.055))
+        merging.push([first,b.p.length])
       a=c
     }
-    // A paired span can end on a single rail. Its end vertices still
-    // need the lateral shift, even when the gap there has reached zero.
-    // Keep poles and other single-track scenery out of this correction.
-    if(!single&&(track.railOffset(from)<=.055||track.railOffset(to)<=.055))
-      merging.push([first,b.p.length])
     if(approach){
       pyramidApproach(b,from,to,py,north)
       continue
