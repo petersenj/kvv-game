@@ -120,8 +120,9 @@ function setBuildingRange(tile,x,z,d,range){
 
 // World tiles never turn with the vehicle. Load nearby geometry once and
 // retain a fringe behind the camera so reversing does not cause a rebuild.
-export function streamLandscape(world,sim){
-  const {scene,streets,mat,track}=world
+// A limit builds fewer tiles at once, regardless of how close they are.
+export function streamLandscape(world,sim,limit=0){
+  const {scene,streets,mat}=world,{track}=sim
   const {x,y,z,level=y}=track.frame(sim.s)
   const nearPortal=track.route.ramps.some(r=>Math.abs(r.mouth-sim.s)<180)
   const visible=level>2.65||nearPortal
@@ -154,9 +155,9 @@ export function streamLandscape(world,sim){
   }
   const initial=!streets.size&&level>=4.5
   missing.sort((a,b)=>a.d-b.d)
-  let budget=2
+  let budget=limit||2
   for(const {ix,iz,key,d} of missing){
-    if(!initial&&d>145&&budget--<=0)break
+    if(!initial&&(limit||d>145)&&budget--<=0)break
     const tile=buildTile(ix,iz,mat)
     setBuildingRange(tile,x,z,d,range)
     streets.set(key,tile)

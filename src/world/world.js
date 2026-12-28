@@ -19,6 +19,7 @@ import { createPacer, graphicsPresets, graphicsSettings, readGraphics, renderPla
 import { createLens } from '../rendering/lens.js'
 import { createWarmup } from '../rendering/shader-warmup.js'
 import { streamLandscape } from './landscape.js'
+import { createTunnelExit } from './tunnel-exit.js'
 import { streamStations } from './nearby-stations.js'
 import { streamMarket } from '../stations/tunnel/market-scene.js'
 import { sectionsNear } from './vicinity.js'
@@ -47,6 +48,7 @@ export class World {
     this.lens=createLens()
     this.warmup=createWarmup(this.renderer,this.mat.shared)
     this.pacer=createPacer()
+    this.tunnelExit=createTunnelExit()
     this.mirrorCam=new T.PerspectiveCamera()
     this.floor=new T.WebGLRenderTarget(512,256,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
     this.scene.background=new T.Color(0x0b121e)
@@ -99,7 +101,7 @@ export class World {
     this.floor.setSize(Math.ceil(width*scale),Math.ceil(height*scale))
   }
   reset(sim){
-    this.warmup.reset();this.initial=true
+    this.warmup.reset();this.tunnelExit.reset();this.initial=true
     this.backgroundPlaza=null
     this.market=null
     this.sections.clear();this.halls.clear();this.streets.clear();this.nearby.clear()
@@ -153,13 +155,15 @@ export class World {
   }
   load(s,sim) {
     const {track,scene,mat}=this
-    this.terrain.userData.update(sim)
-    streamLandscape(this,sim)
-    this.traffic.userData.update(sim)
-    this.adjacent.userData.update(sim)
+    if(!this.tunnelExit.prepare(this,sim)){
+      this.terrain.userData.update(sim)
+      streamLandscape(this,sim)
+      this.traffic.userData.update(sim)
+      this.adjacent.userData.update(sim)
+      this.railSignals.userData.update(sim)
+      this.catenary.userData.update(sim)
+    }
     this.yardTrains.userData.update(sim)
-    this.railSignals.userData.update(sim)
-    this.catenary.userData.update(sim)
     this.lineTunnels.userData.update(sim)
     this.riverBridges.userData.update(sim)
     this.overpasses.userData.update(sim)
@@ -306,6 +310,7 @@ export class World {
     // Resolve the train before road traffic reserves crossings in load().
     const service=this.counterTraffic(sim)
     this.load(s,sim)
+    if(this.initial)this.tunnelExit.warm(this,sim)
     let nearest=route.stops[0]
     for(const stop of route.stops) if(Math.abs(stop.pos-s)<Math.abs(nearest.pos-s))nearest=stop
     const local=s-nearest.pos
@@ -342,6 +347,7 @@ export class World {
     // Containers stream their own children, so look one level into them.
     const containers=[this.traffic,this.adjacent,this.yardTrains,this.railSignals,this.catenary,this.lineTunnels,this.riverBridges,this.overpasses]
     this.warmup.update([...scene.children,...containers.flatMap(group=>group.children)],scene,cam,this.lens.sceneTarget(this.plan,u),this.initial)
+    this.tunnelExit.draw(this,this.lens.sceneTarget(this.plan,u))
     if(this.initial&&!this.warmed){this.warmed=true;this.lens.warm(renderer,cam,scene)}
     this.initial=false
     const mirror=hall>.01 && (!nearest.surface||sim.rain) && this.plan.reflections>0 && cam.position.y>level
