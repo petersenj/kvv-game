@@ -14,7 +14,7 @@ import {$,icon,initUI,setupRoute,updateUI,write} from './ui/ui.js'
 
 initUI()
 let sim,world,input={},paused=false,invalid=true,lastTime=0,noticeTimer
-let automaticView=true,rate=1,lastDraw=0,flowing=false
+let automaticView=true,rate=1,lastPanel=0,flowing=false
 const menu=$('menu'),sound=new Sound()
 const web=typeof __WEB__!=='undefined'&&__WEB__?globalThis.__railWeb:null
 let waiting=false,pendingWalk=false,panel,drag
@@ -359,7 +359,8 @@ function frame(now){
       if(ev.type==='finish')finish()
       invalid=true
     }
-    if(invalid||moving||sim.dwell>0||now-lastDraw>125){
+    if(invalid||moving||sim.dwell>0||now-lastPanel>125){
+      lastPanel=now
       $('desk').hidden=world.mode!==1
       $('desk').setAttribute('aria-pressed',String(world.deskView))
       write('deskLabel',world.deskView?'Strecke':'Fahrpult')
@@ -367,13 +368,12 @@ function frame(now){
       document.body.classList.toggle('desk-view',world.deskView)
       updateUI(sim,driving,world.mode)
     }
-    if(invalid||moving||sim.rain||world.cab.group.userData.wipersActive||now-lastDraw>125){
-      if(web&&!web.ready(sim,rate)){requestAnimationFrame(frame);return}
-      // Only consecutive frames measure the speed of the graphics.
-      if(flowing)world.pace(interval)
-      world.draw(sim);sound.update(sim);invalid=false;lastDraw=now;drew=true
-      if(web)web.drawn()
-    }
+    // Other trains, cars and people also move while this train stands still.
+    if(web&&!web.ready(sim,rate)){requestAnimationFrame(frame);return}
+    // Only consecutive frames measure the speed of the graphics.
+    if(flowing)world.pace(interval)
+    world.draw(sim);sound.update(sim);invalid=false;drew=true
+    if(web)web.drawn()
   }
   flowing=drew
   requestAnimationFrame(frame)
