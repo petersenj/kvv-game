@@ -23,7 +23,7 @@ import { renderClipped } from '../rendering/clipping.js'
 import { streamLandscape } from './landscape.js'
 import { createTunnelExit } from './tunnel-exit.js'
 import { streamStations } from './nearby-stations.js'
-import { createStationPrep } from './station-prep.js'
+import { createStationPrep,wantsPlaza } from './station-prep.js'
 import { streamMarket } from '../stations/tunnel/market-scene.js'
 import { sectionsNear } from './vicinity.js'
 import { orbitView,platformView } from './camera-clearance.js'
@@ -231,7 +231,8 @@ export class World {
     streamMarket(this,sim,f)
     const distance=Math.hypot(f.x-85,f.z-995)
     const outside=(f.level??f.y)>=7,plaza=!activePlaza&&outside&&distance<377
-    if(!activePlaza&&outside&&distance<440&&!this.backgroundPlaza&&!this.prep.has('hall/'+track.route.stops.find(q=>q.id==='k89')?.index)){
+    const plazaHall='hall/'+track.route.stops.find(q=>q.id==='k89')?.index
+    if(!activePlaza&&outside&&distance<440&&!this.backgroundPlaza&&wantsPlaza(this.prep,plaza,plazaHall)){
       const group=this.prep.request('plaza',plaza,()=>plazaSteps(null,null,mat),{first:group=>group.userData.update(sim)})
       if(group){this.backgroundPlaza=group;scene.add(group)}
     }

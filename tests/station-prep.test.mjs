@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {BoxGeometry,CanvasTexture,Group,Mesh,MeshBasicMaterial} from 'three'
-import {budget,createStationPrep} from '../src/world/station-prep.js'
+import {budget,createStationPrep,wantsPlaza} from '../src/world/station-prep.js'
 import {complete} from '../src/shared/steps.js'
 
 function setup(shared=new Set()){
@@ -90,4 +90,22 @@ test('Stations come before city tiles and shared textures are left alone',()=>{
 
 test('Steps run to the end in one go',()=>{
   assert.equal(complete((function*(){yield;yield;return 7})()),7)
+})
+
+test('A stop in preparation does not hold up the station square',()=>{
+  const {build,prep}=setup()
+  const plaza=due=>wantsPlaza(prep,due,'hall/3')?prep.request('plaza',due,()=>build(40,'plaza')):undefined
+  const hall=()=>prep.request('hall/3',false,()=>build(40,'hall'))
+  // The square comes first and keeps its progress when the stop joins in.
+  plaza(false);prep.advance()
+  hall();plaza(false);prep.advance()
+  hall();plaza(false);prep.advance()
+  assert.ok(prep.has('plaza')&&prep.has('hall/3'))
+  hall()
+  assert.equal(plaza(true).name,'plaza')
+  // With the stop on its way, do not start on the square until it is due.
+  prep.reset();hall()
+  assert.equal(plaza(false),undefined)
+  assert.equal(prep.has('plaza'),false)
+  assert.equal(plaza(true).name,'plaza')
 })

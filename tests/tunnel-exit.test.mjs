@@ -44,3 +44,23 @@ test('Prepared layers stay hidden, take turns and return when the train gets the
   assert.equal(exit.prepare(world,sim),false)
   assert.ok(world.catenary.visible&&world.adjacent.visible&&world.railSignals.visible)
 })
+
+test('A start underground just before the portal does not leave the surface hidden',()=>{
+  const world={plan:{distance:0},streets:new Map(),scene:new Scene(),mat:{main:{},shared:new Set()},track,
+    renderer:{getRenderTarget:()=>null,setRenderTarget(){},render(){}}}
+  const roots=['terrain','adjacent','traffic','catenary','railSignals'].map(name=>{
+    const root=world[name]=new Group()
+    root.userData.update=()=>{}
+    world.scene.add(root)
+    return root
+  })
+  // Inside the reveal distance, but still below ground.
+  const s=Array.from({length:reveal},(_,i)=>mouth-reveal+1+i).find(s=>{const {y,level=y}=track.frame(s);return level<=2.65})
+  const exit=createTunnelExit(),sim={track,s,time:0}
+  assert.equal(exit.prepare(world,sim),false)
+  exit.warm(world,sim)
+  exit.draw(world,null)
+  assert.ok(roots.every(root=>!root.visible),'The warm-up hides what it drew')
+  assert.equal(exit.prepare(world,sim),false)
+  assert.ok(roots.every(root=>root.visible))
+})
