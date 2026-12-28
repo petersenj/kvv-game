@@ -74,6 +74,8 @@ const faces=[
   0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0,
   4,8,9,4,9,5,6,9,8,6,8,7,5,9,6,7,8,4
 ]
+// Limits of the foot of a wall, relative to the floor. All eaves are higher.
+export const deepest=16,highest=1
 function house(pos,origin,i,b){
   const part=b.church?b:shape(b.x,b.z,b.a),{w,d,h,angle}=part
   const eaves=part.eaves??h-(part.flat?0:Math.min(d*.53,h*.36)),ridge=part.ridge??w
@@ -84,11 +86,14 @@ function house(pos,origin,i,b){
   // Positions are whole metres. Half a metre marks a building that stays.
   const mark=surveyed(part)?0:.5,kind=b.church?.5:0
   function vertex(u,y,v){
-    pos[i]=dx+c*u-s*v;pos[i+1]=y;pos[i+2]=dz+s*u+c*v
+    pos[i]=dx+c*u-s*v;pos[i+2]=dz+s*u+c*v
+    // The walls end at the ground under each corner. The shader corrects it
+    // by the survey. A plinth of a fixed depth would lie in front of the house.
+    pos[i+1]=y??Math.max(-deepest,Math.min(highest,groundElevation(x+pos[i],z+pos[i+2])-ground))
     origin[i]=x+mark;origin[i+1]=ground;origin[i+2]=z+kind
     i+=3
   }
-  for(const y of [-Math.max(3,.3*w),eaves]){
+  for(const y of [undefined,eaves]){
     vertex(-w,y,-d);vertex(w,y,-d);vertex(w,y,d);vertex(-w,y,d)
   }
   vertex(-ridge,h,0);vertex(ridge,h,0)
@@ -120,7 +125,9 @@ export function hillsideGeometry(positions,base,slots,stride,rail){
     const nearby=[]
     const add=b=>{
       const dx=Math.abs(b.x-cx),dz=Math.abs(b.z-cz),d2=dx*dx+dz*dz
-      if(d2>1536**2||d2<184**2)return
+      if(d2>1536**2||d2<96**2)return
+      // Close to the line only the detailed buildings remain, if there are any.
+      if(d2<184**2&&(b.church||surveyed(shape(b.x,b.z,b.a))))return
       nearby.push({...b,d2,slot:slots[Math.floor(Math.max(dx,dz)/stride)]})
     }
     churchParts.forEach(add)
