@@ -113,7 +113,7 @@ function mast(x,z,dx,dz,open){
   }
   for(let d=9;d<=14;d+=.5){
     const u=x+dx*d,v=z+dz*d
-    if(getRailGraph().nearby(u,v,3.2).length)continue
+    if(getRailGraph().nearby(u,v,3.2).length||open&&(onStreet(u,v)||onPlatform(u,v)))continue
     if(wallAt(x,z,dx,dz,3).d<d+1)return
     return {x:u,z:v,d,h:carrier+1.3,mast:1}
   }

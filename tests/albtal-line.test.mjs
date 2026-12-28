@@ -4,6 +4,9 @@ import { Raycaster,Vector3,Group,Mesh,BufferGeometry,Float32BufferAttribute,Mesh
 import { lines,route,makeService } from '../src/network/network.js'
 import { getRailGraph } from '../src/network/sidetracks-graph.js'
 import { Track } from '../src/track/track.js'
+import { buildSection } from '../src/track/track-mesh.js'
+import { trackBeside } from '../src/track/regional-surface.js'
+import { stationLayout } from '../src/stations/regional/regional-platforms-layout.js'
 import { Simulation } from '../src/simulation/simulation.js'
 import { stopTarget,stopBoardSources,releaseAt } from '../src/simulation/boarding.js'
 import { platformSide } from '../src/stations/regional/regional-platforms-data.js'
@@ -484,4 +487,74 @@ test('trains starting at Albgaubad leave on track 2',()=>{
     const near=graph.nearby(x,z,1).filter(e=>graph.project(e,x,z).distance<.4)
     assert.ok(near.some(e=>e.ref==='2'&&!(e.flags&4)),`${s-from.pos}`)
   }
+})
+
+test('a neighbouring track is found at any distance within reach',()=>{
+  let checked=0
+  for(const {flags,points} of graph.edges){
+    if(flags&4)continue
+    const [[x,z],[u,v]]=points,length=Math.hypot(u-x,v-z)
+    if(length<30||checked>2000)continue
+    const b=(u-x)/length,c=-(v-z)/length
+    for(const d of [-6.3,6.3]){
+      const side=trackBeside({x:(x+u)/2+d*c,z:(z+v)/2+d*b,c,b})
+      assert.ok(side&&Math.abs(side)<6.31,`${side} at ${x},${z}`)
+      checked++
+    }
+  }
+  assert.ok(checked>500)
+})
+
+test('the second track is drawn exactly up to its handover near Dammerstock',()=>{
+  for(const reverse of [false,true]){
+    const track=new Track(service('S1',reverse))
+    // Southbound the second track ends here, northbound it begins.
+    const near=track.route.stops.find(s=>s.id==='k1206').pos,step=reverse?1:-1,ends=!reverse
+    let edge=near
+    while(!track.soloAt(edge))edge+=step
+    while(track.soloAt(edge+step))edge+=step
+    if(reverse)edge++
+    const start=Math.floor(edge/48)*48,root=buildSection(track,start,{})
+    let reach=ends?-Infinity:Infinity
+    root.traverse(o=>{
+      const p=o.geometry?.attributes.position
+      if(!p)return
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i)+root.position.x,z=p.getZ(i)+root.position.z
+        for(let s=edge-6;s<=edge+6;s++){
+          const f=track.frame(s),along=(x-f.x)*f.b-(z-f.z)*f.c,across=(x-f.x)*f.c+(z-f.z)*f.b
+          if(Math.abs(along)<=.5&&across<-2.6&&across>-4.8)reach=ends?Math.max(reach,s+along):Math.min(reach,s+along)
+        }
+      }
+    })
+    assert.ok(Math.abs(reach-edge)<.1,`${reverse}: ${reach} instead of ${edge}`)
+  }
+})
+
+test('distant rails never change from a neighbour to the second track',()=>{
+  const field=railProfile(32)
+  let paired=0
+  for(const reverse of [false,true]){
+    const track=new Track(service('1',reverse))
+    for(let s=track.begin+400;s<track.finish;s+=900){
+      const {x,z}=track.frame(s),parts=[]
+      field.update({track,s},x,z)
+      field.insert(parts,Array.from({length:49},(_,i)=>i))
+      for(const {start,end,opposite} of parts){
+        if(!opposite)continue
+        paired++
+        const lane=f=>f.beside??-2*f.offset
+        assert.equal(start.beside==null,end.beside==null,`at ${start.s}`)
+        assert.ok(Math.abs(lane(start)-lane(end))<.8,`${lane(start)} to ${lane(end)} at ${start.s}`)
+      }
+    }
+  }
+  field.dispose()
+  assert.ok(paired>500)
+})
+
+test('mapped lamps at Dammerstock replace only the estimated ones beside them',()=>{
+  const survey=regionalSurvey({id:'k1206'}),platform=stationLayout(survey).platforms.find(p=>p.osm==='w150824902')
+  const lamps=platform.fixtures.filter(([k])=>k==='lamp').map(([,,z])=>z).sort((a,b)=>a-b)
+  assert.deepEqual(lamps,[-21.7,2.84,28.67,48.46,71.26])
 })

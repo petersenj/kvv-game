@@ -57,10 +57,10 @@ export function pavedCrossings(x,z,bed,from,to){
 export function trackBeside({x,z,c,b}){
   running??=segments(flags=>!(flags&4))
   let best=6.5,side=0
-  // Rows only cover their own cells, so look on both sides of the line.
-  for(const d of [-3.8,3.8]){
-    const u=x+d*c,v=z+d*b
-    for(const q of running.get(Math.floor(u/size)*65536+Math.floor(v/size))||[]){
+  // Rows only cover their own cells, so look in all cells within reach.
+  const cell=v=>Math.floor(v/size)
+  for(let i=cell(x-6.5);i<=cell(x+6.5);i++)for(let j=cell(z-6.5);j<=cell(z+6.5);j++){
+    for(const q of running.get(i*65536+j)||[]){
       // The forward vector of a frame is (b, -c).
       if(Math.abs(q.dx*b-q.dz*c)<.985)continue
       const s=(x-q.x)*q.dx+(z-q.z)*q.dz

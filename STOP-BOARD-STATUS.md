@@ -595,7 +595,7 @@ scheduled services, not to free driving on the rail network.
 | Ettlingen Neuwiesenreben, southbound | [1](https://www.openstreetmap.org/node/12966318857) | [2](https://www.openstreetmap.org/node/12966318858) |
 | Ettlingen Neuwiesenreben, northbound | [Board](https://www.openstreetmap.org/node/12966318856) | Same board |
 | Ettlingen Wasen, southbound | Estimated at the platform end | Estimated at the platform end |
-| Ettlingen Wasen, northbound | Estimated at the platform end | [2](https://www.openstreetmap.org/node/12989515199) |
+| Ettlingen Wasen, northbound | Estimated at the platform end | Sh 7 [2](https://www.openstreetmap.org/node/12989515199) |
 | Ettlingen Erbprinz, southbound | [Board](https://www.openstreetmap.org/node/3991762768) | Same board |
 | Ettlingen Erbprinz, northbound | [1](https://www.openstreetmap.org/node/3991762775) | [2 GT8+8](https://www.openstreetmap.org/node/3991762778) |
 | Ettlingen Stadt 1, southbound | [Board](https://www.openstreetmap.org/node/12971453142) | Same board |

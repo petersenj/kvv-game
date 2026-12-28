@@ -95,7 +95,8 @@ export function railProfile(stride){
           const row=Math.floor((radius-4)/stride)
           if(row>0&&row<=half){
             parts.push({start:a,end:f,d2,row,kind,opposite:false})
-            if(a.beside!=null&&f.beside!=null?a.beside&&Math.abs(a.beside-f.beside)<.6:a.offset+f.offset>.11)parts.push({start:a,end:f,d2,row,kind,opposite:true})
+            // Never join a neighbour to the second track of the route.
+            if(a.beside==null?f.beside==null:a.beside&&f.beside!=null&&Math.abs(a.beside-f.beside)<.6)parts.push({start:a,end:f,d2,row,kind,opposite:true})
           }
         }
         a=f
