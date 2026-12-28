@@ -1,12 +1,27 @@
 import * as T from 'three'
 import { inflateBytes } from '../../shared/packed-data.js'
 import { groundElevation } from './terrain-dem.js'
+import { hasReliefTile } from './relief.js'
 import data from '../../data/terrain-roofs.json' with {type:'json'}
 
 // Beyond the foreground survey, use the centre, bearing, oriented bounds
 // and measured or estimated height of each mapped OSM hillside building.
 const tileSize=256
 const key=(x,z)=>x*1024+z
+
+// The outline of St. Johannes in Forbach from a distance, with the measures
+// of buildForbachChurch. Each part is a house along the axis of the church:
+// centre u,v, half length and width, eaves, top and half length of the ridge.
+// A ridge without any length makes a spire.
+export const churchSite={x:-3338,z:35847,yaw:-1.631+Math.PI,radius:20}
+const churchParts=[
+  [0,0,25.8,9.5,14.5,21,25.8],[-28.3,0,3.9,6.6,10.8,15.2,3.9],
+  [25.2,-5.05,3.55,3.55,31.2,46.5,0],[25.2,5.05,3.55,3.55,31.2,46.5,0]
+].map(([u,v,w,d,eaves,h,ridge])=>{
+  const angle=Math.PI/2-churchSite.yaw,c=Math.cos(angle),s=Math.sin(angle)
+  return {x:churchSite.x+c*u-s*v,z:churchSite.z+s*u+c*v,w,d,eaves,h,ridge,angle,church:true}
+})
+const atChurch=(x,z)=>Math.hypot(x-churchSite.x,z-churchSite.z)<churchSite.radius
 let tiles
 function readTiles(){
   const raw=inflateBytes(data.records)
@@ -22,6 +37,37 @@ function readTiles(){
   return {index,raw,offset}
 }
 
+function shape(x,z,a){
+  const {raw}=tiles,n=data.count,flags=raw[a+5*n]
+  return {x,z,a,w:raw[a+2*n]/2,d:raw[a+3*n]/2,h:flags&127,flat:!!(flags&128),angle:raw[a+4*n]*(Math.PI/256)}
+}
+function corners({x,z,w,d,angle}){
+  const c=Math.cos(angle),s=Math.sin(angle)
+  return [[-w,-d],[w,-d],[w,d],[-w,d]].map(([u,v])=>[x+c*u-s*v,z+s*u+c*v])
+}
+// A detailed building needs surveyed ground under its whole outline. Most
+// hillside buildings are beyond it. Nothing would replace them close up.
+const surveyed=b=>corners(b).every(([x,z])=>hasReliefTile(Math.floor(x/192),Math.floor(z/192)))
+
+// The buildings of a 192 m tile that need a detailed version, in the format
+// of region.js: height and outline from the origin of the tile.
+export function hillsideBuildings(ix,iz){
+  tiles??=readTiles()
+  const found=[],x0=ix*192,z0=iz*192
+  for(let i=Math.floor(x0/tileSize);i<=Math.floor((x0+191)/tileSize);i++){
+    for(let j=Math.floor(z0/tileSize);j<=Math.floor((z0+191)/tileSize);j++){
+      const [from,to]=tiles.index.get(key(i,j))||[0,0]
+      for(let l=from;l<to;l++){
+        const a=tiles.offset+l,x=i*tileSize+tiles.raw[a],z=j*tileSize+tiles.raw[a+data.count]
+        if(x<x0||x>=x0+192||z<z0||z>=z0+192)continue
+        const b=shape(x,z,a)
+        if(!atChurch(x,z)&&surveyed(b))found.push([b.h,corners(b).flatMap(([u,v])=>[u-x0,v-z0])])
+      }
+    }
+  }
+  return found
+}
+
 // Four walls, two sloping roof faces and both gables. A flat roof has a
 // ridge at eaves level, so the two gable triangles collapse automatically.
 const faces=[
@@ -29,29 +75,32 @@ const faces=[
   4,8,9,4,9,5,6,9,8,6,8,7,5,9,6,7,8,4
 ]
 function house(pos,origin,i,b){
-  const {x,z,a}=b,{raw}=tiles,n=data.count
-  const w=raw[a+2*n]/2,d=raw[a+3*n]/2,angle=raw[a+4*n]*(Math.PI/256)
-  const flags=raw[a+5*n],h=flags&127
-  const ridge=flags&128?0:Math.min(d*.53,h*.36)
+  const part=b.church?b:shape(b.x,b.z,b.a),{w,d,h,angle}=part
+  const eaves=part.eaves??h-(part.flat?0:Math.min(d*.53,h*.36)),ridge=part.ridge??w
+  // All parts of the church stand on the same ground and fade as one.
+  const {x,z}=b.church?churchSite:b,dx=b.x-x,dz=b.z-z
   const c=Math.cos(angle),s=Math.sin(angle)
   const ground=groundElevation(x,z)
+  // Positions are whole metres. Half a metre marks a building that stays.
+  const mark=surveyed(part)?0:.5,kind=b.church?.5:0
   function vertex(u,y,v){
-    pos[i]=c*u-s*v;pos[i+1]=y;pos[i+2]=s*u+c*v
-    origin[i]=x;origin[i+1]=ground;origin[i+2]=z
+    pos[i]=dx+c*u-s*v;pos[i+1]=y;pos[i+2]=dz+s*u+c*v
+    origin[i]=x+mark;origin[i+1]=ground;origin[i+2]=z+kind
     i+=3
   }
-  for(const y of [-Math.max(3,.3*w),h-ridge]){
+  for(const y of [-Math.max(3,.3*w),eaves]){
     vertex(-w,y,-d);vertex(w,y,-d);vertex(w,y,d);vertex(-w,y,d)
   }
-  vertex(-w,h,0);vertex(w,h,0)
+  vertex(-ridge,h,0);vertex(ridge,h,0)
 }
 
 // Interleave the houses between their terrain rows. This preserves valley
 // occlusion without a second scene render or another depth buffer.
 export function hillsideGeometry(positions,base,slots,stride,rail){
   const capacity=rail?.capacity||0
-  const index=new Uint32Array(base.length+data.capacity*faces.length+6*capacity)
-  const pos=new Float32Array(positions.length+30*data.capacity+12*capacity)
+  const houses=data.capacity+churchParts.length
+  const index=new Uint32Array(base.length+houses*faces.length+6*capacity)
+  const pos=new Float32Array(positions.length+30*houses+12*capacity)
   const origin=new Float32Array(pos.length)
   pos.set(positions)
   index.set(base)
@@ -69,6 +118,12 @@ export function hillsideGeometry(positions,base,slots,stride,rail){
     tiles??=readTiles()
     // Decode only the tiles that enter the 1.5 km window.
     const nearby=[]
+    const add=b=>{
+      const dx=Math.abs(b.x-cx),dz=Math.abs(b.z-cz),d2=dx*dx+dz*dz
+      if(d2>1536**2||d2<184**2)return
+      nearby.push({...b,d2,slot:slots[Math.floor(Math.max(dx,dz)/stride)]})
+    }
+    churchParts.forEach(add)
     for(let i=Math.floor((cx-1536)/tileSize);i<=Math.floor((cx+1536)/tileSize);i++){
       for(let j=Math.floor((cz-1536)/tileSize);j<=Math.floor((cz+1536)/tileSize);j++){
         const tile=tiles.index.get(key(i,j))
@@ -76,10 +131,7 @@ export function hillsideGeometry(positions,base,slots,stride,rail){
         for(let l=tile[0];l<tile[1];l++){
           const a=tiles.offset+l
           const x=i*tileSize+tiles.raw[a],z=j*tileSize+tiles.raw[a+data.count]
-          const dx=Math.abs(x-cx),dz=Math.abs(z-cz)
-          const d2=dx*dx+dz*dz
-          if(d2>1536**2||d2<184**2)continue
-          nearby.push({x,z,a,d2,slot:slots[Math.floor(Math.max(dx,dz)/stride)]})
+          if(!atChurch(x,z))add({x,z,a})
         }
       }
     }
