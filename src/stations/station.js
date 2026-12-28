@@ -1,12 +1,13 @@
 import * as T from 'three'
-import { crowd,plannedDoorPositions } from '../passengers/passengers.js'
+import { complete } from '../shared/steps.js'
+import { crowdSteps,plannedDoorPositions } from '../passengers/passengers.js'
 import { doorCentersFor, getDoorOffsets } from '../vehicles/train.js'
 import { regionalVehicle,entrance } from '../vehicles/vehicle-layout.js'
 import { stationProfiles } from './tram/station-profile.js'
 import { kussmaulMarkings } from './tram/station-kussmaul.js'
 import { surfacePlatform,lawn } from './tram/station-surface.js'
 import { polePlate } from './station-pole.js'
-import { buildTunnel } from './tunnel/station-tunnel.js'
+import { tunnelSteps } from './tunnel/station-tunnel.js'
 export { hallStart,hallEnd } from './tunnel/station-tunnel.js'
 import { S,canvas,decal,glow,place } from '../rendering/geometry.js'
 import { StationBatch,stationFrame,platformRecess } from './station-geometry.js'
@@ -54,7 +55,9 @@ export function flatStopMarkers(root,track,stop,marks){
   }
 }
 
-export function buildStation(track,stop,mat,trainTrack=track) {
+export const buildStation=(...args)=>complete(stationSteps(...args))
+
+export function* stationSteps(track,stop,mat,trainTrack=track) {
   const root=place(new T.Group(),track,stop.pos)
   root.rotation.x=0
   const doors=doorCentersFor(track.route)
@@ -75,6 +78,7 @@ export function buildStation(track,stop,mat,trainTrack=track) {
   const relief=stop.bay?null:platformRecess(track,stop,active.edge,doorOffsets)
   const recess=relief&&((x,z)=>side*relief(side*x,z))
   const frame=stationFrame(track,stop,profiles.height,recess,stop.surface?separation:0,profiles.fit)
+  yield
   const b=new StationBatch(frame), glass=new StationBatch(frame), surface=stop.surface, benchSpots=[]
   const signs=makeSigns(root,frame.project), shadows=[]
   const shadow=(x,z,w,d)=>shadows.push({x,z,w,d})
@@ -84,11 +88,12 @@ export function buildStation(track,stop,mat,trainTrack=track) {
   const prints=[poster(stop,1),poster(stop,2)]
   const clock=surface?stationClock():null
   const machine=surface||stop.id==='ko'?kiosk():null
-  const tunnel=surface?null:buildTunnel(track,stop,profiles,b,glass,signs,benchSpots,shadow)
+  const tunnel=surface?null:yield* tunnelSteps(track,stop,profiles,b,glass,signs,benchSpots,shadow)
   const bay=tunnel?.bay
   if(bay)root.userData.platformY=active.base-bay.y
   if(tunnel)root.userData.cameraX=tunnel.cameraX(0)
   else if(profiles.grass)lawn(b,profiles)
+  yield
   for(const profile of profiles.platforms) {
     const other=stop.counterpart||!profile.active
     const hasDisplay=!surface||profile.displays.length||profile.flags&32||!profile.surveyed
@@ -99,15 +104,19 @@ export function buildStation(track,stop,mat,trainTrack=track) {
       departureBoard(route,other,null,stop,extraRef):null
     const farRef=profile.farRef
     const farScreen=profile.island&&profile.hall&&farRef?departureBoard(route,!other,null,stop,farRef):null
+    yield
     directionSigns.push({screen,map,pole,other,ref:profile.ref,extraScreen,extraRef,farScreen,farRef})
     if(surface){
       const art={name,screen,extraScreen,farScreen,map,pole,print:prints[other?1:0],clock,machine,color:stop.color}
       if(extraRef&&extraRef!==profile.ref)art.section=trackNumber(extraRef)
       surfacePlatform(b,glass,signs,profile,art,benchSpots,shadow)
+      yield
       continue
     }
     tunnel.add(profile,{screen,map,prints,machine})
+    yield
   }
+  yield
   if(stop.id==='k521')kussmaulMarkings(root,track,stop,mat.main)
   // Stop marker and signal next to the departure end of the platform.
   root.userData.marker = new T.Group()
@@ -175,6 +184,7 @@ export function buildStation(track,stop,mat,trainTrack=track) {
     glow(root,mat.flare,[flare.x,2.768+flare.y,flare.z],1.28,1.28,0x23ffa1,.47)
   }
   signs.finish()
+  yield
   const spots=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
     map:mat.shadow,transparent:true,opacity:.54,depthWrite:false}),shadows.length)
   const tx=new T.Object3D()
@@ -189,14 +199,18 @@ export function buildStation(track,stop,mat,trainTrack=track) {
     // Retain the grid before bending geometry around the station alignment.
     // 1/400 m steps cover the hall plus its 7 m tunnel sleeves.
     const raw=Int16Array.from(b.p.concat(b.fixed?.p||[]),x=>Math.round(x*400))
-    const shell=b.mesh(mat.tunnel,root)
+    yield
+    const shell=yield* b.meshSteps(mat.tunnel,root)
     shell.geometry.setAttribute('room',new T.BufferAttribute(raw,3))
   }else{
-    const pavement=b.mesh(mat.main,root)
+    const pavement=yield* b.meshSteps(mat.main,root)
     if(b.deckRanges)pavement.userData.deckRanges=b.deckRanges
   }
+  yield
   tunnel?.finish(mat,root)
-  glass.mesh(mat.glazing,root)
+  yield
+  yield* glass.meshSteps(mat.glazing,root)
+  yield
   const layout={project:frame.project,...entrance(track.route),doorOffsets,single}
   if(offset!==null)layout.doorPositions=plannedDoorPositions(track,stop,doorOffsets)
   if(tunnel)layout.bounds=tunnel.bounds
@@ -208,14 +222,14 @@ export function buildStation(track,stop,mat,trainTrack=track) {
       for(const bench of benchSpots){bench.x*=-1;bench.dir*=-1}
     }
   }
-  const passengers=crowd(root,mat,stop,bay?[]:doors,benchSpots,layout)
+  const passengers=yield* crowdSteps(root,mat,stop,bay?[]:doors,benchSpots,layout)
   // The main tracks still have waiting passengers. Board only the doors
   // opening towards the other face of the Pyramide island on a bay trip.
   const bayDoorOffsets=bay&&(bay.side===1?
     getDoorOffsets:(track,s)=>getDoorOffsets(track,s,-1).map(d=>({...d,x:-d.x})))
   const bayLayout=bay&&bay.layout(frame,bayDoorOffsets)
   if(bayLayout&&offset!==null)bayLayout.doorPositions=plannedDoorPositions(trainTrack,stop,bayDoorOffsets)
-  const boarding=bay&&crowd(root,mat,stop,doors,[],bayLayout)
+  const boarding=bay&&(yield* crowdSteps(root,mat,stop,doors,[],bayLayout))
   let second=0,minute=-1,departed=false
   root.userData.update=sim=>{
     passengers(sim)

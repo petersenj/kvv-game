@@ -1,4 +1,4 @@
-import { buildRegionalPlatforms,hasRegionalPlatforms } from '../stations/regional/regional-platforms.js'
+import { regionalPlatformSteps,hasRegionalPlatforms } from '../stations/regional/regional-platforms.js'
 import { platformLevel } from '../stations/regional/regional-platforms-data.js'
 import { buildTraffic } from './traffic/traffic.js'
 import { buildSidetracks } from '../track/infrastructure/sidetracks.js'
@@ -11,9 +11,9 @@ import { buildOverpasses } from './bridges/overpasses.js'
 import * as T from 'three'
 import { clamp, smooth } from '../shared/math.js'
 import { dispose } from '../rendering/geometry.js'
-import { buildStation,platformHeight } from '../stations/station.js'
+import { stationSteps,platformHeight } from '../stations/station.js'
 import { buildOperatingPoint } from '../track/infrastructure/operating-point.js'
-import { buildPlazaStop } from '../stations/hbf/plaza.js'
+import { plazaSteps } from '../stations/hbf/plaza.js'
 import { fromPlan } from '../stations/hbf/plaza-survey.js'
 import { createPacer, graphicsPresets, graphicsSettings, readGraphics, renderPlan, savedGraphics, saveGraphics } from '../rendering/graphics.js'
 import { createLens } from '../rendering/lens.js'
@@ -22,6 +22,7 @@ import { renderClipped } from '../rendering/clipping.js'
 import { streamLandscape } from './landscape.js'
 import { createTunnelExit } from './tunnel-exit.js'
 import { streamStations } from './nearby-stations.js'
+import { createStationPrep } from './station-prep.js'
 import { streamMarket } from '../stations/tunnel/market-scene.js'
 import { sectionsNear } from './vicinity.js'
 import { orbitView,platformView } from './camera-clearance.js'
@@ -38,6 +39,26 @@ import { timetableTime } from '../simulation/timetable.js'
 
 export const modes=['Außenansicht','Führerstand','Frontkamera','Verfolger','Fahrgastraum','Überblick','Bahnsteig']
 const vector=a=>new T.Vector3(...a)
+// Stations show within 320 m. Start building them this much earlier.
+const hallRange=320,hallLead=90
+
+function* hallSteps(track,stop,additional,mat){
+  const station=stop.technical?buildOperatingPoint(track,stop,mat):
+    stop.id==='k89'?yield* plazaSteps(track,stop,mat):
+    hasRegionalPlatforms(stop)?yield* regionalPlatformSteps(track,stop,mat):yield* stationSteps(track.bayMain||track,stop,mat,track)
+  if(additional&&!hasRegionalPlatforms(stop)&&additional.pos>=track.begin&&additional.pos<=track.finish){
+    const other=yield* stationSteps(track,additional,mat)
+    other.userData.marker.visible=false
+    station.attach(other)
+    const update=station.userData.update
+    station.userData.update=sim=>{
+      update(sim)
+      other.userData.update({s:sim.s,time:sim.time,timetableTime:timetableTime(sim),service:sim.service,track,
+        dwell:0,doors:0,doorMode:'closed'})
+    }
+  }
+  return station
+}
 
 export class World {
   constructor(canvas,updateTextures) {
@@ -50,6 +71,7 @@ export class World {
     this.warmup=createWarmup(this.renderer,this.mat.shared)
     this.pacer=createPacer()
     this.tunnelExit=createTunnelExit()
+    this.prep=createStationPrep(this.renderer,this.mat.shared)
     this.mirrorCam=new T.PerspectiveCamera()
     this.floor=new T.WebGLRenderTarget(512,256,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
     this.scene.background=new T.Color(0x0b121e)
@@ -102,7 +124,7 @@ export class World {
     this.floor.setSize(Math.ceil(width*scale),Math.ceil(height*scale))
   }
   reset(sim){
-    this.warmup.reset();this.tunnelExit.reset();this.initial=true
+    this.warmup.reset();this.tunnelExit.reset();this.prep.reset();this.initial=true
     this.backgroundPlaza=null
     this.market=null
     this.sections.clear();this.halls.clear();this.streets.clear();this.nearby.clear()
@@ -147,6 +169,7 @@ export class World {
   reroute(sim,from) {
     this.track=sim.track
     this.train.setDestination(sim.service.id,sim.service.destination)
+    this.prep.reset()
     for (const [i,sec] of this.sections) if((i+1)*48>=from-12) {
       dispose(sec,this.mat.shared);this.sections.delete(i)
     }
@@ -184,24 +207,13 @@ export class World {
       if(stop.index<track.low||stop.index>track.high)continue
       const additional=secondPlatform(stop)
       const separation=Math.min(Math.abs(s-stop.pos),additional?Math.abs(s-additional.pos):Infinity)
-      const near=separation<320
+      const near=separation<hallRange
+      const ahead=stop.pos>s||additional?.pos>s
       if(near&&stop.id==='k89')activePlaza=true
-      if(near && !this.halls.has(stop.index)){
-        const station=stop.technical?buildOperatingPoint(track,stop,mat):
-          stop.id==='k89'?buildPlazaStop(track,stop,mat):
-          hasRegionalPlatforms(stop)?buildRegionalPlatforms(track,stop,mat):buildStation(track.bayMain||track,stop,mat,track)
-        if(additional&&!hasRegionalPlatforms(stop)&&additional.pos>=track.begin&&additional.pos<=track.finish){
-          const other=buildStation(track,additional,mat)
-          other.userData.marker.visible=false
-          station.attach(other)
-          const update=station.userData.update
-          station.userData.update=sim=>{
-            update(sim)
-            other.userData.update({s:sim.s,time:sim.time,timetableTime:timetableTime(sim),service:sim.service,track,
-              dwell:0,doors:0,doorMode:'closed'})
-          }
-        }
-        this.halls.set(stop.index,station);scene.add(station)
+      if((near||ahead&&separation<hallRange+hallLead)&&!this.halls.has(stop.index)){
+        const station=this.prep.request('hall/'+stop.index,near,()=>hallSteps(track,stop,additional,mat),
+          {first:group=>group.userData.update?.(sim),owner:track})
+        if(station){this.halls.set(stop.index,station);scene.add(station)}
       }
       const hall=this.halls.get(stop.index)
       if(hall) {
@@ -217,11 +229,12 @@ export class World {
     streamStations(this,sim,f)
     streamMarket(this,sim,f)
     const distance=Math.hypot(f.x-85,f.z-995)
-    if(!activePlaza&&distance<377&&(f.level??f.y)>=7){
-      if(!this.backgroundPlaza){
-        this.backgroundPlaza=buildPlazaStop(null,null,mat)
-        scene.add(this.backgroundPlaza)
-      }
+    const outside=(f.level??f.y)>=7,plaza=!activePlaza&&outside&&distance<377
+    if(!activePlaza&&outside&&distance<440&&!this.backgroundPlaza&&!this.prep.has('hall/'+track.route.stops.find(q=>q.id==='k89')?.index)){
+      const group=this.prep.request('plaza',plaza,()=>plazaSteps(null,null,mat),{first:group=>group.userData.update(sim)})
+      if(group){this.backgroundPlaza=group;scene.add(group)}
+    }
+    if(plaza&&this.backgroundPlaza){
       this.backgroundPlaza.visible=true
       this.backgroundPlaza.userData.update(sim)
     }else if(this.backgroundPlaza){
@@ -231,6 +244,7 @@ export class World {
         this.backgroundPlaza=null
       }
     }
+    this.prep.advance()
   }
   camera(sim,station,nearest) {
     const {cam,track}=this,s=sim.s

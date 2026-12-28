@@ -151,11 +151,13 @@ function platformCamera(plan,bay){
   }
 }
 
-export function buildTunnel(track,stop,profiles,b,glass,signs,benches,shadow){
+export function* tunnelSteps(track,stop,profiles,b,glass,signs,benches,shadow){
   const plan=tunnelPlan(track,stop,profiles)
   const scene={plan,b,glass,signs,benches,shadow,stop,letters:wallLetters(stop),service:track.route}
   hallShell(b,glass,plan)
+  yield
   lightRig(b,plan)
+  yield
   const motion=stationMotion(b.frame)
   let bay
   for(const side of plan.sides){
@@ -163,12 +165,19 @@ export function buildTunnel(track,stop,profiles,b,glass,signs,benches,shadow){
     // terminating S52 boards across the island on the third platform face.
     if(plan.id==='py')side.profile.ref=side.bay?'4':'3'
     platformShell(b,plan,side)
+    yield
     if(side.bay){
       const siding=pyramidBay(scene,side)
       if(stop.bay)bay=boardingBay(plan,siding)
     }
-    for(const flight of side.flights)staircase(b,glass,plan,side,flight,shadow,motion)
-    for(const position of side.lifts)lift(b,glass,plan,side,position,shadow,motion)
+    for(const flight of side.flights){
+      staircase(b,glass,plan,side,flight,shadow,motion)
+      yield
+    }
+    for(const position of side.lifts){
+      lift(b,glass,plan,side,position,shadow,motion)
+      yield
+    }
   }
   return {
     add:(profile,art)=>platformDetails(scene,plan.sides.find(s=>s.profile===profile),art),

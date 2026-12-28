@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { S } from '../../rendering/geometry.js'
+import { complete } from '../../shared/steps.js'
 import { passenger,writePose } from '../../passengers/passengers.js'
 import { createSquare, face, local, print } from './hbf-square-parts.js'
 import { lines } from '../../network/network.js'
@@ -352,6 +353,6 @@ export function buildPlazaKvv(mat){
     geometry.setDrawRange(0,open?geometry.index.count:fixed)
   }
   glass.mesh(typeof document==='undefined'?mat.glazing:paneMaterial(mat),root)
-  if(typeof document!=='undefined')art.finish(root,mat)
+  if(typeof document!=='undefined')complete(art.finish(root,mat))
   return root
 }

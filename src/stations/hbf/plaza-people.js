@@ -97,9 +97,9 @@ function promenade(points,speed){
   }}
 }
 
-function travellers(){
+function* travellers(){
   const people=[]
-  function flow(points,speed,spacing){
+  function* flow(points,speed,spacing){
     const path=promenade(points,speed)
     for(const [at,k,side=0,cases=false] of spacing){
       const scale=.923+(k*37+people.length*13)%127/1000
@@ -107,35 +107,36 @@ function travellers(){
       const hipSwing=.385+((k*7+people.length)%6)*.011
       people.push({model,scale,path,side,start:path.length*at,steps:[{},{}],
         reach:.81*Math.sin(hipSwing),dip:.81*(1-Math.cos(hipSwing))})
+      yield
     }
   }
   // The southern edge of platform 21 and the KVV customer office.
-  flow([[-80,-14.9],[-64,-15.73],[-43,-15.42],[-28,-15.48],[-15,-15.92],[-9,-15.66],
+  yield* flow([[-80,-14.9],[-64,-15.73],[-43,-15.42],[-28,-15.48],[-15,-15.92],[-9,-15.66],
     [-7.65,-14.74],[-10,-13.77],[-21,-13.88],[-39,-12.85],[-63,-12.3],[-79,-12.58],[-82,-13.77]],1.24,
     [[.06,5],[.12,2,0,true],[.218,1,.45],[.22,7,-.45],[.33,4],[.368,9,0,true],[.46,8],[.54,10],[.62,3],[.746,11],[.82,6,0,true],[.88,0],[.96,9]])
   // Through two open station doors and past the snack counter.
-  flow([[-2.56,13],[-2.55,5.69],[-2.38,-5],[-2.19,-13],[-1.68,-15.33],[.4,-16.3],[3.3,-14.28],
+  yield* flow([[-2.56,13],[-2.55,5.69],[-2.38,-5],[-2.19,-13],[-1.68,-15.33],[.4,-16.3],[3.3,-14.28],
     [3.8,-6.3],[3.62,5.52],[3.66,11],[3.4,16.45],[.55,18.1],[-2.33,16.52]],1.36,
     [[.01,2],[.13,5,0,true],[.24,10],[.302,0],[.42,3,0,true],[.54,7],[.66,1],[.71,4,0,true],[.84,8],[.94,9]])
   // Along the city side of platform 24, towards the Stadtgarten and hotel.
-  flow([[-88,-45.12],[-63,-44.18],[-34,-44.56],[-7,-44.35],[13,-44.61],[42,-44.57],[69,-44.59],
+  yield* flow([[-88,-45.12],[-63,-44.18],[-34,-44.56],[-7,-44.35],[13,-44.61],[42,-44.57],[69,-44.59],
     [89,-44.94],[94,-47.12],[90,-50.73],[67,-51.1],[38,-50.74],[9,-50.52],[-7,-50.12],
     [-15.6,-47.19],[-24.4,-50.34],[-32,-49.95],[-40.4,-47.32],[-49,-49.84],[-63,-50.7],
     [-87,-50.17],[-94,-48.99],[-96,-46.32]],1.29,
     [[.017,0],[.053,6],[.093,3,.48,true],[.094,1,-.48],[.12,4],[.137,5,0,true],[.169,9,-.51],[.17,0,.51],[.203,8],[.232,9],[.284,10],[.347,2],[.427,0],
      [.48,4],[.543,7],[.611,6,.45],[.612,10,-.45],[.663,3],[.74,5],[.804,1],[.853,4],[.866,7],[.919,9],[.979,11]])
   // The KVV office separates the walk along the west wing from the tram.
-  flow([[-65,-7.2],[-57,-6.27],[-49,-8.3],[-38,-7.11],[-28,-7.8],[-23.34,-5.012],[-16.4,-4.28],[-11.48,-3.87],
+  yield* flow([[-65,-7.2],[-57,-6.27],[-49,-8.3],[-38,-7.11],[-28,-7.8],[-23.34,-5.012],[-16.4,-4.28],[-11.48,-3.87],
     [-9.12,-4.84],[-9.2,-8.65],[-7.26,-9.41],[-6.38,-6.84],[-7.66,-2.71],[-16,-1.7],[-36,-2.42],[-58,-2.86],[-67,-4.71]],1.13,
     [[.06,5,0,true],[.105,9],[.186,0,.46],[.188,1,-.46],[.23,7],[.32,3,0,true],[.391,6],
      [.459,11],[.55,4],[.59,2],[.669,4],[.717,8,.48],[.719,9,-.48],[.836,10,0,true],[.89,11]])
   // Pass between the DB bicycle stands and the east wing.
-  flow([[5.25,-1.1],[5.16,-2.73],[8.2,-3.3],[15.98,-3.73],[24.88,-3.85],[44,-4.05],[61,-3.72],
+  yield* flow([[5.25,-1.1],[5.16,-2.73],[8.2,-3.3],[15.98,-3.73],[24.88,-3.85],[44,-4.05],[61,-3.72],
     [67,-3],[68,-1.34],[63,-.69],[47,-.91],[19,-1.49],[8,-1.78]],1.42,
     [[.03,4],[.067,11,0,true],[.116,8],[.127,9],[.235,5],[.308,0],[.479,2],[.561,3],
      [.673,4,0,true],[.79,1],[.852,7],[.885,10],[.962,0,0,true]])
   // In front of the zoo arcade. Avoid the bollards and outdoor café.
-  flow([[44,-56.76],[50,-58.63],[62,-58.01],[75,-58.14],[85,-57.99],[88,-56.48],
+  yield* flow([[44,-56.76],[50,-58.63],[62,-58.01],[75,-58.14],[85,-57.99],[88,-56.48],
     [85.32,-55.49],[81,-56.62],[66,-55.49],[50,-55.21]],1.11,
     [[.016,6],[.074,7],[.132,0,.49],[.134,5,-.49],[.28,8],[.39,4],[.56,6],[.71,3],[.85,10]])
   // A few people reading, talking and waiting away from the tram platforms.
@@ -152,8 +153,8 @@ function travellers(){
   return people
 }
 
-export function buildPlazaPeople(mat){
-  const root=new T.Group(),g=new T.BufferGeometry(),people=travellers()
+export function* plazaPeopleSteps(mat){
+  const root=new T.Group(),g=new T.BufferGeometry(),people=yield* travellers()
   root.name='Bahnhofplatz · Reisende und Fußgänger'
   let total=0,count=0,far=0
   for(const p of people){
@@ -169,6 +170,7 @@ export function buildPlazaPeople(mat){
     tone.set(model.tone,offset/3*4)
     for(const i of model.index)indices[next++]=i+offset/3
     for(const i of model.far)indices[distant++]=i+offset/3
+    yield
   }
   g.setIndex(new T.BufferAttribute(indices,1))
   g.setAttribute('tone',new T.BufferAttribute(tone,4))

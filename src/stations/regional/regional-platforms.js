@@ -1,7 +1,8 @@
 import { clamp } from '../../shared/math.js'
 import * as T from 'three'
 import { Batch,S } from '../../rendering/geometry.js'
-import { crowd,plannedDoorPositions } from '../../passengers/passengers.js'
+import { complete } from '../../shared/steps.js'
+import { crowdSteps,plannedDoorPositions } from '../../passengers/passengers.js'
 import { doorCentersFor,getDoorOffsets } from '../../vehicles/train.js'
 import { entrance,unitDoorCentersFor } from '../../vehicles/vehicle-layout.js'
 import { alignedSurvey,boardingEdge,sections,doorRelease } from './regional-platforms-data.js'
@@ -56,7 +57,7 @@ function outsideView(track,stop,station,pillars){
   return 2.49
 }
 
-function passengers(root,mat,track,stop,station,active,benches,pillars){
+function* passengers(root,mat,track,stop,station,active,benches,pillars){
   const [ox,oz]=station.origin,{side}=active
   const centers=doorCentersFor(track.route),target=stopTarget(track,stop)
   const fixed=stopBoardOffset(track,stop)!==null
@@ -164,7 +165,8 @@ function passengers(root,mat,track,stop,station,active,benches,pillars){
   }
   const people=new T.Group()
   root.add(people)
-  const update=crowd(people,mat,stop,indices.map(i=>centers[i]),benchSpots,layout)
+  yield
+  const update=yield* crowdSteps(people,mat,stop,indices.map(i=>centers[i]),benchSpots,layout)
   starting=false
   for(const child of people.children)if(!child.isInstancedMesh){
     child.geometry.computeBoundingSphere()
@@ -205,7 +207,9 @@ function stopBoard(track,stop,mat,station,side,offset=0,reviewed=false){
   return group
 }
 
-export function buildRegionalPlatforms(track,stop,mat){
+export const buildRegionalPlatforms=(...args)=>complete(regionalPlatformSteps(...args))
+
+export function* regionalPlatformSteps(track,stop,mat){
   const source=alignedSurvey(track,stop)
   if(!source)return null
   const station=stationLayout(source)
@@ -217,6 +221,7 @@ export function buildRegionalPlatforms(track,stop,mat){
   const name=stationName(stop)
   const codes=boardCodes(station,stop,active)
   const deckRanges=[]
+  yield
   root.name=name
   root.position.set(station.origin[0],track.height(stop.pos),station.origin[1])
   if(stop.id==='08215:1551')brettenFrontage(b,root,station.origin)
@@ -224,11 +229,13 @@ export function buildRegionalPlatforms(track,stop,mat){
     const ref=codes.ref(p)
     const range=platformSlab(b,p,stop.id==='08215:1551')
     deckRanges.push(range)
+    yield
     for(const [j,stair] of (p.stairs||[]).entries()){
       const detail=p.flights?.[j]
       const y=.07+slabHeight(p,stair[0],stair[1])
       if(detail?.bridge)bridgeFlight(b,y,stair,detail,fixtures,pillars,glass,p)
       else staircase(b,glass,y,stair,passages,detail,p)
+      yield
     }
     for(const shaft of p.lifts||[]){
       const [x,z,width,length,upper]=shaft
@@ -253,18 +260,24 @@ export function buildRegionalPlatforms(track,stop,mat){
       }
       fixtures.add(kind,x,y,z,p.yaw,options,p)
       if(kind==='bench')benches.push({x,y,z,yaw:p.yaw,face:opt?.face,seats:opt?.seats})
+      yield
     }
   }
   if(station.bridge)footbridge(b,glass,station.bridge,fixtures,pillars,active.platform.grade)
   for(const roof of station.roofs||[]){
     if(roof.hall)trainHall(b,glass,roof,pillars)
     else canopy(b,glass,roof,station,pillars)
+    yield
   }
-  const main=b.mesh(mat.main,root)
+  const main=yield* b.meshSteps(mat.main,root)
+  yield
   main.userData.deckRanges=deckRanges
-  glass.mesh(mat.glazing,root)
-  fixtures.finish(root)
+  yield* glass.meshSteps(mat.glazing,root)
+  yield
+  yield* fixtures.finish(root)
+  yield
   passages.finish(root,mat)
+  yield
   const offset=stopBoardOffset(track,stop),sources=stopBoardSources(track,stop)
   const showMarker=offset===null||!sources||!sources.single||!sources.coupled
   const marker=showMarker?stopBoard(track,stop,mat,station,active.side,
@@ -273,7 +286,8 @@ export function buildRegionalPlatforms(track,stop,mat){
   root.userData.marker=marker
   root.userData.fixedStopBoard=offset!==null
   root.userData.cameraX=outsideView(track,stop,station,pillars)
-  const animate=passengers(root,mat,track,stop,station,active,benches,pillars)
+  yield
+  const animate=yield* passengers(root,mat,track,stop,station,active,benches,pillars)
   root.userData.update=sim=>{
     animate(sim)
     if(Math.abs(sim.s-stop.pos)<130)fixtures.update(sim)

@@ -226,7 +226,7 @@ function lettering(){
         }
         g.restore()
       })
-    })
+    },true)
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
     geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
