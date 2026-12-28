@@ -127,7 +127,7 @@ export function createCab(mat,model) {
     desk.update(sim,group.userData.pressed)
     finish.update(sim)
     updatePanels(sim)
-    group.userData.wipersActive=wipers(sim)
+    wipers(sim)
   }
   return {group,update,pick,controls}
 }

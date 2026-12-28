@@ -20,6 +20,11 @@ export function uploads(group,shared=new Set()){
   return {textures:[...textures].filter(texture=>!shared.has(texture)),geometries:[...geometries]}
 }
 
+// The square in front of the station is either a stop of this service or
+// scenery. A stop still being prepared replaces the scenery later, but must
+// not hold it up once it is due, nor discard what has been built of it.
+export const wantsPlaza=(prep,due,hall)=>due||prep.has('plaza')||!prep.has(hall)
+
 export function createStationPrep(renderer,shared,{now=()=>performance.now()}={}){
   const jobs=new Map(),scene=new T.Scene(),camera=new T.Camera()
   const target=new T.WebGLRenderTarget(1,1),material=new T.MeshBasicMaterial()

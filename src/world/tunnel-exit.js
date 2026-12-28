@@ -22,9 +22,10 @@ export function exitAhead(track,s,radius){
 export function createTunnelExit(){
   const drawn=new WeakSet(),ready=new WeakSet()
   const above=new T.OrthographicCamera(-700,700,700,-700,1,2400)
-  let frame=0,active=false,warmed=false,warming=false
+  let frame=0,active=false,hidden=false,warmed=false,warming=false
   const layers=w=>[w.terrain,w.adjacent,w.traffic,w.catenary,w.railSignals]
   function hide(world){
+    hidden=true
     for(const root of layers(world))root.visible=false
     for(const tile of world.streets.values())tile.visible=false
   }
@@ -33,8 +34,9 @@ export function createTunnelExit(){
   function prepare(world,sim){
     const ramp=exitAhead(sim.track,sim.s,world.plan.distance)
     if(!ramp){
-      if(active)for(const root of layers(world))root.visible=true
-      active=false
+      // The warm-up hides the layers as well, without any ramp ahead.
+      if(hidden)for(const root of layers(world))root.visible=true
+      active=hidden=false
       return false
     }
     if(!active){active=true;frame=0}
@@ -108,5 +110,5 @@ export function createTunnelExit(){
     for(let i=0;i<2;i++)streamLandscape(world,surface,1)
     warming=true
   }
-  return {prepare,draw,warm,reset(){active=false},get active(){return active}}
+  return {prepare,draw,warm,reset(){active=hidden=false},get active(){return active}}
 }
