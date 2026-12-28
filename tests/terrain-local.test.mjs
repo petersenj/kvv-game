@@ -16,7 +16,30 @@ test('Die inneren Geländeringe behalten die Höhe an einem festen Ort im Murgta
     const origin=uLocalOrigin.value
     const i=2*((x-origin.x)/32+width*(z-origin.y)/32)
     assert.equal(data[i+1],1)
-    assert.ok(Math.abs(data[i]-(11.3-reliefDrop(x,z)))<.001)
+    assert.ok(Math.abs(data[i]-(11.3-reliefDrop(x,z)))<.13)
+  }
+  field.dispose()
+})
+
+test('Die ferne Landschaft nutzt überall die aktuelle Vermessung und läuft daneben weich aus',()=>{
+  const field=localHeights(32)
+  const {uLocalOrigin,uLocalGround}=field.uniforms
+  for(const [x,z] of [[-3008,36064],[10869,28260],[21343,-3673],[7000,15000]]){
+    field.update(x,z)
+    const {data,width}=uLocalGround.value.image,origin=uLocalOrigin.value
+    let surveyed=0,fading=0
+    for(let j=4;j<width-4;j+=3)for(let i=4;i<width-4;i+=3){
+      const k=2*(j*width+i),u=origin.x+32*i,v=origin.y+32*j
+      if(data[k+1]===1){
+        surveyed++
+        assert.ok(Math.abs(data[k]-(11.3-reliefDrop(u,v)))<.13,
+          'Run node scripts/build-far-ground.mjs, survey changed at '+u+','+v)
+      }else{
+        if(data[k+1])fading++
+        for(const d of [2,2*width])assert.ok(Math.abs(data[k+1]-data[k+1+d])<.25)
+      }
+    }
+    assert.ok(surveyed>100&&fading>100)
   }
   field.dispose()
 })

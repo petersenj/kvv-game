@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { localHeights } from './terrain-local.js'
+import { localHeights,surveyRange } from './terrain-local.js'
 import { elevationMaps } from './terrain-dem.js'
 import { treeline } from './terrain-forest.js'
 import { woodlandMask } from './terrain-woods.js'
@@ -103,13 +103,13 @@ uniform vec2 uLocalOrigin,uTreeRange;
 // Fading towards the train's own level would sink a hill on approach.
 float localSurface(vec2 p,float h){
   float range=length(p-uTrack);
-  if(range>=592.)return h;
+  if(range>=${surveyRange[1]}.)return h;
   vec2 texel=(p-uLocalOrigin)/uStride,f=fract(texel);
   ivec2 cell=ivec2(floor(texel));
   vec2 a=texelFetch(uLocalGround,cell,0).rg,b=texelFetch(uLocalGround,cell+ivec2(1,0),0).rg;
   vec2 c=texelFetch(uLocalGround,cell+ivec2(0,1),0).rg,d=texelFetch(uLocalGround,cell+ivec2(1,1),0).rg;
   vec4 weight=vec4(a.y,b.y,c.y,d.y)*vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y);
-  return h+dot(weight,vec4(a.x,b.x,c.x,d.x)-h)*(1.-smoothstep(348.,592.,range));
+  return h+dot(weight,vec4(a.x,b.x,c.x,d.x)-h)*(1.-smoothstep(${surveyRange[0]}.,${surveyRange[1]}.,range));
 }
 uniform vec2 uBedOrigin;
 attribute vec3 houseOrigin;
