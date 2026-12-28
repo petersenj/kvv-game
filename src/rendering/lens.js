@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { createShadows } from './lens-shadows.js'
 import { createLamps } from './lens-lamps.js'
+import { renderClipped,warmClipped } from './clipping.js'
 import { lineTunnelMouth } from '../world/tunnels/line-tunnels-path.js'
 import { tunnelEnvelope } from '../world/tunnels/line-tunnels-grade.js'
 
@@ -390,7 +391,7 @@ export function createLens(){
       mirrorCamera.updateMatrixWorld()
       uniforms.uSalonClip.value=side
       renderer.setRenderTarget(map)
-      renderer.render(car.parent,mirrorCamera)
+      renderClipped(renderer,car.parent,mirrorCamera)
     }
     try {
       capture(1,aheadMap)
@@ -412,11 +413,12 @@ export function createLens(){
   const sceneTarget=(plan,uniforms)=>
     isProcessed(plan,uniforms,uniforms.uRain.value*uniforms.uSun.value>.002)?probe:null
   // Weather, daylight and shadows need these passes later in the trip.
-  function warm(renderer,camera,scene){
+  function warm(renderer,camera,scene,mat){
     const before=renderer.getRenderTarget()
     renderer.setRenderTarget(probe)
     for(const pass of [sky,simpleSky,ambient,scatter])renderer.compile(pass,camera)
     shadows.warm(renderer,camera,scene)
+    if(mat)warmClipped(renderer,camera,[mat.main,mat.tunnel,mat.tunnelMotion,mat.glazing])
     renderer.setRenderTarget(null)
     for(const pass of [simpleSky,compose,rainOnly])renderer.compile(pass,camera)
     renderer.setRenderTarget(before)

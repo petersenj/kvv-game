@@ -18,6 +18,7 @@ import { fromPlan } from '../stations/hbf/plaza-survey.js'
 import { createPacer, graphicsPresets, graphicsSettings, readGraphics, renderPlan, savedGraphics, saveGraphics } from '../rendering/graphics.js'
 import { createLens } from '../rendering/lens.js'
 import { createWarmup } from '../rendering/shader-warmup.js'
+import { renderClipped } from '../rendering/clipping.js'
 import { streamLandscape } from './landscape.js'
 import { createTunnelExit } from './tunnel-exit.js'
 import { streamStations } from './nearby-stations.js'
@@ -348,7 +349,7 @@ export class World {
     const containers=[this.traffic,this.adjacent,this.yardTrains,this.railSignals,this.catenary,this.lineTunnels,this.riverBridges,this.overpasses]
     this.warmup.update([...scene.children,...containers.flatMap(group=>group.children)],scene,cam,this.lens.sceneTarget(this.plan,u),this.initial)
     this.tunnelExit.draw(this,this.lens.sceneTarget(this.plan,u))
-    if(this.initial&&!this.warmed){this.warmed=true;this.lens.warm(renderer,cam,scene)}
+    if(this.initial&&!this.warmed){this.warmed=true;this.lens.warm(renderer,cam,scene,mat)}
     this.initial=false
     const mirror=hall>.01 && (!nearest.surface||sim.rain) && this.plan.reflections>0 && cam.position.y>level
     u.uFade.value=0;u.uFloor.value=null
@@ -361,7 +362,7 @@ export class World {
       dir.y*=-1
       c.lookAt(dir.add(c.position))
       u.uLevel.value=level;u.uMirror.value=1
-      renderer.setRenderTarget(this.floor);renderer.render(scene,c)
+      renderer.setRenderTarget(this.floor);renderClipped(renderer,scene,c)
       renderer.setRenderTarget(null)
       u.uMirror.value=0;u.uFade.value=hall;u.uFloor.value=this.floor.texture
     }
