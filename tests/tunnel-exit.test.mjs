@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,Scene} from 'three'
 import {createTunnelExit,exitAhead,reveal} from '../src/world/tunnel-exit.js'
+import {streamLandscape} from '../src/world/landscape.js'
 import {Track,lines,route} from '../src/simulation/simulation.js'
 
 const track=new Track(route(lines.findIndex(l=>l.id==='2')))
@@ -56,11 +57,27 @@ test('A start underground just before the portal does not leave the surface hidd
   })
   // Inside the reveal distance, but still below ground.
   const s=Array.from({length:reveal},(_,i)=>mouth-reveal+1+i).find(s=>{const {y,level=y}=track.frame(s);return level<=2.65})
+  // The street tile right above the train.
+  const {x,z}=track.frame(s),[ix,iz]=[x,z].map(v=>Math.floor(v/192)),tile=new Group()
+  Object.assign(tile.userData,{x:(ix+.5)*192,z:(iz+.5)*192,buildingItems:[]})
+  world.streets.set(ix+','+iz,tile)
+  world.scene.add(tile)
   const exit=createTunnelExit(),sim={track,s,time:0}
   assert.equal(exit.prepare(world,sim),false)
   exit.warm(world,sim)
   exit.draw(world,null)
   assert.ok(roots.every(root=>!root.visible),'The warm-up hides what it drew')
+  assert.deepEqual([...world.streets.values()],[tile])
+  assert.equal(tile.visible,false)
   assert.equal(exit.prepare(world,sim),false)
   assert.ok(roots.every(root=>root.visible))
+  // The world streams the tiles next, which brings them back.
+  streamLandscape(world,sim)
+  assert.deepEqual([...world.streets.values()],[tile])
+  assert.equal(tile.visible,true)
+  // The next trip has new terrain and tiles, and warms them up again.
+  exit.reset()
+  exit.warm(world,sim)
+  exit.draw(world,null)
+  assert.ok([...roots,tile].every(root=>!root.visible))
 })

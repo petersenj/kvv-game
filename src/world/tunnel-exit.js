@@ -96,7 +96,7 @@ export function createTunnelExit(){
     drawn.add(unit)
     show(world,unit,target,false)
   }
-  // Decoding the terrain and finishing the shaders happens once per visit.
+  // Decoding the terrain and finishing the shaders happens once per trip.
   // On a trip starting underground do it along with the first picture, for
   // the streets right above the train. Their survey is already loaded.
   function warm(world,sim){
@@ -110,5 +110,5 @@ export function createTunnelExit(){
     for(let i=0;i<2;i++)streamLandscape(world,surface,1)
     warming=true
   }
-  return {prepare,draw,warm,reset(){active=hidden=false},get active(){return active}}
+  return {prepare,draw,warm,reset(){active=hidden=warmed=false},get active(){return active}}
 }

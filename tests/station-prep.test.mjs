@@ -93,7 +93,7 @@ test('Steps run to the end in one go',()=>{
 })
 
 test('A stop in preparation does not hold up the station square',()=>{
-  const {build,prep}=setup()
+  const {log,build,prep}=setup()
   const plaza=due=>wantsPlaza(prep,due,'hall/3')?prep.request('plaza',due,()=>build(40,'plaza')):undefined
   const hall=()=>prep.request('hall/3',false,()=>build(40,'hall'))
   // The square comes first and keeps its progress when the stop joins in.
@@ -103,6 +103,7 @@ test('A stop in preparation does not hold up the station square',()=>{
   assert.ok(prep.has('plaza')&&prep.has('hall/3'))
   hall()
   assert.equal(plaza(true).name,'plaza')
+  assert.equal(log.filter(([name])=>name==='plaza').length,40)
   // With the stop on its way, do not start on the square until it is due.
   prep.reset();hall()
   assert.equal(plaza(false),undefined)
