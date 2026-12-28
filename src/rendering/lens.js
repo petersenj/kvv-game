@@ -412,11 +412,11 @@ export function createLens(){
   const sceneTarget=(plan,uniforms)=>
     isProcessed(plan,uniforms,uniforms.uRain.value*uniforms.uSun.value>.002)?probe:null
   // Weather, daylight and shadows need these passes later in the trip.
-  function warm(renderer,camera){
+  function warm(renderer,camera,scene){
     const before=renderer.getRenderTarget()
     renderer.setRenderTarget(probe)
     for(const pass of [sky,simpleSky,ambient,scatter])renderer.compile(pass,camera)
-    shadows.warm(renderer,camera)
+    shadows.warm(renderer,camera,scene)
     renderer.setRenderTarget(null)
     for(const pass of [simpleSky,compose,rainOnly])renderer.compile(pass,camera)
     renderer.setRenderTarget(before)

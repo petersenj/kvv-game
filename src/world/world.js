@@ -342,7 +342,7 @@ export class World {
     // Containers stream their own children, so look one level into them.
     const containers=[this.traffic,this.adjacent,this.yardTrains,this.railSignals,this.catenary,this.lineTunnels,this.riverBridges,this.overpasses]
     this.warmup.update([...scene.children,...containers.flatMap(group=>group.children)],scene,cam,this.lens.sceneTarget(this.plan,u),this.initial)
-    if(this.initial&&!this.warmed){this.warmed=true;this.lens.warm(renderer,cam)}
+    if(this.initial&&!this.warmed){this.warmed=true;this.lens.warm(renderer,cam,scene)}
     this.initial=false
     const mirror=hall>.01 && (!nearest.surface||sim.rain) && this.plan.reflections>0 && cam.position.y>level
     u.uFade.value=0;u.uFloor.value=null
