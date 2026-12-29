@@ -168,10 +168,10 @@ export function drape(batch,grid,mat,root){
   // Share the slope on both sides of each 192 m border. A central
   // difference covers 4 m horizontally, one grid unit equals 5 cm.
   const ix=root.position.x/192,iz=root.position.z/192
-  coverDeck(tex.image.data,edge,ix,iz)
   grid=approachGrid(grid,ix,iz)
   const west=approachGrid(reliefTile(ix-1,iz),ix-1,iz),east=approachGrid(reliefTile(ix+1,iz),ix+1,iz)
   const north=approachGrid(reliefTile(ix,iz-1),ix,iz-1),south=approachGrid(reliefTile(ix,iz+1),ix,iz+1)
+  coverDeck(tex.image.data,edge,ix,iz)
   const normals=new Int8Array(vertices.length)
   const cut=roadTunnelCut(grid,root.position,n,boreCut(grid,root.position,n))
   for(let z=0,i=0;z<n;z++)for(let x=0;x<n;x++,i++){
