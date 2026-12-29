@@ -6,6 +6,7 @@ import { Details } from '../scenery-atlas.js'
 import { roadsideObject, woodland, barrier, verge, parkTrees, kuehlerKrugTrees } from './roads-objects.js'
 import { retainingWalls } from '../tunnels/retaining-walls.js'
 import { cutRoadBed } from './road-bed.js'
+import { pathBanks } from './path-banks.js'
 import { LandCover } from './roads-cover.js'
 import { fitRoadProfile } from './roads-portals.js'
 import { applyStreetGrade } from '../../track/street-grades.js'
@@ -277,10 +278,11 @@ function road(ctx,kind,width,flags,points) {
     }
   }
   if(forestRoad)embankmentRoad(ctx,points,r)
-  if(kind<=ACCESS&&!forestRoad){
+  if(kind<=DIRT&&!forestRoad){
     cutRoadBed(ctx,points,r,elevated)
     if(ctx.ground&&kind<=LOCAL&&!elevated)retainingWalls(ctx,points,r,flags)
   }
+  if(ctx.drop&&!elevated&&kind>ACCESS&&kind<=DIRT)pathBanks(ctx,points,r,at)
   if(kind<=ACCESS)registerRoad(ctx.root,ctx.ix,ctx.iz,kind,points,width,elevated)
   if(isHirschBridge(ctx,points,kind,elevated))addHirschBridge(ctx,points,width,at)
   else if(elevated)addRoadDeck(ctx,kind,width,flags,points,at)
