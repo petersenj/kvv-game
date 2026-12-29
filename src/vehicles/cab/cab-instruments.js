@@ -5,7 +5,7 @@ import { canvas, decal } from '../../rendering/geometry.js'
 import { Parts, mount, ink, seal, alloy, steel, rubber, enamel, powder, lit, doors, ready, braking } from './cab-parts.js'
 import { preciseClock, timetableTime } from '../../simulation/timetable.js'
 import { eventStatus } from '../../simulation/driver-plan.js'
-import { createRefresh } from './cab-refresh.js'
+import { createRefresh, displayIntervals } from './cab-refresh.js'
 
 const white='#f3faff', blue='#afc9da', amber='#ffd257', green='#71ebbb', red='#ff7967'
 const constrain=(v,max)=>Math.max(0,Math.min(v,max))
@@ -284,10 +284,9 @@ export function instruments(root,material,desk,add,model){
   add(side,'settings','Einstellungen',0,0,.02,.345,.224)
   const gauge=speedometer(desk,material)
   add(desk,'focus','Pultansicht wechseln · D',-.065,.032,.025,.146,.146)
-  // The needle moves in every frame. The figures next to it change four times
-  // per second, the route twice and the vehicle status once.
+  // The needle moves in every frame. The displays follow at their own rate.
   const screens=[[driver,drawDriver],[route,drawRoute],[aux,(p,view)=>drawStatus(p,view,model)]]
-  const refresh=createRefresh([250,500,1000])
+  const refresh=createRefresh(displayIntervals)
   let lastTime,previous,service
   return (sim,scale=1,now=performance.now())=>{
     gauge(sim)
