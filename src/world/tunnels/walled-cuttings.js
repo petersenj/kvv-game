@@ -17,14 +17,16 @@ const sites=[
   {underpass:'Franz-Lust-Straße',north:[150,[1]],south:[172,[-1,1]],
     bridges:[-1700,-1480,-3720,-1900],lift:[-.035,-.035]},
   // Neureut-Kirchfeld to Eggenstein Süd. The trough follows the bend.
-  // Mean of OSM 158927038 and 158927039, walls OSM 1385159901/2.
-  {underpass:'Linkenheimer Landstraße',north:[214,[-1,1]],south:[206,[-1,1]],
+  // Mean of OSM 158927038 and 158927039, walls OSM 1385159901/2. The
+  // land survey meets the rails only 14 to 22 m beyond their mapped ends. A
+  // footpath crosses the tracks right behind the northern end.
+  {underpass:'Linkenheimer Landstraße',north:[226,[-1,1]],south:[220,[-1,1]],open:22,
     // The service road on the western side lies up to 5 cm below the land.
     bridges:[-455,-405,-6130,-6065],lift:[.004,-.08],
     centre:[[-370.4,-6352],[-375.9,-6328],[-381.9,-6304],[-387.9,-6280],[-393.6,-6256],
       [-399.2,-6232],[-404.9,-6208],[-410.3,-6184],[-415.6,-6160],[-420.7,-6136],[-425.6,-6112],
       [-430.5,-6088],[-435.2,-6064],[-439.8,-6040],[-444.3,-6016],[-448.7,-5992],[-452.9,-5968],
-      [-457.2,-5944],[-461.3,-5920],[-465.2,-5896],[-469.1,-5872]]}
+      [-457.2,-5944],[-461.3,-5920],[-465.2,-5896],[-469.1,-5872],[-473.4,-5848]]}
 ].map(prepare)
 
 function prepare(site){
@@ -34,7 +36,8 @@ function prepare(site){
   const floor=offset+2*Math.SQRT2
   const at=site.centre?bend(tube,site.centre):tube.frame
   const frames=[]
-  for(let s=-site.north[0];s<=tube.length+site.south[0];s+=step)frames.push(at(s))
+  const open=site.open||0
+  for(let s=-site.north[0]-open;s<=tube.length+site.south[0]+open;s+=step)frames.push(at(s))
   const x=frames.map(f=>f.x),z=frames.map(f=>f.z)
   const tiles=[Math.min(...x),Math.max(...x),Math.min(...z),Math.max(...z)]
     .map((v,i)=>Math.floor((v+(i%2?floor:-floor))/192))
@@ -68,6 +71,13 @@ function bend(tube,points){
 // The bridges leave about 5.3 m above the rails, enough for the contact
 // wire at 4.76 m. Its messenger is fixed to the underside of the decks.
 export const lowBridgeAt=(x,z)=>sites.some(({bridges:[a,b,c,d]})=>x>a&&x<b&&z>c&&z<d)
+
+// Beyond the walls the ground is cut down to the rails between grass banks.
+const bank=.45
+function beyond({tube,north,south,open},s){
+  const d=s<0?-s-north[0]:s-tube.length-south[0]
+  return open>0&&d>0&&d<=open
+}
 
 const railAt=f=>elevationNear(f.x,f.z,f.b,-f.c,9,NaN)
 function walled({tube,north,south},s,side){
@@ -108,13 +118,30 @@ export function carveCutting(grid,ix,iz){
       n=next
     }
     const s=f.s+along,side=(x-f.x)*f.c+(z-f.z)*f.b
-    if(Math.abs(side)>floor||!walled(site,s,side))continue
+    const free=beyond(site,s)
+    if(Math.abs(side)>floor+(free?4:0)||!free&&!walled(site,s,side))continue
     const rail=railAt(site.at(s))
     if(!Number.isFinite(rail))continue
     const k=j*97+i
-    result[k]=Math.max(result[k],Math.ceil(-(rail-.03)/.05))
+    result[k]=Math.max(result[k],Math.ceil(-(rail-.03+(free?bank*Math.max(0,Math.abs(side)-site.offset):0))/.05))
   }
   return result
+}
+
+// A path across the open ends of a ramp lies level with the rails.
+export function levelCrossing(ix,iz,path){
+  const site=siteIn(ix,iz)
+  if(!site?.open)return
+  for(const p of path){
+    const x=ix*192+p.x,z=iz*192+p.y
+    const f=site.frames.reduce((a,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(a.x-x,a.z-z)?b:a)
+    const side=Math.abs((x-f.x)*f.c+(z-f.z)*f.b),rail=railAt(f)
+    if(!beyond(site,f.s)||side>site.floor+4||!Number.isFinite(rail))continue
+    const h=rail+.15+bank*Math.max(0,side-site.offset)
+    if(-p.drop<=h)continue
+    p.drop=-h
+    p.fixedDrop=true
+  }
 }
 
 // The mapped railway land continues over the common deck. Turn its ballast
@@ -174,11 +201,11 @@ export function cuttingWalls(root,tube,mat){
     return prev
   }
   // A return wall where a side ends in the open bank.
-  function wing(s,from,to,side){
+  function wing(s,from,to,side,back=tube.frame(Math.max(s,0))){
     const f=site.at(s),foot=railAt(f)-.5
     for(const flip of [false,true])
-      quad(flip,at(f,side*from,foot),at(f,side*to,foot),at(f,side*to,land(tube.frame(Math.max(s,0)),side*to)+.1),
-        at(f,side*from,land(tube.frame(Math.max(s,0)),side*from)+.1),0x8e9390,S.concrete)
+      quad(flip,at(f,side*from,foot),at(f,side*to,foot),at(f,side*to,land(back,side*to)+.1),
+        at(f,side*from,land(back,side*from)+.1),0x8e9390,S.concrete)
   }
   for(const side of south[1])wall(tube.length,south[0],1,side)
   for(const side of north[1])wall(0,north[0],-1,side)
@@ -186,11 +213,13 @@ export function cuttingWalls(root,tube,mat){
     wing(-north[0],offset,shelf,1)
     wing(-.05,tube.half+1.1,13.5,-1)
   }
+  if(site.open)for(const side of north[1])wing(-north[0],offset,shelf,side,site.at(-north[0]))
   // The ground is cut away up to the first grid row behind each portal.
   const w=tube.half+1.27
   for(const [a,c] of [[0,3],[tube.length-3,tube.length]]){
     const f=tube.frame(a),q=tube.frame(c)
-    const top=(p,x,d)=>at(p,x,land(p,x)-d)
+    // The land survey already falls away at the portal itself.
+    const top=(p,x,d)=>at(p,x,land(tube.frame(Math.max(2,Math.min(tube.length-2,p.s))),x)-d)
     b.quad(top(f,-w,.035),top(q,-w,.035),top(q,w,.035),top(f,w,.035),0x9b9d96,S.concrete)
     b.quad(top(f,w,.036),top(q,w,.036),top(q,-w,.036),top(f,-w,.036),0x9b9d96,S.concrete)
   }

@@ -1,12 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { Group,MeshBasicMaterial,Raycaster,Vector3,DoubleSide } from 'three'
 import { elevationNear } from '../src/track/gradients.js'
 import { chooseBranch } from '../src/network/network.js'
 import { Simulation,Track,lines,route } from '../src/simulation/simulation.js'
 import { reliefDrop,reliefTile,roadDrop } from '../src/world/terrain/relief.js'
 import { tunnels } from '../src/world/tunnels/line-tunnels-path.js'
 import { tunnelGrade } from '../src/world/tunnels/line-tunnels-grade.js'
-import { carveCutting,lowBridgeAt } from '../src/world/tunnels/walled-cuttings.js'
+import { carveCutting,cuttingWalls,lowBridgeAt } from '../src/world/tunnels/walled-cuttings.js'
 
 const s1=route(lines.findIndex(l=>l.id==='S1'),false),track=new Track(s1)
 const stop=s1.stops.find(q=>q.name==='Knielinger Allee').pos
@@ -81,4 +82,21 @@ test('The Haus Bethlehem loop is as deep as the platforms it connects',()=>{
     assert(Math.abs(h+reliefDrop(f.x,f.z)+.2)<.45,`${f.z}: ${h}`)
   }
   assert(count>20)
+})
+
+test('Nothing hangs into the clearance at either mouth of the tunnel',()=>{
+  const root=new Group(),f=tube.frames[0]
+  cuttingWalls(root,tube,{main:new MeshBasicMaterial({side:DoubleSide})})
+  root.updateMatrixWorld(true)
+  const ray=new Raycaster(),up=new Vector3(0,1,0)
+  let roofs=0
+  for(const s of [-1,-.2,.2,1,2,tube.length-2,tube.length-.2,tube.length+1])for(const x of [-3.4,-1.8,0,1.8,3.4]){
+    const g=tube.frame(s),rail=tunnelGrade(tube)(s)-tunnelGrade(tube)(0)
+    ray.set(new Vector3(g.x-f.x+x*g.c,rail+.3,g.z-f.z+x*g.b),up)
+    const [hit]=ray.intersectObject(root,true)
+    if(!hit)continue
+    roofs++
+    assert(hit.distance+.3>tube.height,`${s}/${x}: ${hit.distance+.3}`)
+  }
+  assert(roofs>=20)
 })

@@ -2,6 +2,7 @@ import { getRailGraph,railTileSize } from '../network/sidetracks-graph.js'
 import { hasRegionalPlatforms } from '../stations/regional/regional-platforms-data.js'
 import {islands,kauflandLink} from './island-stops.js'
 import {fitAlbtal} from './albtal.js'
+import {fitWelschneureut} from './welschneureut.js'
 import {runningSpan} from '../network/terminal-rails.js'
 import {fitYorck} from './yorck.js'
 
@@ -222,6 +223,7 @@ export function lineProfiles(service,x,z){
   for(const stop of stops){
     if(stop.island)fitPair(x,z,gap,stop,islands[stop.id])
     if(stop.albtalPair)fitAlbtal(x,z,gap,stop)
+    if(stop.id==='k1106')fitWelschneureut(service,x,z,gap,stop)
     if(stop.id==='k1106'&&!stop.loop)fitHausBethlehem(x,z,gap,stop)
     if(['08121:1123','08121:23','08121:24','08121:31002'].includes(stop.id)){
       for(let d=-135;d<=135;d++)bed[stop.pos+600+d]|=16
