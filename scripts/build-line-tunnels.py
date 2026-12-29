@@ -23,7 +23,11 @@ PROJECT = Transformer.from_crs(4326, 25832, always_xy=True).transform
 # These short underpasses carry no tunnel:name. At Ubstadt the
 # adjacent non-electrified yard track forks just inside the western mouth.
 UNDERPASSES = {'30695009':'Wörth', '188736669':'Ubstadt',
-               '98241445':'Weinweg', '98241447':'Weinweg'}
+               '98241445':'Weinweg', '98241447':'Weinweg',
+               '152908948':'Franz-Lust-Straße', '152908950':'Franz-Lust-Straße'}
+# Interior size where it differs from the usual underpass. The road above
+# the Nordstadt cutting leaves little more than the contact wire height.
+PROFILES = {'Franz-Lust-Straße':{'width':9.6,'height':4.78}}
 YARD_AXIS = ('228464294','188736671')  # track 124 through to track 126
 YARD_SWITCH = '426169647'             # diverging track 125
 
@@ -115,6 +119,7 @@ def collect(entities):
             record['width'] = float(t['tunnel:width'])
         if str(key) in UNDERPASSES:
             record['underpass']=group
+            record.update(PROFILES.get(group,{}))
         if group=='Ubstadt':
             yard = geo.line_merge(geo.MultiLineString([entities[k][1] for k in YARD_AXIS]))
             assert yard.geom_type=='LineString'

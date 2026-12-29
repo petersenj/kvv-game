@@ -162,7 +162,7 @@ export function installations(tube,b,point){
   // railway graph. Attach its messenger to suspended crossbars at the crown.
   const intervals=Math.ceil(length/32)
   for(let i=0;i<intervals;i++){
-    const s=(i+.5)*length/intervals,f=frame(s),y=5.435
+    const s=(i+.5)*length/intervals,f=frame(s),y=Math.min(5.435,tube.height+.1)
     const width=tube.underpass?r:Math.sqrt(1-((y-tube.spring)/(tube.height-tube.spring))**2)*r
     bracket(f,-width-.04,y,width+.04,y,.036,0x333632)
     for(const [index,rail] of rails.entries()){

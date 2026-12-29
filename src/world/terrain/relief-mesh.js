@@ -4,6 +4,7 @@ import { tunnelGrade } from '../tunnels/line-tunnels-grade.js'
 import { shapeRoadBed } from '../roads/road-bed.js'
 import { roadTunnelCut } from '../roads/road-tunnels-cut.js'
 import { reliefTile } from './relief.js'
+import { carveCutting } from '../tunnels/nordstadt-cutting.js'
 import { elevationNear,weinwegUnderpass } from '../../track/gradients.js'
 
 // A long triangle in the OSM map can span an entire valley. Rasterise
@@ -71,6 +72,10 @@ for(const tube of tunnels)for(let i=1;i<tube.frames.length;i++){
 // Carve the open approaches without changing the independent road survey.
 const approachTiles=new WeakMap()
 function approachGrid(grid,ix,iz){
+  if(grid&&ix=== -9&&iz>=-12&&iz<=-10){
+    if(!approachTiles.has(grid))approachTiles.set(grid,carveCutting(grid,ix,iz))
+    return approachTiles.get(grid)
+  }
   if(!grid||ix<13||ix>16||iz< -2||iz> -1)return grid
   if(approachTiles.has(grid))return approachTiles.get(grid)
   const result=grid.slice(),{x:ox,z:oz,dx,dz,length,approach}=weinwegUnderpass
@@ -121,6 +126,42 @@ function boreCut(grid,origin,n){
   return cut
 }
 
+// The land cover writes no depth. Seen from outside a deep cutting, its
+// floor would therefore show through the land in front of it. Lay down the
+// depth of the nearby ground first, before the far terrain fades in.
+const depthOnly=new WeakMap()
+function nearDepth(geometry,mat){
+  if(!depthOnly.has(mat)){
+    const {uHead,uGroundRange}=mat.uniforms
+    depthOnly.set(mat,new T.ShaderMaterial({
+      uniforms:{uHead,uGroundRange},side:T.DoubleSide,transparent:true,colorWrite:false,forceSinglePass:true,
+      vertexShader:`
+        varying vec2 vPlace;
+        void main(){
+          vec4 p=modelMatrix*vec4(position.x,position.y-.06,position.z,1.);
+          vPlace=p.xz;
+          gl_Position=projectionMatrix*viewMatrix*p;
+        }`,
+      fragmentShader:`
+        varying vec2 vPlace;
+        uniform vec3 uHead;
+        uniform vec2 uGroundRange;
+        void main(){
+          if(length(vPlace-uHead.xz)>.39*uGroundRange.y-14.)discard;
+          gl_FragColor=vec4(1.);
+        }`
+    }))
+  }
+  // Share the buffers, but not the geometry: tiles dispose of every mesh.
+  const shared=new T.BufferGeometry()
+  shared.setAttribute('position',geometry.attributes.position)
+  shared.setIndex(geometry.index)
+  const mesh=new T.Mesh(shared,depthOnly.get(mat))
+  mesh.name='Nordstadt cutting depth'
+  mesh.renderOrder=-3
+  return mesh
+}
+
 export function drape(batch,grid,mat,root){
   const tex=covers(batch)
   const n=97,indices=[],vertices=new Float32Array(n*n*3)
@@ -154,6 +195,7 @@ export function drape(batch,grid,mat,root){
   shapeRoadBed(geometry,mat,root.position,batch.bed)
   const mesh=new T.Mesh(geometry,mat)
   root.add(mesh)
+  if((ix=== -9||ix=== -8)&&iz>=-22&&iz<=-10)root.add(nearDepth(geometry,mat))
   geometry.addEventListener('dispose',()=>{
     if(mat.uniforms.uCover.value===tex)mat.uniforms.uCover.value=null
     tex.dispose()

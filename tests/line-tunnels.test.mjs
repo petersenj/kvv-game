@@ -57,7 +57,7 @@ test('The Wörth paths clear the roof and the open cutting without moving their 
 test('Both mouths, approaches and the mapped underground tracks are aligned',()=>{
   assert.equal(tunnels.filter(t=>t.name).length,19)
   assert.equal(tunnels.filter(t=>t.ref==='4240').length,10)
-  assert.deepEqual(tunnels.filter(t=>t.underpass).map(label),['Ubstadt','Weinweg','Wörth'])
+  assert.deepEqual(tunnels.filter(t=>t.underpass).map(label),['Franz-Lust-Straße','Ubstadt','Weinweg','Wörth'])
   const ways=tunnels.flatMap(t=>t.ways)
   assert.equal(new Set(ways).size,ways.length)
   for(const tube of tunnels){
