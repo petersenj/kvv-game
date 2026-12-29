@@ -4,7 +4,7 @@ import { tunnelGrade } from '../tunnels/line-tunnels-grade.js'
 import { shapeRoadBed } from '../roads/road-bed.js'
 import { roadTunnelCut } from '../roads/road-tunnels-cut.js'
 import { reliefTile } from './relief.js'
-import { carveCutting } from '../tunnels/nordstadt-cutting.js'
+import { carveCutting,coverDeck,hasCutting } from '../tunnels/walled-cuttings.js'
 import { elevationNear,weinwegUnderpass } from '../../track/gradients.js'
 
 // A long triangle in the OSM map can span an entire valley. Rasterise
@@ -72,7 +72,7 @@ for(const tube of tunnels)for(let i=1;i<tube.frames.length;i++){
 // Carve the open approaches without changing the independent road survey.
 const approachTiles=new WeakMap()
 function approachGrid(grid,ix,iz){
-  if(grid&&ix=== -9&&iz>=-12&&iz<=-10){
+  if(grid&&hasCutting(ix,iz)){
     if(!approachTiles.has(grid))approachTiles.set(grid,carveCutting(grid,ix,iz))
     return approachTiles.get(grid)
   }
@@ -157,7 +157,7 @@ function nearDepth(geometry,mat){
   shared.setAttribute('position',geometry.attributes.position)
   shared.setIndex(geometry.index)
   const mesh=new T.Mesh(shared,depthOnly.get(mat))
-  mesh.name='Nordstadt cutting depth'
+  mesh.name='Cutting depth'
   mesh.renderOrder=-3
   return mesh
 }
@@ -168,6 +168,7 @@ export function drape(batch,grid,mat,root){
   // Share the slope on both sides of each 192 m border. A central
   // difference covers 4 m horizontally, one grid unit equals 5 cm.
   const ix=root.position.x/192,iz=root.position.z/192
+  coverDeck(tex.image.data,edge,ix,iz)
   grid=approachGrid(grid,ix,iz)
   const west=approachGrid(reliefTile(ix-1,iz),ix-1,iz),east=approachGrid(reliefTile(ix+1,iz),ix+1,iz)
   const north=approachGrid(reliefTile(ix,iz-1),ix,iz-1),south=approachGrid(reliefTile(ix,iz+1),ix,iz+1)
@@ -195,7 +196,7 @@ export function drape(batch,grid,mat,root){
   shapeRoadBed(geometry,mat,root.position,batch.bed)
   const mesh=new T.Mesh(geometry,mat)
   root.add(mesh)
-  if((ix=== -9||ix=== -8)&&iz>=-22&&iz<=-10)root.add(nearDepth(geometry,mat))
+  if(hasCutting(ix,iz)||(ix=== -9||ix=== -8)&&iz>=-22&&iz<=-10)root.add(nearDepth(geometry,mat))
   geometry.addEventListener('dispose',()=>{
     if(mat.uniforms.uCover.value===tex)mat.uniforms.uCover.value=null
     tex.dispose()

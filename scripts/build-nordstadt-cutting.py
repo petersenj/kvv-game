@@ -55,7 +55,7 @@ def packed(data):
 
 class Rails:
     """Decoded samples of gradients-data.json, with their coordinates."""
-    def __init__(self):
+    def __init__(self,box=None):
         self.data=orjson.loads((SRC/'gradients-data.json').read_bytes())
         self.lines,self.flags,_=railways()
         self.spans=np.frombuffer(unpack(self.data['spans']),'<u2').astype(int)
@@ -68,7 +68,7 @@ class Rails:
         base=np.repeat(total[self.start]-diff[self.start],self.spans+1)
         self.cm=total-base
         # A generous box around the two running lines and their crossovers.
-        box=sh.Polygon([(-1690,SOUTH+3),(-1650,SOUTH+3),(-1484,NORTH-8),(-1524,NORTH-8)])
+        box=box or sh.Polygon([(-1690,SOUTH+3),(-1650,SOUTH+3),(-1484,NORTH-8),(-1524,NORTH-8)])
         self.used=[i for i,g in enumerate(self.lines) if box.covers(g)]
 
     def points(self,i):
@@ -85,6 +85,8 @@ class Rails:
 
 class Cutting:
     """Heights along the line. Every curve is a function of the northing."""
+    tiles=(range(-1840//TILE,-1330//TILE+1),range(NORTH//TILE,int(PORTALS[0])//TILE+1))
+
     def __init__(self,raster,rails):
         self.raster=raster
         self.z=np.arange(NORTH-60,SOUTH+61,2.)
@@ -266,8 +268,8 @@ def patch_ground(cut,decks,module):
         radii.append(np.full(len(d),r))
     upper=module.Field(np.concatenate(xy),np.concatenate(heights),np.concatenate(radii))
     count=0
-    for ix in range(-1840//TILE,-1330//TILE+1):
-        for iz in range(NORTH//TILE,int(PORTALS[0])//TILE+1):
+    for ix in cut.tiles[0]:
+        for iz in cut.tiles[1]:
             x,z=np.meshgrid(ix*TILE+np.arange(97.)*2,iz*TILE+np.arange(97.)*2)
             w=cut.region(x,z)
             if not w.any():continue

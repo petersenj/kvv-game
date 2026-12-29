@@ -8,7 +8,7 @@ above them. Actual bridges get a vertical separation from crossing rails.
 Measurements are metres above the DHHN reference. For rendering, the datum
 is the central Karlsruhe tramway. This is a simulation, not a survey plan.
 Trams near the centre are held at the datum. Run build-nordstadt-cutting.py
-after build-ground.py to restore the cutting at Knielinger Allee.
+and build-neureut-underpass.py after build-ground.py to restore the cuttings.
 """
 from pathlib import Path
 import argparse

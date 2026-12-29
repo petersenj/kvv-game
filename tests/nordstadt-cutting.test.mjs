@@ -6,7 +6,7 @@ import { Simulation,Track,lines,route } from '../src/simulation/simulation.js'
 import { reliefDrop,reliefTile,roadDrop } from '../src/world/terrain/relief.js'
 import { tunnels } from '../src/world/tunnels/line-tunnels-path.js'
 import { tunnelGrade } from '../src/world/tunnels/line-tunnels-grade.js'
-import { carveCutting,lowBridgeAt } from '../src/world/tunnels/nordstadt-cutting.js'
+import { carveCutting,lowBridgeAt } from '../src/world/tunnels/walled-cuttings.js'
 
 const s1=route(lines.findIndex(l=>l.id==='S1'),false),track=new Track(s1)
 const stop=s1.stops.find(q=>q.name==='Knielinger Allee').pos

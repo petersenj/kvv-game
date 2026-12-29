@@ -5,7 +5,7 @@ import groundSurvey from '../../data/ground-data.json' with {type:'json'}
 import { getRailGraph,railTileSize } from '../../network/sidetracks-graph.js'
 import { railElevation,elevationNear } from '../../track/gradients.js'
 import { reliefDrop } from '../terrain/relief.js'
-import { lowBridgeAt } from '../tunnels/nordstadt-cutting.js'
+import { lowBridgeAt } from '../tunnels/walled-cuttings.js'
 import { applyStreetGrade } from '../../track/street-grades.js'
 
 const tile=192
