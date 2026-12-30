@@ -229,5 +229,5 @@ export function cuttingWalls(root,tube,mat){
     b.quad(top(f,w,.036),top(q,w,.036),top(q,-w,.036),top(f,-w,.036),0x9b9d96,S.concrete)
   }
   b.mesh(mat.main,root).name='Cutting walls'
-  graffiti(root,tube.underpass,runs,mat)
+  graffiti(root,tube,runs,mat)
 }

@@ -108,6 +108,7 @@ export function lining(tube,mat,root,point){
     uniforms:{...mat.uniforms,stone:{value:new T.Vector3(...stone)},
       span:{value:tube.length},modern:{value:+modern},lit:{value:tube.underpass?0:1}}})
   const mesh=shell.mesh(material,root)
+  mesh.name='Lining'
   mesh.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   mesh.geometry.setAttribute('boreHeight',new T.Float32BufferAttribute(height,1))
 }

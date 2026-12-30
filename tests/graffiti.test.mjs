@@ -16,7 +16,7 @@ function drawing(words){
   return {createElement:()=>({getContext:()=>context})}
 }
 
-test('Each tram underpass has its own graffiti flat on the ramp walls, readable from the tracks',()=>{
+test('Each tram underpass has its own graffiti flat on the ramp and tunnel walls, readable from the tracks',()=>{
   const main=new MeshBasicMaterial({side:DoubleSide}),seen=new Set()
   const mat={main,uniforms:{},mural:map=>new MeshBasicMaterial({map,side:DoubleSide})}
   const before=globalThis.document
@@ -29,7 +29,7 @@ test('Each tram underpass has its own graffiti flat on the ramp walls, readable 
       assert(words.length>10&&!seen.has(words.join('')),site)
       seen.add(words.join(''))
       const paint=root.getObjectByName('Graffiti')
-      const walls=root.getObjectByName(site==='Weinweg'?'Weinweg ramp walls':'Cutting walls')
+      const walls=[root.getObjectByName(site==='Weinweg'?'Weinweg ramp walls':'Cutting walls'),root.getObjectByName('Lining')]
       const p=paint.geometry.attributes.position,uv=paint.geometry.attributes.uv
       const pieces=new Set(),at=i=>new Vector3().fromBufferAttribute(p,i).applyMatrix4(root.matrixWorld)
       for(let i=0;i<p.count;i+=4){
@@ -39,15 +39,15 @@ test('Each tram underpass has its own graffiti flat on the ramp walls, readable 
         const right=b.clone().sub(a).multiplyScalar(Math.sign(uv.getX(i+1)-uv.getX(i))).normalize()
         const ahead=new Vector3(0,1,0).cross(right).normalize()
         const ray=new Raycaster(middle.clone().addScaledVector(ahead,-2),ahead)
-        const wall=ray.intersectObject(walls)[0],[hit]=ray.intersectObject(paint)
+        const wall=ray.intersectObjects(walls)[0],[hit]=ray.intersectObject(paint)
         assert(wall&&hit&&hit.distance<wall.distance&&wall.distance-hit.distance<.06,`${site} ${i}`)
         for(const q of [a,b,c,d]){
           const edge=new Raycaster(q.clone().lerp(middle,.02).addScaledVector(ahead,-1),ahead)
-          assert(edge.intersectObject(walls).length,`${site}: paint above the wall`)
+          assert(edge.intersectObjects(walls).length,`${site}: paint above the wall`)
         }
-        pieces.add(Math.floor((uv.getX(i)+uv.getX(i+1)))+'/'+Math.floor((uv.getY(i)+uv.getY(i+2))*2))
+        pieces.add(Math.floor((uv.getX(i)+uv.getX(i+1)))+'/'+Math.floor((uv.getY(i)+uv.getY(i+2))*3))
       }
-      assert.equal(pieces.size,8,site)
+      assert.equal(pieces.size,12,site)
     }
   }finally{
     if(before===undefined)delete globalThis.document

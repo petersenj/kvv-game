@@ -86,7 +86,7 @@ function weinwegWalls(root,tube,mat){
   }
   const mesh=b.mesh(mat.main,root)
   mesh.name='Weinweg ramp walls'
-  graffiti(root,tube.underpass,runs,mat)
+  graffiti(root,tube,runs,mat)
 }
 
 function approach(tube,p,last,root,mat,reach){
