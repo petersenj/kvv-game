@@ -708,7 +708,6 @@ export function createMaterials() {
     const material=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,
       uniforms:{...uniforms,uMural:{value:map}},defines:{MURAL:1},
       transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
-    material.addEventListener('dispose',()=>map.dispose())
     return material
   }
   const materials={main,tunnel,tunnelMotion,glazing,uniforms,flare,shadow,mural,doorLight,passengerCar:null,
