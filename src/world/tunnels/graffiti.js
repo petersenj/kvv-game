@@ -9,21 +9,53 @@ const W=1024,H=256,columns=2,lines=6,step=2,outside=8
 export const sheets={
   // Oststadt: Schloss Gottesaue, the clubs and studios in the old
   // Schlachthof, the university, and the tram depot on Tullastraße.
-  Weinweg:{seed:417,ink:'#1c1b3a',
-    pieces:[['Fächerstadt',['#ffe14a','#ff7a2f','#e4002c']],['trams'],['GOTTESAUE',['#ffe3f1','#ff6fa8','#8e2f8f']],['palace'],
-      ['OSTSTADT',['#ffb02e','#ff5a36','#c2185b']],['houses'],['SCHLACHTHOF',['#d9ff5b','#22c58b','#0a6c8f']],['music'],
-      ['TULLA',['#bff4ff','#2ea8ff','#2440c8']],['bikes'],['CAMPUS',['#d2ffb8','#1fc7a0','#14746f']],['science']]},
+  Weinweg:{
+    seed:417,ink:'#1c1b3a',
+    pieces:[
+      ['Fächerstadt',['#ffe14a','#ff7a2f','#e4002c']],
+      ['trams'],
+      ['GOTTESAUE',['#ffe3f1','#ff6fa8','#8e2f8f']],
+      ['palace'],
+      ['OSTSTADT',['#ffb02e','#ff5a36','#c2185b']],
+      ['houses'],
+      ['ALTER SCHLACHTHOF',['#d9ff5b','#22c58b','#0a6c8f']],
+      ['music'],
+      ['TULLA',['#bff4ff','#2ea8ff','#2440c8']],
+      ['bikes'],
+      ['CAMPUS',['#d2ffb8','#1fc7a0','#14746f']],
+      ['science']
+    ]},
   // Nordweststadt: the Alter Flugplatz, once an airfield and now a nature
   // reserve with sandy grassland, skylarks and grazing donkeys.
-  'Franz-Lust-Straße':{seed:932,ink:'#0c1a3f',
-    pieces:[['NORDWEST',['#7dfcff','#22a7ff','#2456d6']],['biplanes'],['ALTER FLUGPLATZ',['#fff36b','#ff9d2e','#ff3d5a']],['airship'],
-      ['Nordstadt',['#ffc1e3','#ff4fa3','#8e2bff']],['runway'],['larks'],
-      ['AIRBASE',['#fffbe0','#ffd000','#ff7b00']],['donkeys'],['gliders']]},
+  'Franz-Lust-Straße':{
+    seed:932,ink:'#0c1a3f',
+    pieces:[
+      ['NORDWESTSTADT',['#7dfcff','#22a7ff','#2456d6']],
+      ['biplanes'],
+      ['airship'],
+      ['187',['#ffc1e3','#ff4fa3','#8e2bff']],
+      ['runway'],
+      ['larks'],
+      ['ALTER FLUGPLATZ',['#fff36b','#ff9d2e','#ff3d5a']],
+      ['donkeys'],
+      ['gliders'],
+      ['185',['#ffc1e3','#8e2bff','#ff4fa3']],
+    ]},
   // Eggenstein: the Rhine meadows with their birds and flowers.
-  'Linkenheimer Landstraße':{seed:271,ink:'#0d3b3f',
-    pieces:[['Eggenstein',['#fff07a','#ffb300','#ff5b2e']],['fish'],['NEUREUT',['#a4ffde','#13c2b3','#1565c0']],['sunflowers'],
-      ['RHEIN',['#c9f4ff','#35b6ff','#2541c9']],['heron'],['HARDT',['#e4ff70','#58c93b','#0d7d4f']],['waves'],
-      ['EGG-LEO',['#f1ff8a','#7ed957','#00a676']],['dragonflies']]}
+  'Linkenheimer Landstraße':{
+    seed:271,ink:'#0d3b3f',
+    pieces:[
+      ['Eggenstein',['#fff07a','#ffb300','#ff5b2e']],
+      ['fish'],
+      ['NEUREUT',['#a4ffde','#13c2b3','#1565c0']],
+      ['sunflowers'],
+      ['RHEIN',['#c9f4ff','#35b6ff','#2541c9']],
+      ['heron'],
+      ['HARDT',['#e4ff70','#58c93b','#0d7d4f']],
+      ['waves'],
+      ['EGG-LEO',['#f1ff8a','#7ed957','#00a676']],
+      ['dragonflies']
+    ]}
 }
 
 function blob(g,x,y,r,fill,ink,width=7){
