@@ -206,6 +206,20 @@ void main(){
   vec4 paint=texture2D(uMural,vMural);
   if(paint.a<.012)discard;
   base=1.32*paint.rgb/paint.a;
+  // Age the paint on the wall itself. Red holds the wear of the piece: it
+  // flakes off the grain, runs down with the rain, fades and gathers dirt.
+  float age=vT.r;
+  vec2 wall=vec2(abs(n.x)>.7?p.z:p.x,p.y);
+  float patches=texture2D(uNoise,wall*.0067).r*.6+texture2D(uNoise,wall*.017).g*.4;
+  float flakes=texture2D(uNoise,wall*.052).b*.5+texture2D(uNoise,wall*.16).r*.5;
+  float rain=texture2D(uNoise,vec2(wall.x*.031,wall.y*.0011)).g;
+  float hold=patches*.46+flakes*.34+rain*.2;
+  float loss=mix(.17,.5,age);
+  paint.a*=smoothstep(loss-.03,loss+.045+.09*age,hold)*(1.-.4*age*age);
+  if(paint.a<.012)discard;
+  float grey=dot(base,vec3(.3,.55,.15));
+  base=mix(base,vec3(grey*.75+.2),age*.5);
+  base*=1.-(.12+.22*age)*smoothstep(.45,.75,rain)-.1*age*(patches-.5);
   #endif
   float distanceToEye=length(vEye);
   vec3 rel=vWorld-uHead;

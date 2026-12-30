@@ -1,6 +1,7 @@
 import { Float32BufferAttribute,NoColorSpace } from 'three'
 import { Batch,S,canvas,random } from '../../rendering/geometry.js'
 import { tunnelGrade } from './line-tunnels-grade.js'
+import { arrow,styles,writing } from './graffiti-letters.js'
 
 // Invented pieces in the tram underpasses. Every site has a sheet of its own
 // with eight pieces for the ramp walls and up to four for the bore, each four
@@ -98,40 +99,81 @@ function drips(g,r,colour,count=7){
   }
 }
 
-function lettering(g,r,text,[light,middle,dark],ink){
+function trace(g,rings){
+  g.beginPath()
+  for(const ring of rings){
+    for(const [i,p]of ring.entries())i?g.lineTo(...p):g.moveTo(...p)
+    g.closePath()
+  }
+}
+function lettering(g,r,text,[light,middle,dark],ink,index){
   cloud(g,r,[dark,middle,light],ink)
   drips(g,r,middle)
-  const size=196,font=`900 ${size}px Inter, "Arial Black", sans-serif`
-  g.font=font;g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round'
-  const letters=[...text],widths=letters.map(c=>g.measureText(c).width*.9)
-  const total=widths.reduce((a,b)=>a+b),fit=Math.min(1.25,850/total)
-  // Letters such as g need room below the line, umlauts above it.
-  const deep=/[gjpqy]/.test(text),line=deep?174:200,tall=deep||/[ÄÖÜ]/.test(text)?.84:1
-  let x=W/2-total*fit/2
-  const poses=letters.map((c,i)=>{
-    const p={c,x:x+widths[i]*fit/2,y:line+(i%2?7:-7),turn:(r()-.5)*.2,stretch:(.98+r()*.12)*tall}
-    x+=widths[i]*fit
-    return p
-  })
-  const each=draw=>{
-    for(const p of poses){
-      g.save();g.translate(p.x,p.y);g.rotate(p.turn);g.scale(fit,p.stretch)
-      draw(p.c);g.restore()
-    }
+  g.lineJoin='round';g.lineCap='round'
+  // The last word is the large one. Others stand above it.
+  const words=text.split(' '),main=words.pop(),style=styles[(index/2|0)%styles.length]
+  const dots=/[ÄÖÜäöü]/.test(main)?26:0,top=words.length?92:46+dots
+  const box={x:84,y:top,w:words.length?856:830,h:(words.length?206:198)-top}
+  const letters=writing(main,box,r,style)
+  const over=words.length?writing(words.join('-'),{x:120,y:26,w:420,h:52},r,'wedge',.86):[]
+  const flourish=[index%4?arrow([[880,214],[640,232],[400,224],[190,234]],15):
+    arrow([[900,170],[956,150],[950,96],[966,52]],17)]
+  const all=[...letters,...over].map(l=>l.strokes.map(q=>q.ring))
+  // Block shadow and thick outline behind everything.
+  for(let d=14;d>=0;d-=2){
+    g.save();g.translate(-d*.8,d*.8);g.strokeStyle=g.fillStyle=ink
+    for(const [rings,width]of [...all.map(q=>[q,20]),[flourish,12]]){trace(g,rings);g.lineWidth=width;g.stroke();g.fill()}
+    g.restore()
   }
-  // Block shadow, thick outline, colour fade and highlights.
-  for(let d=14;d>=0;d-=2)each(c=>{
-    g.lineWidth=22;g.strokeStyle=ink;g.strokeText(c,-d*.8,d)
-  })
-  each(c=>{g.lineWidth=13;g.strokeStyle='#fffdf2';g.strokeText(c,0,0)})
-  each(c=>{
-    const fade=g.createLinearGradient(0,-145,0,0)
+  trace(g,flourish);g.fillStyle=light;g.fill()
+  for(const rings of all){trace(g,rings);g.lineWidth=12;g.strokeStyle='#fffdf2';g.stroke()}
+  for(const [group,y,h]of [[letters,box.y,box.h],[over,24,56]])for(const {strokes,weight}of group){
+    const rings=strokes.map(q=>q.ring),fade=g.createLinearGradient(0,y-8,0,y+h+8)
     fade.addColorStop(.05,light);fade.addColorStop(.5,middle);fade.addColorStop(1,dark)
-    // Glyph contours overlap, so the outline has to go beneath the fill.
-    g.lineWidth=5;g.strokeStyle=ink;g.fillStyle=fade
-    g.strokeText(c,0,0);g.fillText(c,0,0)
-  })
-  for(const p of poses)star(g,p.x-24*fit+r()*20,p.y-122*tall+r()*22,9+r()*8,'#ffffff')
+    trace(g,rings);g.lineWidth=7;g.strokeStyle=ink;g.stroke()
+    g.save();trace(g,rings);g.fillStyle=fade;g.fill();g.clip()
+    pattern(g,r,rings,y,h,index/2|0,light,dark)
+    // Light catches the upper left of every stroke.
+    g.strokeStyle='#ffffff';g.globalAlpha=.85;g.lineWidth=Math.max(2,weight*.1)
+    for(const {path}of strokes){
+      const from=Math.round(path.length*.1),line=path.slice(from,Math.max(from+3,Math.round(path.length*.46)))
+      g.beginPath()
+      for(const [i,[px,py]]of line.entries())g[i?'lineTo':'moveTo'](px-weight*.24,py-weight*.2)
+      g.stroke()
+    }
+    g.restore()
+  }
+  for(let i=0;i<4;i++)star(g,130+i*230+r()*90,40+dots+r()*30,9+r()*9,'#ffffff')
+}
+// Decoration inside the letters: bubbles, slanting bars or a jagged edge.
+function pattern(g,r,rings,y,h,kind,light,dark){
+  const xs=rings.flat().map(p=>p[0]),a=Math.min(...xs),b=Math.max(...xs)
+  g.globalAlpha=.5
+  if(kind%3===0)for(let i=0;i<9;i++)blob(g,a+r()*(b-a),y+h*(.5+r()*.55),h*(.02+r()*.05),i%3?light:dark)
+  else if(kind%3===1){
+    g.strokeStyle=dark;g.lineWidth=h*.035
+    for(let k=0;k<9;k++){const v=y+h*(.48+k*.075);g.beginPath();g.moveTo(a-9,v+h*.12);g.lineTo(b+9,v-h*.1);g.stroke()}
+  }else{
+    const edge=[[a-9,y+h*1.2]]
+    for(let i=0;i<=8;i++)edge.push([a-9+(b-a+18)*i/8,y+h*(i%2?.55:.74)])
+    shape(g,[...edge,[b+9,y+h*1.2]],dark)
+  }
+  g.globalAlpha=1
+}
+// Others have left a quick marker tag on the oldest pieces.
+function tag(g,r,text){
+  const x=120+r()*560,letters=writing(text,{x,y:120+r()*40,w:210,h:62},r,'wave')
+  g.lineJoin=g.lineCap='round';g.lineWidth=7;g.strokeStyle=r()<.5?'#f4f1e6':'#15161c'
+  for(const {strokes}of letters)for(const {path}of strokes){
+    g.beginPath();for(const [i,p]of path.entries())g[i?'lineTo':'moveTo'](...p);g.stroke()
+  }
+  g.beginPath();g.moveTo(x-10,216);g.quadraticCurveTo(x+110,188,x+236,206);g.stroke()
+}
+
+// From fresh paint to nearly washed off, spread evenly over a site.
+export function wear(site,index){
+  const {seed,pieces}=sheets[site],n=pieces.length
+  return .12+.8*((index*7+seed)%n)/(n-1)
 }
 
 function leaf(g,x,y,r,turn,fill,ink){
@@ -496,8 +538,9 @@ function sheet(site){
       g.translate(i%columns*W,Math.floor(i/columns)*H)
       // Leave a clear margin between neighbouring pieces in the mipmaps.
       g.beginPath();g.rect(6,6,W-12,H-12);g.clip()
-      if(colours)lettering(g,r,name,colours,ink)
+      if(colours)lettering(g,r,name,colours,ink,i)
       else motifs[name](g,r,ink)
+      if(wear(site,i)>.68)tag(g,r,i%4<2?'KA':'0721')
       g.restore()
     }
   })
@@ -569,7 +612,9 @@ export function graffiti(root,tube,ramps,mat){
       uv.push((column+t)/columns,1-(line+1-y)/lines)
       return [q.x,q.rail+foot+y*height,q.z]
     }
-    for(let k=0;k<segments;k++)b.quad(point(k,0),point(k+1,0),point(k+1,1),point(k,1),0xffffff,S.cast)
+    // The material reads the wear of a piece from the vertex colour.
+    const age=[wear(site,index),0,0]
+    for(let k=0;k<segments;k++)b.quad(point(k,0),point(k+1,0),point(k+1,1),point(k,1),age,S.cast)
   }
   if(!b.p.length)return
   const mesh=b.mesh(mat.mural(sheet(site)),root)

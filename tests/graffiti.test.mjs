@@ -2,15 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DoubleSide,MeshBasicMaterial,Raycaster,Vector3 } from 'three'
 import { tunnels } from '../src/world/tunnels/line-tunnels-path.js'
-import { sheets } from '../src/world/tunnels/graffiti.js'
+import { sheets,wear } from '../src/world/tunnels/graffiti.js'
 import { lineTunnelModel } from '../src/world/tunnels/line-tunnels-model.js'
 
-// Record the lettering without painting anything.
-function drawing(words){
+// Accept all drawing calls without painting anything.
+function drawing(){
   const context=new Proxy({},{
     get:(o,k)=>k in o?o[k]:(...args)=>{
-      if(k==='fillText')words.push(args[0])
-      return k==='measureText'?{width:120}:{addColorStop(){}}
+      for(const v of args.flat())assert(typeof v!=='number'||Number.isFinite(v),String(k))
+      return {addColorStop(){}}
     },
     set:(o,k,v)=>{o[k]=v;return true}
   })
@@ -23,12 +23,13 @@ test('Each tram underpass has its own graffiti flat on the ramp and tunnel walls
   const before=globalThis.document
   try{
     for(const site of ['Weinweg','Franz-Lust-Straße','Linkenheimer Landstraße']){
-      const words=[]
-      globalThis.document=drawing(words)
+      const names=sheets[site].pieces.map(p=>p[0])
+      globalThis.document=drawing()
       const tube=tunnels.find(t=>t.underpass===site),root=lineTunnelModel(tube,mat)
       root.updateMatrixWorld(true)
-      assert(words.length>10&&!seen.has(words.join('')),site)
-      seen.add(words.join(''))
+      for(const name of names){assert(!seen.has(name),name);seen.add(name)}
+      const ages=names.map((_,i)=>wear(site,i))
+      assert(new Set(ages).size>=names.length/2&&Math.min(...ages)<.2&&Math.max(...ages)>.85,site)
       const paint=root.getObjectByName('Graffiti')
       const walls=[root.getObjectByName(site==='Weinweg'?'Weinweg ramp walls':'Cutting walls'),root.getObjectByName('Lining')]
       const p=paint.geometry.attributes.position,uv=paint.geometry.attributes.uv
