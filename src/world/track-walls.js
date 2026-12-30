@@ -1,5 +1,7 @@
 import { Group } from 'three'
 import { walls } from './track-walls-data.js'
+import { wallGraffiti } from './track-walls-graffiti.js'
+import { decorate } from './tunnels/graffiti.js'
 import { Batch,S,dispose,tint } from '../rendering/geometry.js'
 import { elevationNear } from '../track/gradients.js'
 
@@ -107,9 +109,11 @@ export function trackWallModel(mat){
   group.name='Track walls'
   group.position.set(x,0,z)
   const local=q=>({...q,x:q.x-x,z:q.z-z})
-  for(const wall of trackWalls)build(b,panes,{...wall,runs:wall.runs.map(rows=>rows.map(local))})
+  const drawn=trackWalls.map(wall=>({...wall,runs:wall.runs.map(rows=>rows.map(local))}))
+  for(const wall of drawn)build(b,panes,wall)
   b.mesh(mat.main,group)
   panes.mesh(mat.glazing,group)
+  wallGraffiti(group,drawn,[x,z],mat)
   return group
 }
 
@@ -122,7 +126,11 @@ export function buildTrackWalls(mat,scene){
   return {update(sim){
     const f=sim.track.frame(sim.s)
     const [u,v]=[f.x,f.z].map((p,i)=>Math.max(box[i][0]-p,p-box[i][1],0)),distance=Math.hypot(u,v)
-    if(!model&&distance<600)scene.add(model=trackWallModel(mat))
-    else if(model&&distance>680){dispose(model,mat.shared);model=null}
+    if(model)decorate(model,3)
+    if(!model&&distance<600){
+      scene.add(model=trackWallModel(mat))
+      // A trip can also begin close by, where the walls are in view.
+      if(distance<300)decorate(model,Infinity)
+    }else if(model&&distance>680){dispose(model,mat.shared);model=null}
   }}
 }
