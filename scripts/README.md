@@ -94,6 +94,8 @@ Das aktive [OSM-Gleis 1230923510](https://www.openstreetmap.org/way/1230923510/h
 
 Zwischen Hagsfeld Jenaer Straße und Hagsfeld Bahnhof stehen Mauern und Schallschutzwände zwischen der Straßenbahn und der Rheintalbahn. [build-roads.py](build-roads.py) lässt Mauern neben Gleisen weg. [build-track-walls.py](build-track-walls.py) übernimmt sie aus einer Overpass-Abfrage in `src/data/track-walls.json`. Wo in OSM die Höhe fehlt, nimmt das Spiel 2,5 m an.
 
+Eine zweite Reihe (`row: railway`) steht auf der Ostseite der Rheintalbahn, von der Bruchsaler Straße bis zur Unterführung der Beuthener Straße. Das Skript schließt Lücken in dieser Reihe parallel zum Gleis. Die Nummer solcher Abschnitte endet auf `+`. Das Spiel zeigt die Mauer weiß, verwittert und bewachsen, auch wenn in OSM eine andere Farbe steht.
+
 ### Wendeschleifen für Kurzläufer
 
 `node scripts/build-short-loops.mjs` erzeugt `src/data/short-loops.json` aus dem aufbereiteten OSM-Gleisnetz und den Strecken in `src/data/rail-data.json`. Die Vorzeichen der Gleisnummern im Skript geben die Fahrtrichtung im Graphen an. Nach einem neuen Import von `sidetracks-data.json` können sich die Nummern ändern. Prüfe dann die Fahrwege und Haltepunkte. Der Import prüft die Weichenverbindungen und die Lage der Bahnsteige. Mit `node --test tests/short-loops.test.mjs` prüfst du die Fahrt durch die Schleifen.

@@ -2,8 +2,9 @@ import { Group } from 'three'
 import { walls } from './track-walls-data.js'
 import { Batch,S,dispose,tint } from '../rendering/geometry.js'
 import { elevationNear } from '../track/gradients.js'
+import { whiteWalls } from './track-walls-white.js'
 
-// Walls between the tramway and the Rhine valley railway in Hagsfeld, from
+// Walls along the tramway and the Rhine valley railway in Hagsfeld, from
 // scripts/build-track-walls.py. OSM gives no height for some of them. They
 // then get the height mapped on the others in this row.
 const usual=2.5,step=2,ground=-.2,half=.12
@@ -12,7 +13,8 @@ const looks={
   concrete:{colour:0xb3b4ad},
   stone:{colour:0x8b7a66,posts:true},
   metal:{colour:0x937a61,posts:true,ribs:true},
-  glass:{colour:0x8fa6a0,posts:true,glass:true}
+  glass:{colour:0x8fa6a0,posts:true,glass:true},
+  white:{colour:0xdedcd2}
 }
 
 // Cross sections up to two metres apart, with their normal and rail height.
@@ -43,13 +45,16 @@ function sections(points){
   return runs
 }
 
-export const trackWalls=walls.map(({id,wall,material,colour,height,points})=>{
-  const kind=material in looks?material:wall==='noise_barrier'?'metal':'concrete'
-  return {id,kind,...looks[kind],...colours[colour]&&{colour:colours[colour]},
+export const trackWalls=walls.map(({id,row,wall,material,colour,height,points})=>{
+  // The far side of the railway has a white wall, with panes in between.
+  const kind=row&&material!=='glass'?'white':material in looks?material:wall==='noise_barrier'?'metal':'concrete'
+  return {id,row,kind,...looks[kind],...colours[colour]&&{colour:colours[colour]},
     height:height??usual,runs:sections(points)}
 })
 
-function build(b,panes,{colour,posts,ribs,glass,height,runs}){
+function build(b,panes,{kind,colour,posts,ribs,glass,height,runs}){
+  // These have a model of their own.
+  if(kind==='white')return
   const top=ground+height
   for(const rows of runs){
     const at=(q,u,y)=>[q.x+u*q.nx,q.rail+y,q.z+u*q.nz]
@@ -104,6 +109,7 @@ function build(b,panes,{colour,posts,ribs,glass,height,runs}){
 export function trackWallModel(mat){
   const group=new Group(),b=new Batch(),panes=new Batch()
   const {x,z}=trackWalls[0].runs[0][0]
+  whiteWalls(group,mat,trackWalls.filter(w=>w.kind==='white'),x,z)
   group.name='Track walls'
   group.position.set(x,0,z)
   const local=q=>({...q,x:q.x-x,z:q.z-z})

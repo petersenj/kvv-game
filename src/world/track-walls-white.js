@@ -1,0 +1,135 @@
+import { Details } from './scenery-atlas.js'
+import { Batch,S,mix,random,tint } from '../rendering/geometry.js'
+
+// The white wall between the Rhine valley railway and Bruchsaler Straße.
+// Sections run from south to north, so the railway is on the side -u.
+// The paint is brighter than the raw concrete that its surface is made for.
+const white=tint(0xfffdf4,1.4),moss=0x66704f,soot=0x79776b,capping=0xb9b9ae
+const ground=-.2,base=.3,half=.09,edge=.17
+// Upper edges of the painted bands, as a share of the height above the base.
+const bands=[0,.1,.24,.45,.7,.9,1]
+const color=c=>tint(c,1)
+const greens=[0x5d7a38,0x6d8a42,0x4e6c34,0x7b8f48]
+
+// Smooth noise between 0 and 1 for a position along the wall.
+const hash=n=>{
+  const v=Math.sin(n*127.1+31.7)*43758.5453
+  return v-Math.floor(v)
+}
+const noise=v=>{
+  const i=Math.floor(v),t=v-i,k=t*t*(3-2*t)
+  return hash(i)*(1-k)+hash(i+1)*k
+}
+const clamp=v=>Math.max(0,Math.min(1,v))
+
+// Moss creeps up from the ballast. Rain carries dirt down from the capping.
+function weathered(s,t){
+  const damp=clamp(1.15-t/(.12+.4*noise(s*.23)))
+  const streak=noise(s*1.7+400)**2*clamp(1.2-(1-t)/(.25+.75*noise(s*.31+90)))
+  const patch=.86+.14*noise(s*.4+3*t+700)
+  return mix(mix(tint(white,patch),color(soot),.5*streak),color(moss),.8*damp)
+}
+
+// How far the ivy covers the wall here: 0 on bare stretches, 1 up to the top.
+const growth=s=>clamp((noise(s*.045+50)*.65+noise(s*.21+9)*.35-.44)*3.6)
+
+function strip(b,rows,low,high,u,shade){
+  const n=b.p.length/3,k=bands.length
+  for(const [i,q]of rows.entries()){
+    for(const t of bands)b.vertex([q.x+u*q.nx,q.rail+low+t*(high-low),q.z+u*q.nz],shade(q.s,t),S.concrete)
+    if(i)for(let j=1;j<k;j++){
+      const a=n+(i-1)*k+j,c=n+i*k+j
+      b.idx.push(a-1,c-1,c,a-1,c,a)
+    }
+  }
+}
+
+function foliage(d,rows,top,rand){
+  const pick=()=>tint(greens[Math.floor(rand()*greens.length)],.82+rand()*.36)
+  const tile=()=>rand()<.55?'leaves':'oak'
+  // u is the offset from the wall at the lower and at the upper edge.
+  const spray=(q,r,low,high,u,v)=>{
+    const l=Math.hypot(q.nx,q.nz),x=q.nx/l,z=q.nz/l
+    const p=(w,y,o)=>[q.x+o*x-w*z,q.rail+y,q.z+o*z+w*x]
+    d.stamp(tile(),p(-r,low,u),p(r,low,u),p(r,high,v),p(-r,high,v),pick(),22,rand()<.5)
+  }
+  for(const q of rows){
+    const g=growth(q.s)
+    if(g>0){
+      const reach=ground+.5+g*(top-ground-.2)
+      // Overlapping sprays climb from the foot to the crest.
+      for(let y=ground-.15;y<reach-.4;y+=.62){
+        const h=.95+rand()*.75,r=.5+rand()*.45
+        spray(q,r,y,Math.min(y+h,top+.35),-.16-rand()*.2,-.13-rand()*.1)
+      }
+      if(g>.72){
+        const r=.6+rand()*.5
+        spray(q,r,top-.75-rand()*.5,top+.18+rand()*.3,-.3-rand()*.15,-.02)
+        spray(q,r,top-.3,top+.3+rand()*.4,.2,.05)
+      }
+    }
+    // Brambles and seedlings at the foot, also along the bare stretches.
+    if(rand()<.16+.3*g){
+      const h=.5+rand()*.75
+      spray(q,.4+rand()*.5,ground-.4,ground+h,-.3-rand()*.25,-.4-rand()*.35)
+    }
+  }
+}
+
+function whiteWall(b,d,{height,runs}){
+  const top=ground+height
+  let s=0
+  for(const run of runs){
+    // Columns half a metre apart carry the changing colours.
+    const rows=[]
+    for(const [i,q]of run.entries()){
+      const p=run[i-1]
+      if(!p){rows.push({...q,s});continue}
+      const length=Math.hypot(q.x-p.x,q.z-p.z),n=Math.max(1,Math.round(length/.5))
+      for(let k=1;k<=n;k++){
+        const t=k/n,row={s:s+length*t}
+        for(const key of ['x','z','nx','nz','rail'])row[key]=p[key]+(q[key]-p[key])*t
+        rows.push(row)
+      }
+      s+=length
+    }
+    const at=(q,u,y)=>[q.x+u*q.nx,q.rail+y,q.z+u*q.nz]
+    for(const u of [-half,half])strip(b,rows,base,top,u,weathered)
+    const slab=(u,low,high,shade)=>{
+      for(let i=1;i<run.length;i++){
+        const a=run[i-1],c=run[i],tone=shade(i)
+        for(const v of [-u,u])b.quad(at(a,v,low),at(c,v,low),at(c,v,high),at(a,v,high),tone,S.concrete)
+        b.quad(at(a,-u,high),at(c,-u,high),at(c,u,high),at(a,u,high),tone,S.concrete)
+        b.quad(at(a,-u,low),at(c,-u,low),at(c,u,low),at(a,u,low),tone,S.concrete)
+      }
+      for(const q of [run[0],run.at(-1)])
+        b.quad(at(q,-u,low),at(q,u,low),at(q,u,high),at(q,-u,high),shade(0),S.concrete)
+    }
+    slab(edge,-.7,base,i=>mix(color(0x8d8f84),color(moss),.5*hash(i+7)))
+    slab(edge,top,top+.1,i=>mix(color(capping),color(moss),.55*hash(i+71)))
+    // Pillars every four metres divide the wall into panels.
+    for(const [i,q]of run.entries()){
+      if(i%2&&i<run.length-1)continue
+      const l=Math.hypot(q.nx,q.nz),x=q.nx/l,z=q.nz/l
+      const p=(u,w,y)=>[q.x+u*x-w*z,q.rail+y,q.z+u*z+w*x]
+      const r=edge-.02,w=.16,tone=tint(white,.8+.14*hash(i+500))
+      const low=mix(tone,color(moss),.6)
+      for(const [a,c]of [[[-r,-w],[-r,w]],[[r,-w],[r,w]],[[-r,-w],[r,-w]],[[-r,w],[r,w]]]){
+        const n=b.p.length/3
+        for(const [y,t]of [[base,low],[base+.8,tone],[top,tone]])
+          for(const v of [a,c])b.vertex(p(...v,y),t,S.concrete)
+        for(const k of [n,n+2])b.idx.push(k,k+1,k+3,k,k+3,k+2)
+      }
+    }
+    foliage(d,rows.filter((_,i)=>i%2===0),top,random(1+Math.round(Math.abs(rows[0].z*100+rows[0].x))))
+  }
+}
+
+// The walls are built relative to the point x,z.
+export function whiteWalls(group,mat,walls,x,z){
+  const b=new Batch(),details=new Details()
+  const local=q=>({...q,x:q.x-x,z:q.z-z})
+  for(const wall of walls)whiteWall(b,details,{...wall,runs:wall.runs.map(rows=>rows.map(local))})
+  b.mesh(mat.main,group)
+  details.finish(mat,group)
+}
