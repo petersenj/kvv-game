@@ -72,7 +72,9 @@ function weinwegWalls(root,tube,mat){
         const row=section(.221,bottom,top),cap=section(.238,top,top+.055)
         if(previous){
           // Keep the winding consistent for both travel directions.
-          b.loft(dir>0?[previous.row,row]:[row,previous.row],0x8e9390,S.concrete)
+          // Flat faces keep the board marks upright.
+          const [p,q]=dir>0?[previous.row,row]:[row,previous.row]
+          for(let k=0;k<4;k++)b.quad(p[k],p[(k+1)%4],q[(k+1)%4],q[k],0x8e9390,S.cast)
           b.loft(dir>0?[previous.cap,cap]:[cap,previous.cap],0x6a7479,S.steel)
         }
         previous={row,cap}
