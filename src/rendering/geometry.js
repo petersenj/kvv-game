@@ -6,8 +6,9 @@ export const S = {
   matte:0, tile:1, wall:2, ceiling:3, steel:4, paint:5, glass:6, light:7, dark:8,
   tunnel:9, ballast:10, tactile:11, concrete:12, asphalt:13, bright:14, rubber:15, window:16,
   cab:17, lawn:18, body:19, reflection:20,
-  // 21–23 are reserved for lit windows, vegetation and fountain spray.
-  pavers:24
+  // 21–23 are reserved for lit windows, vegetation and fountain spray,
+  // 25–28 for the halls.
+  pavers:24, sett:29
 }
 const rgb = new Map()
 const color = c => {

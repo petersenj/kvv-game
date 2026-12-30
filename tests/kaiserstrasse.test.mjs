@@ -65,7 +65,7 @@ test('cars keep flowing on both tracks and never overlap the tram',()=>{
 test('the bus waits at Europaplatz (Sparkasse) clear of trams, cars and trees',()=>{
   const {track,stop}=approach(false),flow=new TrafficFlow()
   flow.update({track,s:stop.pos,v:0,time:0,travel:0})
-  const buses=flow.cars.filter(c=>c===flow.bus)
+  const buses=flow.cars.filter(c=>flow.buses.includes(c))
   assert.equal(buses.length,1)
   assert.equal(buses[0].spec.sign.join(' '),'73 NEUREUT- KIRCHFELD')
   // The lettering must fit the model's glyphs, and no other bus may carry it.
@@ -84,7 +84,7 @@ test('the bus waits at Europaplatz (Sparkasse) clear of trams, cars and trees',(
   for(const [x,z] of kaiserstrasseTrees)assert.ok(!inside(x,z,.35),`tree ${x} ${z}`)
   // Far away it is not drawn.
   flow.update({track,s:stop.pos+1500,v:0,time:1,travel:1500})
-  assert.ok(!flow.cars.includes(flow.bus))
+  assert.ok(!flow.cars.some(c=>flow.buses.includes(c)))
 })
 
 test('parked cars leave the carriageway free and the street meets the roads at its ends',()=>{

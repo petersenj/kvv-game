@@ -32,7 +32,10 @@ export const waldstadtPlatforms=Object.fromEntries(Object.keys(sites).map(id=>
 // pavement to low-floor trams. Use the old nominal 15 cm kerb in the
 // scene where an actual height is not tagged. Such estimates never go
 // into the dimensions returned to the station menu.
-const lowKerbs=new Set(['k16','k37','k40','k44','k522','k523','k524','k525','k602'])
+const lowKerbs=new Set(['k37','k40','k44','k522','k523','k524','k525','k602'])
+// Durlach Schlossplatz is almost level with the street. OSM gives no height.
+// A height tagged there takes precedence once it has been imported.
+const streetKerbs=new Set(['k17'])
 
 export function surveyedFace(stop,row,active){
   if(!stop.surface||!row)return row
@@ -40,6 +43,7 @@ export function surveyedFace(stop,row,active){
   const details=tramDimensions(stop,ref)
   if(!details){
     if(!row.cm&&lowKerbs.has(stop.id))return {...row,cm:15}
+    if(!row.cm&&streetKerbs.has(stop.id))return {...row,cm:5}
     return row
   }
   // The GTFS reference for a shared boarding edge can denote either

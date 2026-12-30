@@ -1,5 +1,5 @@
 // Place the cross-span wires between Ebertstraße and Kaiserplatz and between
-// Durlacher Tor and Poststraße on the
+// Durlacher Tor and Poststraße, and those of Pfinztalstraße in Durlach, on the
 // facades beside the track, and those from Kriegsstraße to Tullastraße on masts: node scripts/build-wall-anchors.mjs [--check]
 //
 // These streets have no mapped catenary masts. The wires
@@ -44,6 +44,7 @@ function addWalls(ix,iz){
 }
 for(let ix=-4;ix<=-1;ix++)for(let iz=-5;iz<=4;iz++)addWalls(ix,iz)
 for(let ix=2;ix<=8;ix++)for(let iz=-5;iz<=5;iz++)addWalls(ix,iz)
+for(let ix=25;ix<=30;ix++)for(let iz=1;iz<=3;iz++)addWalls(ix,iz)
 
 // Distance to the first wall at height h above the street.
 function wallAt(x,z,dx,dz,h){
@@ -69,11 +70,12 @@ function wallAt(x,z,dx,dz,h){
   }
   return {d:best,square}
 }
-function facade(x,z,dx,dz){
-  const first=wallAt(x,z,dx,dz,carrier+1)
+// up is the height of the rails above the city tramway. Anchors count from there.
+function facade(x,z,dx,dz,up=0){
+  const first=wallAt(x,z,dx,dz,carrier+1+up)
   if(first.d>reach||first.square<.5)return
   const height=Math.min(9,Math.max(6.9,carrier+.12*first.d))
-  const hit=wallAt(x,z,dx,dz,height),above=wallAt(x,z,dx,dz,height+.7)
+  const hit=wallAt(x,z,dx,dz,height+up),above=wallAt(x,z,dx,dz,height+.7+up)
   if(Math.abs(hit.d-first.d)>.3||Math.abs(above.d-first.d)>.3)return
   return {x:x+dx*hit.d,z:z+dz*hit.d,d:hit.d,h:height}
 }
@@ -104,38 +106,38 @@ function onPlatform(x,z){
   }))
 }
 // The nearest free place for a mast on an open side, clear of every rail.
-function mast(x,z,dx,dz,open){
+function mast(x,z,dx,dz,open,up=0){
   if(open)for(let d=5;d<=24;d+=.5){
     const u=x+dx*d,v=z+dz*d
     if(getRailGraph().nearby(u,v,2.6).length||onStreet(u,v)||onPlatform(u,v))continue
-    if(wallAt(x,z,dx,dz,3).d<d+1)return
+    if(wallAt(x,z,dx,dz,3+up).d<d+1)return
     return {x:u,z:v,d,h:carrier+1.3,mast:1}
   }
   for(let d=9;d<=14;d+=.5){
     const u=x+dx*d,v=z+dz*d
     if(getRailGraph().nearby(u,v,3.2).length)continue
-    if(wallAt(x,z,dx,dz,3).d<d+1)return
+    if(wallAt(x,z,dx,dz,3+up).d<d+1)return
     return {x:u,z:v,d,h:carrier+1.3,mast:1}
   }
 }
 
 // Supports are about 30 m apart and never over 46 m. On the wider streets in
 // the east the schematic masts may take over where neither side has a place.
-function hang(from,to,wide){
+function hang(from,to,wide,track,relief=false){
   const candidates=[]
   for(let s=from;s<=to;s++){
-    const f=track.frame(s),x=f.x-f.offset*f.c,z=f.z-f.offset*f.b
+    const f=track.frame(s),x=f.x-f.offset*f.c,z=f.z-f.offset*f.b,up=relief?track.height(s)-11.5:0
     // Try oblique wires only where the shortest one is not already clear.
     for(const skew of [0,4,-4,8,-8,12,-12,16,-16,20,-20,24,-24,28,-28,32,-32,36,-36]){
       if(skew&&candidates.at(-1)?.s===s&&candidates.at(-1).cost<=Math.abs(skew)*.35)break
       const t=skew*Math.PI/180,dx=f.c*Math.cos(t)-f.b*Math.sin(t),dz=f.b*Math.cos(t)+f.c*Math.sin(t)
-      let a=facade(x,z,-dx,-dz),b=facade(x,z,dx,dz)
+      let a=facade(x,z,-dx,-dz,up),b=facade(x,z,dx,dz,up)
       // Pillars of the bridge over Kronenplatz are not a facade.
       if(wide&&a?.d<8)a=null
       if(wide&&b?.d<8)b=null
       let cost=Math.abs(skew)*.35
-      if(!a){a=mast(x,z,-dx,-dz,wide);cost+=60}
-      if(!b){b=mast(x,z,dx,dz,wide);cost+=60}
+      if(!a){a=mast(x,z,-dx,-dz,wide,up);cost+=60}
+      if(!b){b=mast(x,z,dx,dz,wide,up);cost+=60}
       if(!a||!b||wide&&a.d+b.d>56)continue
       cost+=.35*Math.max(0,a.d+b.d-26)
       candidates.push({s,f,a,b,dx,dz,cost})
@@ -160,7 +162,15 @@ function hang(from,to,wide){
   if(!chain.length)throw Error('No chain of supports')
   return chain
 }
-const chains=[hang(stop('k91')+95,stop('k37w')+286,false),hang(stop('k3')+58,stop('k98')-68,true)]
+// Pfinztalstraße from Auer Straße to Hengstplatz. OSM has no catenary mast here
+// and the aerial photo shows none. Masts do stand on both roads beyond.
+const durlach=new Track(route(lines.findIndex(l=>l.id==='1'),true)),durlachAt=x=>{
+  let s=durlach.route.stops.find(s=>s.id==='k11').pos
+  while(durlach.frame(s).x<x)s++
+  return s
+}
+const chains=[hang(stop('k91')+95,stop('k37w')+286,false,track),hang(stop('k3')+58,stop('k98')-68,true,track),
+  hang(durlachAt(4925),durlachAt(5600),false,durlach,true)]
 const chain=chains.flat()
 
 const cm=v=>Math.round(v*100)

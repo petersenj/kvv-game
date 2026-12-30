@@ -4,6 +4,12 @@
 export const tramMainSignal=1024
 export const tramGroundBoard=2048
 export const tramGroundBoardPole=4096
+export const tramWallBoard=8192
+// Boards bolted to the house wall at Friedrichschule, towards Turmberg:
+// distance from the mapped track centre to the face of the wall in centimetres.
+export const wallBoards=new Map([[13723285687,426],[13723285686,469]])
+// Length of the bracket between the wall and the centre of the board.
+export const wallBracket=32
 export const tramStopBoards=[
   [3547526591,192256,-45481,-12773,480,0,'sh7','NF'],
   [3547526694,190600,-45968,-12757,480,0,'sh7','2S'],
@@ -107,7 +113,17 @@ export const tramStopBoards=[
   [6179799551,99620,-11990,15477,278,0,'sh7','2T'],
   [12695208457,92160,-12150,-16013,278,0,'sh7',''],
   [5211213680,215810,-1680,15577,278,0,'sh7','ST'],
-  [13343024434,208440,-1920,-15577,278,0,'sh7','ST']
+  [13343024434,208440,-1920,-15577,278,0,'sh7','ST'],
+  // Untermühlstraße to Turmberg. Unchanged OSM nodes of 30 December 2026.
+  [6635610378,419706,18908,18193,278,0,'sh7',''],
+  [11755390224,421228,19310,18146,278,0,'sh7','2S'],
+  [6635610379,414001,17107,-13189,278,0,'sh7',''],
+  [6635610382,412430,16689,-13118,278,0,'sh7','2S'],
+  [11286263457,473636,34787,-12591,278,0,'sh7',''],
+  [13723285687,517303,49084,16296,278,0,'sh7','1T'],
+  [13723285686,518502,49206,16722,278,0,'sh7','2T'],
+  [11255988870,586275,43084,21497,278,0,'sh7',''],
+  [11255988871,586501,42740,21381,278,0,'sh7','']
 ]
 
 // These are stop positions, not surveyed locations of physical signs.
@@ -146,6 +162,16 @@ export const tunnelStopPositions=[
 // Generic tram and light-rail stop positions at surface platforms without a
 // mapped sign. The game shows them as white markings flat on the track.
 export const surfaceStopPositions=[
+  // Weinweg to Karl-Weysser-Straße. Unchanged OSM nodes of 30 December 2026.
+  [1744171523,312700,-10550,-12921,0,0,'position'],
+  [7611727396,310842,-11090,-12880,0,0,'position'],
+  [21596341,317612,-8808,18544,0,0,'position'],
+  [7611727395,319127,-8380,18461,0,0,'position'],
+  [2992282219,478014,36521,18818,0,0,'position'],
+  [1717702175,512700,48243,-14592,0,0,'position'],
+  [1447726312,555426,50541,13896,0,0,'position'],
+  [1447726306,549118,50901,-15976,0,0,'position'],
+  [31100886,572256,55724,-8362,0,0,'position'],
   // Yorckstraße platforms 1 and 2: low-floor at the start of the ramp to the
   // raised section as mapped. The high-floor nodes are mapped 2.3 and 4.8 m past
   // the platform; by local observation that stop is at the platform edge.

@@ -503,3 +503,15 @@ positions are estimates.
   Hans-Rießer-Straße and Kaufland.
 
 The two split-height Harmonie platforms are outside this review.
+
+## Weinweg to Durlach Turmberg
+
+All positions are unchanged OSM nodes of 30 December 2026. Boards for one and
+two units are mapped at Untermühlstraße in both directions and at
+Friedrichschule towards Turmberg (1T 13723285687, 2T 13723285686).
+Trams stop at the `stop_position` node where no Sh 7 board is mapped: Weinweg,
+Auer Straße towards Turmberg, Friedrichschule towards the city, Schlossplatz
+and Karl-Weysser-Straße. Friedrichschule is a kerbside stop. All doors of a
+coupled unit open there. Its two boards towards Turmberg are bolted to the house
+wall, as reported by the project owner on 30 December 2026. Their positions
+along the track still follow OSM.

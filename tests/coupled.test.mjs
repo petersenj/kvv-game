@@ -23,8 +23,15 @@ function approach(id,stop,remaining,free=true,reverse=false){
   return sim
 }
 
+// The distance counts from where the front should halt, not from the platform.
+function early(stop,remaining,free){
+  const sim=approach('1',stop,0,free)
+  sim.s=sim.stopTarget(sim.next)-remaining
+  return sim
+}
+
 test('Free driving allows a 15 m early stop with only the doors beside the kerb',()=>{
-  const sim=approach('1','k19',15)
+  const sim=early('k19',15)
   const pos=sim.s
   sim.toggleDoors()
   assert.equal(sim.s,pos)
@@ -32,7 +39,7 @@ test('Free driving allows a 15 m early stop with only the doors beside the kerb'
   assert.equal(sim.doorMode,'opening')
   sim.doors=1
   sim.doorMode='open'
-  assert.equal(sim.doorMask,0b00001111)
+  assert.equal(sim.doorMask,0b00111111)
   assert.ok(sim.partialRelease)
   assert.ok(canWalk(sim))
   sim.doorMode='closed'
@@ -41,7 +48,7 @@ test('Free driving allows a 15 m early stop with only the doors beside the kerb'
   assert.equal(sim.doorMode,'opening')
   assert.equal(sim.s,pos)
   for(const [distance,free,v] of [[15.01,true,0],[8,false,0],[-7.01,true,0],[15,true,.1]]){
-    const outside=approach('1','k19',distance,free)
+    const outside=early('k19',distance,free)
     outside.v=v
     outside.toggleDoors()
     assert.equal(outside.doorMode,'closed')

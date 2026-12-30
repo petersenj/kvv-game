@@ -14,7 +14,7 @@ const iAt=(u,v)=>{
 }
 const uAt=i=>(i%width-mid)/scale
 const vAt=i=>(Math.floor(i/width)-zero)/scale
-const flooring=new Set([S.tile,S.concrete,S.asphalt,S.pavers,S.tactile,25])
+const flooring=new Set([S.tile,S.concrete,S.asphalt,S.pavers,S.sett,S.tactile,25])
 const pad=[1,-1,width,-width,width+1,width-1,1-width,-1-width]
 const cardinals=[1,-1,width,-width]
 

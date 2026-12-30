@@ -1,7 +1,7 @@
 import data from '../../data/rail-signals-data.json' with {type:'json'}
 import { hasRegionalPlatforms } from '../../stations/regional/regional-platforms-data.js'
 import { stopBoardSources,stopTarget } from '../../simulation/boarding.js'
-import { tramGroundBoard,tramGroundBoardPole,tramStopBoards } from '../../data/tram-stop-boards.js'
+import { tramGroundBoard,tramGroundBoardPole,tramStopBoards,tramWallBoard,wallBoards,wallBracket } from '../../data/tram-stop-boards.js'
 
 // One tile index shared by all sessions. The OSM node is on the centreline.
 // Preserve it separately from the pole, whose inferred offset is signed in
@@ -17,11 +17,12 @@ export function signalTiles(){
   for(const [id,x,z,a,offset,base,kind,ref='',flags=0] of [...data.items,...tramStopBoards]){
     if((flags&tramGroundBoard)&&!(flags&tramGroundBoardPole))continue
     const c=Math.cos(a/10000),b=Math.sin(a/10000)
-    const u=(x+c*offset)/100,v=(z+b*offset)/100
+    const face=wallBoards.get(id),side=face?face-wallBracket:offset
+    const u=(x+c*side)/100,v=(z+b*side)/100
     const key=tileKey(grid(u),grid(v))
     let sites=tiles.get(key)
     if(!sites)tiles.set(key,sites=[])
-    sites.push({id,x:u,z:v,c,b,offset:offset/100,base:base/100,kind,ref,flags,
+    sites.push({id,x:u,z:v,c,b,offset:side/100,base:base/100,kind,ref,flags:face?flags|tramWallBoard:flags,
       axisX:x/100,axisZ:z/100})
   }
   return tiles

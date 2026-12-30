@@ -2,6 +2,7 @@ import { inflateBytes } from '../shared/packed-data.js'
 import packed from '../data/gradients-data.json' with {type:'json'}
 import {getRailGraph} from '../network/sidetracks-graph.js'
 import {railSegments} from '../network/rail-segments.js'
+import {streetNear,streetDrop} from '../network/street-rails.js'
 
 // Metres relative to the city tramway. A segment's endpoints share node
 // height with its continuation. At a crossing only the tangent distinguishes
@@ -29,6 +30,17 @@ function weinwegAdjustment(edge,s){
   return -5.8*fade*fade*(3-2*fade)
 }
 
+// Rails in a street lie level with it.
+function streetAdjustment(edge,s){
+  if(!(edge.flags&1))return 0
+  const {points,chain}=edge
+  let i=1
+  while(i<chain.length-1&&chain[i]<s)i++
+  const a=points[i-1],b=points[i]
+  if(!streetNear(...a)&&!streetNear(...b))return 0
+  const t=Math.max(0,Math.min(1,(s-chain[i-1])/(chain[i]-chain[i-1])))
+  return streetDrop(a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]))
+}
 
 function prepare(){
   const {edges}=getRailGraph()
@@ -56,7 +68,7 @@ export function railElevation(edge,s){
   if(!n)return 0
   const p=Math.min(n,Math.max(0,n*s/edge.length)),j=Math.min(n-1,Math.floor(p))
   const k=starts[edge.id]+j
-  return (values[k]+(values[k+1]-values[k])*(p-j))*.01+weinwegAdjustment(edge,s)
+  return (values[k]+(values[k+1]-values[k])*(p-j))*.01+weinwegAdjustment(edge,s)-streetAdjustment(edge,s)
 }
 
 // dx and dz are unit vectors in the running direction. Either sign is OK.

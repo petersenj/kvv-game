@@ -17,13 +17,17 @@ import { registerRoad } from '../traffic/traffic-roads.js'
 import { reliefDrop,roadDrop,reliefTile,hasReliefTile } from '../terrain/relief.js'
 import { medianObjects,rueppurrerStreet } from './roads-objects.js'
 import { addKaiserstrasse } from './kaiserstrasse.js'
+import { junctionGround,fitStreetRails,stoneStreet,widenForRails } from './street-rail-road.js'
+import { streetAsphalt as asphalt,oldPavers,oldKerb,oldGravel } from './road-colors.js'
+import { nearStones,squareSurface } from '../../network/street-rails.js'
+import { sett } from '../../rendering/cobbles.js'
 
 export { reader }
 
 const size=192
-const WATER=12,PARKING=14,RAILWAY=17
+const WATER=12,PLAZA=13,PARKING=14,RAILWAY=17
 const LOCAL=33,ACCESS=34,PAVERS=35,CYCLE=37,DIRT=38,STREAM=39,ARROW=43
-const asphalt=0x707274, markings=0xe7e2d3, edging=0xbcb9ae
+const markings=0xe7e2d3, edging=0xbcb9ae
 
 // Height in metres above the tile datum, display colour and surface shader.
 // The order agrees with the polygon codes in scripts/build-roads.py. Areas
@@ -52,8 +56,11 @@ const land=[
   [.018,0x93928d,S.asphalt]       // Surveyed parking bay
 ]
 
-function polygon(b,kind,read) {
-  const [y,color,surface]=land[kind]
+// Squares and streets take the stone mapped for them.
+const stoneCover={sett:[sett,S.sett],pavers:[oldPavers,S.pavers],gravel:[oldGravel,S.asphalt]}
+
+function polygon(b,kind,read,ix,iz) {
+  let [y,color,surface]=land[kind]
   const n=read.count(),outline=read.path(),holes=[]
   for(let i=0;i<n;i++){
     const ring=read.path()
@@ -61,6 +68,15 @@ function polygon(b,kind,read) {
   }
   if(outline.length<3)return
   const indices=T.ShapeUtils.triangulateShape(outline,holes)
+  if(kind===PLAZA&&indices.length){
+    const [p,q,r]=indices.reduce((best,t)=>{
+      const [a,c,d]=t.map(i=>[outline,...holes].flat()[i])
+      const area=Math.abs((c.x-a.x)*(d.y-a.y)-(d.x-a.x)*(c.y-a.y))
+      return area>best.area?{area,at:[a,c,d]}:best
+    },{area:-1}).at
+    const stone=squareSurface(ix*size+(p.x+q.x+r.x)/3,iz*size+(p.y+q.y+r.y)/3)
+    if(stone)[color,surface]=stoneCover[stone]
+  }
   const base=b.p.length/3
   for(const ring of [outline,...holes])for(const point of ring)b.vertex([point.x,y,point.y],color,surface)
   for(const [a,c,d] of indices)b.idx.push(base+a,base+d,base+c)
@@ -98,7 +114,10 @@ function frames(points,prev,following) {
   }
   return travelled
 }
+// A road widens to take in rails at its edge, the middle stays in place.
+const spread=(p,offset)=>p.wide?offset+Math.sign(offset)*Math.min(1,Math.abs(offset)/p.half)*p.wide:offset
 const at=(p,offset,y)=>{
+  offset=spread(p,offset)
   offset=Math.min(offset,p.edgeLimit??Infinity)
   return [p.x+p.nx*offset,y-(p.drop||0)+offset*p.cross,p.y+p.nz*offset]
 }
@@ -109,7 +128,11 @@ function strip(b,points,left,right,y,c,m=S.asphalt) {
     const p=points[i]
     // The coverage atlas rasterises streets in plan view. Its Y values
     // identify materials and must not include physical road gradients.
-    const point=o=>b.layers?[p.x+p.nx*o,y,p.y+p.nz*o]:at(p,o,y)
+    const point=o=>{
+      if(!b.layers)return at(p,o,y)
+      o=spread(p,o)
+      return [p.x+p.nx*o,y,p.y+p.nz*o]
+    }
     b.vertex(point(left),c,m)
     b.vertex(point(right),c,m)
     if(i)b.idx.push(j-2,j-1,j,j,j-1,j+1)
@@ -127,23 +150,25 @@ function cap(b,p,r,y,c,m) {
   b.fan(corners,c,m)
 }
 
-function pavement({b,d},points,edge,side) {
+function pavement({b,d,ix,iz},points,edge,side) {
+  const middle=points[points.length>>1]
+  const old=nearStones(ix*size+middle.x,iz*size+middle.y)
   const outer=edge+side*1.95,lip=edge+side*.185
   const first=b.idx.length
-  strip(b,points,edge,outer,.021,0xbeb9b0,S.concrete)
+  strip(b,points,edge,outer,.021,old?oldPavers:0xbeb9b0,old?S.pavers:S.concrete)
   ;(b.footways??=[]).push([first,b.idx.length])
-  strip(b,points,edge,lip,.027,edging)
+  strip(b,points,edge,lip,.027,old?oldKerb:edging)
   strip(b,points,lip,lip+.038*side,.028,0x827b71)
   for(let i=1;i<points.length;i++){
     const a=points[i-1],p=points[i],n=Math.ceil(a.lengthToNext/4.6)
-    const q=(j,u,y)=>{
-      const t=j/n
+    const q=(j,offset,y)=>{
+      const t=j/n,u=offset+(spread(a,offset)-offset)*(1-t)+(spread(p,offset)-offset)*t
       const fall=((a.drop||0)-a.cross*u)*(1-t)+((p.drop||0)-p.cross*u)*t
       return [a.x+(p.x-a.x)*t+u*(a.nx+(p.nx-a.nx)*t),y-fall,
         a.y+(p.y-a.y)*t+u*(a.nz+(p.nz-a.nz)*t)]
     }
     for(let j=0;j<n;j++){
-      d.stamp('paving',q(j,lip,.022),q(j+1,lip,.022),
+      if(!old)d.stamp('paving',q(j,lip,.022),q(j+1,lip,.022),
         q(j+1,outer,.022),q(j,outer,.022),0xd6d0c4,S.asphalt)
       if(j%6===3){
         const u=edge-side*.11,v=edge-side*.42
@@ -251,6 +276,8 @@ function road(ctx,kind,width,flags,points) {
     if(kind<=ACCESS||elevated)applyStreetGrade(ctx,path,kind,elevated)
     else for(const a of path)a.drop=ctx.drop(a.x,a.y,kind===ARROW)
     fitRoadProfile(ctx,path,kind,width,flags,elevated)
+    if(!elevated&&kind<=DIRT)fitStreetRails(ctx,path)
+    if(!elevated&&kind<=PAVERS)widenForRails(ctx,path,r)
     points=path
   }
   if(kind===ARROW)return turnArrow(b,points,flags)
@@ -274,14 +301,16 @@ function road(ctx,kind,width,flags,points) {
       const sample=u=>ctx.drop(p.x+p.nx*u,p.y+p.nz*u,kind<=ACCESS)
       const grade=(sample(-r)-sample(r))/width
       const max=kind<=ACCESS?.057:.145
-      p.cross=Math.max(-max,Math.min(max,grade))
+      p.cross=Math.max(-max,Math.min(max,grade))*(1-(p.level||0))
     }
   }
   if(forestRoad)embankmentRoad(ctx,points,r)
   if(kind<=ACCESS&&!forestRoad){
-    cutRoadBed(ctx,points,r,elevated)
+    cutRoadBed(ctx,points,r+Math.max(0,...points.map(p=>p.wide||0)),elevated)
     if(ctx.ground&&kind<=LOCAL&&!elevated)retainingWalls(ctx,points,r,flags)
   }
+  // A path level with the rails beside it would sink into its verge.
+  else if(!elevated&&kind<=CYCLE&&points.some(p=>p.level>0))cutRoadBed(ctx,points,r,false)
   if(kind<=ACCESS)registerRoad(ctx.root,ctx.ix,ctx.iz,kind,points,width,elevated)
   if(isHirschBridge(ctx,points,kind,elevated))addHirschBridge(ctx,points,width,at)
   else if(elevated)addRoadDeck(ctx,kind,width,flags,points,at)
@@ -296,17 +325,23 @@ function road(ctx,kind,width,flags,points) {
     return
   }
   const car=kind<=ACCESS
-  const [y,color,m]=car
+  const stone=!elevated&&kind!==CYCLE&&kind!==DIRT&&stoneStreet(ctx,points)
+  const middle=points[points.length>>1]
+  const oldTown=points.some(p=>p.level>0)||nearStones(ctx.ix*size+middle.x,ctx.iz*size+middle.y)
+  const [y,color,m]=stone
+    ? [car?.034:kind===PAVERS?.026:land[19][0],...stoneCover[stone.surface]]
+    : car
     ? [kind===ACCESS?.031:.034,kind===ACCESS?0x7c7c78:asphalt,S.asphalt]
     : kind===PAVERS?[.026,0xc9beac,S.concrete]
-    : kind===CYCLE?land[18]:kind===DIRT?[.020,0xbca783,S.asphalt]:land[19]
+    : kind===CYCLE?land[18]:kind===DIRT?[.020,0xbca783,S.asphalt]
+    : [land[19][0],oldTown?oldPavers:land[19][1],land[19][2]]
   const footL=flags&8,footR=flags&16
   // Fill the frontage between a mapped sidewalk and the houses. Explicit
   // OSM grass islands, gardens and tree beds remain on top of this underlay.
-  const apron=flags&128 ? (car?6:1.04) : kind===PAVERS?2.45:0
+  const apron=stone?.rails ? 9 : flags&128 ? (car?6:1.04) : kind===PAVERS?2.45:0
   if(apron || footL || footR){
     strip(ctx.cover.layer(.0037),points,-r-Math.max(apron,footL?3.8:0),r+Math.max(apron,footR?3.8:0),
-      .0037,0xb5ab9b,S.concrete)
+      .0037,...stone?stoneCover[stone.rails?'sett':stone.surface]:[oldTown?0x99938a:0xb5ab9b,S.concrete])
   }
   if(footL)pavement(ctx,points,-r,-1)
   if(footR)pavement(ctx,points,r,1)
@@ -373,16 +408,17 @@ export function buildRoadTile(ix,iz,mat) {
   if(read.byte()!==255)cover.layer(0).quad([0,0,0],[0,0,size],[size,0,size],[size,0,0],land[0][1],S.lawn)
   while(read.more()){
     const kind=read.byte()
-    if(kind<=PARKING||kind===RAILWAY)polygon(cover.layer(land[kind][0]),kind,read)
+    if(kind<=PARKING||kind===RAILWAY)polygon(cover.layer(land[kind][0]),kind,read,ix,iz)
     else if(kind<32){
       const first=b.p.length
-      polygon(b,kind,read)
+      polygon(b,kind,read,ix,iz)
       if(ctx.drop)for(let i=first;i<b.p.length;i+=3)b.p[i+1]-=roadDrop(ix*size+b.p[i],iz*size+b.p[i+2])
     }
     else if(kind<64)road(ctx,kind,read.byte()/10,read.byte(),read.path())
     else if(kind===80)woodland(ctx,ix,iz,read)
     else roadsideObject(ctx,kind,read.point(),read)
   }
+  junctionGround(ctx,asphalt,S.asphalt)
   medianObjects(ctx)
   parkTrees(ctx)
   kuehlerKrugTrees(ctx)

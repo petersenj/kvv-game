@@ -18,6 +18,7 @@ import { pyramidWall } from '../tunnel/station-tunnel-plan.js'
 import { biomeAt } from '../../network/network.js'
 import { tramStopBoards } from '../../data/tram-stop-boards.js'
 import { reliefDrop } from '../../world/terrain/relief.js'
+import { streetDrop } from '../../network/street-rails.js'
 import { clamp, smooth } from '../../shared/math.js'
 
 // OSM grass areas intersect the mapped tram alignment at these stops.
@@ -42,6 +43,9 @@ const plainPaving=new Set(['k61e','k71','k503','k504','k505','k237','k238','k239
 const outlinedRamps=new Set(['k61','k62']),outlinedRamp=6.2
 // The northern tips of the northbound platforms swing away from the straight
 // rail and leave room for the track turning east. [platform, shift, length].
+// The tram halts beside the pavement. OSM maps a sign or a line along the
+// kerb here, not the outline of a platform.
+const kerbStops=new Set(['k16','k304','k505'])
 const bentTips={k61:['3',.6,10.5],k62:['3',.95,14]}
 const site=stop=>stop.id.replace(/^(k\d+)[wens]$/,'$1')
 
@@ -92,7 +96,7 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   // Kirchplatz has a bus stop pole facing the shelter across one track.
   // Only the active side gets a boardable edge.
   const kerb=stop.id==='k304'&&!active&&point
-  const signOnly=stop.id==='k505'||stop.id==='k304'
+  const signOnly=kerbStops.has(stop.id)
   const railway=stop.id==='k802'
   // Only the boarding side needs the full door envelope at ±7 m stopping
   // tolerance. Opposite platforms can be staggered across an intersection.
@@ -211,7 +215,8 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   // Board at rail level on street stops. The shelter and pole still stand
   // on the actual pavement, which can be set back several metres.
   const base=signOnly?.07:surface?clamp(cm*.01+.07,.12,.62):.375
-  const sidewalk=signOnly?(row?.apron?.rise??0)-.173:undefined
+  const rail=signOnly&&track.frame(stop.pos)
+  const sidewalk=signOnly?(row?.apron?.rise??0)-.173+streetDrop(rail.x,rail.z):undefined
   const hump=cm<=40&&(row?.raised||!surface)
   const humpLength=clamp(Math.abs(row?.raised||15),6,29)
   const sign=surface&&row?.raised?-Math.sign(row.raised*row.sign):active?1:-1
@@ -270,6 +275,13 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   // pavement and the rail can already be on different gradients there.
   // Bridge decks have a separate walkway above the underlying terrain.
   let frontY,backY
+  // The platform towards Turmberg is the edge of the square, OSM area
+  // 158184813. Its surface meets the paving behind the platform.
+  const square=stop.id==='k17'&&row?.z>508
+  const squareAt=(x,z)=>{
+    const f=track.frame(stop.pos-z)
+    return 11.334-reliefDrop(f.x+x*f.c,f.z+x*f.b)-f.y
+  }
   function landing(z){
     if(!surface||bridgeDeck)return -.128
     const f=track.frame(stop.pos-z)
@@ -277,7 +289,7 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
     const local=at(edge+width*.5)
     const x=(fit?fit(local,z):local)+(dir===1||!separation?0:separation-2*f.offset)
     const ground=11.30-reliefDrop(f.x+x*f.c,f.z+x*f.b)
-    return clamp(ground+.048-f.y,-.52,-.065)
+    return clamp(ground+.048-f.y,-.52,-.065+streetDrop(f.x,f.z))
   }
   const height=z=>{
     if(signOnly||stop.id==='k606')return base
@@ -285,7 +297,7 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
     if(z>maxZ)return level(maxZ)+((backY??=landing(maxZ+backRamp))-level(maxZ))*clamp((z-maxZ)/backRamp,0,1)
     return level(z)
   }
-  const crossings=island||railway?[]:fixtures('crossings').filter(z=>z>minZ+2&&z<maxZ-2&&clear(z,1.3))
+  const crossings=island||railway||square?[]:fixtures('crossings').filter(z=>z>minZ+2&&z<maxZ-2&&clear(z,1.3))
   const roofs=[]
   const apron=row?.apron||dir===1&&stop.loop&&({
     k18:row?.ref==='1'&&{x:3.89,machine:3.86,gable:true},
@@ -367,13 +379,13 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   const modern=island||flatRoofs.has(stop.id)||boulevard
   const plain=island||plainPaving.has(stop.id)||boulevard||!!(flags&128)
   const low=cm<24||!!(flags&256)&&!railway
-  const poleX=point?(flags&128?outer-.297:clamp(dir*row.lateral-row.gap,edge+.82,signOnly?10:outer-.284)):null
+  const poleX=point||signOnly?(flags&128?outer-.297:clamp(dir*(row?.lateral||0)-(row?.gap||0),edge+.82,signOnly?10:outer-.284)):null
   const shield=stop.id==='mu'&&!!extra||['k7','go','k503','k504'].includes(stop.id)
   return {dir,at,active,width,edge,outer,minZ,maxZ,height,frontRamp,backRamp,fit,clear,
     roofs,access,base,ref,flags,biome,regional,extra,centre,hall,columns,island,splitPath,
     farRef:stop.oppositeCode||row?.farRef,
     modern,plain,low,shield,fences,rail:!!row?.rail,surveyed:!!row,
-    railway,point,signOnly,sidewalk,poleX,siding,kerb,bridgeDeck,bridgeStop:stop.id==='k606',
+    railway,point,signOnly,sidewalk,squareAt:square?squareAt:null,poleX,siding,kerb,bridgeDeck,bridgeStop:stop.id==='k606',
     busBay:stop.id==='k7009'&&extra?{letter:ref==='1'?'A':'B',z:extra.along,route:track.route,stop}:null,
     splitSign:extra?.ref&&ref!==extra.ref?{route:track.route,stop,other:!active}:null,
     lamps:fixtures('lamps'),bins:fixtures('bins'),boards:fixtures('boards'),
@@ -516,7 +528,7 @@ export function stationProfiles(track,stop,regional) {
   }
   const at=(x,dir)=>{
     const p=dir===1?right:left
-    if(p.signOnly)return p.at(p.poleX-1.28+clamp(x-2.95,-.35,.32))
+    if(p.signOnly)return p.at(Math.max(p.edge+.6,p.poleX-1.28)+clamp(x-2.95,-.35,.32))
     const near=Math.min(1.028,p.width*.45)
     return p.at(p.edge+near+clamp((x-2.6)/1.1,0,1)*clamp(p.width-1.18-near,.05,1.15))
   }

@@ -3,6 +3,9 @@ import { railElevation,elevationNear } from '../gradients.js'
 import { catenaryAtIttersbach,catenaryCovered } from './catenary-data.js'
 import { RailBuffer } from './sidetracks-buffer.js'
 import { railTileSize as size } from '../../network/sidetracks-graph.js'
+import { SETT,STREET } from '../../network/street-rails.js'
+import { streetAsphalt } from '../../world/roads/road-colors.js'
+import { sett } from '../../rendering/cobbles.js'
 import { evenRail,surfaceAt,surfaceCuts } from '../../network/city-street-rails.js'
 
 // Flags shared with scripts/build-sidetracks.py.
@@ -156,8 +159,8 @@ function crossbar(b,p,x,h,width,depth,c,m){
 function bed(b,a,p,f,detail){
   const paved=f&(PAVED|EMBEDDED),grass=f&GRASS
   const height=paved?.241:grass?.207:.068
-  const material=paved?S.asphalt:grass?S.lawn:S.ballast
-  const color=paved?(f&EMBEDDED?0x858280:0x9a9993):grass?0x86955b:f&SERVICE?0x544e45:0x575958
+  const material=paved?(f&SETT?S.sett:S.asphalt):grass?S.lawn:S.ballast
+  const color=paved?(f&SETT?sett:f&STREET?streetAsphalt:f&EMBEDDED?0x858280:0x9a9993):grass?0x86955b:f&SERVICE?0x544e45:0x575958
   const width=f&TRAM?1.39:1.55
   strip(b,a,p,-width,width,height,color,material)
   for(const sign of [-1,1]){

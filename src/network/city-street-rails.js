@@ -1,3 +1,5 @@
+import {streetNear,streetSurface} from './street-rails.js'
+
 // Karlstraße and Kaiserstraße between Ebertstraße and Kaiserplatz are paved
 // throughout, including the junctions at Mathystraße and Karlstor. OSM tags
 // embedded rails on parts of the route and at crossings only, which left
@@ -83,6 +85,8 @@ const sections=[
   [2300,2385,-132,-89,4096],[2300,2385,-176,-142,4096],[2300,2385,-237.5,-189,4096]
 ]
 export function surfaceAt(x,z,flags){
+  const street=(!flags||flags&1)&&streetSurface(x,z)
+  if(street)return flags&~(4096|8192)|street
   if(flags&&!(flags&1)||flags&8192||x<895||x>2385||z<-238||z>22)return flags
   const part=sections.find(([a,b,c,d])=>x>=a&&x<b&&z>=c&&z<d)
   return part?flags&~(16|4096)|part[4]:flags
@@ -91,6 +95,19 @@ export function surfaceAt(x,z,flags){
 // its length from 0 to 1. The surface is uniform between two of them.
 export function surfaceCuts(p,q,flags){
   const cuts=[0,1]
+  if((!flags||flags&1)&&(streetNear(p.x,p.z)||streetNear(q.x,q.z))){
+    // The surface changes where one mapped street ends and the next begins.
+    const at=t=>streetSurface(p.x+t*(q.x-p.x),p.z+t*(q.z-p.z))
+    const n=Math.ceil(Math.hypot(q.x-p.x,q.z-p.z))
+    for(let i=1;i<=n;i++){
+      let a=(i-1)/n,b=i/n
+      const from=at(a)
+      if(from===at(b))continue
+      for(let j=0;j<7;j++){const t=(a+b)/2;if(at(t)===from)a=t;else b=t}
+      cuts.push((a+b)/2)
+    }
+    if(cuts.length>2)return cuts.sort((a,b)=>a-b)
+  }
   if(flags&&!(flags&1)||flags&8192||Math.max(p.x,q.x)<895||Math.min(p.x,q.x)>2385)return cuts
   for(const [west,east,north,south] of sections){
     let from=0,to=1

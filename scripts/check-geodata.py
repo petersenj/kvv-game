@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECKS = (
     "sidetracks", "speeds", "line-tunnels", "loops", "platforms", "rail-furniture",
     "rail-signals", "river-bridges", "overpasses", "depot-buildings", "catenary", "region",
+    "street-rails",
 )
 
 

@@ -61,6 +61,14 @@ function deck(b,glass,profile) {
       }
     }
   }
+  if(profile.squareAt){
+    const count=Math.ceil(length/4),far=outer+3
+    const y=z=>.375+profile.squareAt(at(far),z)-profile.height(z)
+    for(let i=0;i<count;i++){
+      const a=minZ+i*length/count,c=minZ+(i+1)*length/count
+      b.quad([at(outer),.375,a],[at(far),y(a),a],[at(far),y(c),c],[at(outer),.375,c],paving,surface)
+    }
+  }
   // The newer boulevards have a single ribbed line. Other platforms have a
   // pair of anthracite bands flanking the light-coloured guidance strip.
   if(!(flags&256)){
