@@ -29,11 +29,13 @@ export const sheets={
   // Nordweststadt: the Alter Flugplatz, once an airfield and now a nature
   // reserve with sandy grassland, skylarks and grazing donkeys.
   'Franz-Lust-Straße':{
-    seed:932,ink:'#0c1a3f',
+    seed:925,ink:'#0c1a3f',
     pieces:[
       ['NORDWESTSTADT',['#7dfcff','#22a7ff','#2456d6']],
       ['biplanes'],
       ['airship'],
+      // The line colour of the S1.
+      ['S1',['#e6fff2','#35d892','#008754']],
       ['187',['#ffc1e3','#ff4fa3','#8e2bff']],
       ['runway'],
       ['larks'],
