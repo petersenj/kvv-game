@@ -165,9 +165,18 @@ export class Simulation {
       this.emit('hint','Führerstand gewechselt · '+back.destination)
       return
     }
-    const ids=near?.index===service.stops.length-1?returnPath(service.ids,service.key):service.ids.slice().reverse()
+    // The way back can differ, as at the Turmberg loop, where only departures
+    // serve Karl-Weysser-Straße. A train standing on the one-way part itself
+    // has no other rail and returns along the same stops.
+    const terminal=near?.index===service.stops.length-1
+    let ids=returnPath(service.ids,service.key)
+    let first=terminal?0:near?ids.indexOf(near.id):
+      ids.findIndex((id,i)=>id===this.next.id&&ids[i+1]===this.here.id)
+    if(!terminal&&(first<0||first>=ids.length-1)){
+      ids=service.ids.slice().reverse()
+      first=near?ids.length-1-near.index:ids.length-2-this.current
+    }
     if(near?.index===0)return this.emit('hint','Streckenanfang · Anderes Ziel im Netzplan wählen')
-    const first=near?near.index===service.stops.length-1?0:ids.length-1-near.index:ids.length-2-this.current
     if(!roll&&!turnaround)this.setFree(true)
     const selected={}
     for(const stop of service.stops){
