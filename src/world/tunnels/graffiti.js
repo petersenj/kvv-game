@@ -540,7 +540,7 @@ function sheet(site){
       g.beginPath();g.rect(6,6,W-12,H-12);g.clip()
       if(colours)lettering(g,r,name,colours,ink,i)
       else motifs[name](g,r,ink)
-      if(wear(site,i)>.68)tag(g,r,i%4<2?'KA':'0721')
+      if(wear(site,i)>.68)tag(g,r,i%4<2?'76':'0721')
       g.restore()
     }
   })
