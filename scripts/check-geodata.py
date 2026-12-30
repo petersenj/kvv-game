@@ -11,6 +11,7 @@ CHECKS = (
     "sidetracks", "speeds", "line-tunnels", "loops", "platforms", "rail-furniture",
     "rail-signals", "river-bridges", "overpasses", "depot-buildings", "catenary", "region",
 )
+CHECKS += ("track-walls",)
 
 
 def main():

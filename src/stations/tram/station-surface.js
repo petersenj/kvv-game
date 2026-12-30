@@ -95,7 +95,7 @@ function deck(b,glass,profile) {
     let start=true
     for(let i=0;i<count;i++){
       const z=a+span*(i+.5)
-      if(access.some(q=>Math.abs(q-z)<1.08+span*.5)||profile.columns.some(q=>Math.abs(q-z)<span*.5+.15)){
+      if(profile.walled(z)||access.some(q=>Math.abs(q-z)<1.08+span*.5)||profile.columns.some(q=>Math.abs(q-z)<span*.5+.15)){
         start=true
         continue
       }
