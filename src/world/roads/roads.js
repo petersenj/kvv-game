@@ -13,6 +13,7 @@ import { addRoadDeck } from './road-decks.js'
 import { isHirschBridge,addHirschBridge,addHirschApproach } from '../bridges/hirschbruecke.js'
 import { deckStreets } from './road-decks-layout.js'
 import { addRoadTunnels } from './road-tunnels.js'
+import { isStairwell } from './underpass-stairs-layout.js'
 import { registerRoad } from '../traffic/traffic-roads.js'
 import { reliefDrop,roadDrop,reliefTile,hasReliefTile } from '../terrain/relief.js'
 import { medianObjects,rueppurrerStreet } from './roads-objects.js'
@@ -290,6 +291,7 @@ function road(ctx,kind,width,flags,points) {
         clear.fill(1,z*97+Math.max(0,Math.ceil((p.x-margin)/2)),z*97+Math.min(96,Math.floor((p.x+margin)/2))+1)
     }
   }
+  if(kind===36&&isStairwell(ctx.ix,ctx.iz,points))return
   const forestRoad=ctx.drop&&!elevated&&kind===LOCAL&&width===5.6&&
     ctx.ix>=-40&&ctx.ix<=-34&&ctx.iz>=1&&ctx.iz<=2
   const total=forestRoad

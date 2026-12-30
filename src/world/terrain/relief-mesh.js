@@ -3,6 +3,7 @@ import { tunnels } from '../tunnels/line-tunnels-path.js'
 import { tunnelGrade } from '../tunnels/line-tunnels-grade.js'
 import { shapeRoadBed } from '../roads/road-bed.js'
 import { roadTunnelCut } from '../roads/road-tunnels-cut.js'
+import { cutStairwells } from '../roads/underpass-stairs-layout.js'
 import { reliefTile } from './relief.js'
 import { elevationNear,weinwegUnderpass } from '../../track/gradients.js'
 
@@ -148,9 +149,10 @@ export function drape(batch,grid,mat,root){
     }
   }
   const geometry=new T.BufferGeometry()
-  geometry.setAttribute('position',new T.BufferAttribute(vertices,3))
-  geometry.setAttribute('normal',new T.BufferAttribute(normals,3,true))
-  geometry.setIndex(indices)
+  const ground=cutStairwells(ix,iz,vertices,normals,indices,batch.bed)
+  geometry.setAttribute('position',new T.BufferAttribute(ground.vertices,3))
+  geometry.setAttribute('normal',new T.BufferAttribute(ground.normals,3,true))
+  geometry.setIndex(ground.indices)
   shapeRoadBed(geometry,mat,root.position,batch.bed)
   const mesh=new T.Mesh(geometry,mat)
   root.add(mesh)

@@ -31,6 +31,9 @@ the shared lanes in street-tracks.js are not in this file.
 crossings[i] = [OSM node id, kind, x, z]: marked pedestrian crossings of the
 roads (highway=crossing with crossing:markings). kind: 1 = dashes, 2 = zebra.
 build-roads.py leaves out those beside the rails, such as at a tram stop.
+stairs[i] = [OSM id, step_count, width, x, z, dx, dz, ...]: open stairs from
+an underpass (tunnel=yes) up to the street, from the bottom to the top. The
+width is in centimetres. Both numbers are 0 where the tag is missing.
 © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright
 """
 import argparse
@@ -226,6 +229,7 @@ def shared_lanes(rails, streets):
 def build(path, within=None):
     ways, rails, streets, trams, roads, stones = [], [], [], [], [], []
     crossings, marked = {}, []
+    steps, below = [], set()
     objects = (osm.FileProcessor(str(path)).with_locations()
                .with_filter(osm.filter.EntityFilter(osm.osm.WAY | osm.osm.NODE)))
     for way in objects:
@@ -235,6 +239,10 @@ def build(path, within=None):
                 marked.append([way.id, mark, *(round(v*100) for v in local(way))])
             continue
         tags = dict(way.tags)
+        if tags.get('highway') and tags.get('tunnel') == 'yes':
+            below.update(n.ref for n in way.nodes)
+        elif tags.get('highway') == 'steps' and all(n.location.valid() for n in way.nodes):
+            steps.append((way.id, tags, [n.ref for n in way.nodes], [local(n) for n in way.nodes]))
         code = kind(tags)
         heading = tags.get('railway') == 'tram' and tags.get('railway:preferred_direction')
         directed = heading in ('forward', 'backward')
@@ -290,11 +298,19 @@ def build(path, within=None):
         for surf, part in inside_road(line, roads):
             if inside(part[len(part)//2]):
                 ways.append([id, surf | RAIL | CARRIAGEWAY, *packed(part)])
+    stairs = []
+    for id, tags, refs, line in steps:
+        if (refs[0] in below) == (refs[-1] in below):
+            continue
+        count, width = tags.get('step_count', ''), tags.get('width', '')
+        stairs.append([id, int(count) if count.isdigit() else 0,
+                       round(float(width)*100) if width.replace('.', '', 1).isdigit() else 0,
+                       *packed(line if refs[0] in below else line[::-1])])
     setts = [unpacked(row[2:]) for row in ways if row[1] == 2]
     paving = [row for row in stones if close_to(unpacked(row[2:]), setts, 300)]
     return dict(source='© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright',
                 scale=100, ways=sorted(ways), lanes=shared_lanes(rails, streets), paving=sorted(paving),
-                crossings=sorted(marked))
+                crossings=sorted(marked), stairs=sorted(stairs))
 
 
 def check(data):
@@ -307,6 +323,8 @@ def check(data):
         assert row[1] & 3 and len(row) >= 6 and len(row) % 2 == 0, row[0]
     for row in data['crossings']:
         assert len(row) == 4 and row[1] in MARKINGS.values(), row[0]
+    for row in data['stairs']:
+        assert 0 <= row[1] < 100 and len(row) >= 7 and len(row) % 2, row[0]
     for row in data['lanes']:
         assert 5 <= row[1] <= 70 and len(row) >= 6 and len(row) % 2 == 0, row[0]
 
@@ -323,6 +341,6 @@ if __name__ == '__main__':
         result = build(ns.extract, ns.within)
         check(result)
         OUTPUT.write_bytes(orjson.dumps(result) + b'\n')
-        print(len(result['ways']), 'ways', len(result['lanes']), 'lanes', len(result['paving']), 'paved', len(result['crossings']), 'crossings', OUTPUT.stat().st_size, 'bytes')
+        print(len(result['ways']), 'ways', len(result['lanes']), 'lanes', len(result['paving']), 'paved', len(result['crossings']), 'crossings', len(result['stairs']), 'stairs', OUTPUT.stat().st_size, 'bytes')
     else:
         args.error('Pass an OSM extract or --check')

@@ -4,6 +4,8 @@ import { reliefDrop } from '../terrain/relief.js'
 import { elevationNear } from '../../track/gradients.js'
 import { registerRoad } from '../traffic/traffic-roads.js'
 import { tileCrossings,crossingProfile } from './road-tunnels-profile.js'
+import { wallOpenings } from './underpass-stairs-layout.js'
+import { addStairwell } from './underpass-stairs.js'
 
 const soil=0x808d5b,concrete=0xaba9a0,steel=0x535f60
 const surfaceLimit=(p,d)=>11.135+elevationNear(p.x+p.nx*d,p.z+p.nz*d,0,0,3.9,Infinity)-p.y
@@ -29,6 +31,16 @@ function trim(path,end,distance){
   for(const key of ['x','z','s','y','nx','nz'])p[key]=a[key]+(q[key]-a[key])*t
   const cut=[p,...rows.slice(i)]
   return end?cut.reverse():cut
+}
+
+// Add a cross section where an opening in the wall begins and ends.
+function split(rows,s){
+  const i=rows.findIndex(p=>p.s>s+.01)
+  if(i<1||Math.abs(rows[i-1].s-s)<.01)return rows
+  const a=rows[i-1],q=rows[i],t=(s-a.s)/(q.s-a.s),p={...a}
+  for(const key of ['x','z','s','y','nx','nz'])p[key]=a[key]+(q[key]-a[key])*t
+  p.limit=Math.min(a.limit,q.limit)
+  return [...rows.slice(0,i),p,...rows.slice(i)]
 }
 
 // A painted height restriction is only drawn when OSM has a numeric
@@ -173,11 +185,19 @@ function roadTunnel(ctx,row){
   const {height:h,length,ends,enclosed}=profile
   let rows=profile.rows
   for(const end of [0,1])rows=trim(rows,end,ends[end]?.landing?.inside)
+  const openings=enclosed?[]:wallOpenings(row,rows)
+  for(const {from,to}of openings)rows=split(split(rows,from),to)
+  // Between the stairs of an underpass the street and the track bed run on
+  // above the lining. Only the portals show.
+  const roof=p=>{
+    const top=wallTop(p,h)
+    if(!openings.length||p.s<2||p.s>length-2)return top
+    return Math.max(h+.05,Math.min(top,terrain(p,left)-.12,terrain(p,0)-.12,terrain(p,right)-.12))
+  }
   const surface=motor?.034:.023
   const street=motor?0x707274:row.kind==='track'?0xbba780:row.kind==='cycleway'?0xa66c57:0xbeb9ac
   const material=paving==='paving_stones'||paving==='tiles'?S.pavers:S.asphalt
   const l=Math.max(-width*.5,left),r=Math.min(width*.5,right),lanes=flags&7
-  const roof=p=>wallTop(p,h)
   const outer=side=>side<0?left-(adjacent(row,side)?.204:.42):right+(adjacent(row,side)?.204:.42)
   if(motor&&ctx.root){
     const path=rows.map(({x,z,y,nx,nz})=>({x:x-ctx.ix*192,y:z-ctx.iz*192,nx,nz,drop:11.3-y}))
@@ -210,6 +230,7 @@ function roadTunnel(ctx,row){
       }
       const branch=row.branch
       if(branch?.side===side&&(branch.end?length-p.s:a.s)<branch.stop)continue
+      if(openings.some(o=>o.side===side&&a.s>o.from-.02&&p.s<o.to+.02))continue
       strip(d,-.054,d,.238,0x5d6260)
       strip(d,.238,d,h-.163,i%4===0?0xb5b3a9:0xbab9b1)
       strip(d,h-.163,d-side*.145,h,0x8e8f88)
@@ -242,6 +263,7 @@ function roadTunnel(ctx,row){
       }
     }
   }
+  for(const opening of openings)addStairwell(ctx,row,opening,h)
   if(!enclosed)for(const end of [0,1]){
     if(row.joined&(1<<end))continue
     const p=rows.at(-end)

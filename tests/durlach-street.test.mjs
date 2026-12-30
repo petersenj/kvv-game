@@ -22,6 +22,7 @@ import {projectLane} from '../src/world/traffic/street-tracks.js'
 import {S,tint} from '../src/rendering/geometry.js'
 import {buildRoadTile} from '../src/world/roads/roads.js'
 import {roadPoint} from '../src/world/traffic/traffic-roads.js'
+import {stairwells} from '../src/world/roads/underpass-stairs-layout.js'
 
 const one=reverse=>new Track(route(lines.findIndex(l=>l.id==='1'),reverse))
 const stopOf=(track,id)=>track.route.stops.find(s=>s.id===id)
@@ -292,4 +293,37 @@ test('around Turmberg the wire hangs from the pavements and houses, not from the
 test('both platforms at Auer Straße have a fence with solid panels',()=>{
   const track=one(true)
   for(const p of stationProfiles(track,stopOf(track,'k11'),false).platforms)assert.ok(p.shield)
+})
+
+test('stairs lead from both platforms at Auer Straße down to the underpass',()=>{
+  assert.deepEqual(stairwells.map(w=>[w.id,w.steps]),[[134887443,20],[322658535,20]])
+  const mat={main:new ShaderMaterial({side:DoubleSide}),shared:new Set(),uniforms:{}}
+  const root=buildRoadTile(24,1,mat),ray=new Raycaster()
+  root.traverse(o=>{if(o.material)o.material.side=DoubleSide})
+  root.updateMatrixWorld(true)
+  const height=(x,z)=>{
+    ray.set(new Vector3(x,20,z),new Vector3(0,-1,0))
+    return ray.intersectObject(root,true)[0]?.point.y
+  }
+  for(const well of stairwells)for(const a of [-.7,0,.7]){
+    // Nothing covers the opening, and every step is an easy rise.
+    let before=height(...well.at(well.cover+.3,a))
+    assert.ok(Math.abs(before-11)<.1,`floor at ${before}`)
+    let risers=0
+    for(let s=well.cover+.35;s<well.length+.1;s+=.05){
+      const y=height(...well.at(s,a))
+      assert.ok(y>before-.02&&y<before+.2,`${well.id}: ${before} to ${y} at ${s}`)
+      if(y>before+.08)risers++
+      before=y
+    }
+    assert.equal(risers,well.steps)
+    const ground=height(...well.at(well.length+.6,a))
+    assert.ok(Math.abs(ground-before)<.08,`ground ${ground}, top step ${before}`)
+    // The ground beside the wall stays closed.
+    for(const side of [-1,1])for(let s=3;s<well.length;s++)
+      assert.ok(height(...well.at(s,side*(well.half+.35)))>13.3)
+  }
+  // The rails and the crossing are not above an opening.
+  for(const well of stairwells)for(const p of well.opening)
+    assert.ok(Number.isNaN(elevationNear(...p,0,0,1.5,NaN)))
 })
