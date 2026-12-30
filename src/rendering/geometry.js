@@ -7,7 +7,10 @@ export const S = {
   tunnel:9, ballast:10, tactile:11, concrete:12, asphalt:13, bright:14, rubber:15, window:16,
   cab:17, lawn:18, body:19, reflection:20,
   // 21–23 are reserved for lit windows, vegetation and fountain spray.
-  pavers:24
+  pavers:24,
+  // 25–28 belong to the city tunnel. Cast is concrete with the marks of
+  // upright formwork boards instead of panel joints.
+  cast:29
 }
 const rgb = new Map()
 const color = c => {

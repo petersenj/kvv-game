@@ -183,7 +183,7 @@ export function cuttingWalls(root,tube,mat){
       }
       if(prev){
         const flip=dir*side>0,p=prev,q=row
-        quad(flip,at(p.f,x,p.foot),at(q.f,x,q.foot),at(q.f,x,q.top),at(p.f,x,p.top),i%4?0x8e9390:0x898e8b,S.concrete)
+        quad(flip,at(p.f,x,p.foot),at(q.f,x,q.foot),at(q.f,x,q.top),at(p.f,x,p.top),0x8e9390,S.cast)
         const back=x+side*.34
         quad(flip,at(p.f,x,p.top),at(q.f,x,q.top),at(q.f,back,q.top),at(p.f,back,p.top),0xb0b2aa,S.concrete)
         quad(flip,at(p.f,back,p.top),at(q.f,back,q.top),at(q.f,back,q.near-.1),at(p.f,back,p.near-.1),0x8e9390,S.concrete)
@@ -205,7 +205,7 @@ export function cuttingWalls(root,tube,mat){
     const f=site.at(s),foot=railAt(f)-.5
     for(const flip of [false,true])
       quad(flip,at(f,side*from,foot),at(f,side*to,foot),at(f,side*to,land(back,side*to)+.1),
-        at(f,side*from,land(back,side*from)+.1),0x8e9390,S.concrete)
+        at(f,side*from,land(back,side*from)+.1),0x8e9390,S.cast)
   }
   for(const side of south[1])wall(tube.length,south[0],1,side)
   for(const side of north[1])wall(0,north[0],-1,side)
