@@ -16,10 +16,16 @@ attribute vec4 motion;
 uniform float uRainTime;
 varying float vTread;
 #endif
+#ifdef MURAL
+varying vec2 vMural;
+#endif
 varying vec4 vT;
 varying vec3 vP, vWorld, vN, vEye, vWorldNormal;
 void main(){
   vT=tone;
+  #ifdef MURAL
+  vMural=uv;
+  #endif
   vec3 vertex=position;
   #ifdef HALL_MOTION
   vTread=1.-step(2.,motion.w);
@@ -73,6 +79,10 @@ varying vec4 vT;
 varying vec3 vP,vWorld,vN,vEye,vWorldNormal;
 #ifdef HALL_MOTION
 varying float vTread;
+#endif
+#ifdef MURAL
+uniform sampler2D uMural;
+varying vec2 vMural;
 #endif
 float sq(float x){return x*x;}
 float line(float v,float width){
@@ -191,6 +201,12 @@ void main(){
   vec3 ray=reflect(-eye,n);
   float fres=shine(1.-abs(dot(eye,n)),3.);
   vec3 base=vT.rgb;
+  #ifdef MURAL
+  // The sheet is stored premultiplied, so that its edges stay clean.
+  vec4 paint=texture2D(uMural,vMural);
+  if(paint.a<.012)discard;
+  base=1.32*paint.rgb/paint.a;
+  #endif
   float distanceToEye=length(vEye);
   vec3 rel=vWorld-uHead;
   vec3 forward=normalize(uForward);
@@ -254,6 +270,9 @@ void main(){
   vec3 col=base*ambient*light;
   vec2 flatP=abs(n.x)>.7?p.zy:(abs(n.y)>.7?p.xz:p.xy);
   float alpha=1.;
+  #ifdef MURAL
+  alpha=paint.a;
+  #endif
   vec4 wetReflection=vec4(0.);
   if(slab){
     vec2 uv=p.xz;
@@ -670,7 +689,15 @@ export function createMaterials() {
     }
     uniforms.uDoorCount.value=count
   }
-  const materials={main,tunnel,tunnelMotion,glazing,uniforms,flare,shadow,doorLight,passengerCar:null,
+  // Paint on a wall, lit like the concrete behind it.
+  function mural(map){
+    const material=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,
+      uniforms:{...uniforms,uMural:{value:map}},defines:{MURAL:1},
+      transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
+    material.addEventListener('dispose',()=>map.dispose())
+    return material
+  }
+  const materials={main,tunnel,tunnelMotion,glazing,uniforms,flare,shadow,mural,doorLight,passengerCar:null,
     shared:new Set([main,tunnel,tunnelMotion,glazing,flare,shadow,noise,stone,emptyDepth])}
   return materials
 }

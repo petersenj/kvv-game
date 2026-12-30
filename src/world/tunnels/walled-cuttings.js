@@ -3,6 +3,7 @@ import { elevationNear } from '../../track/gradients.js'
 import { reliefDrop } from '../terrain/relief.js'
 import { tunnels } from './line-tunnels-path.js'
 import { tunnelGrade } from './line-tunnels-grade.js'
+import { graffiti } from './graffiti.js'
 
 // Two tram underpasses between vertical walls, which are too steep for the
 // two-metre terrain grid. The heights come from build-nordstadt-cutting.py
@@ -163,7 +164,7 @@ export const hasWalls=tube=>sites.some(q=>q.tube===tube)
 
 export function cuttingWalls(root,tube,mat){
   const site=sites.find(q=>q.tube===tube),{offset,shelf,north,south,lift}=site
-  const b=new Batch(),start=tube.frames[0],base=tunnelGrade(tube)(0)
+  const b=new Batch(),start=tube.frames[0],base=tunnelGrade(tube)(0),runs=[]
   // Coordinates relative to the tunnel model, heights in metres above rail
   // datum. The road datum is 0.2 m lower.
   const at=(f,x,h)=>[f.x-start.x+x*f.c,h-base,f.z-start.z+x*f.b]
@@ -171,6 +172,8 @@ export function cuttingWalls(root,tube,mat){
   const quad=(flip,a,c,d,e,colour,surface)=>flip?b.quad(e,d,c,a,colour,surface):b.quad(a,c,d,e,colour,surface)
   function wall(from,reach,dir,side){
     let prev
+    const run={mirrored:dir*side>0,rows:[]}
+    runs.push(run)
     for(let i=0;i<=Math.ceil(reach/step);i++){
       const f=site.at(from+dir*Math.min(reach,i*step)),rail=railAt(f)
       if(!Number.isFinite(rail))throw Error('Missing rail profile beside '+tube.underpass)
@@ -181,6 +184,8 @@ export function cuttingWalls(root,tube,mat){
         const u=x+side*(.34+(shelf-offset-.34)*k/6)
         row.strip.push(at(f,u,land(f,u)+(k?lift[+(side>0)]:-.035)))
       }
+      const [u,,v]=at(f,x-side*.025,0)
+      run.rows.push({x:u,z:v,rail:rail-base,top:row.top-base})
       if(prev){
         const flip=dir*side>0,p=prev,q=row
         quad(flip,at(p.f,x,p.foot),at(q.f,x,q.foot),at(q.f,x,q.top),at(p.f,x,p.top),0x8e9390,S.cast)
@@ -224,4 +229,5 @@ export function cuttingWalls(root,tube,mat){
     b.quad(top(f,w,.036),top(q,w,.036),top(q,-w,.036),top(f,-w,.036),0x9b9d96,S.concrete)
   }
   b.mesh(mat.main,root).name='Cutting walls'
+  graffiti(root,tube.underpass,runs,mat)
 }

@@ -5,6 +5,7 @@ import { groundElevation } from '../terrain/terrain-dem.js'
 import { portalProfile } from './line-tunnels-portals.js'
 import { tunnelGrade } from './line-tunnels-grade.js'
 import { cuttingWalls,hasWalls } from './walled-cuttings.js'
+import { graffiti } from './graffiti.js'
 import { reliefDrop } from '../terrain/relief.js'
 import { elevationNear,weinwegUnderpass } from '../../track/gradients.js'
 
@@ -48,12 +49,14 @@ function patch(ctx,a,b,c,d,wood,amount=1){
 
 function weinwegWalls(root,tube,mat){
   const b=new Batch(),start=tube.frames[0],base=tunnelGrade(tube)(0)
-  const reach=weinwegUnderpass.approach,step=2
+  const reach=weinwegUnderpass.approach,step=2,runs=[]
   for(const last of [false,true]){
     const mouth=last?tube.length:0,dir=last?1:-1
     const portal=tunnelGrade(tube)(mouth)+portalProfile(tube,last).height-.233-base
     for(const side of sides){
       let previous
+      const run={mirrored:dir*side>0,rows:[]}
+      runs.push(run)
       for(let i=0;i<=Math.ceil(reach/step);i++){
         const distance=Math.min(i*step,reach)
         const s=mouth+dir*distance,f=tube.frame(s)
@@ -69,6 +72,8 @@ function weinwegWalls(root,tube,mat){
           [f.x-start.x+(x+width)*f.c,high,f.z-start.z+(x+width)*f.b],
           [f.x-start.x+(x-width)*f.c,high,f.z-start.z+(x-width)*f.b]
         ]
+        const face=x-side*.246
+        run.rows.push({x:f.x-start.x+face*f.c,z:f.z-start.z+face*f.b,rail:rail-base,top})
         const row=section(.221,bottom,top),cap=section(.238,top,top+.055)
         if(previous){
           // Keep the winding consistent for both travel directions.
@@ -81,6 +86,7 @@ function weinwegWalls(root,tube,mat){
   }
   const mesh=b.mesh(mat.main,root)
   mesh.name='Weinweg ramp walls'
+  graffiti(root,tube.underpass,runs,mat)
 }
 
 function approach(tube,p,last,root,mat,reach){
