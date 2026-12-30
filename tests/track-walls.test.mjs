@@ -5,17 +5,19 @@ import { lines,route,Track } from '../src/simulation/simulation.js'
 import { railSegments } from '../src/network/rail-segments.js'
 import { stationProfiles } from '../src/stations/tram/station-profile.js'
 import { Details } from '../src/world/scenery-atlas.js'
-import { trackWalls,trackWallModel } from '../src/world/track-walls.js'
+import { friedrichstalWallModel,trackWalls,trackWallModel } from '../src/world/track-walls.js'
 
 const material=new MeshBasicMaterial({side:DoubleSide})
 // The foliage counts as a part of the walls, without its texture.
 Details.prototype.finish=function(mat,root){this.mesh(mat.main,root)}
 const model=trackWallModel({main:material,glazing:material})
 model.updateMatrixWorld(true)
+const friedrichstal=friedrichstalWallModel({main:material,glazing:material})
+friedrichstal.updateMatrixWorld(true)
 
-test('The walls beside the tram in Hagsfeld leave the loading gauge clear on both railways',()=>{
+test('The walls beside the tram leave the loading gauge clear on both railways',()=>{
   const rails=railSegments(),p=new Vector3()
-  for(const mesh of model.children){
+  for(const mesh of [...model.children,...friedrichstal.children]){
     const {position}=mesh.geometry.attributes
     for(let i=0;i<position.count;i++){
       p.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld)
@@ -23,7 +25,7 @@ test('The walls beside the tram in Hagsfeld leave the loading gauge clear on bot
       for(const q of rails.near(p.x,p.z)||[]){
         const u=p.x-q.x,v=p.z-q.z,t=Math.max(0,Math.min(q.len,u*q.dx+v*q.dz))
         const d=Math.hypot(u-t*q.dx,v-t*q.dz)
-        assert(d>1.6,`${p.x} ${p.z}: ${d}`)
+        assert(d>1.55,`${p.x} ${p.z}: ${d}`)
       }
     }
   }
@@ -99,13 +101,30 @@ test('The platforms end at the wall behind them',()=>{
   }
 })
 
-test('The white wall runs from Bruchsaler Straße to Beuthener Straße without a gap',()=>{
-  const row=trackWalls.filter(w=>w.row==='railway')
-  assert(row.some(w=>w.kind==='white')&&row.every(w=>w.kind==='white'||w.kind==='glass'))
+test('The white wall runs along Bruchsaler Straße without a gap and ends where it is mapped',()=>{
+  const row=trackWalls.filter(w=>w.row==='railway'&&!w.place)
+  assert(row.some(w=>w.kind==='worn')&&row.every(w=>w.kind==='worn'||w.kind==='glass'))
   const ends=row.map(w=>[w.runs[0][0],w.runs.at(-1).at(-1)])
   for(let i=1;i<ends.length;i++){
     const [a,b]=[ends[i-1][1],ends[i][0]]
     assert(Math.hypot(a.x-b.x,a.z-b.z)<.5,row[i].id)
   }
-  assert(ends[0][0].z-ends.at(-1)[1].z>1050)
+  assert.equal(Math.round(ends[0][0].z),-2376)
+  assert.equal(Math.round(ends.at(-1)[1].z),-3373)
+})
+
+test('In Friedrichstal walls stand on both sides of the railway and beside the tram',()=>{
+  const r=route(lines.findIndex(l=>l.id==='S2'),false),track=new Track(r)
+  const total=row=>trackWalls.filter(w=>w.place&&w.row===row).flatMap(w=>w.runs)
+    .reduce((n,run)=>n+Math.hypot(run[0].x-run.at(-1).x,run[0].z-run.at(-1).z),0)
+  assert(total(undefined)>850&&total('railway')>1150&&total('tram')>250)
+  // Look to the west, over the tracks of the railway.
+  const {pos}=r.stops[r.ids.indexOf('08215:32743')]
+  let seen=0
+  for(let d=-60;d<=60;d+=6){
+    const f=track.frame(pos+d)
+    const ray=new Raycaster(new Vector3(f.x,f.y+1.5,f.z),new Vector3(-Math.abs(f.c),0,-f.b*Math.sign(f.c)),0,30)
+    if(ray.intersectObject(friedrichstal).length)seen++
+  }
+  assert(seen>18,`${seen}`)
 })

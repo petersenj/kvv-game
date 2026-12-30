@@ -2,19 +2,20 @@ import { Group } from 'three'
 import { walls } from './track-walls-data.js'
 import { Batch,S,dispose,tint } from '../rendering/geometry.js'
 import { elevationNear } from '../track/gradients.js'
-import { whiteWalls } from './track-walls-white.js'
+import { wornWalls } from './track-walls-worn.js'
 
-// Walls along the tramway and the Rhine valley railway in Hagsfeld, from
+// Walls along the tramway and the Rhine valley railway in Hagsfeld and
+// Friedrichstal, from
 // scripts/build-track-walls.py. OSM gives no height for some of them. They
 // then get the height mapped on the others in this row.
 const usual=2.5,step=2,ground=-.2,half=.12
-const colours={brown:0x937a61,'#CCCC66':0xaeb58a}
+const colours={brown:0x937a61,'#CCCC66':0xaeb58a,gray:0x8b918f,green:0x5d7659,'#C0C0C0':0xb4b9b8}
 const looks={
   concrete:{colour:0xb3b4ad},
   stone:{colour:0x8b7a66,posts:true},
   metal:{colour:0x937a61,posts:true,ribs:true},
   glass:{colour:0x8fa6a0,posts:true,glass:true},
-  white:{colour:0xdedcd2}
+  worn:{colour:0xa5a69e}
 }
 
 // Cross sections up to two metres apart, with their normal and rail height.
@@ -45,16 +46,20 @@ function sections(points){
   return runs
 }
 
-export const trackWalls=walls.map(({id,row,wall,material,colour,height,points})=>{
-  // The far side of the railway has a white wall, with panes in between.
-  const kind=row&&material!=='glass'?'white':material in looks?material:wall==='noise_barrier'?'metal':'concrete'
-  return {id,row,kind,...looks[kind],...colours[colour]&&{colour:colours[colour]},
-    height:height??usual,runs:sections(points)}
+export const trackWalls=walls.map(({id,row,place,wall,material,colour,height,points})=>{
+  // The far side of the railway is weathered, with panes in between.
+  const worn=row==='railway'&&material!=='glass'
+  const kind=worn?'worn':material in looks?material:wall==='noise_barrier'?'metal':'concrete'
+  return {id,row,place,kind,metal:material==='metal',...looks[kind],...colours[colour]&&{colour:colours[colour]},
+    // The wall in Hagsfeld is painted white.
+    ...worn&&!place&&{colour:0xfffdf4},height:height??usual,runs:sections(points)}
 })
+
+const inHagsfeld=trackWalls.filter(w=>!w.place),inFriedrichstal=trackWalls.filter(w=>w.place)
 
 function build(b,panes,{kind,colour,posts,ribs,glass,height,runs}){
   // These have a model of their own.
-  if(kind==='white')return
+  if(kind==='worn')return
   const top=ground+height
   for(const rows of runs){
     const at=(q,u,y)=>[q.x+u*q.nx,q.rail+y,q.z+u*q.nz]
@@ -106,10 +111,10 @@ function build(b,panes,{kind,colour,posts,ribs,glass,height,runs}){
   }
 }
 
-export function trackWallModel(mat){
+export function trackWallModel(mat,trackWalls=inHagsfeld){
   const group=new Group(),b=new Batch(),panes=new Batch()
   const {x,z}=trackWalls[0].runs[0][0]
-  whiteWalls(group,mat,trackWalls.filter(w=>w.kind==='white'),x,z)
+  wornWalls(group,mat,trackWalls.filter(w=>w.kind==='worn'),x,z)
   group.name='Track walls'
   group.position.set(x,0,z)
   const local=q=>({...q,x:q.x-x,z:q.z-z})
@@ -119,8 +124,22 @@ export function trackWallModel(mat){
   return group
 }
 
-const all=trackWalls.flatMap(w=>w.runs.flat())
-const box=['x','z'].map(k=>[Math.min(...all.map(q=>q[k])),Math.max(...all.map(q=>q[k]))])
+function bounds(walls){
+  const all=walls.flatMap(w=>w.runs.flat())
+  return ['x','z'].map(k=>[Math.min(...all.map(q=>q[k])),Math.max(...all.map(q=>q[k]))])
+}
+const box=bounds(inHagsfeld),far=bounds(inFriedrichstal)
+
+export const friedrichstalWallModel=mat=>trackWallModel(mat,inFriedrichstal)
+
+export function buildFriedrichstalWalls(mat,scene){
+  let model
+  return {update({track,s}){
+    const f=track.frame(s),distance=Math.hypot(...[f.x,f.z].map((p,i)=>Math.max(far[i][0]-p,p-far[i][1],0)))
+    if(!model&&distance<600)scene.add(model=friedrichstalWallModel(mat))
+    else if(model&&distance>680){dispose(model,mat.shared);model=null}
+  }}
+}
 
 // Keep the model in the scene while the train is close to it.
 export function buildTrackWalls(mat,scene){

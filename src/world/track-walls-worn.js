@@ -1,13 +1,14 @@
 import { Details } from './scenery-atlas.js'
 import { Batch,S,mix,random,tint } from '../rendering/geometry.js'
 
-// The white wall between the Rhine valley railway and Bruchsaler Straße.
-// Sections run from south to north, so the railway is on the side -u.
-// The paint is brighter than the raw concrete that its surface is made for.
-const white=tint(0xfffdf4,1.4),moss=0x66704f,soot=0x79776b,capping=0xb9b9ae
+// The old walls on the far side of the Rhine valley railway. The railway is
+// on the side -u of each of them.
+const moss=0x66704f,soot=0x79776b,capping=0xb9b9ae
 const ground=-.2,base=.3,half=.09,edge=.17
 // Upper edges of the painted bands, as a share of the height above the base.
 const bands=[0,.1,.24,.45,.7,.9,1]
+// Metal cassettes have a dark joint every fifth of the height.
+const ribs=[0,.03,.17,.2,.23,.37,.4,.43,.57,.6,.63,.77,.8,.83,.97,1]
 const color=c=>tint(c,1)
 const greens=[0x5d7a38,0x6d8a42,0x4e6c34,0x7b8f48]
 
@@ -23,20 +24,21 @@ const noise=v=>{
 const clamp=v=>Math.max(0,Math.min(1,v))
 
 // Moss creeps up from the ballast. Rain carries dirt down from the capping.
-function weathered(s,t){
+const weathered=(paint,metal)=>(s,t)=>{
   const damp=clamp(1.15-t/(.12+.4*noise(s*.23)))
   const streak=noise(s*1.7+400)**2*clamp(1.2-(1-t)/(.25+.75*noise(s*.31+90)))
-  const patch=.86+.14*noise(s*.4+3*t+700)
-  return mix(mix(tint(white,patch),color(soot),.5*streak),color(moss),.8*damp)
+  const joint=metal&&Math.abs(t*5-Math.round(t*5))<.01?.6:1
+  const patch=joint*(.86+.14*noise(s*.4+3*t+700))
+  return mix(mix(tint(paint,patch),color(soot),.5*streak),color(moss),.8*damp)
 }
 
 // How far the ivy covers the wall here: 0 on bare stretches, 1 up to the top.
 const growth=s=>clamp((noise(s*.045+50)*.65+noise(s*.21+9)*.35-.44)*3.6)
 
-function strip(b,rows,low,high,u,shade){
-  const n=b.p.length/3,k=bands.length
+function strip(b,rows,low,high,u,shade,metal){
+  const levels=metal?ribs:bands,n=b.p.length/3,k=levels.length
   for(const [i,q]of rows.entries()){
-    for(const t of bands)b.vertex([q.x+u*q.nx,q.rail+low+t*(high-low),q.z+u*q.nz],shade(q.s,t),S.concrete)
+    for(const t of levels)b.vertex([q.x+u*q.nx,q.rail+low+t*(high-low),q.z+u*q.nz],shade(q.s,t),metal?S.matte:S.concrete)
     if(i)for(let j=1;j<k;j++){
       const a=n+(i-1)*k+j,c=n+i*k+j
       b.idx.push(a-1,c-1,c,a-1,c,a)
@@ -76,7 +78,9 @@ function foliage(d,rows,top,rand){
   }
 }
 
-function whiteWall(b,d,{height,runs}){
+function wornWall(b,d,{colour,metal,height,runs}){
+  // Paint is brighter than the raw concrete that its surface is made for.
+  const paint=tint(colour,metal?1.15:1.4),shade=weathered(paint,metal)
   const top=ground+height
   let s=0
   for(const run of runs){
@@ -94,16 +98,16 @@ function whiteWall(b,d,{height,runs}){
       s+=length
     }
     const at=(q,u,y)=>[q.x+u*q.nx,q.rail+y,q.z+u*q.nz]
-    for(const u of [-half,half])strip(b,rows,base,top,u,weathered)
-    const slab=(u,low,high,shade)=>{
+    for(const u of [-half,half])strip(b,rows,base,top,u,shade,metal)
+    const slab=(u,low,high,colourAt)=>{
       for(let i=1;i<run.length;i++){
-        const a=run[i-1],c=run[i],tone=shade(i)
+        const a=run[i-1],c=run[i],tone=colourAt(i)
         for(const v of [-u,u])b.quad(at(a,v,low),at(c,v,low),at(c,v,high),at(a,v,high),tone,S.concrete)
         b.quad(at(a,-u,high),at(c,-u,high),at(c,u,high),at(a,u,high),tone,S.concrete)
         b.quad(at(a,-u,low),at(c,-u,low),at(c,u,low),at(a,u,low),tone,S.concrete)
       }
       for(const q of [run[0],run.at(-1)])
-        b.quad(at(q,-u,low),at(q,u,low),at(q,u,high),at(q,-u,high),shade(0),S.concrete)
+        b.quad(at(q,-u,low),at(q,u,low),at(q,u,high),at(q,-u,high),colourAt(0),S.concrete)
     }
     slab(edge,-.7,base,i=>mix(color(0x8d8f84),color(moss),.5*hash(i+7)))
     slab(edge,top,top+.1,i=>mix(color(capping),color(moss),.55*hash(i+71)))
@@ -112,7 +116,7 @@ function whiteWall(b,d,{height,runs}){
       if(i%2&&i<run.length-1)continue
       const l=Math.hypot(q.nx,q.nz),x=q.nx/l,z=q.nz/l
       const p=(u,w,y)=>[q.x+u*x-w*z,q.rail+y,q.z+u*z+w*x]
-      const r=edge-.02,w=.16,tone=tint(white,.8+.14*hash(i+500))
+      const r=edge-.02,w=.16,tone=tint(paint,.8+.14*hash(i+500))
       const low=mix(tone,color(moss),.6)
       for(const [a,c]of [[[-r,-w],[-r,w]],[[r,-w],[r,w]],[[-r,-w],[r,-w]],[[-r,w],[r,w]]]){
         const n=b.p.length/3
@@ -126,10 +130,10 @@ function whiteWall(b,d,{height,runs}){
 }
 
 // The walls are built relative to the point x,z.
-export function whiteWalls(group,mat,walls,x,z){
+export function wornWalls(group,mat,walls,x,z){
   const b=new Batch(),details=new Details()
   const local=q=>({...q,x:q.x-x,z:q.z-z})
-  for(const wall of walls)whiteWall(b,details,{...wall,runs:wall.runs.map(rows=>rows.map(local))})
+  for(const wall of walls)wornWall(b,details,{...wall,runs:wall.runs.map(rows=>rows.map(local))})
   b.mesh(mat.main,group)
   details.finish(mat,group)
 }
