@@ -5,6 +5,7 @@ import { fromPlan,toPlan } from '../../stations/hbf/plaza-survey.js'
 import { turnoutLookup } from './sidetracks-turnouts.js'
 import { besideRamp } from '../ramp-tracks.js'
 import { counterpart } from '../counterpart.js'
+import { crossingZones } from '../rail-crossings.js'
 import { hausBethlehemLoop } from '../../network/haus-bethlehem-loop.js'
 
 // Keep the *near edge of the rail* outside the requested 3.8 m corridor.
@@ -112,14 +113,14 @@ function tileMask(parts,turnout,loopParts){
     if(nearest)nearest.distance=Math.sqrt(distance)
     return nearest
   }
-  function visible(a,b,blade,emit,loop=false){
+  function visible(a,b,blade,emit,loop=false,edge){
     const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)
     if(length<.001)return
     const minX=Math.min(a.x,b.x),minZ=Math.min(a.z,b.z)
     const maxX=Math.max(a.x,b.x),maxZ=Math.max(a.z,b.z)
     let intervals
     for(const c of loop?loopParts:parts){
-      if((blade&&c.elevation!=null)||maxX<c.minX||minX>c.maxX||maxZ<c.minZ||minZ>c.maxZ)continue
+      if(c.except?.includes(edge)||c.only&&!c.only.includes(edge)||(blade&&c.elevation!=null)||maxX<c.minX||minX>c.maxX||maxZ<c.minZ||minZ>c.maxZ)continue
       const cut=intersection(a,dx/length,dz/length,length,c)
       if(!cut)continue
       // The active line hides its underlying OSM rails. Keep the second
@@ -148,7 +149,8 @@ function tileMask(parts,turnout,loopParts){
 // tile. An extra 16 m on each side covers the index's maximum overhang.
 export function buildRailMask(track){
   const bins=new Map(),stride=16
-  const single=s=>track.singleAt?.(s)??track.singleRail??false
+  const crossings=track.route&&track.frame?crossingZones(track):[]
+  const single=s=>crossings.some(q=>s>=q.from&&s<q.to)||(track.singleAt?.(s)??track.singleRail??false)
   const hideHausBethlehemLoop=track.route.stops?.some(stop=>stop.id==='k1106'&&stop.loop)
   const begin=track.begin??-352,finish=track.finish??track.route.end+352
   // Capsules have round end caps. Keep them inside the railway drawn by
@@ -224,6 +226,20 @@ export function buildRailMask(track){
         const cut=capsule(a,b,u,v,ramp?rampRadius(section?.site):one?singleRadius:pairRadius,one&&!ramp)
         if(!ramp)cut.elevation=.5*(y+h)-11.5
         parts.push(cut)
+        // The other track of a crossing is shown right up to the pair. The
+        // wide round mask there would leave a gap of several metres.
+        const zone=crossings.find(q=>s+2>q.from-8&&s<q.to+8)
+        if(zone){
+          cut.except=zone.other
+          const from=Math.max(s,s>=zone.to?zone.to+1:s),to=Math.min(s+2,s<zone.from?zone.from-1:s+2)
+          if(!one&&to>from){
+            const [px,py,pz]=track.at(from,2*off),[qx,qy,qz]=track.at(to,2*off)
+            const rail=capsule(px,pz,qx,qz,1)
+            rail.elevation=.5*(py+qy)-11.5
+            rail.only=zone.other
+            parts.push(rail)
+          }
+        }
         if(loopNear){
           for(const offset of one?[0]:[0,-2*(track.railOffset?.(s+1)??1.875)]){
             const [lx,ly,lz]=track.at(s,offset),[ux,uy,uz]=track.at(Math.min(s+2,last),offset)

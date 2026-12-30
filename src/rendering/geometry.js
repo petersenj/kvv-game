@@ -11,7 +11,8 @@ export const S = {
   pavers:24,
   // 25–28 belong to the city tunnel. Cast is concrete with the marks of
   // upright formwork boards instead of panel joints.
-  cast:29
+  cast:29,
+  sett:30
 }
 const rgb = new Map()
 const color = c => {

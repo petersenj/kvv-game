@@ -3,7 +3,11 @@ import { Batch,S,place,canvas,decal,glow,tint } from '../rendering/geometry.js'
 import { hallStart, hallEnd } from '../stations/station.js'
 import { toPlan } from '../stations/hbf/plaza-survey.js'
 import { projection } from './pyramid.js'
+import { SETT,STREET } from '../network/street-rails.js'
+import { streetAsphalt } from '../world/roads/road-colors.js'
+import { sett } from '../rendering/cobbles.js'
 import { pyramidApproach } from './pyramid-track.js'
+import { crossingAt } from './rail-crossings.js'
 import { marketSpans } from '../stations/tunnel/market-layout.js'
 import { catenaryCovered } from './infrastructure/catenary-data.js'
 import { lineTunnelDepth } from '../world/tunnels/line-tunnels-path.js'
@@ -20,8 +24,8 @@ function railway(b,from,to,fork,single,outdoor,flags) {
   const center=single?0:-1.875
   if(paved||grass){
     const level=paved?.041:.007
-    const color=paved?(flags&16?0x858280:0x9a9993):0x86955b
-    const surface=paved?S.asphalt:S.lawn
+    const color=paved?(flags&SETT?sett:flags&STREET?streetAsphalt:flags&16?0x858280:0x9a9993):0x86955b
+    const surface=paved?(flags&SETT?S.sett:S.asphalt):S.lawn
     b.box(center,level-.115,z,single?2.78:6.53,.23,len,color,surface)
     for(const dir of [-1,1]){
       const side=dir<0&&!single?-3.75:0
@@ -157,7 +161,7 @@ export function buildSection(track,start,mat) {
     const stop=near.find(q=>q.pos+hallStart<=s+step*.5 && q.pos+hallEnd>=s+step*.5)
     const altitude=track.level(s+step*.5)
     const oneWay=!!track.oneWayAt?.((s+to)*.5)
-    const narrow=oneWay||track.railOffset((s+to)*.5)<.055
+    const narrow=oneWay||track.railOffset((s+to)*.5)<.055||!!crossingAt(track,(s+to)*.5)
     const single=track.soloAt?.(from)||narrow
     parts.push([b.p.length,oneWay])
     const d=py?projection(py.pos,north?1:-1,(s+to)/2):0

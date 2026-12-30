@@ -8,6 +8,7 @@ import {fitYorck} from './yorck.js'
 import {surfaceAt} from '../network/city-street-rails.js'
 import {pavedCrossings,regionalSurface} from './regional-surface.js'
 import {albtalRunning,soloFrom,soloEnd} from './albtal-line.js'
+import {trackCrossings} from '../network/track-crossings.js'
 
 // GTFS connects stop areas. An OSM way can be either one of two running
 // tracks or the only rail on a street. Intersect the actual rails with a
@@ -82,6 +83,10 @@ const localPairs={
   'k624/k623':[215,2.21,5.16],
   'k237/k238':[420,2.05,5.16]
 }
+const parted=(x,z,first,other)=>trackCrossings().some(q=>
+  Math.hypot(x-q.x,z-q.z)<70&&(x-q.x)*q.dx+(z-q.z)*q.dz>-1&&
+  (q.a.includes(first)&&q.b.includes(other)||q.b.includes(first)&&q.a.includes(other)))
+
 function crossSection(x,z,c,b,limits,accept){
   const graph=getRailGraph(),hits=[]
   const max=limits?.[2]??5.16,wide=max>6
@@ -104,7 +109,7 @@ function crossSection(x,z,c,b,limits,accept){
   if(!first||Math.abs(first.side)>(wide?max*.5:2.7))return
   let best
   for(const other of hits.slice(1)){
-    if(!accept&&(other.edge.flags&1)!==(first.edge.flags&1))continue
+    if(!accept&&(other.edge.flags&1)!==(first.edge.flags&1)||parted(x,z,first.edge,other.edge))continue
     const measured=Math.abs(other.side-first.side)
     if(measured<(limits?.[1]??2.61)||measured>max)continue
     const gap=limits?Math.max(2.94,measured):measured
@@ -218,7 +223,7 @@ export function projectTramTail(x,z,gap,bed,stop,other,dir,metres){
 
 export function lineProfiles(service,x,z){
   const {stops,legs}=service
-  const gap=new Float32Array(x.length),bed=new Uint16Array(x.length)
+  const gap=new Float32Array(x.length),bed=new Uint32Array(x.length)
   const solo=new Uint8Array(x.length)
   for(let l=0;l<legs.length;l++){
     const a=stops[l],b=stops[l+1],start=a.pos+600

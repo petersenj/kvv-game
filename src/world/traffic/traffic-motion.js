@@ -1,4 +1,5 @@
-import { clampToStart as clamp } from '../../shared/math.js'
+import { clampToStart as clamp,smooth } from '../../shared/math.js'
+import { railInRoad,railRoadArea } from '../../network/street-rails.js'
 import { inflateBytes } from '../../shared/packed-data.js'
 import packed from '../../data/traffic-data.json' with {type:'json'}
 import { random } from '../../rendering/geometry.js'
@@ -7,8 +8,7 @@ import { roadPoint } from './traffic-roads.js'
 import { counterFits,vehicleLength } from '../../vehicles/vehicle-layout.js'
 import { counterOffset,counterRange,counterSpeed,maxCounterLength } from '../../simulation/counter-traffic.js'
 import { terminalAt } from '../../network/terminal-rails.js'
-import { projectLane,streetTrackLanes,waitingBuses,tramBlocksEntry,tramOnLane,tramOverlaps,tramPace,tramRoom } from './street-tracks.js'
-
+import { projectLane,sharedLanes,waitingBuses,tramBlocksEntry,tramOnLane,tramOverlaps,tramPace,tramRoom } from './street-tracks.js'
 import { amber,roadArms } from '../crossings/level-crossings-state.js'
 
 // This file has no renderer state. Distances are in metres, time in simulated
@@ -113,6 +113,7 @@ function roadNetwork(){
       gates.push(gate)
     }
     gates.push(...loopCrossings(lane,bounds))
+    ontoRails(lane,bounds)
     roads.push({lane,gates,bounds})
   }
   addStreetTracks(roads,register)
@@ -162,12 +163,31 @@ function addBarriers(lane,bounds){
   }
 }
 
+// Where the rails lie in the outer lane of a road, cars drive on them as
+// well and stay behind the tram. Distances along the lane are unchanged.
+function ontoRails(lane,{minX,maxX,minZ,maxZ}){
+  const area=railRoadArea
+  if(maxX<area.minX||minX>area.maxX||maxZ<area.minZ||minZ>area.maxZ)return
+  const reach=2.6,taper=20,path=[]
+  for(let s=0;;s+=4){
+    s=Math.min(s,lane.length)
+    const p=pointAt(lane,s),a=pointAt(lane,Math.max(0,s-1)),b=pointAt(lane,Math.min(lane.length,s+1))
+    const len=Math.hypot(b.x-a.x,b.z-a.z)||1,dx=(b.x-a.x)/len,dz=(b.z-a.z)/len
+    const found=railInRoad(p.x,p.z,dx,dz,reach,taper)
+    const d=found?found.side*smooth(1-found.past/taper):0
+    if(found)lane.follows=true
+    path.push(p.x-dz*d,p.z+dx*d,s)
+    if(s===lane.length)break
+  }
+  if(lane.follows)lane.points=new Float64Array(path)
+}
+
 // Cars on a shared rail keep to their tram and take turns with the mapped
 // lanes that cross it. Junction ids of the survey count up from one.
 function addStreetTracks(roads,register){
   const mapped=roads.length
   let junction=65535
-  for(const {speed,width,rank,slope,spread=1,points:path} of streetTrackLanes){
+  for(const {speed,width,rank,slope,spread=1,points:path} of sharedLanes){
     const points=new Float64Array(path.length*3),gates=[]
     const lane={id:roads.length+1,rank,passing:false,shared:true,slope,spread,width,points,
       limits:[{s:0,v:speed/3.6}],zones:[],length:0}
@@ -562,7 +582,7 @@ export class TrafficFlow {
       this.center=head
     }
     const trains=trainPaths(sim)
-    for(const stream of this.streams.values())if(stream.lane.shared){
+    for(const stream of this.streams.values())if(stream.lane.shared||stream.lane.follows){
       stream.tram=tramOnLane(stream.lane,sim)
       // A new drive can begin on top of a populated lane.
       if(stream.tram)stream.cars=stream.cars.filter(car=>!tramOverlaps(stream.tram,car))

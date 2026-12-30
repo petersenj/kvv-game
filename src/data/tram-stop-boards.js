@@ -5,10 +5,11 @@ export const tramMainSignal=1024
 export const tramGroundBoard=2048
 export const tramGroundBoardPole=4096
 export const tramWallBoard=8192
-// Boards bolted to the wall behind the platform at Ostendorfplatz, southbound:
-// distance from the mapped track centre to the face of the wall in centimetres.
-// See src/world/roads/track-walls.js.
-export const wallBoards=new Map([[1636970361,374],[9740180115,325]])
+// Boards bolted to a wall behind the platform: distance from the mapped track
+// centre to the face of the wall in centimetres. The first two hang at
+// Ostendorfplatz, southbound, see src/world/roads/track-walls.js, the others on
+// the houses at Friedrichschule, towards Turmberg.
+export const wallBoards=new Map([[1636970361,374],[9740180115,325],[13723285687,426],[13723285686,469]])
 // Length of the bracket between the wall and the centre of the board.
 export const wallBracket=32
 export const tramStopBoards=[
@@ -136,7 +137,16 @@ export const tramStopBoards=[
   [12966318858,7308,562885,-23638,278,45,'ne5','2'],
   [12989515199,-3007,642086,-849,278,45,'sh7','2'],
   [3991762768,39081,696024,23477,278,45,'ne5',''],
-  [3991762775,35811,692756,-8744,278,45,'ne5','1']
+  [3991762775,35811,692756,-8744,278,45,'ne5','1'],
+  [6635610378,419706,18908,18193,278,0,'sh7',''],
+  [11755390224,421228,19310,18146,278,0,'sh7','2S'],
+  [6635610379,414001,17107,-13189,278,0,'sh7',''],
+  [6635610382,412430,16689,-13118,278,0,'sh7','2S'],
+  [11286263457,473636,34787,-12591,278,0,'sh7',''],
+  [13723285687,517303,49084,16296,278,0,'sh7','1T'],
+  [13723285686,518502,49206,16722,278,0,'sh7','2T'],
+  [11255988870,586275,43084,21497,278,0,'sh7',''],
+  [11255988871,586501,42740,21381,278,0,'sh7','']
 ]
 
 // These are stop positions, not surveyed locations of physical signs.
@@ -193,6 +203,16 @@ export const surfaceStopPositions=[
   [660327501,-24955,97602,16840,0,0,'position'],
   [3016662818,-23699,97400,-14576,0,0,'position','Bus'],
   [14521796401,-21991,97961,16840,0,0,'position','Bus'],
+  // Weinweg to Karl-Weysser-Straße. Unchanged OSM nodes of 30 December 2026.
+  [1744171523,312700,-10550,-12921,0,0,'position'],
+  [7611727396,310842,-11090,-12880,0,0,'position'],
+  [21596341,317612,-8808,18544,0,0,'position'],
+  [7611727395,319127,-8380,18461,0,0,'position'],
+  [2992282219,478014,36521,18818,0,0,'position'],
+  [1717702175,512700,48243,-14592,0,0,'position'],
+  [1447726312,555426,50541,13896,0,0,'position'],
+  [1447726306,549118,50901,-15976,0,0,'position'],
+  [31100886,572256,55724,-8362,0,0,'position'],
   // Yorckstraße platforms 1 and 2: low-floor at the start of the ramp to the
   // raised section as mapped. The high-floor nodes are mapped 2.3 and 4.8 m past
   // the platform; by local observation that stop is at the platform edge.

@@ -31,7 +31,8 @@ const reviewedBoards=new Set([
   '08215:1500','08215:1501',
   'k37','k37w','k61','k61e','k62','k62w','k63',
   'k80','k83','k84','k85','k71','k621','k622','k623','k624',
-  'k41','k1101','k521','k522','k523','k524','k525','k237','k238','k239','k240','k7','k7n',...s1Boards,...albBoards])
+  'k41','k1101','k521','k522','k523','k524','k525','k237','k238','k239','k240','k7','k7n',
+  'k9','k10','k11','k16','k17','k18','k19',...s1Boards,...albBoards])
 
 // Each pair is a reviewed approach; null means that length needs an estimate.
 // For byVehicle pairs, single and coupled represent NF and 2S respectively.
@@ -76,6 +77,15 @@ const surveyedBoards={
   'k7':[{single:11255774184,coupled:1135823845,byVehicle:true,bySection:true},
     {single:4210719696,coupled:11255778574,byVehicle:true,bySection:true}],
   'k7n':[{single:3665155931,coupled:3665155931},{single:11255774183,coupled:11255774183}],
+  'k9':[{single:1744171523,coupled:7611727396,byVehicle:true},
+    {single:21596341,coupled:7611727395,byVehicle:true}],
+  'k10':[{single:6635610378,coupled:11755390224,byVehicle:true},
+    {single:6635610379,coupled:6635610382,byVehicle:true}],
+  'k11':[{single:11286263457,coupled:11286263457},{single:2992282219,coupled:null}],
+  'k16':[{single:13723285687,coupled:13723285686},{single:1717702175,coupled:1717702175}],
+  'k17':[{single:1447726312,coupled:1447726312},{single:1447726306,coupled:1447726306}],
+  'k18':[{single:11255988870,coupled:11255988870},{single:11255988871,coupled:11255988871}],
+  'k19':[{single:31100886,coupled:31100886}],
   'k7003':[{single:12971882177,coupled:12971882177},
     {single:12971882179,coupled:12971882178,shortPairUsesSingle:true}],
   'k5':[{single:12972087002,coupled:12972087002},{single:12972087003,coupled:12972087003}],
@@ -327,8 +337,9 @@ export function releaseAt(track,stop,pos,centers,side){
       return u>=rows[0][0]&&u<=rows.at(-1)[0]
     }
   }else{
-    const {minZ,maxZ}=stop.bay?bayBounds(stop.index>0?1:-1):stationProfiles(track,stop,regionalVehicle(track.route)).active
-    onPlatform=z=>z+stop.pos-pos>=minZ&&z+stop.pos-pos<=maxZ
+    const {minZ,maxZ,signOnly}=stop.bay?bayBounds(stop.index>0?1:-1):stationProfiles(track,stop,regionalVehicle(track.route)).active
+    // The pavement goes on past both ends of a kerbside stop.
+    onPlatform=z=>signOnly||z+stop.pos-pos>=minZ&&z+stop.pos-pos<=maxZ
   }
   let mask=0
   for(const [i,d] of centers.entries())if(onPlatform(d-.62)&&onPlatform(d+.62))mask|=1<<i

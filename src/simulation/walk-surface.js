@@ -24,7 +24,7 @@ function grid(width,height,zero){
   }
 }
 const platformGrid=grid(264,960,576),neighborhoodGrid=grid(1200,1200,600)
-const flooring=new Set([S.tile,S.concrete,S.asphalt,S.pavers,S.tactile,25])
+const flooring=new Set([S.tile,S.concrete,S.asphalt,S.pavers,S.sett,S.tactile,25])
 
 // At the forecourt the slabs and the track paving meet at the ends. They
 // share the same material. Use the actual island outline to keep them apart.
