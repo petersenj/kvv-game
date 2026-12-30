@@ -23,7 +23,16 @@ PROJECT = Transformer.from_crs(4326, 25832, always_xy=True).transform
 # These short underpasses carry no tunnel:name. At Ubstadt the
 # adjacent non-electrified yard track forks just inside the western mouth.
 UNDERPASSES = {'30695009':'Wörth', '188736669':'Ubstadt',
-               '98241445':'Weinweg', '98241447':'Weinweg'}
+               '98241445':'Weinweg', '98241447':'Weinweg',
+               '152908948':'Franz-Lust-Straße', '152908950':'Franz-Lust-Straße'}
+# Interior size where it differs from the usual underpass. The road above
+# the Nordstadt cutting leaves little more than the contact wire height.
+PROFILES = {'Franz-Lust-Straße':{'width':9.6,'height':4.78}}
+# Mapped as separate bridges of the L 605 instead of a tunnel. The axes are
+# cut from the tracks at the outline of the common deck, way 1393484435.
+DECKS = [{'name':'','ref':'9429','ways':[158927038,158927039],
+          'axes':[[[-427.78,-6113],[-434.0,-6081.5]],[[-423.05,-6113],[-429.55,-6081.5]]],
+          'underpass':'Linkenheimer Landstraße','width':9.6,'height':5.2}]
 YARD_AXIS = ('228464294','188736671')  # track 124 through to track 126
 YARD_SWITCH = '426169647'             # diverging track 125
 
@@ -115,6 +124,7 @@ def collect(entities):
             record['width'] = float(t['tunnel:width'])
         if str(key) in UNDERPASSES:
             record['underpass']=group
+            record.update(PROFILES.get(group,{}))
         if group=='Ubstadt':
             yard = geo.line_merge(geo.MultiLineString([entities[k][1] for k in YARD_AXIS]))
             assert yard.geom_type=='LineString'
@@ -126,6 +136,7 @@ def collect(entities):
             record['unelectrified']=[1]
             record['siding']=entities[YARD_SWITCH][1]
         tunnels.append(record)
+    tunnels.extend(DECKS)
     return {'source':'© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright',
             'tunnels':tunnels}
 
@@ -136,7 +147,7 @@ def check(data):
     names = {t['name'] for t in tunnels if t['name']}
     assert {'Weinsberger Tunnel','Böttinger Tunnel','Pforzheimer Tunnel','Ersinger Tunnel'} <= names
     assert len(names)>=19 and sum(t['ref']=='4240' for t in tunnels)==10
-    assert {t['underpass'] for t in tunnels if 'underpass' in t}==set(UNDERPASSES.values())
+    assert {t['underpass'] for t in tunnels if 'underpass' in t}=={*UNDERPASSES.values(),*(t['underpass'] for t in DECKS)}
     length = 0
     used = set()
     for t in tunnels:

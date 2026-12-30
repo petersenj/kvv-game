@@ -4,6 +4,7 @@ import { Details } from '../scenery-atlas.js'
 import { groundElevation } from '../terrain/terrain-dem.js'
 import { portalProfile } from './line-tunnels-portals.js'
 import { tunnelGrade } from './line-tunnels-grade.js'
+import { cuttingWalls,hasWalls } from './walled-cuttings.js'
 import { reliefDrop } from '../terrain/relief.js'
 import { elevationNear,weinwegUnderpass } from '../../track/gradients.js'
 
@@ -71,7 +72,9 @@ function weinwegWalls(root,tube,mat){
         const row=section(.221,bottom,top),cap=section(.238,top,top+.055)
         if(previous){
           // Keep the winding consistent for both travel directions.
-          b.loft(dir>0?[previous.row,row]:[row,previous.row],0x8e9390,S.concrete)
+          // Flat faces keep the board marks upright.
+          const [p,q]=dir>0?[previous.row,row]:[row,previous.row]
+          for(let k=0;k<4;k++)b.quad(p[k],p[(k+1)%4],q[(k+1)%4],q[k],0x8e9390,S.cast)
           b.loft(dir>0?[previous.cap,cap]:[cap,previous.cap],0x6a7479,S.steel)
         }
         previous={row,cap}
@@ -163,6 +166,8 @@ function approach(tube,p,last,root,mat,reach){
 // The roof follows the rail profile, plus the relief above the two mouths.
 // Sink the outer rim just into the ground triangles on either side.
 export function slopes(root,tube,mat,point,ends){
+  // The road and the pavement already lie level above this short bore.
+  if(hasWalls(tube))return cuttingWalls(root,tube,mat)
   const start=portalProfile(tube,false),end=portalProfile(tube,true)
   const ctx={b:new Batch(),detail:new Details(),r:random(tube.ways[0]%2147483646+1),
     pine:tube.ref==='4240'?.71:.182}

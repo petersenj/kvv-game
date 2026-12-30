@@ -171,6 +171,8 @@ vec3 environment(vec3 r,vec3 p,float rough){
 
 void main(){
   float m=floor(vT.a+.1);
+  bool boarded=m==29.;
+  if(boarded)m=12.;
   bool pavers=m==24.;
   bool slab=m==1. || m==11. || pavers;
   #ifdef HALL_SURFACES
@@ -461,7 +463,16 @@ void main(){
       col*=1.-.117*uRain;
     } else {
       col*=.904+noise*.262+worn(uv)*.138;
-      if(m==12.) col*=1.-.29*max(line(uv.x/3.,.002),line(uv.y/1.5,.003));
+      if(boarded){
+        // Boards of half a metre in sections of two. Blend them into the
+        // sections before they become narrower than a pixel.
+        float near=1.-smoothstep(.25,1.,fwidth(uv.x)*2.);
+        float wide=textureLod(uNoise,vec2(floor(uv.x*.5)+.5,31.5)/256.,0.).r-.5;
+        float board=textureLod(uNoise,vec2(floor(uv.x*2.)+.5,87.5)/256.,0.).g-.5;
+        float streak=texture2D(uNoise,vec2(uv.x*.021,uv.y*.0011)).b-.5;
+        col*=1.+.17*wide+.15*board*near+.16*streak;
+        col*=1.-.1*line(uv.x*2.,.006)*near;
+      }else if(m==12.) col*=1.-.29*max(line(uv.x/3.,.002),line(uv.y/1.5,.003));
       col*=.44+.56*daylight+.61*beam;
       if(m==12.)col+=inside*up*vec3(.212,.182,.153)*(1.+noise*.58);
       if(m==13.)col*=1.-uRain*up*.223;

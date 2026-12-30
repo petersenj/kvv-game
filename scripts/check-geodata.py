@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # build-db-platforms.py --check fetches the original web pages. Keep that
 # importer outside the offline checks, like the city / imagery downloads.
 CHECKS = (
-    "sidetracks", "speeds", "line-tunnels", "loops", "platforms", "rail-furniture",
+    "sidetracks", "speeds", "line-tunnels", "nordstadt-cutting", "neureut-underpass", "loops", "platforms", "rail-furniture",
     "rail-signals", "river-bridges", "overpasses", "depot-buildings", "catenary", "region",
 )
 
