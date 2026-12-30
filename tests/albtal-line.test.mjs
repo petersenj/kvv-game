@@ -170,7 +170,7 @@ test('trams, wires and the railway above clear the underpass',()=>{
 test('shelters stand at their mapped places without the survey shells on tall posts',()=>{
   // [stop, x, z, length] of the OSM shelters.
   for(const [id,x,z,length] of [['k1206',358.6,2087.1,12.5],['k1206',370.4,2086.2,12.9],['k1207',370.6,2469.5,12.1],
-    ['k1207',380,2468.3,11.6],['k1208',573.6,3050.9,7.5],['k1208',581.1,3065.7,11.7],['k1210',435.05,4272.9,31.8]]){
+    ['k1207',379.9,2470.1,9.4],['k1208',573.6,3050.9,7.5],['k1208',581.1,3065.7,11.7],['k1210',435.05,4272.9,31.8]]){
     const {origin:[u,v],platforms}=regionalSurvey({id})
     const shelters=platforms.flatMap(p=>p.fixtures).filter(([kind])=>kind==='shelter')
     assert.ok(shelters.some(([,a,b,q])=>Math.hypot(a+u-x,b+v-z)<.9&&Math.abs(q.length-length)<.3),`${id} ${x},${z}`)
@@ -556,5 +556,5 @@ test('distant rails never change from a neighbour to the second track',()=>{
 test('mapped lamps at Dammerstock replace only the estimated ones beside them',()=>{
   const survey=regionalSurvey({id:'k1206'}),platform=stationLayout(survey).platforms.find(p=>p.osm==='w150824902')
   const lamps=platform.fixtures.filter(([k])=>k==='lamp').map(([,,z])=>z).sort((a,b)=>a-b)
-  assert.deepEqual(lamps,[-21.7,2.84,28.67,48.46,71.26])
+  assert.deepEqual(lamps,[-21.7,2.84,25.67,48.46,71.26])
 })

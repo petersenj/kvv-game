@@ -70,9 +70,18 @@ node scripts/build-inner-city-trees.mjs raw-data/inner-city.json
 
 ### Bahnsteige der Albtalbahn
 
-In `src/data/regional-platforms-data.json` sind Dammerstock, Schloss Rüppurr, Ostendorfplatz und Battstraße von Hand auf den OSM-Stand vom 26.12.2026 gebracht: der durchgehende Westbahnsteig am Schloss Rüppurr und die Lage der Wartehallen. Ausstattung neben den Wartehallen ist dafür etwas verschoben. `build-platforms.py` schreibt die Datei neu; diese Stationen danach prüfen. Am Schloss Rüppurr ist die nordöstliche Ecke des Westbahnsteigs 35 cm vom Gleis abgerückt, und die Aussparung für die Wartehalle am Ostbahnsteig ist geschlossen. Die weiße Ziegelmauer in `src/world/roads/track-walls.js` fehlt in OSM. Sie beginnt am nördlichen Ende des Bahnsteigs stadtauswärts am Ostendorfplatz, folgt dessen Rückkante und dann dem Gleis bis zur Tulpenstraße. Ihre Höhe ist geschätzt. Gleiche Mauern stehen hinter dem Bahnsteig stadteinwärts am Erbprinz und hinter dem Bahnsteig stadtauswärts am Albgaubad, dort mit einer Lücke für den Fußweg. Das Feld `fences` enthält die Zäune an der Rückseite der Bahnsteige. Ostendorfplatz (Richtung Innenstadt) und Tulpenstraße (stadtauswärts) folgen OSM. An der Battstraße (Richtung Innenstadt) fehlt der Zaun in OSM und steht über die ganze Länge.
+Dammerstock, Schloss Rüppurr, Ostendorfplatz, Tulpenstraße und Battstraße stehen in `src/data/regional-platforms-data.json` auf dem OSM-Stand vom 26.12.2026, die übrigen Stationen auf einem älteren. Von Hand ist dort nichts geändert. Mit `--stations` erneuern beide Skripte nur einzelne Stationen. Dafür genügen OSM-Auszüge der Umgebung:
 
-Am Schloss Rüppurr führt auf beiden Seiten eine Treppe zur Fußgängerbrücke. `build-platforms.py` hält sie für einen Abgang im Bahnsteig; das Feld `stairs` am Ostbahnsteig ist deshalb entfernt. Läufe, Podeste und Stufenzahl in `src/world/bridges/rueppurr-stairs.js` stammen aus OSM, Breiten und Stahlbau sind geschätzt.
+```sh
+python scripts/build-platforms.py raw-data --stations k1206 k1207
+python scripts/build-rail-furniture.py raw-data --stations k1206 k1207
+```
+
+Das zweite Skript muss immer folgen, weil `rail-furniture.json` die Ausstattung über ihre Position in der Liste anspricht. Steht eine Wartehalle in einer Aussparung hinter dem Bahnsteig, zieht `build-platforms.py` die Fläche unter ihr durch. Was in OSM fehlt oder dort anders gemeint ist, steht als Konstante am Anfang des Skripts (`FENCED`, `UNMAPPED_FENCES`, `BRIDGE_STAIRS`, `WALL_BOARDS`).
+
+Die weiße Ziegelmauer in `src/world/roads/track-walls.js` fehlt in OSM. Sie beginnt am nördlichen Ende des Bahnsteigs stadtauswärts am Ostendorfplatz, folgt dessen Rückkante und dann dem Gleis bis zur Tulpenstraße. Ihre Höhe ist geschätzt. Gleiche Mauern stehen hinter dem Bahnsteig stadteinwärts am Erbprinz und hinter dem Bahnsteig stadtauswärts am Albgaubad, dort mit einer Lücke für den Fußweg. Das Feld `fences` enthält die Zäune an der Rückseite der Bahnsteige. Ostendorfplatz (Richtung Innenstadt) und Tulpenstraße (stadtauswärts) folgen OSM. An der Battstraße (Richtung Innenstadt) fehlt der Zaun in OSM und steht über die ganze Länge.
+
+Am Schloss Rüppurr führt auf beiden Seiten eine Treppe zur Fußgängerbrücke. `BRIDGE_STAIRS` in `build-platforms.py` verhindert, dass sie als Abgang im Bahnsteig gilt. Läufe, Podeste und Stufenzahl in `src/world/bridges/rueppurr-stairs.js` stammen aus OSM, Breiten und Stahlbau sind geschätzt.
 
 ### Hecken an der Albtalbahn
 
