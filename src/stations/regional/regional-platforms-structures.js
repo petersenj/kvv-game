@@ -3,6 +3,7 @@ import { flight } from './regional-passages.js'
 import { S,canvas,decal,tint } from '../../rendering/geometry.js'
 import { gradePlatform,riseAt,slabHeight } from './regional-platform-grade.js'
 import { profileCuts } from './platform-profile.js'
+import { fencePanel,fencePitch,fencePost } from '../platform-fence.js'
 import { castColumn,castIron,downpipe,hallTrusses } from './regional-platforms-cast-iron.js'
 
 const sides=[-1,1]
@@ -241,22 +242,26 @@ function parapet(b,p,path){
   }
 }
 
-// Steel fence along the back of a platform, like those at the city stops.
+// Fence with solid panels along the back of a platform, as at the city stops.
 // The mapped line follows the platform edge, so stand just inside it.
 function fence(b,p,path){
-  const slate=0x3f4a50,n=p.outline.length
+  const n=p.outline.length
   const mid=[0,1].map(k=>p.outline.reduce((s,q)=>s+q[k],0)/n)
+  let index=0
   for(let i=1;i<path.length;i++){
-    const line=span(path[i-1],path[i]),{at,length,across}=line
+    const {at,length,across}=span(path[i-1],path[i])
     if(length<.3)continue
-    const inset=.09*Math.sign(across(mid)),count=Math.ceil(length/1.53)
-    const point=(s,h)=>{
-      const q=at(inset,0,s)
+    const side=Math.sign(across(mid)),count=Math.ceil(length/fencePitch)
+    const point=(s,h,u)=>{
+      const q=at(side*(.09+u),0,s)
       q[1]=.07+slabHeight(p,q[0],q[2])+h
       return q
     }
-    for(let j=i===1?0:1;j<=count;j++)b.bar(point(length*j/count,0),point(length*j/count,1.04),.036,slate,S.steel,4)
-    for(const h of [.49,.79,1.04])b.bar(point(0,h),point(length,h),h>1?.034:.02,h>1?steel:slate,S.steel,5)
+    if(i===1)fencePost(b,point,0)
+    for(let j=1;j<=count;j++){
+      fencePost(b,point,length*j/count)
+      fencePanel(b,point,length*(j-1)/count,length*j/count,index++)
+    }
   }
 }
 
