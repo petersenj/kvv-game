@@ -89,8 +89,19 @@ export function boreSection(tube){
   return p
 }
 
+// Tram underpasses between concrete ramp walls.
+const cast=new Set(['Weinweg','Franz-Lust-Straße','Linkenheimer Landstraße'])
+
 export function lining(tube,mat,root,point){
   const shell=new Batch(),section=boreSection(tube),uv=[],height=[]
+  if(cast.has(tube.underpass)){
+    // Continue the concrete of the ramp walls. Separate faces keep the
+    // edges below the slab sharp and the board marks upright.
+    for(let i=1;i<section.length;i++)
+      shell.loft(tube.frames.map(f=>[point(f,...section[i-1]),point(f,...section[i])]),0x8e9390,S.cast,false)
+    shell.mesh(mat.main,root).name='Lining'
+    return
+  }
   const arc=[0]
   for(let i=1;i<section.length;i++){
     const [x,y]=section[i],p=section[i-1]
