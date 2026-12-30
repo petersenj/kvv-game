@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DoubleSide,MeshBasicMaterial,Raycaster,Vector3 } from 'three'
 import { tunnels } from '../src/world/tunnels/line-tunnels-path.js'
+import { sheets } from '../src/world/tunnels/graffiti.js'
 import { lineTunnelModel } from '../src/world/tunnels/line-tunnels-model.js'
 
 // Record the lettering without painting anything.
@@ -47,7 +48,7 @@ test('Each tram underpass has its own graffiti flat on the ramp and tunnel walls
         }
         pieces.add(Math.floor((uv.getX(i)+uv.getX(i+1)))+'/'+Math.floor((uv.getY(i)+uv.getY(i+2))*3))
       }
-      assert.equal(pieces.size,12,site)
+      assert.equal(pieces.size,sheets[site].pieces.length,site)
     }
   }finally{
     if(before===undefined)delete globalThis.document

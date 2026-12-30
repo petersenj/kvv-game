@@ -3,25 +3,26 @@ import { Batch,S,canvas,random } from '../../rendering/geometry.js'
 import { tunnelGrade } from './line-tunnels-grade.js'
 
 // Invented pieces in the tram underpasses. Every site has a sheet of its own
-// with eight pieces for the ramp walls and four for the bore, each four times
-// as wide as it is high.
+// with eight pieces for the ramp walls and up to four for the bore, each four
+// times as wide as it is high.
 const W=1024,H=256,columns=2,lines=6,step=2,outside=8
-const sheets={
-  // "Wine path": vines, grapes and the colours of the harvest.
-  Weinweg:{seed:417,ink:'#24123d',
-    pieces:[['Karlsruhe',['#ffd84a','#ff4f8b','#8a2be2']],['grapes'],['REBE',['#d8ff5e','#27c46b','#0b7a75']],['sunset'],
-      ['OSTSTADT',['#ffb02e','#ff5a36','#c2185b']],['bottles'],['TRAUBE',['#ffa8f0','#b04cff','#4a2bd6']],['vine'],
-      ['SPÄTLESE',['#fff27a','#ff9f1c','#d7263d']],['hedgehogs'],['HERBST',['#ffe066','#f25f5c','#7b2cbf']],['snails']]},
+export const sheets={
+  // Oststadt: Schloss Gottesaue, the clubs and studios in the old
+  // Schlachthof, the university, and the tram depot on Tullastraße.
+  Weinweg:{seed:417,ink:'#1c1b3a',
+    pieces:[['Karlsruhe',['#ffe14a','#ff7a2f','#e4002c']],['trams'],['GOTTESAUE',['#ffe3f1','#ff6fa8','#8e2f8f']],['palace'],
+      ['OSTSTADT',['#ffb02e','#ff5a36','#c2185b']],['houses'],['SCHLACHTHOF',['#d9ff5b','#22c58b','#0a6c8f']],['music'],
+      ['TULLA',['#bff4ff','#2ea8ff','#2440c8']],['bikes'],['CAMPUS',['#d2ffb8','#1fc7a0','#14746f']],['science']]},
   // Nordweststadt: a night flight through space.
   'Franz-Lust-Straße':{seed:932,ink:'#0c1a3f',
     pieces:[['NORDWEST',['#7dfcff','#22a7ff','#5b36f2']],['rocket'],['KOSMOS',['#fff36b','#ff9d2e','#ff3d5a']],['planets'],
       ['FRANZ',['#b6ff6b','#1fd1a5','#1277d8']],['robot'],['Nordstadt',['#ffc1e3','#ff4fa3','#8e2bff']],['stars'],
-      ['GALAXIE',['#f6a6ff','#8f5bff','#1b9cfc']],['ufos'],['MONDTRAM',['#fffbe0','#ffd000','#ff7b00']],['astronauts']]},
+      ['GALAXIE',['#f6a6ff','#8f5bff','#1b9cfc']],['ufos'],['astronauts']]},
   // Eggenstein: the Rhine meadows with their birds and flowers.
   'Linkenheimer Landstraße':{seed:271,ink:'#0d3b3f',
     pieces:[['Eggenstein',['#fff07a','#ffb300','#ff5b2e']],['fish'],['NEUREUT',['#a4ffde','#13c2b3','#1565c0']],['sunflowers'],
       ['RHEIN',['#c9f4ff','#35b6ff','#2541c9']],['heron'],['HARDT',['#e4ff70','#58c93b','#0d7d4f']],['waves'],
-      ['AUWALD',['#f1ff8a','#7ed957','#00a676']],['frogs'],['LIBELLE',['#c4fff9','#3dd6d0','#7a5cff']],['dragonflies']]}
+      ['EGG-LEO',['#f1ff8a','#7ed957','#00a676']],['dragonflies']]}
 }
 
 function blob(g,x,y,r,fill,ink,width=7){
@@ -109,13 +110,6 @@ function leaf(g,x,y,r,turn,fill,ink){
   g.lineWidth=4;g.beginPath();g.moveTo(-r*.8,0);g.lineTo(r*.6,0);g.stroke()
   g.restore()
 }
-function bunch(g,x,y,r,fill,ink){
-  for(let row=0;row<4;row++)for(let i=0;i<4-row;i++){
-    const u=x+(i-(3-row)/2)*r*1.75,v=y+row*r*1.5
-    blob(g,u,v,r,fill,ink,6)
-    blob(g,u-r*.3,v-r*.35,r*.25,'#ffffff')
-  }
-}
 function eyes(g,x,y,r,ink){
   for(const d of [-1,1]){
     blob(g,x+d*r*1.05,y,r,'#ffffff',ink,6)
@@ -124,43 +118,132 @@ function eyes(g,x,y,r,ink){
 }
 
 const motifs={
-  grapes(g,r,ink){
-    cloud(g,r,['#ffe08a','#ffbf47','#fff3c4'],ink)
-    for(const [i,x]of [170,390,630,850].entries()){
-      leaf(g,x+34,56,42,.5+i,i%2?'#2fae4e':'#7ccf3a',ink)
-      bunch(g,x,86,i%2?23:25,['#8e35d6','#e0357f','#5d3be0','#b32bb8'][i],ink)
+  trams(g,r,ink){
+    cloud(g,r,['#38bdf8','#c4ecff','#1d7fd1'],ink)
+    g.fillStyle=ink;g.fillRect(40,216,944,9)
+    for(const [i,x]of [60,372,684].entries()){
+      // Three coupled cars. The first one has a face.
+      shape(g,[[x+30,50],[x+288,50],[x+288,196],[x,196],[x,120],[x,80,x+8,50,x+30,50]],'#ffcf1f',ink,9)
+      g.fillStyle='#e4002c';g.fillRect(x+5,164,278,28)
+      g.fillStyle='#dff6ff';g.lineWidth=6;g.strokeStyle=ink
+      for(let k=0;k<4;k++){
+        if(!i&&!k)continue
+        g.fillRect(x+24+k*66,74,46,60);g.strokeRect(x+24+k*66,74,46,60)
+      }
+      if(!i)eyes(g,x+48,104,20,ink)
+      for(const u of [56,100,190,234])blob(g,x+u,204,17,'#8b95a7',ink,6)
+      g.lineWidth=7;g.beginPath();g.moveTo(x+120,50);g.lineTo(x+150,24);g.lineTo(x+180,50);g.stroke()
+      g.beginPath();g.moveTo(x+124,21);g.lineTo(x+176,21);g.stroke()
     }
-    eyes(g,390,106,17,ink);eyes(g,850,106,17,ink)
   },
-  sunset(g,r,ink){
+  // Three storeys between round corner towers with steep caps.
+  palace(g,r,ink){
+    cloud(g,r,['#7b4dff','#ffd45e','#c9a7ff'],ink)
+    shape(g,[[290,92],[330,40],[694,40],[734,92]],'#d94f4f',ink,8)
+    shape(g,[[290,92],[734,92],[734,226],[290,226]],'#fff0cf',ink,8)
+    for(const x of [250,512,774]){
+      const w=x===512?48:52
+      shape(g,[[x-w,78],[x+w,78],[x+w,226],[x-w,226]],'#ffd9a0',ink,8)
+      shape(g,[[x-w-9,78],[x-w+8,58,x-16,46,x,10],[x+16,46,x+w-8,58,x+w+9,78]],'#d94f4f',ink,8)
+    }
+    g.fillStyle='#3558c9';g.lineWidth=4;g.strokeStyle=ink
+    for(const y of [100,142,184])for(const x of [230,270,325,365,405,445,492,532,579,619,659,699,754,794]){
+      if(y===184&&x>480&&x<540)continue
+      g.fillRect(x-9,y,18,25);g.strokeRect(x-9,y,18,25)
+    }
+    shape(g,[[494,226],[494,196],[494,176,530,176,530,196],[530,226]],'#8a4a1c',ink,5)
+    for(const x of [120,905]){
+      blob(g,x,140,52,'#38b349',ink,8);blob(g,x-14,124,15,'#a6db3c')
+      g.fillStyle=ink;g.fillRect(x-8,190,16,38)
+    }
+  },
+  // Townhouses around a church with a pointed steeple.
+  houses(g,r,ink){
     const sky=g.createLinearGradient(0,10,0,246)
-    sky.addColorStop(0,'#5a2bd1');sky.addColorStop(.5,'#ff4d84');sky.addColorStop(1,'#ffc53d')
-    shape(g,[[20,236],[60,30],[968,18],[1004,236]],sky,ink,9)
-    blob(g,520,150,74,'#fff07a','#ff8a2e',10)
-    shape(g,[[24,236],[24,180],[180,90,300,150,430,190],[560,230,700,110,1000,170],[1002,236]],'#1d9a57',ink)
-    g.strokeStyle='#b9f25c';g.lineWidth=6
-    for(let i=0;i<15;i++){g.beginPath();g.moveTo(60+i*66,234);g.lineTo(180+i*48,196);g.stroke()}
+    sky.addColorStop(0,'#3b1fa8');sky.addColorStop(.55,'#ff4d84');sky.addColorStop(1,'#ffc53d')
+    shape(g,[[20,236],[44,20],[984,26],[1004,236]],sky,ink,9)
+    blob(g,800,82,40,'#fff07a')
+    const colours=['#ffd23d','#29b6c9','#ff7a3d','#a8dc4a','#ff8fb8','#6d8bff']
+    for(let i=0;i<8;i++){
+      const x=42+i*117+(i>3?9:0),h=[104,122,96,114,118,98,124,106][i],y=230-h
+      shape(g,[[x-3,y],[x+16,y-30],[x+93,y-30],[x+112,y]],'#7d2f3c',ink,7)
+      shape(g,[[x,230],[x,y],[x+109,y],[x+109,230]],colours[i%6],ink,7)
+      for(let k=0;k<3;k++)for(let v=y+14;v<205;v+=36){
+        g.fillStyle=(i+k+Math.round(v))%3?'#26346e':'#fff6b0'
+        g.fillRect(x+14+k*32,v,18,23)
+      }
+    }
+    shape(g,[[474,230],[474,104],[512,12],[550,104],[550,230]],'#b5533c',ink,8)
+    shape(g,[[470,106],[512,12],[554,106]],'#2f9e83',ink,7)
+    blob(g,512,136,18,'#fff6d8',ink,5)
+    g.lineWidth=5;g.beginPath();g.moveTo(512,125);g.lineTo(512,136);g.lineTo(521,141);g.stroke()
+    shape(g,[[496,230],[496,192],[496,170,528,170,528,192],[528,230]],'#4a2030',ink,5)
   },
-  bottles(g,r,ink){
-    cloud(g,r,['#33d6c0','#8ff5df','#12a594'],ink)
-    for(let i=0;i<7;i++){
-      const x=130+i*127,fill=['#e8336d','#ffc22e','#6a3df0','#3ab54a'][i%4]
-      g.save();g.translate(x,130);g.rotate((i%2?1:-1)*.13)
-      shape(g,[[-31,98],[-31,-20],[-31,-48,-12,-44,-12,-66],[-12,-104],[12,-104],[12,-66],[12,-44,31,-48,31,-20],[31,98]],fill,ink,8)
-      g.fillStyle='#fff8df';g.fillRect(-25,6,50,48)
-      star(g,0,30,20,ink,null,5,.45)
-      g.restore()
+  music(g,r,ink){
+    cloud(g,r,['#ff3d7f','#ffd23d','#7a1fd1'],ink)
+    for(const x of [170,854]){
+      shape(g,[[x-66,22],[x+66,22],[x+66,234],[x-66,234]],'#2d2a5c',ink,10)
+      blob(g,x,78,34,'#22d3c5',ink,7);blob(g,x,78,12,'#ffffff')
+      blob(g,x,168,50,'#ffd23d',ink,8);blob(g,x,168,19,'#ff3d7f',ink,6)
+    }
+    for(const [i,x]of [330,474,650].entries()){
+      const y=[172,186,168][i],fill=['#5ef0ff','#fff36b','#a6ff5e'][i]
+      for(const [colour,width]of [[ink,27],[fill,13]]){
+        g.strokeStyle=colour;g.lineWidth=width;g.lineCap='round';g.lineJoin='round'
+        g.beginPath();g.moveTo(x+22,y);g.lineTo(x+22,y-112)
+        if(i===1)g.quadraticCurveTo(x+38,y-76,x+64,y-70)
+        else{g.lineTo(x+88,y-126);g.lineTo(x+88,y-14)}
+        g.stroke()
+        for(const d of i===1?[0]:[0,66]){
+          g.beginPath();g.ellipse(x+d,y-d*.21,20+width*.35,12+width*.35,-.35,0,Math.PI*2)
+          g.fillStyle=colour;g.fill()
+        }
+      }
     }
   },
-  vine(g,r,ink){
-    g.lineCap='round'
-    for(const [colour,width]of [[ink,30],['#8a5a2b',17]]){
-      g.strokeStyle=colour;g.lineWidth=width;g.beginPath();g.moveTo(30,150)
-      for(let i=0;i<4;i++)g.bezierCurveTo(100+i*240,20,170+i*240,240,270+i*240,130)
+  // The bicycle goes back to the running machine by Karl Drais.
+  bikes(g,r,ink){
+    cloud(g,r,['#ffe04a','#fff7b8','#ffab2e'],ink)
+    for(const [i,x]of [190,512,834].entries()){
+      const fill=['#e4002c','#1583e0','#18a558'][i]
+      for(const d of [-1,1]){
+        g.strokeStyle=ink;g.lineWidth=5
+        for(let k=0;k<6;k++){
+          const a=k*Math.PI/6
+          g.beginPath();g.moveTo(x+d*70-50*Math.cos(a),168-50*Math.sin(a))
+          g.lineTo(x+d*70+50*Math.cos(a),168+50*Math.sin(a));g.stroke()
+        }
+        g.lineWidth=13;g.beginPath();g.arc(x+d*70,168,52,0,Math.PI*2);g.stroke()
+        g.strokeStyle='#ffffff';g.lineWidth=4;g.stroke()
+      }
+      g.lineCap='round';g.lineJoin='round'
+      for(const [colour,width]of [[ink,23],[fill,12]]){
+        g.strokeStyle=colour;g.lineWidth=width
+        g.beginPath();g.moveTo(x-70,168);g.lineTo(x-34,92);g.lineTo(x+44,92);g.lineTo(x-4,168);g.closePath()
+        g.moveTo(x-4,168);g.lineTo(x-42,70);g.moveTo(x+70,168);g.lineTo(x+36,60);g.lineTo(x+66,48);g.stroke()
+      }
+      g.strokeStyle=ink;g.lineWidth=18;g.beginPath();g.moveTo(x-64,66);g.lineTo(x-24,66);g.stroke()
+      blob(g,x-4,168,13,'#ffffff',ink,6)
+    }
+  },
+  // Heinrich Hertz found radio waves at the university in Karlsruhe.
+  science(g,r,ink){
+    cloud(g,r,['#243b9f','#35d0ff','#8a4dff'],ink)
+    for(const [colour,width]of [[ink,25],['#fff36b',12]]){
+      g.strokeStyle=colour;g.lineWidth=width;g.lineJoin='round';g.lineCap='round'
+      g.beginPath()
+      for(let x=300;x<=724;x+=4)g.lineTo(x,128+72*Math.sin((x-300)*Math.PI/53)*Math.sin((x-300)*Math.PI/424))
       g.stroke()
     }
-    for(let i=0;i<9;i++)leaf(g,75+i*110,i%2?190:72,48,i*.8,['#38b349','#a6db3c','#ff8a2e'][i%3],ink)
-    for(let i=0;i<4;i++)bunch(g,185+i*220,120,17,i%2?'#ff3f8e':'#8b3be8',ink)
+    for(let i=0;i<3;i++)for(const [colour,width]of [[ink,17],[['#ff5d8f','#5ef0ff','#a6ff5e'][i],8]]){
+      g.strokeStyle=colour;g.lineWidth=width
+      g.beginPath();g.ellipse(170,128,104,36,i*Math.PI/3,0,Math.PI*2);g.stroke()
+    }
+    blob(g,170,128,21,'#ffd23d',ink,7)
+    shape(g,[[828,28],[880,28],[880,100],[944,218],[764,218],[828,100]],'#eafcff',ink,9)
+    shape(g,[[803,146],[905,146],[940,214],[768,214]],'#2fe0a0')
+    for(const [x,y,d]of [[835,184,13],[872,170,9],[885,198,11]])blob(g,x,y,d,'#d8fff0',ink,4)
+    g.fillStyle=ink;g.fillRect(816,20,76,14)
   },
   rocket(g,r,ink){
     cloud(g,r,['#2b1f8f','#6d3df5','#21c7ff'],ink)
@@ -260,39 +343,6 @@ const motifs={
       g.strokeStyle=i%2?'#0f7a4c':'#4fc05a';g.lineWidth=8
       g.beginPath();g.moveTo(x,232);g.lineTo(x+8,top);g.stroke()
       if(i%3===0)blob(g,x+8,top,9,'#7a3f1d',ink,3)
-    }
-  },
-  hedgehogs(g,r,ink){
-    cloud(g,r,['#ff9f45','#ffd27a','#e8542f'],ink)
-    for(const [i,x]of [185,512,839].entries()){
-      const spikes=[]
-      for(let k=0;k<=12;k++){
-        const a=Math.PI*(1.02+k*.075),d=k%2?86:116
-        spikes.push([x+20+d*Math.cos(a),196+d*1.25*Math.sin(a)])
-      }
-      shape(g,[...spikes,[x+110,205],[x-80,205]],['#7a3f1d','#5b2a86','#a3432b'][i],ink,8)
-      shape(g,[[x-30,205],[x-110,205],[x-150,190],[x-110,140,x-70,112,x-30,128]],'#ffe2b8',ink,8)
-      blob(g,x-149,188,11,ink);blob(g,x-88,160,9,ink);blob(g,x-91,157,3,'#ffffff')
-      leaf(g,x+40,84,30,.7+i,['#e63946','#ffd000','#7ccf3a'][i],ink)
-    }
-  },
-  snails(g,r,ink){
-    cloud(g,r,['#b8f27c','#e4ffb0','#6cc551'],ink)
-    for(const [i,x]of [190,512,834].entries()){
-      for(const [u,v]of [[-118,72],[-84,66]]){
-        g.strokeStyle=ink;g.lineWidth=9;g.lineCap='round'
-        g.beginPath();g.moveTo(x-92,140);g.lineTo(x+u,v);g.stroke()
-        blob(g,x+u,v,10,'#ffffff',ink,5)
-      }
-      shape(g,[[x+130,214],[x-110,214],[x-140,170,x-120,122,x-88,128],[x-58,136,x-70,172,x-30,178],[x+130,214]],'#ffd9a0',ink,8)
-      const colour=['#ff4f8b','#7a5cff','#ff9d2e'][i]
-      blob(g,x+24,122,74,colour,ink,9)
-      g.strokeStyle='#fff6d8';g.lineWidth=11;g.beginPath()
-      for(let k=0;k<=60;k++){
-        const a=k*.25,d=4+k*.95
-        g.lineTo(x+24+d*Math.cos(a),122+d*Math.sin(a))
-      }
-      g.stroke()
     }
   },
   ufos(g,r,ink){
@@ -429,7 +479,7 @@ export function layout(site,runs){
 function inside(tube,runs){
   const start=tube.frames[0],grade=tunnelGrade(tube),count=tube.frames.length-1
   const segments=Math.round(10.5*count/tube.length),length=segments*tube.length/count
-  const height=Math.min(length/4,tube.spring-1.35-.3),placed=[]
+  const height=Math.min(length/4,tube.spring-1.35-.3),places=[]
   for(const side of [-1,1]){
     const x=side*(tube.half-.025)
     runs.push({mirrored:side>0,rows:tube.frames.map(f=>({
@@ -437,9 +487,10 @@ function inside(tube,runs){
     // Offset the two sides by one row, so that they do not mirror each other.
     const spare=count-2*segments,gap=Math.floor(spare/3)
     for(const from of [gap,count-segments-gap])
-      placed.push({run:runs.length-1,from:Math.min(count-segments,from+(side>0?1:0)),segments,height,foot:1.35})
+      places.push({run:runs.length-1,from:Math.min(count-segments,from+(side>0?1:0)),segments,height,foot:1.35})
   }
-  return placed
+  // Use both walls and both ends first, in case a sheet has fewer pieces.
+  return [0,3,1,2].map(i=>places[i])
 }
 
 export function graffiti(root,tube,ramps,mat){
@@ -448,7 +499,7 @@ export function graffiti(root,tube,ramps,mat){
   const b=new Batch(),uv=[],runs=[...ramps],pieces=layout(site,ramps)
   pieces.length=outside
   for(const [index,piece]of [...pieces,...inside(tube,runs)].entries()){
-    if(!piece)continue
+    if(!piece||index>=sheets[site].pieces.length)continue
     const {run,from,segments,height,foot}=piece
     const {rows,mirrored}=runs[run]
     const column=index%columns,line=Math.floor(index/columns)
