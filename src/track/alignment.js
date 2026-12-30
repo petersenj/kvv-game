@@ -10,6 +10,7 @@ import {fitForecourt} from '../stations/hbf/plaza-survey.js'
 import {padEnd} from './track-end.js'
 import {lineProfiles,projectTramTail} from './tram-rails.js'
 import {fitStreetJunctions} from './street-junctions.js'
+import {fitCrossings} from './rail-crossings.js'
 import raw from '../data/rail-data.json' with {type:'json'}
 
 // Units are metres in ETRS89 / UTM 32N. The small local origin is also
@@ -301,6 +302,7 @@ export function corridor(service,old,from,active=service.first){
   for(const stop of stops)if(!stop.surface)straightenHall(x,z,stop)
   x=smoothSamples(x,5);z=smoothSamples(z,5)
   fitForecourt(service,x,z,spacing)
+  fitCrossings(service,x,z,spacing,begin,finish)
   // Corrections ahead of a newly set switch must not move any track under
   // the train. Preserve the approach, including its original tangents.
   if(old&&Number.isFinite(from)){

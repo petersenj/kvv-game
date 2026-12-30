@@ -2,11 +2,16 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {DoubleSide,MeshBasicMaterial,Raycaster,ShaderMaterial,Vector3} from 'three'
 import {tramWallBoard,wallBracket} from '../src/data/tram-stop-boards.js'
-import {elevationNear} from '../src/track/gradients.js'
+import {elevationNear,railElevation} from '../src/track/gradients.js'
+import {catenaryInventory,catenaryCovered} from '../src/track/infrastructure/catenary-data.js'
+import {catenaryRoute} from '../src/track/infrastructure/catenary-route.js'
+import {deckStreets} from '../src/world/roads/road-decks-layout.js'
+import {crossingZones} from '../src/track/rail-crossings.js'
+import {trackCrossings} from '../src/network/track-crossings.js'
 import {signalTiles} from '../src/track/infrastructure/rail-signals-route.js'
 import {buildCityTile} from '../src/world/buildings/city.js'
 import {lines,makeService} from '../src/network/network.js'
-import {streetSurface,streetDrop,streetRailLanes,squareSurface,SETT} from '../src/network/street-rails.js'
+import {streetSurface,streetDrop,streetRailLanes,squareSurface,markedCrossings,SETT} from '../src/network/street-rails.js'
 import {route} from '../src/simulation/simulation.js'
 import {doorCentersFor,regionalVehicle} from '../src/vehicles/vehicle-layout.js'
 import {releaseAt,stopBoardSources,stopTarget} from '../src/simulation/boarding.js'
@@ -14,7 +19,7 @@ import {stationProfiles} from '../src/stations/tram/station-profile.js'
 import {Track} from '../src/track/track.js'
 import {TrafficFlow} from '../src/world/traffic/traffic-motion.js'
 import {projectLane} from '../src/world/traffic/street-tracks.js'
-import {S} from '../src/rendering/geometry.js'
+import {S,tint} from '../src/rendering/geometry.js'
 import {buildRoadTile} from '../src/world/roads/roads.js'
 import {roadPoint} from '../src/world/traffic/traffic-roads.js'
 
@@ -189,4 +194,102 @@ test('every track in the junction at Durlacher Stachus lies in asphalt',()=>{
     }
     assert.ok(checked>150,`${checked}`)
   }
+})
+
+test('the two tracks cross between Schlossplatz and Turmberg without points',()=>{
+  const [q]=trackCrossings()
+  assert.equal(trackCrossings().length,1)
+  const height=edges=>edges.flatMap(e=>e.points.map((p,i)=>
+    Math.hypot(p[0]-q.x,p[1]-q.z)<.05?[railElevation(e,e.chain[i])]:[])).flat()[0]
+  assert.ok(Math.abs(height(q.a)-height(q.b))<.002,'one rail would cover the other')
+  const distance=(x,z,edges)=>Math.min(...edges.flatMap(({points})=>points.slice(1).map((b,i)=>{
+    const a=points[i],dx=b[0]-a[0],dz=b[1]-a[1]
+    const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)))
+    return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz)
+  })))
+  for(const track of [one(false),one(true)]){
+    const zones=crossingZones(track)
+    assert.equal(zones.length,1)
+    const [{from,to,own,other}]=zones
+    // Outside the zone the opposite track is drawn from the line itself.
+    const pair=track.railOffset(from)>track.railOffset(to)?from-1:to+1
+    const [x,,z]=track.opposite.at(pair)
+    assert.ok(distance(x,z,other)<.1,'step in the opposite rail')
+    for(let s=from;s<=to;s+=2){
+      const [u,,v]=track.at(s)
+      assert.ok(distance(u,v,own)<.06,'off the surveyed rail at '+s)
+    }
+  }
+})
+
+test('Auer Straße has its platforms where OSM has them, up to the crossing',()=>{
+  // Eastern ends of ways 322658556 and 322658558.
+  const ends={1:[4813.4,370.9],2:[4809.1,376.3]}
+  for(const track of [one(false),one(true)]){
+    const stop=stopOf(track,'k11'),{platforms,separation}=stationProfiles(track,stop,false)
+    for(const p of platforms){
+      const reach=[p.minZ,p.maxZ].map(z=>{
+        const f=track.frame(stop.pos-z),x=p.at(p.edge)+(p.dir===1?0:separation-2*f.offset)
+        return Math.hypot(f.x+x*f.c-ends[p.ref][0],f.z+x*f.b-ends[p.ref][1])
+      })
+      assert.ok(Math.min(...reach)<1.2,'platform '+p.ref+' ends '+Math.min(...reach)+' m off')
+    }
+    const centers=doorCentersFor(track.route)
+    assert.equal(releaseAt(track,stop,stopTarget(track,stop),centers,stop.platformSide??1),(1<<centers.length)-1)
+  }
+})
+
+test('the marked crossings beside the rails are drawn on the roads',()=>{
+  const near=markedCrossings.filter(q=>q.x>4700&&q.x<4900&&q.z>330&&q.z<420)
+  assert.ok(near.length>=7)
+  const paint=tint(0xeae7d9,1),mat={main:new ShaderMaterial(),shared:new Set(),uniforms:{}},tiles=new Map()
+  for(const {id,x,z} of near){
+    const ix=Math.floor(x/192),iz=Math.floor(z/192),key=ix+','+iz
+    if(!tiles.has(key))tiles.set(key,buildRoadTile(ix,iz,mat))
+    let count=0
+    tiles.get(key).traverse(({geometry})=>{
+      const {position:p,tone:c}=geometry?.attributes||{}
+      if(!p||!c)return
+      for(let i=0;i<p.count;i++)
+        if(Math.hypot(p.getX(i)+ix*192-x,p.getZ(i)+iz*192-z)<3&&
+          paint.every((v,k)=>Math.abs(c.getComponent(i,k)-v)<.001))count++
+    })
+    assert.ok(count>=8,`crossing ${id} is not drawn (${count})`)
+  }
+})
+
+test('around Turmberg the wire hangs from the pavements and houses, not from the road',()=>{
+  const {posts,spans}=catenaryInventory(),wall=5,mast=3
+  const road=(x,z)=>Math.min(...[-1,0,1].flatMap(i=>[-1,0,1].flatMap(j=>
+    deckStreets(Math.floor(x/192)+i,Math.floor(z/192)+j).filter(s=>!s.raised&&s.street.kind<=34).map(s=>{
+      const t=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
+      return Math.hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)-s.street.width/2
+    }))))
+  for(const p of posts)if(p.x>5640&&p.x<5900&&p.z>370&&p.z<600&&p.form===mast)
+    assert.ok(road(p.x,p.z)>.4,`mast in the road at ${p.x},${p.z}`)
+  const home=one(false),out=one(true),end=stopOf(out,'k18').pos
+  // Gymnasiumstraße, Badener Straße and Hengstplatz, left and right of the way.
+  for(const [track,from,to,left,right] of [[home,96,224,mast,mast],[home,320,392,wall,wall],[out,end-225,end-125,mast,wall]]){
+    const align=catenaryRoute(track)
+    let count=0
+    for(let s=from;s<=to;s+=8){
+      const f=track.frame(s)
+      assert.ok(catenaryCovered(f.x,f.z),'placeholder mast at '+s)
+    }
+    for(const span of spans){
+      const s=align.nearest((span.a.x+span.b.x)/2,(span.a.z+span.b.z)/2)
+      if(s.dist>8||s.at<from-12||s.at>to+12)continue
+      const f=track.frame(s.at),side=p=>(p.x-f.x)*f.c+(p.z-f.z)*f.b
+      const [l,r]=[span.a,span.b].sort((a,b)=>side(a)-side(b))
+      assert.deepEqual([l.form,r.form],[left,right])
+      assert.ok(align.enabled(span))
+      count++
+    }
+    assert.ok(count>=3,`${count} supports`)
+  }
+})
+
+test('both platforms at Auer Straße have a fence with solid panels',()=>{
+  const track=one(true)
+  for(const p of stationProfiles(track,stopOf(track,'k11'),false).platforms)assert.ok(p.shield)
 })

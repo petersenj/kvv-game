@@ -28,6 +28,9 @@ direction of travel. These are the tram ways with railway:preferred_direction
 that lie for the most part in such a street, if it is open to cars. The speed
 is the street's maxspeed. Pass an extract with only the area to be renewed:
 the shared lanes in street-tracks.js are not in this file.
+crossings[i] = [OSM node id, kind, x, z]: marked pedestrian crossings of the
+roads (highway=crossing with crossing:markings). kind: 1 = dashes, 2 = zebra.
+build-roads.py leaves out those beside the rails, such as at a tram stop.
 © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright
 """
 import argparse
@@ -51,6 +54,7 @@ ACROSS = 60
 AREA = 4
 PAVING = dict.fromkeys(SETTS, 1) | dict(paving_stones=2, compacted=3, fine_gravel=3)
 ROADS = ('primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street')
+MARKINGS = dict(dashes=1, zebra=2)
 DRIVE = ('primary', 'secondary', 'tertiary', 'unclassified', 'residential')
 
 
@@ -77,7 +81,7 @@ def beside(p, line, reach=3):
 
 
 def local(n):
-    east, north = PROJECT(n.lon, n.lat)
+    east, north = PROJECT(n.location.lon, n.location.lat)
     return east-456000, 5428000-north
 
 
@@ -221,11 +225,14 @@ def shared_lanes(rails, streets):
 
 def build(path, within=None):
     ways, rails, streets, trams, roads, stones = [], [], [], [], [], []
-    crossings = {}
+    crossings, marked = {}, []
     objects = (osm.FileProcessor(str(path)).with_locations()
                .with_filter(osm.filter.EntityFilter(osm.osm.WAY | osm.osm.NODE)))
     for way in objects:
-        if not way.is_way():
+        if way.is_node():
+            mark = MARKINGS.get(way.tags.get('crossing:markings'))
+            if way.tags.get('highway') == 'crossing' and mark:
+                marked.append([way.id, mark, *(round(v*100) for v in local(way))])
             continue
         tags = dict(way.tags)
         code = kind(tags)
@@ -286,7 +293,8 @@ def build(path, within=None):
     setts = [unpacked(row[2:]) for row in ways if row[1] == 2]
     paving = [row for row in stones if close_to(unpacked(row[2:]), setts, 300)]
     return dict(source='© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright',
-                scale=100, ways=sorted(ways), lanes=shared_lanes(rails, streets), paving=sorted(paving))
+                scale=100, ways=sorted(ways), lanes=shared_lanes(rails, streets), paving=sorted(paving),
+                crossings=sorted(marked))
 
 
 def check(data):
@@ -297,6 +305,8 @@ def check(data):
         assert row[1] & 3 in (1, 2) and len(row) >= 6 and len(row) % 2 == 0, row[0]
     for row in data['paving']:
         assert row[1] & 3 and len(row) >= 6 and len(row) % 2 == 0, row[0]
+    for row in data['crossings']:
+        assert len(row) == 4 and row[1] in MARKINGS.values(), row[0]
     for row in data['lanes']:
         assert 5 <= row[1] <= 70 and len(row) >= 6 and len(row) % 2 == 0, row[0]
 
@@ -313,6 +323,6 @@ if __name__ == '__main__':
         result = build(ns.extract, ns.within)
         check(result)
         OUTPUT.write_bytes(orjson.dumps(result) + b'\n')
-        print(len(result['ways']), 'ways', len(result['lanes']), 'lanes', len(result['paving']), 'paved', OUTPUT.stat().st_size, 'bytes')
+        print(len(result['ways']), 'ways', len(result['lanes']), 'lanes', len(result['paving']), 'paved', len(result['crossings']), 'crossings', OUTPUT.stat().st_size, 'bytes')
     else:
         args.error('Pass an OSM extract or --check')

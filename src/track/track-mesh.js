@@ -7,6 +7,7 @@ import { SETT,STREET } from '../network/street-rails.js'
 import { streetAsphalt } from '../world/roads/road-colors.js'
 import { sett } from '../rendering/cobbles.js'
 import { pyramidApproach } from './pyramid-track.js'
+import { crossingAt } from './rail-crossings.js'
 import { marketSpans } from '../stations/tunnel/market-layout.js'
 import { catenaryCovered } from './infrastructure/catenary-data.js'
 import { lineTunnelDepth } from '../world/tunnels/line-tunnels-path.js'
@@ -155,7 +156,7 @@ export function buildSection(track,start,mat) {
     }
     const stop=near.find(q=>q.pos+hallStart<=s+step*.5 && q.pos+hallEnd>=s+step*.5)
     const altitude=track.level(s+step*.5)
-    const single=track.railOffset((s+to)*.5)<.055
+    const single=track.railOffset((s+to)*.5)<.055||!!crossingAt(track,(s+to)*.5)
     const d=py?projection(py.pos,north?1:-1,(s+to)/2):0
     const approach=d>=53&&d<204
     const first=b.p.length

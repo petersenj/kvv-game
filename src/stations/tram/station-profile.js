@@ -21,6 +21,9 @@ import { reliefDrop } from '../../world/terrain/relief.js'
 import { streetDrop } from '../../network/street-rails.js'
 import { clamp, smooth } from '../../shared/math.js'
 
+// Trains stop at a mapped position well ahead of the anchor here. Moving the
+// platform under the anchor would pull it away from the crossing at its end.
+const mappedEnds=new Set(['k11'])
 // OSM grass areas intersect the mapped tram alignment at these stops.
 const lawnStops=new Set(['au','go','k13','k203','k204','k205','k206','k238','k239','k240','k3017','k310','k313','k314','k4494','k4495','k5','k5003','k621','k6218','k622','k623','k624','k626','k64','k65','k7003','k71','k8'])
 const stairsByStop={du:[-19,36],kr:[-27,49],ka:[-15,37],eu:[-25,40],py:[-22,34],et:[-24,45],ko:[-15,38]}
@@ -107,7 +110,7 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   const front=next&&!next.technical?Math.min(reach,(next.pos-stop.pos)*.5-8.5):reach
   const rear=prev&&!prev.technical?Math.min(reach,(stop.pos-prev.pos)*.5-8.5):reach
   let extra=row?.extra
-  const z0=!surface?12:extra?centre:active?clamp(centre,40.5-length*.5,length*.5-7.5):
+  const z0=!surface?12:extra||mappedEnds.has(stop.id)?centre:active?clamp(centre,40.5-length*.5,length*.5-7.5):
     clamp(centre,Math.min(length*.5,front)-front,rear-Math.min(length*.5,rear))
   let minZ=Math.max(-front,Math.min(z0-length*.5,extra?extra.along-extra.length*.5:Infinity))
   let maxZ=Math.min(rear,Math.max(z0+length*.5,extra?extra.along+extra.length*.5:-Infinity))
@@ -380,7 +383,7 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   const plain=island||plainPaving.has(stop.id)||boulevard||!!(flags&128)
   const low=cm<24||!!(flags&256)&&!railway
   const poleX=point||signOnly?(flags&128?outer-.297:clamp(dir*(row?.lateral||0)-(row?.gap||0),edge+.82,signOnly?10:outer-.284)):null
-  const shield=stop.id==='mu'&&!!extra||['k7','go','k503','k504'].includes(stop.id)
+  const shield=stop.id==='mu'&&!!extra||['k7','k11','go','k503','k504'].includes(stop.id)
   return {dir,at,active,width,edge,outer,minZ,maxZ,height,frontRamp,backRamp,fit,clear,
     roofs,access,base,ref,flags,biome,regional,extra,centre,hall,columns,island,splitPath,
     farRef:stop.oppositeCode||row?.farRef,

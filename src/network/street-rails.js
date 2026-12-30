@@ -42,6 +42,11 @@ export const streetRailLanes=(data.lanes||[]).map(([id,speed,...path])=>{
   return {id,speed,points}
 })
 
+// Marked pedestrian crossings of the roads. The road tiles leave out those
+// close to the rails.
+export const markedCrossings=(data.crossings||[]).map(([id,kind,x,z])=>
+  ({id,zebra:kind===2,x:x/data.scale,z:z/data.scale}))
+
 // The nearest such street, with the distance from the rails it carries.
 export function streetNear(x,z){
   const list=cells.get(key(tile(x),tile(z)))

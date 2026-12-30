@@ -1,4 +1,4 @@
-import {streetNear,stoneWay,railInRoad,junctionRails} from '../../network/street-rails.js'
+import {streetNear,stoneWay,railInRoad,junctionRails,markedCrossings} from '../../network/street-rails.js'
 import {elevationNear} from '../../track/gradients.js'
 import {smooth} from '../../shared/math.js'
 
@@ -17,11 +17,19 @@ export function fitStreetRails({ix,iz},points){
     if(p.fixedDrop)continue
     const x=ix*size+p.x,z=iz*size+p.y,street=streetNear(x,z)
     if(!street||street.distance>=level+margin)continue
-    const h=elevationNear(x,z,street.dx,street.dz,level+margin+4,NaN)
+    const h=elevationNear(x,z,0,0,level+margin+4,NaN)
     if(!Number.isFinite(h))continue
     p.level=smooth((level+margin-street.distance)/margin)
     p.drop+=(-flush-h-p.drop)*p.level
   }
+}
+
+// A street crossing the rails tilts with their gradient, or one of its edges
+// would cover them.
+export function streetRailCross({ix,iz},p,half){
+  const edge=u=>elevationNear(ix*size+p.x+p.nx*u,iz*size+p.y+p.nz*u,0,0,level+margin+4,NaN)
+  const grade=(edge(half)-edge(-half))/(2*half)
+  return Number.isFinite(grade)?Math.max(-.08,Math.min(.08,grade)):0
 }
 
 // Rails beside the centre line of an ordinary road lie in its outer lane.
@@ -64,6 +72,27 @@ export function stoneStreet({ix,iz},points){
   }
   const surface=Object.keys(votes).find(s=>votes[s]>1)
   return surface&&{surface,rails:rails>1}
+}
+
+// The marked crossings on a road, to draw once all objects of the tile are
+// known. The mark lies at the mapped node, across the road drawn there.
+export function findCrossings(ctx,points,half){
+  const {ix,iz}=ctx,found=ctx.crossings??=new Map()
+  for(const mark of markedCrossings){
+    const x=mark.x-ix*size,z=mark.z-iz*size
+    if(x<0||z<0||x>=size||z>=size)continue
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i],dx=b.x-a.x,dz=b.y-a.y,len=Math.hypot(dx,dz)
+      if(len<.01)continue
+      const t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.y)*dz)/len**2))
+      const distance=Math.hypot(a.x+t*dx-x,a.y+t*dz-z)
+      if(distance>=(found.get(mark.id)?.distance??1.2))continue
+      const blend=k=>(a[k]||0)*(1-t)+(b[k]||0)*t
+      const drop=blend('drop'),cross=blend('cross'),grade=((b.drop||0)-(a.drop||0))/len,ux=dx/len,uz=dz/len
+      found.set(mark.id,{distance,x,z,zebra:mark.zebra,width:2*half,
+        point:(u,y,v)=>[x+u*ux-v*uz,y-drop-u*grade+v*cross,z+u*uz+v*ux]})
+    }
+  }
 }
 
 // The ground between the tracks and lanes of a junction, below all of them.

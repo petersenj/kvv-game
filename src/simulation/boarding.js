@@ -70,7 +70,7 @@ const surveyedBoards={
     {single:21596341,coupled:7611727395,byVehicle:true}],
   'k10':[{single:6635610378,coupled:11755390224,byVehicle:true},
     {single:6635610379,coupled:6635610382,byVehicle:true}],
-  'k11':[{single:11286263457,coupled:11286263457},{single:2992282219,coupled:2992282219}],
+  'k11':[{single:11286263457,coupled:11286263457},{single:2992282219,coupled:null}],
   'k16':[{single:13723285687,coupled:13723285686},{single:1717702175,coupled:1717702175}],
   'k17':[{single:1447726312,coupled:1447726312},{single:1447726306,coupled:1447726306}],
   'k18':[{single:11255988870,coupled:11255988870},{single:11255988871,coupled:11255988871}],

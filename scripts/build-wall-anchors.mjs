@@ -1,6 +1,7 @@
 // Place the cross-span wires between Ebertstraße and Kaiserplatz and between
 // Durlacher Tor and Poststraße, and those of Pfinztalstraße in Durlach, on the
-// facades beside the track, and those from Kriegsstraße to Tullastraße on masts: node scripts/build-wall-anchors.mjs [--check]
+// facades beside the track, and those from Kriegsstraße to Tullastraße and
+// of Gymnasiumstraße (B 3) and Hengstplatz on masts: node scripts/build-wall-anchors.mjs [--check]
 //
 // These streets have no mapped catenary masts. The wires
 // hang between the houses. Their exact positions are estimates: every anchor
@@ -121,9 +122,29 @@ function mast(x,z,dx,dz,open,up=0){
   }
 }
 
+// The pavement beside a road: just outside the kerb and clear of the rails.
+function roadEdge(x,z){
+  let best=Infinity
+  for(let i=Math.floor(x/192)-1;i<=Math.floor(x/192)+1;i++)for(let j=Math.floor(z/192)-1;j<=Math.floor(z/192)+1;j++)
+    for(const s of deckStreets(i,j)){
+      if(s.raised||s.street.kind>34)continue
+      const t=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
+      best=Math.min(best,Math.hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)-s.street.width/2)
+    }
+  return best
+}
+function pavement(x,z,dx,dz,up){
+  const wall=wallAt(x,z,dx,dz,3+up).d
+  for(let d=2.6;d<=20&&d<wall-.4;d+=.1){
+    const u=x+dx*d,v=z+dz*d
+    if(roadEdge(u,v)<.5||getRailGraph().nearby(u,v,2.6).length)continue
+    return {x:u,z:v,d,h:carrier+1.3,mast:1}
+  }
+}
+
 // Supports are about 30 m apart and never over 46 m. On the wider streets in
 // the east the schematic masts may take over where neither side has a place.
-function hang(from,to,wide,track,relief=false){
+function hang(from,to,wide,track,relief=false,kerb=''){
   const candidates=[]
   for(let s=from;s<=to;s++){
     const f=track.frame(s),x=f.x-f.offset*f.c,z=f.z-f.offset*f.b,up=relief?track.height(s)-11.5:0
@@ -131,6 +152,11 @@ function hang(from,to,wide,track,relief=false){
     for(const skew of [0,4,-4,8,-8,12,-12,16,-16,20,-20,24,-24,28,-28,32,-32,36,-36]){
       if(skew&&candidates.at(-1)?.s===s&&candidates.at(-1).cost<=Math.abs(skew)*.35)break
       const t=skew*Math.PI/180,dx=f.c*Math.cos(t)-f.b*Math.sin(t),dz=f.b*Math.cos(t)+f.c*Math.sin(t)
+      if(kerb){
+        const a=pavement(x,z,-dx,-dz,up),b=kerb==='both'?pavement(x,z,dx,dz,up):facade(x,z,dx,dz,up)
+        if(a&&b&&a.d+b.d<34)candidates.push({s,f,a,b,dx,dz,cost:Math.abs(skew)*.35+.5*(a.d+b.d)})
+        continue
+      }
       let a=facade(x,z,-dx,-dz,up),b=facade(x,z,dx,dz,up)
       // Pillars of the bridge over Kronenplatz are not a facade.
       if(wide&&a?.d<8)a=null
@@ -171,6 +197,14 @@ const durlach=new Track(route(lines.findIndex(l=>l.id==='1'),true)),durlachAt=x=
 }
 const chains=[hang(stop('k91')+95,stop('k37w')+286,false,track),hang(stop('k3')+58,stop('k98')-68,true,track),
   hang(durlachAt(4925),durlachAt(5600),false,durlach,true)]
+// Around Turmberg the supports follow what a local reports: masts on both
+// pavements of Gymnasiumstraße (B 3), wall mounts on both sides of Badener
+// Straße, and at Hengstplatz masts on the left and wall mounts on the right on
+// the way to Turmberg. OSM has none of them, and trees and shadows hide the
+// masts in the aerial photo, so they are spaced like the other supports.
+const home=new Track(route(lines.findIndex(l=>l.id==='1'),false)),turmberg=durlach.route.stops.find(s=>s.id==='k18').pos
+chains.push(hang(84,232,false,home,true,'both'),hang(312,398,false,home,true),
+  hang(turmberg-229,turmberg-120,false,durlach,true,'left'))
 const chain=chains.flat()
 
 const cm=v=>Math.round(v*100)

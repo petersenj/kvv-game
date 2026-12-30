@@ -3,6 +3,7 @@ import packed from '../data/gradients-data.json' with {type:'json'}
 import {getRailGraph} from '../network/sidetracks-graph.js'
 import {railSegments} from '../network/rail-segments.js'
 import {streetNear,streetDrop} from '../network/street-rails.js'
+import {trackCrossings} from '../network/track-crossings.js'
 
 // Metres relative to the city tramway. A segment's endpoints share node
 // height with its continuation. At a crossing only the tangent distinguishes
@@ -62,7 +63,40 @@ function prepare(){
   if(k!==count)throw Error('Unvollständiges Gleisprofil')
 }
 
+// Two tracks that cross share one height there. Their surveys can differ by
+// a few centimetres, which would hide one rail below the paving of the other.
+let shared
+function crossingAdjustment(edge,s){
+  const reach=30
+  if(!shared){
+    shared=new Map()
+    for(const q of trackCrossings()){
+      const height=edges=>{
+        for(const e of edges){
+          const i=e.points.findIndex(p=>Math.hypot(p[0]-q.x,p[1]-q.z)<.05)
+          if(i>=0)return surveyed(e,e.chain[i])
+        }
+      }
+      const a=height(q.a),b=height(q.b)
+      if(a===undefined||b===undefined)continue
+      for(const [edges,shift] of [[q.a,(b-a)/2],[q.b,(a-b)/2]])
+        for(const e of edges)shared.set(e.id,{q,shift})
+    }
+  }
+  const at=shared.get(edge.id)
+  if(!at)return 0
+  const {points,chain}=edge
+  let i=1
+  while(i<chain.length-1&&chain[i]<s)i++
+  const a=points[i-1],b=points[i],t=Math.max(0,Math.min(1,(s-chain[i-1])/(chain[i]-chain[i-1])))
+  const d=Math.hypot(a[0]+t*(b[0]-a[0])-at.q.x,a[1]+t*(b[1]-a[1])-at.q.z)/reach
+  return d<1?at.shift*(1-d*d*(3-2*d)):0
+}
+
 export function railElevation(edge,s){
+  return surveyed(edge,s)+crossingAdjustment(edge,s)
+}
+function surveyed(edge,s){
   if(!values)prepare()
   const n=sizes[edge.id]
   if(!n)return 0

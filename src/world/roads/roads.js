@@ -3,7 +3,7 @@ import { reader } from './roads-reader.js'
 import data from '../../data/roads-data.json' with {type:'json'}
 import { Batch, S, random } from '../../rendering/geometry.js'
 import { Details } from '../scenery-atlas.js'
-import { roadsideObject, woodland, barrier, verge, parkTrees, kuehlerKrugTrees } from './roads-objects.js'
+import { roadsideObject, streetCrossing, woodland, barrier, verge, parkTrees, kuehlerKrugTrees } from './roads-objects.js'
 import { retainingWalls } from '../tunnels/retaining-walls.js'
 import { cutRoadBed } from './road-bed.js'
 import { LandCover } from './roads-cover.js'
@@ -17,7 +17,7 @@ import { registerRoad } from '../traffic/traffic-roads.js'
 import { reliefDrop,roadDrop,reliefTile,hasReliefTile } from '../terrain/relief.js'
 import { medianObjects,rueppurrerStreet } from './roads-objects.js'
 import { addKaiserstrasse } from './kaiserstrasse.js'
-import { junctionGround,fitStreetRails,stoneStreet,widenForRails } from './street-rail-road.js'
+import { junctionGround,fitStreetRails,streetRailCross,findCrossings,stoneStreet,widenForRails } from './street-rail-road.js'
 import { streetAsphalt as asphalt,oldPavers,oldKerb,oldGravel } from './road-colors.js'
 import { nearStones,squareSurface } from '../../network/street-rails.js'
 import { sett } from '../../rendering/cobbles.js'
@@ -302,6 +302,7 @@ function road(ctx,kind,width,flags,points) {
       const grade=(sample(-r)-sample(r))/width
       const max=kind<=ACCESS?.057:.145
       p.cross=Math.max(-max,Math.min(max,grade))*(1-(p.level||0))
+      if(p.level>0)p.cross+=p.level*streetRailCross(ctx,p,r)
     }
   }
   if(forestRoad)embankmentRoad(ctx,points,r)
@@ -358,6 +359,7 @@ function road(ctx,kind,width,flags,points) {
     cap(b,points[0],r,y,color,m)
     cap(b,points.at(-1),r,y,color,m)
   }
+  if(car&&!elevated)findCrossings(ctx,points,r)
   if(kind>LOCAL)return
   const lanes=flags&7
   let left=-r,right=r
@@ -418,6 +420,7 @@ export function buildRoadTile(ix,iz,mat) {
     else if(kind===80)woodland(ctx,ix,iz,read)
     else roadsideObject(ctx,kind,read.point(),read)
   }
+  for(const mark of ctx.crossings?.values()||[])streetCrossing(ctx,mark)
   junctionGround(ctx,asphalt,S.asphalt)
   medianObjects(ctx)
   parkTrees(ctx)

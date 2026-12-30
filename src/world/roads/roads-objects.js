@@ -479,7 +479,16 @@ export function roadsideObject(ctx,kind,point,read) {
   }else if(kind===BIN){
     b.bar(q(0,.053,0),q(0,.88,0),.165,0x43554a,S.paint,6,.193)
     b.bar(q(0,.879,0),q(0,.928,0),.208,0x2d3536,S.steel,6)
-  }else streetMark(b,q,kind,read.byte()/10)
+  }else{
+    streetMark(b,q,kind,read.byte()/10)
+    if(kind===ZEBRA||kind===CROSSING)(ctx.marked??=[]).push(point)
+  }
+}
+
+// A crossing from the rail import, unless the tile already has it.
+export function streetCrossing(ctx,{x,z,point,width,zebra}){
+  if(ctx.marked?.some(p=>Math.hypot(p.x-x,p.y-z)<3))return
+  streetMark(ctx.b,point,zebra?ZEBRA:CROSSING,width)
 }
 
 export function barrier(ctx,kind,h,points,at) {

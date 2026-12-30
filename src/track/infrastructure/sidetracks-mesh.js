@@ -273,35 +273,6 @@ function bufferStop(b,p,sign){
   }
 }
 
-// Two transverse spans clear both branches of the loop. The short bars
-// suspend each contact wire independently of the track chosen for driving.
-function turmbergSpan(b,west,running,mask){
-  const at=(d,h)=>west?[5764.6,h,d]:[d,h,453]
-  const [a,c]=west?[365.5,376.36]:[5874.91,5884.6]
-  const steel=0x46525b
-  for(const d of [a,c]){
-    const [x,,z]=at(d,0)
-    b.box(x,3.012,z,.153,6.192,.156,steel,S.steel)
-    b.box(x,.205,z,.401,.478,.406,0x899092,S.concrete)
-    b.bar(at(d,5.161),at(d+(d===a?1.18:-1.18),5.804),.043,steel,S.steel,4)
-  }
-  b.bar(at(a,5.814),at(c,5.814),.056,steel,S.steel,4)
-  const rails=west?[372.08,368.58]:[5879.14,5881.65]
-  for(const [i,d] of rails.entries()){
-    let position=d
-    if(Number(running)===i+1){
-      for(let j=0;j<3;j++){
-        const [x,,z]=at(position,0)
-        const p=mask.closest(x,z,true)
-        position=west?p.z:p.x
-      }
-    }
-    const [x,,z]=at(position,0)
-    b.bar(at(position,5.807),at(position,5.283),.021,steel,S.steel,4)
-    for(let n=0;n<3;n++)b.box(x,5.654-n*.069,z,.148,.037,.148,0x5d493f,S.steel)
-  }
-}
-
 export function railMesh(g,ranges,mask,ix,iz,detail,material,parent){
   const x=ix*size,z=iz*size,b=new RailBuffer(x,z)
   // The Turmberg loop has two one-way tracks. Identify the selected one
@@ -312,7 +283,6 @@ export function railMesh(g,ranges,mask,ix,iz,detail,material,parent){
   if(x<=5882&&x+size>=5745&&z<=471&&z+size>=368){
     if(mask.closest(5776.84,376.62,true)?.distance<1.12)running='1'
     else if(mask.closest(5779.37,373.08,true)?.distance<1.12)running='2'
-    if(running&&x<=5764.6&&x+size>5764.6)turmbergSpan(b,z<384,running,mask)
   }
   let metres=0
   for(const {edge,first,last} of ranges){
@@ -347,7 +317,7 @@ export function railMesh(g,ranges,mask,ix,iz,detail,material,parent){
         }
         if(u.s===0&&f&BUFFER_A)bufferStop(b,u,1)
         if(v.s===edge.length&&f&BUFFER_B)bufferStop(b,v,-1)
-      },edge.hausBethlehemLoop)
+      },edge.hausBethlehemLoop,edge)
     }
     let a=frame(g,mask,edge,first,start,end)
     for(let i=first+1;i<=last;i++){
