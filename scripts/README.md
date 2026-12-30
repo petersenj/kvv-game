@@ -67,6 +67,15 @@ curl -fLsS 'https://geoportal.karlsruhe.de/ags04/rest/services/Hosted/Baumkatast
 node scripts/build-inner-city-trees.mjs raw-data/inner-city.json
 ```
 
+### Baumstandorte an der Durlacher Allee in Durlach
+
+Die Bäume zwischen der Eisenbahnbrücke und der Kreuzung Auer Straße stammen aus demselben Baumkataster, abgerufen am 30.12.2026. Der Import übernimmt alle Standorte mit Baum, die höchstens 110 m vom Gleis entfernt und von der Bahn aus nicht durch Häuser verdeckt sind. Bäume am Rand einer zu breit gezeichneten Fahrbahn rückt er um höchstens 2,5 m an den Bordstein. Er hält Gleise, Bahnsteige, Fahrleitungsmasten, Häuser und die Unterführung frei. Ältere Bäume im Umkreis von 9 m entfallen. In `src/data/durlacher-allee-trees.json` stehen je Kachel Position, Höhe und Kronenbreite in Dezimetern. Die letzte Zahl ist 1 für Nadelbäume, dazu kommen 2 für einen genauer modellierten Baum an der Straße und 4 für einen vereinfachten Baum in einer dichten Gruppe (mindestens vier Nachbarn im Umkreis von 16 m). Höhe und Krone sind nach der Baumart geschätzt. Führe zuerst `build-wall-anchors.mjs` aus, damit die Masten feststehen.
+
+```sh
+curl -fLsS 'https://geoportal.karlsruhe.de/ags04/rest/services/Hosted/Baumkataster/FeatureServer/2/query?where=1%3D1&geometry=460400%2C5427400%2C460950%2C5427920&geometryType=esriGeometryEnvelope&inSR=25832&spatialRel=esriSpatialRelIntersects&outFields=genutzt%2Cbaumart_allgemein%2Cartdeut&outSR=25832&returnGeometry=true&f=json' -o raw-data/durlacher-allee.json
+node scripts/build-durlacher-allee-trees.mjs raw-data/durlacher-allee.json
+```
+
 ### Beispiel für eine Aktualisierung der Gebäudedaten
 
 Die regionalen Werkzeuge erwarten fünf [Geofabrik-Auszüge](https://download.geofabrik.de/europe/germany.html) desselben Stands mit den Namen `karlsruhe.osm.pbf`, `stuttgart.osm.pbf`, `freiburg.osm.pbf`, `tuebingen.osm.pbf` und `rheinland-pfalz.osm.pbf`. Für die Abgrenzung des Stadtmodells brauchst du zusätzlich `cityjson.zip`. Die folgenden Befehle schreiben neue Spieldaten. Nutze sie nur bei einem beabsichtigten Import.

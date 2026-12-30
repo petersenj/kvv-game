@@ -23,6 +23,10 @@ import {S,tint} from '../src/rendering/geometry.js'
 import {buildRoadTile} from '../src/world/roads/roads.js'
 import {roadPoint} from '../src/world/traffic/traffic-roads.js'
 import {stairwells} from '../src/world/roads/underpass-stairs-layout.js'
+import {alleeTrees} from '../src/world/roads/register-trees.js'
+import {parkTrees} from '../src/world/roads/roads-objects.js'
+import {Batch} from '../src/rendering/geometry.js'
+import {Details} from '../src/world/scenery-atlas.js'
 
 const one=reverse=>new Track(route(lines.findIndex(l=>l.id==='1'),reverse))
 const stopOf=(track,id)=>track.route.stops.find(s=>s.id===id)
@@ -326,4 +330,56 @@ test('stairs lead from both platforms at Auer Straße down to the underpass',()=
   // The rails and the crossing are not above an opening.
   for(const well of stairwells)for(const p of well.opening)
     assert.ok(Number.isNaN(elevationNear(...p,0,0,1.5,NaN)))
+})
+
+test('the registered trees line Durlacher Allee and leave the tracks, roads and masts clear',()=>{
+  const masts=catenaryInventory().posts.filter(p=>p.form!==5&&p.x>4400&&p.x<4950&&p.z>100&&p.z<600)
+  let count=0,groves=0
+  const mat={uniforms:{},shared:new Set()},ray=new Raycaster()
+  ray.ray.direction.set(0,-1,0)
+  for(let ix=22;ix<=26;ix++)for(let iz=0;iz<=3;iz++){
+    const rows=alleeTrees(ix,iz)
+    if(!rows.length)continue
+    const d=new Details()
+    parkTrees({ix,iz,d,b:new Batch(),r:()=>assert.fail('Changed the road tile random sequence')})
+    assert.equal(d.crowns.length,7*rows.length)
+    const streets=[-1,0,1].flatMap(i=>[-1,0,1].flatMap(j=>deckStreets(ix+i,iz+j))).filter(s=>s.reach>2)
+    const city=buildCityTile(ix,iz,mat)
+    city.updateMatrixWorld()
+    for(const {x,z,height,width,near,grove} of rows){
+      const u=ix*192+x,v=iz*192+z
+      assert.ok(height>=6&&height<=20&&width>=3&&width<=14)
+      assert.ok(!(near&&grove))
+      ray.ray.origin.set(u,200,v)
+      assert.equal(ray.intersectObject(city,true).length,0,`house at ${u},${v}`)
+      // The whole crown stays out of the trams.
+      assert.ok(Number.isNaN(elevationNear(u,v,0,0,Math.max(3.4,width/2+1.5),NaN)),`track at ${u},${v}`)
+      assert.ok(masts.every(p=>Math.hypot(p.x-u,p.z-v)>.9),`mast at ${u},${v}`)
+      for(const s of streets){
+        const t=Math.max(0,Math.min(s.length,(u-s.x)*s.dx+(v-s.z)*s.dz))
+        assert.ok(Math.hypot(u-s.x-t*s.dx,v-s.z-t*s.dz)>s.reach+.1,`road at ${u},${v}`)
+      }
+      count++;groves+=grove
+    }
+  }
+  assert.ok(count>280&&groves>120)
+})
+
+test('masts stand on both pavements of Durlacher Allee from the junction to the bridge',()=>{
+  const track=one(true),halt=stopOf(track,'k11').pos,align=catenaryRoute(track),found=[]
+  for(const span of catenaryInventory().spans){
+    if(span.mode!==4||span.a.x<4560||span.a.x>4875)continue
+    const s=align.nearest((span.a.x+span.b.x)/2,(span.a.z+span.b.z)/2)
+    if(s.dist>12||!align.enabled(span))continue
+    const f=track.frame(s.at),side=p=>(p.x-f.x)*f.c+(p.z-f.z)*f.b
+    assert.ok(side(span.a)*side(span.b)<0)
+    assert.deepEqual([span.a.form,span.b.form],[3,3])
+    // Beyond the road, not between it and the track.
+    assert.ok(Math.min(Math.abs(side(span.a)),Math.abs(side(span.b)))>7)
+    found.push(s.at)
+  }
+  found.sort((a,b)=>a-b)
+  assert.ok(found.length>=11,`${found.length} pairs`)
+  assert.ok(found[0]<halt-180&&found.at(-1)>halt+80)
+  for(let i=1;i<found.length;i++)assert.ok(found[i]-found[i-1]<46)
 })
