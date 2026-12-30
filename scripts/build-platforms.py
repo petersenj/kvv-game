@@ -2,6 +2,7 @@
 
 Run in the project root using the five Geofabrik extracts used for rails.py.
     python scripts/build-platforms.py raw-data
+    python scripts/build-platforms.py raw-data --stations k1206 k1207
     python scripts/build-platforms.py --check
 
 Requires osmium, pyproj, orjson and shapely >= 2.1.
@@ -34,7 +35,18 @@ FEATURES = {
     'amenity': ('bench','shelter','clock','vending_machine','waste_basket'),
     'man_made': ('canopy',),
     'information': ('board','timetable'),
+    'barrier': ('fence',),
 }
+# Stations with their mapped fences checked against the drawn platform. The
+# fence behind the northbound platform at Battstraße is missing in OSM.
+FENCED = ('k1208','k1209')
+UNMAPPED_FENCES = ('w150824900',)
+# These flights lead up from the end of the platform to the footbridge at
+# Schloss Rüppurr, not down through its surface. The bridge draws them.
+BRIDGE_STAIRS = ('w4194304','w1388505120')
+# Stop boards on the wall behind a platform, see src/data/tram-stop-boards.js.
+# An estimated clock stands beyond them, out of the driver's line of sight.
+WALL_BOARDS = {'w157466518':(-8.62,18.15)}
 
 
 def project(lon, lat):
@@ -49,7 +61,7 @@ def extract(source, positions):
     for district in DISTRICTS:
         path = source / (district + '.osm.pbf')
         cache = source / (district + '.platforms')
-        if cache.exists() and cache.stat().st_mtime > max(path.stat().st_mtime, (SRC/'network-data.json').stat().st_mtime):
+        if cache.exists() and cache.stat().st_mtime > max(p.stat().st_mtime for p in (path,SRC/'network-data.json',Path(__file__))):
             features.update(orjson.loads(cache.read_bytes()))
             continue
         selected = {}
@@ -84,7 +96,7 @@ def relations(source, positions):
     for district in DISTRICTS:
         path = source / (district + '.osm.pbf')
         cache = source / (district + '.platform-relations')
-        if cache.exists() and cache.stat().st_mtime > max(path.stat().st_mtime, (SRC/'network-data.json').stat().st_mtime):
+        if cache.exists() and cache.stat().st_mtime > max(p.stat().st_mtime for p in (path,SRC/'network-data.json',Path(__file__))):
             features.update(orjson.loads(cache.read_bytes()))
             continue
         selected = {}
@@ -200,6 +212,60 @@ def clearance(shape, tracks, gap=1.43):
     return max(geo.get_parts(result),key=lambda g:g.area,default=shape)
 
 
+def mapped_shelter(tags, g):
+    return tags.get('amenity')=='shelter' and tags.get('shelter_type') in (None,'public_transport') and 0<g.area<58
+
+
+def under_shelters(shape, index, tracks):
+    """Continue the slab below a shelter in a recess or behind the platform."""
+    for _,t,g in index.near(shape,.3):
+        if not mapped_shelter(t,g):
+            continue
+        piece = g.difference(shape)
+        # A roof can also overhang the boarding edge. Never widen that side.
+        if piece.area<1 or any(tracks.near(piece,1.9)):
+            continue
+        # A shelter that fits in front of a recess keeps the mapped rear edge.
+        # At Ostendorfplatz a wall follows that edge around the shelter.
+        dx,dz,run = axis(g)
+        c = g.centroid
+        strip = geo.LineString([(c.x-dz*8,c.y+dx*8),(c.x+dz*8,c.y-dx*8)]).buffer(run/2,cap_style='flat')
+        depth = shape.intersection(strip).area/run
+        if depth>=g.minimum_rotated_rectangle.area/run+.18:
+            continue
+        result = geo.union_all([shape,g.buffer(.02,join_style='mitre')])
+        result = result.buffer(.12,join_style='mitre').buffer(-.12,join_style='mitre')
+        if result.geom_type=='Polygon':
+            shape = geo.Polygon(result.exterior).simplify(.02)
+    return shape
+
+
+def fences(item, shape, origin, index):
+    """Mapped fences on the outline, or the whole rear where OSM has none."""
+    outline = item['outline']
+    if item['osm'] in UNMAPPED_FENCES:
+        boarding = {i for i,_ in item['edges']}
+        n = len(outline)
+        rear = [i for i in range(n) if i not in boarding and math.dist(outline[i],outline[(i+1)%n])>3]
+        runs = []
+        for i in rear:
+            if runs and runs[-1][-1]==i:
+                runs[-1].append((i+1)%n)
+            else:
+                runs.append([i,(i+1)%n])
+        if len(runs)>1 and runs[-1][-1]==runs[0][0]:
+            runs[0] = runs.pop()[:-1]+runs[0]
+        return [[outline[i] for i in max(runs,key=len)]]
+    ring_line = shape.exterior
+    result = []
+    for _,_,g in index.near(shape,.5):
+        points = [geo.Point(p) for p in g.coords]
+        if g.length<1 or any(ring_line.distance(p)>.5 for p in points):
+            continue
+        result.append([local(ring_line.interpolate(ring_line.project(p)).coords[0],origin) for p in points])
+    return result
+
+
 def edge_labels(shape, tags, tracks, borders):
     """Indices address the start vertex of a boarding edge, wrapping at end."""
     labels = refs(tags)
@@ -275,6 +341,8 @@ def stairs(ways, holes):
     """Join consecutive flights with a short intermediate landing."""
     flights = []
     for key,t,g in ways:
+        if key in BRIDGE_STAIRS:
+            continue
         if g.geom_type != 'LineString' or g.length<1.6 or g.length>28:
             continue
         if t.get('access')=='private' or t.get('tunnel')=='yes':
@@ -498,7 +566,7 @@ def fit_platform(station,origin,p,area,roofs,vicinity):
             if g.area:
                 run = axis(g)[2]
                 width = g.minimum_rotated_rectangle.area/run
-                w,l = round(min(width,4.5),2), round(min(run,19),2)
+                w,l = round(min(width,4.5),2), round(min(run,34),2)
             else:
                 w,l = 1.56,4.1
             if w>=.83 and l>=1.8:
@@ -529,8 +597,12 @@ def fit_platform(station,origin,p,area,roofs,vicinity):
         return not any(f[0]==kind for f in fixtures)
 
     middle = (start+end)/2
+    # Beside a very long shelter the free space begins farther away.
+    long = max((f[3]['length'] for f in fixtures if f[0]=='shelter'),default=0)
+    past = round(long/2) if long>19 else 0
     if length>9:
-        if p.get('covered') and not covered and missing('shelter'):
+        if (p.get('covered') and not covered and missing('shelter')
+                and not any(mapped_shelter(t,g) for _,t,g in vicinity)):
             for w,l in [(1.89,4.61),(1.41,3.8),(1.16,3.18)]:
                 if place('shelter',middle,w,l,{'width':w,'length':l}):
                     break
@@ -548,15 +620,21 @@ def fit_platform(station,origin,p,area,roofs,vicinity):
         if length>=38:
             place('display',middle-8,2.38,.22,reach=15)
             if missing('timetable'):
-                place('timetable',middle+8,.2,1.55,reach=13)
+                place('timetable',middle+8,.2,1.55,reach=13+past)
             # The NVBW station survey (de:08212:1510, 8 July 2021) shows
             # no platform clocks on either side of the Hubstraße bridge.
             if station!='k1510' and missing('clock') and length>82:
-                place('clock',middle+4,.78,.2,reach=15)
+                at = middle+4
+                if p['osm'] in WALL_BOARDS:
+                    # Trains keep right, so the boarding edge is on the left
+                    # of a passenger facing the direction of travel.
+                    ahead = 1 if edges[0][0].centroid.x<0 else -1
+                    at = point(*WALL_BOARDS[p['osm']])[1]+5*ahead
+                place('clock',at,.78,.2,reach=15)
             if missing('bench') and missing('shelter'):
                 place('bench',middle-14,.7,2.08,reach=13)
             if missing('bin'):
-                place('bin',middle+13,.48,.48,reach=12)
+                place('bin',middle+13,.48,.48,reach=12+past)
         lamps = max(1,round(length/23))
         for i in range(lamps):
             place('lamp',start+length*(i+.5)/lamps,.36,.33,reach=4)
@@ -569,7 +647,7 @@ def fit_platform(station,origin,p,area,roofs,vicinity):
 HUB_ENDS = {'w156348869':'w1165349208', 'w156348870':'w1165349209'}
 
 
-def collect(features, network, paths):
+def collect(features, network, paths, only=None):
     rails = Index(features, lambda t,p: t.get('railway') in ('rail','light_rail','tram') and len(p)>1)
     def at_grade(t,p):
         return t.get('railway') in ('rail','light_rail') and len(p)>1 and t.get('tunnel')!='yes'
@@ -582,9 +660,12 @@ def collect(features, network, paths):
     platforms = Index(features, lambda t,p: t.get('railway')=='platform' and len(p)>1
                       and (t.get('bus')!='yes' or t.get('train')=='yes'))
     borders = Index(features, lambda t,p: t.get('railway')=='platform_edge' and len(p)>1)
+    barriers = Index(features, lambda t,p: t.get('barrier')=='fence' and len(p)>1)
     index = structures(features)
     stations = {}
     for station,c in mainline_ids(paths,rails).items():
+        if only and station not in only:
+            continue
         name = network['stops'][station][0]
         origin = [round(c.x),round(c.y)]
         record = {'origin':origin,'platforms':[]}
@@ -631,6 +712,8 @@ def collect(features, network, paths):
                 shape=clearance(g,face_tracks,1.60)
             else:
                 shape=clearance(g,clearance_rails)
+                if not linear:
+                    shape=under_shelters(shape,index,tracks)
             if shape.area<8 or shape.geom_type!='Polygon':
                 continue
             shape = geo.orient_polygons(geo.set_precision(shape,.01))
@@ -649,6 +732,10 @@ def collect(features, network, paths):
                 item['asphalt'] = True
             if t.get('shelter')=='yes' or t.get('covered')=='yes':
                 item['covered'] = True
+            if station in FENCED or key in UNMAPPED_FENCES:
+                item['fences'] = fences(item,shape,origin,barriers)
+                if not item['fences']:
+                    del item['fences']
             record['platforms'].append(item)
         if record['platforms']:
             rig_station(station,record,index,features)
@@ -658,14 +745,14 @@ def collect(features, network, paths):
     return stations
 
 
-def build(source):
+def build(source, only=None):
     network = orjson.loads((SRC / 'network-data.json').read_bytes())
     paths = orjson.loads((SRC / 'rail-data.json').read_bytes())
     positions = [project(lon,lat) for _,lat,lon in network['stops'].values()]
     features = extract(source,positions)
     features.update(relations(source,positions))
     return {'source':'© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright',
-            'stops':collect(features,network,paths)}
+            'stops':collect(features,network,paths,only)}
 
 
 def dimensions(data):
@@ -732,8 +819,19 @@ if __name__=='__main__':
     parser.add_argument('--check',action='store_true')
     parser.add_argument('--dimensions',action='store_true',
                         help='apply station height tables to an existing survey')
+    parser.add_argument('--stations',nargs='+',metavar='ID',
+                        help='replace only these stations; OSM extracts of their surroundings are enough')
     args = parser.parse_args()
-    survey = orjson.loads(OUTPUT.read_bytes()) if args.check or args.dimensions else build(args.source)
+    if args.check or args.dimensions or args.stations:
+        survey = orjson.loads(OUTPUT.read_bytes())
+    if args.stations:
+        fresh = build(args.source,args.stations)['stops']
+        missing = set(args.stations)-fresh.keys()
+        if missing:
+            raise SystemExit('No platforms found for '+', '.join(sorted(missing)))
+        survey['stops'].update(fresh)
+    elif not (args.check or args.dimensions):
+        survey = build(args.source)
     if not args.check:
         dimensions(survey)
     check(survey)
