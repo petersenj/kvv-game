@@ -6,6 +6,7 @@ import { buildYardTrains } from '../vehicles/yard-trains.js'
 import { buildParkedTrams } from '../vehicles/parked-trams.js'
 import { buildRailSignals } from '../track/infrastructure/rail-signals.js'
 import { buildCatenary } from '../track/infrastructure/catenary.js'
+import { buildTrackWalls } from './track-walls.js'
 import { buildLineTunnels,lineTunnelDepth,lineTunnel } from './tunnels/line-tunnels.js'
 import { buildRiverBridges,riverBridgeDepth } from './bridges/river-bridges.js'
 import { buildOverpasses } from './bridges/overpasses.js'
@@ -150,6 +151,7 @@ export class World {
     this.railSignals=buildRailSignals(this.mat)
     this.catenary=buildCatenary(this.mat)
     this.lineTunnels=buildLineTunnels(this.mat)
+    this.trackWalls=buildTrackWalls(this.mat,this.scene)
     this.riverBridges=buildRiverBridges(this.mat)
     this.overpasses=buildOverpasses(this.mat)
     this.scene.add(this.overpasses)
@@ -209,6 +211,7 @@ export class World {
     this.yardTrains.userData.update(sim)
     this.parkedTrams.userData.update(sim)
     this.lineTunnels.userData.update(sim)
+    this.trackWalls.update(sim)
     this.riverBridges.userData.update(sim)
     this.overpasses.userData.update(sim)
     const chunk=Math.floor(s/48),f=track.frame(s)

@@ -11,7 +11,7 @@ Die folgenden Befehle laufen im Projektordner. Die Beispiele verwenden Python 3.
 3. Aktiviere sie mit `source .venv/bin/activate`. Unter Windows mit PowerShell verwendest du `.venv\Scripts\Activate.ps1`.
 4. Installiere die Werkzeuge mit `python -m pip install --only-binary=:all: -r scripts/requirements.txt`.
 5. Prüfe mit `python -m compileall -q scripts` die Syntax aller Python-Dateien.
-6. Starte mit `python scripts/check-geodata.py` die zwölf Prüfungen der aufbereiteten Daten.
+6. Starte mit `python scripts/check-geodata.py` die dreizehn Prüfungen der aufbereiteten Daten.
 7. Starte mit `npm run check` die Prüfungen im Simulator. Installiere dafür vorher Chromium wie in der [Entwicklungsanleitung](../CONTRIBUTING.md) beschrieben.
 
 Die Prüfungen lesen nach der Installation lokale Dateien. Die CI ruft keine Datenportale ab. Einzelne **Importe** benötigen dagegen Originaldaten und können große Downloads starten. Einige Werkzeuge schreiben die entsprechenden Dateien unter `src/` direkt neu.
@@ -141,6 +141,10 @@ Für die Unterführung zwischen Neureut-Kirchfeld und Eggenstein Süd macht [bui
 Zwischen Entenfang und Kühler Krug ergänzt [kuehler-krug-woods.js](../src/world/terrain/kuehler-krug-woods.js) Baumkarten auf der B10-Seite. Wege, Gewässer und Sportflächen bleiben anhand der importierten Straßendaten frei.
 
 Das aktive [OSM-Gleis 1230923510](https://www.openstreetmap.org/way/1230923510/history/9) zwischen Rastatt und Haueneberstein trägt noch ein veraltetes `construction:railway`-Tag. Die Importe berücksichtigen es trotzdem. Version 9 vom 4. Dezember 2026 liefert das Limit von 160 km/h für 27 neue Teilstücke. Nach einem Gleisimport auch `build-speeds.py` mit denselben Auszügen ausführen. Sein Höhenprofil im aktuellen Datenstand ist vom parallelen Gleis abgeleitet; ein vollständiger Höhenimport ersetzt diese Schätzung.
+
+### Mauern in Hagsfeld
+
+Zwischen Hagsfeld Jenaer Straße und Hagsfeld Bahnhof stehen Mauern und Schallschutzwände zwischen der Straßenbahn und der Rheintalbahn. [build-roads.py](build-roads.py) lässt Mauern neben Gleisen weg. [build-track-walls.py](build-track-walls.py) übernimmt sie aus einer Overpass-Abfrage in `src/data/track-walls.json`. Wo in OSM die Höhe fehlt, nimmt das Spiel 2,5 m an.
 
 ### Wendeschleifen für Kurzläufer
 
