@@ -72,7 +72,8 @@ export function stationFrame(track,stop,height=()=>0,recess=null,separation=0,fi
     if(along)z=along(x,z)
     sample(z)
     const width=lateral(fit?fit(x,z):x)
-    return {x:u+width*c,z:v+width*s,y:level+height(x,nominal,y),rise:level,pitch,yaw:rotation-yaw}
+    return {x:u+width*c,z:v+width*s,y:level+height(x,nominal,y),rise:level,pitch,
+      yaw:rotation-yaw+(fit?.turn?.(x,z)??0)}
   }
   // Surveyed objects outside the main deck already have world X/Z. Project
   // them onto the same smoothed centreline without moving them sideways.

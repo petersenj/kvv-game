@@ -94,9 +94,11 @@ Zwischen Entenfang und Kühler Krug ergänzt [kuehler-krug-woods.js](../src/worl
 
 Das aktive [OSM-Gleis 1230923510](https://www.openstreetmap.org/way/1230923510/history/9) zwischen Rastatt und Haueneberstein trägt noch ein veraltetes `construction:railway`-Tag. Die Importe berücksichtigen es trotzdem. Version 9 vom 4. Dezember 2026 liefert das Limit von 160 km/h für 27 neue Teilstücke. Nach einem Gleisimport auch `build-speeds.py` mit denselben Auszügen ausführen. Sein Höhenprofil im aktuellen Datenstand ist vom parallelen Gleis abgeleitet; ein vollständiger Höhenimport ersetzt diese Schätzung.
 
-### Mauern in Hagsfeld
+### Mauern in Hagsfeld und Friedrichstal
 
 Zwischen Hagsfeld Jenaer Straße und Hagsfeld Bahnhof stehen Mauern und Schallschutzwände zwischen der Straßenbahn und der Rheintalbahn. [build-roads.py](build-roads.py) lässt Mauern neben Gleisen weg. [build-track-walls.py](build-track-walls.py) übernimmt sie aus einer Overpass-Abfrage in `src/data/track-walls.json`. Wo in OSM die Höhe fehlt, nimmt das Spiel 2,5 m an.
+
+Die Reihe `railway` steht jenseits der Rheintalbahn. Das Spiel zeigt sie verwittert und bewachsen. In Hagsfeld ist sie weiß, auch wenn in OSM eine andere Farbe steht. Vor der Beuthener Straße folgt eine hohe Hecke (`hedges`). Sie fehlt in OSM, darum führt das Skript die Linie der Mauer parallel zum Gleis fort. In Friedrichstal gelten die Farben aus OSM. Dort gibt es außerdem die Reihe `tram` auf der anderen Seite der Straßenbahn.
 
 ### Wendeschleifen für Kurzläufer
 

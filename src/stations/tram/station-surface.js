@@ -39,6 +39,11 @@ function deck(b,glass,profile) {
   if(profile.signOnly)return
   const paving=flags&128?0x73797b:flags&64?0x9b9f9e:0x999fa1
   const surface=flags&128?S.asphalt:S.pavers
+  // The paving runs up to a wall behind the platform.
+  const start=b.idx.length
+  for(const {a,c,first:u,last:v}of profile.wall?.strips(minZ-frontRamp,maxZ+backRamp)||[])
+    b.quad([at(outer),.375,a],[at(outer+u),.375,a],[at(outer+v),.375,c],[at(outer),.375,c],paving,surface)
+  if(profile.active&&b.idx.length>start)(b.deckRanges??=[]).push([start,b.idx.length])
   const depth=foundation(profile)
   for(const [a,c] of [[minZ-frontRamp,minZ],[minZ,maxZ],[maxZ,maxZ+backRamp]]){
     const len=c-a,z=(a+c)/2
@@ -51,7 +56,7 @@ function deck(b,glass,profile) {
     if(profile.active)(b.deckRanges??=[]).push([first,b.idx.length])
     b.box(at(edge+.079),.369,z,.166,.024,len,0xc0c1ba,S.concrete)
     if(!profile.point)b.box(at(edge+.008),.227,z,.026,.234,len,0xa8aaa3,S.concrete)
-    b.box(at(outer-.068),.379,z,.134,.021,len,0xb6b8b2,S.concrete)
+    if(!profile.wall)b.box(at(outer-.068),.379,z,.134,.021,len,0xb6b8b2,S.concrete)
     if(a!==minZ&&!profile.low){
       // Low end rails mark the sloping entrance at both ends.
       for(const x of [edge+.12,outer-.121]){
@@ -425,6 +430,8 @@ export function surfacePlatform(b,glass,signs,p,art,benchSpots,shadow) {
       const z=clamp(target,minZ+radius+.62,maxZ-radius-.62)+(i%2===0?1:-1)*Math.ceil(i*.5)*.414
       if(z<minZ+radius+.56||z>maxZ-radius-.56)continue
       if(!p.clear(z,radius))continue
+      // A long sign would bend around the corners of a recessed wall.
+      if(radius>1.5&&p.wall&&!p.wall.level(z,radius+2))continue
       if(reserved.some(([p,r])=>Math.abs(z-p)<r+radius))continue
       reserved.push([z,radius,depth])
       return z
@@ -539,7 +546,7 @@ export function surfacePlatform(b,glass,signs,p,art,benchSpots,shadow) {
   const secondSign=!p.low&&(!p.surveyed||!roofs.length||maxZ-minZ>73)
   const names=p.bridgeStop?[minZ+9.4,maxZ-9.4]:secondSign?[p.active?maxZ-3.1:minZ+3.1]:[]
   for(const z of names){
-    const second=free(z,1.62,.28,9.5)
+    const second=free(z,1.62,.28,p.wall?30:9.5)
     if(second===undefined)continue
     const x=at(outer-.212)
     for(const d of [-1,1])b.box(x,1.54,second+d*1.176,.063,2.332,.079,steel,S.steel)
