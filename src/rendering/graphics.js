@@ -10,21 +10,24 @@ export const options={
   reflections:[[0,'Aus'],[1,'Boden'],[2,'Boden und Glas']],
   distance:[[295,'280 m'],[365,'350 m'],[445,'430 m'],[545,'530 m']],
   vegetation:[[0,'Statisch'],[1,'Wind']],
-  lighting:[[0,'Einfach'],[1,'Umgebungslicht']]
+  lighting:[[0,'Einfach'],[1,'Umgebungslicht']],
+  scenery:[[0,'Einfach'],[1,'Belebt']]
 }
 
 export const presets=[
-  {name:'Sparsam',adaptive:1,resolution:1080,samples:0,textures:0,filtering:1,shadows:0,reflections:0,distance:295,vegetation:0,lighting:0},
-  {name:'Normal',adaptive:1,resolution:1440,samples:2,textures:1024,filtering:4,shadows:1024,reflections:1,distance:365,vegetation:0,lighting:1},
-  {name:'Hoch',adaptive:1,resolution:0,samples:4,textures:2048,filtering:8,shadows:2048,reflections:2,distance:445,vegetation:1,lighting:1},
-  {name:'Ultra',adaptive:1,resolution:2160,samples:2,textures:4096,filtering:16,shadows:3072,reflections:2,distance:545,vegetation:1,lighting:1},
-  {name:'Kino',adaptive:1,resolution:2700,samples:0,textures:4096,filtering:16,shadows:3072,reflections:2,distance:545,vegetation:1,lighting:1}
+  {name:'Sparsam',adaptive:1,resolution:1080,samples:0,textures:0,filtering:1,shadows:0,reflections:0,distance:295,vegetation:0,lighting:0,scenery:0},
+  {name:'Normal',adaptive:1,resolution:1440,samples:2,textures:1024,filtering:4,shadows:1024,reflections:1,distance:365,vegetation:0,lighting:1,scenery:0},
+  {name:'Hoch',adaptive:1,resolution:0,samples:4,textures:2048,filtering:8,shadows:2048,reflections:2,distance:445,vegetation:1,lighting:1,scenery:1},
+  {name:'Ultra',adaptive:1,resolution:2160,samples:2,textures:4096,filtering:16,shadows:3072,reflections:2,distance:545,vegetation:1,lighting:1,scenery:1},
+  {name:'Kino',adaptive:1,resolution:2700,samples:0,textures:4096,filtering:16,shadows:3072,reflections:2,distance:545,vegetation:1,lighting:1,scenery:1}
 ]
 
 const mobilePresets=[{...presets[0],resolution:720},...presets.slice(1)]
 export const graphicsPresets=mobile=>mobile?mobilePresets:presets
 
 export function graphicsSettings(data,base=presets[2]){
+  // Settings saved before this option existed keep to their profile.
+  if(data&&data.scenery===undefined&&data.textures!==undefined)data={...data,scenery:data.textures>=2048?1:0}
   return Object.fromEntries(Object.entries(options).map(([key,list])=>
     [key,list.some(([v])=>v===data?.[key])?data[key]:base[key]]))
 }
