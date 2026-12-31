@@ -2,6 +2,7 @@ import {getRailGraph} from './sidetracks-graph.js'
 
 // Both heights and speed limits use these same survey spans. A train can
 // be on either of two tracks in the same cell, or cross on a different level.
+// Each cell also lists the rails up to 16 m outside it, the widest search.
 const tile=x=>Math.floor(x/64)
 const key=(a,b)=>a*65536+b
 export class RailSegments {
@@ -11,8 +12,8 @@ export class RailSegments {
     this.count++
     if(len<.001)return
     const seg={index,edge,s,len,x,z,dx:(u-x)/len,dz:(v-z)/len}
-    for(let a=tile(Math.min(x,u)-10);a<=tile(Math.max(x,u)+10);a++)
-      for(let b=tile(Math.min(z,v)-10);b<=tile(Math.max(z,v)+10);b++){
+    for(let a=tile(Math.min(x,u)-16);a<=tile(Math.max(x,u)+16);a++)
+      for(let b=tile(Math.min(z,v)-16);b<=tile(Math.max(z,v)+16);b++){
         const cell=key(a,b)
         let list=this.cells.get(cell)
         if(!list)this.cells.set(cell,list=[])

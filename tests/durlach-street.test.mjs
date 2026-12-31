@@ -65,7 +65,9 @@ test('trams stop at the OSM positions between Tullastraße and Turmberg with eve
 test('Friedrichschule is a kerbside stop level with the lowered street',()=>{
   for(const reverse of [false,true]){
     const track=one(reverse),stop=stopOf(track,'k16')
-    const {active,at}=stationProfiles(track,stop,regionalVehicle(track.route))
+    const {active,at,platforms}=stationProfiles(track,stop,regionalVehicle(track.route))
+    // No shelter is mapped here, on either side.
+    assert.deepEqual(platforms.flatMap(p=>p.roofs),[])
     // Nobody waits inside the car body.
     for(const x of [1.5,2.6,2.95,4])assert.ok(Math.abs(at(x,1))>1.62,`${at(x,1)}`)
     assert.ok(active.signOnly)
@@ -127,6 +129,19 @@ test('Schlossplatz is level with the street and the square meets the platform to
     const {active,platforms}=stationProfiles(track,stop,regionalVehicle(track.route))
     // Low platforms have no hand rails on their ramps.
     for(const p of platforms)assert.ok(p.low&&p.height(p.centre)<.15)
+    // Only 14.5 m towards Auer Straße are raised to 34 cm, with a slope at
+    // either end that OSM leaves out.
+    const [west,east]=reverse?[platforms.find(p=>p!==active),active]:[active,platforms.find(p=>p!==active)]
+    assert.equal(east.extra,undefined)
+    let raised=0
+    for(let z=west.minZ;z<=west.maxZ;z++){
+      const f=track.frame(stop.pos-z),h=west.height(z)
+      if(f.x>5489.5&&f.x<5502.5)assert.ok(Math.abs(h-.41)<.01,`${f.x} ${h}`)
+      if(f.x>5508||f.x<5485.4)assert.ok(h<.15,`${f.x} ${h}`)
+      if(h>.4)raised++
+    }
+    assert.ok(raised>=13&&raised<=16,`${raised}`)
+    for(const [p,length] of [[west,76.4],[east,64.1]])assert.ok(Math.abs(p.maxZ-p.minZ-length)<2,`${p.maxZ-p.minZ}`)
     assert.equal(!!active.squareAt,reverse)
     if(!reverse)continue
     assert.deepEqual(active.access,[])

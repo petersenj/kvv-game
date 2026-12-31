@@ -29,7 +29,7 @@ export function junctionDistance(x,z){
 }
 // How far roads and terrain follow the junction, and how far the rails do.
 export const junctionShare=(x,z)=>smooth((flat+margin-junctionDistance(x,z))/margin)
-const railShare=(x,z)=>smooth((ease-junctionDistance(x,z))/ease)
+export const railShare=(x,z)=>smooth((ease-junctionDistance(x,z))/ease)
 
 let samples
 function prepare(surveyed){

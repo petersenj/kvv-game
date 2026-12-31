@@ -26,7 +26,7 @@ import { sett } from '../../rendering/cobbles.js'
 export { reader }
 
 const size=192
-const WATER=12,PLAZA=13,PARKING=14,RAILWAY=17
+const WATER=12,PLAZA=13,PARKING=14,CARRIAGEWAY=16,RAILWAY=17
 const LOCAL=33,ACCESS=34,PAVERS=35,CYCLE=37,DIRT=38,STREAM=39,ARROW=43
 const markings=0xe7e2d3, edging=0xbcb9ae
 
@@ -69,7 +69,7 @@ function polygon(b,kind,read,ix,iz) {
   }
   if(outline.length<3)return
   const indices=T.ShapeUtils.triangulateShape(outline,holes)
-  if(kind===PLAZA&&indices.length){
+  if((kind===PLAZA||kind===CARRIAGEWAY)&&indices.length){
     const [p,q,r]=indices.reduce((best,t)=>{
       const [a,c,d]=t.map(i=>[outline,...holes].flat()[i])
       const area=Math.abs((c.x-a.x)*(d.y-a.y)-(d.x-a.x)*(c.y-a.y))

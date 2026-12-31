@@ -9,6 +9,7 @@ import { sett } from '../rendering/cobbles.js'
 import { pyramidApproach } from './pyramid-track.js'
 import { crossingAt } from './rail-crossings.js'
 import { junctionDistance } from './junction-level.js'
+import { junctionTilt } from './gradients.js'
 import { marketSpans } from '../stations/tunnel/market-layout.js'
 import { catenaryCovered } from './infrastructure/catenary-data.js'
 import { lineTunnelDepth } from '../world/tunnels/line-tunnels-path.js'
@@ -207,7 +208,7 @@ export function buildSection(track,start,mat) {
     if(x<-2.32&&(f.offset>.055||merging.some(([lo,hi])=>j>=lo&&j<hi)))x+=3.75-2*f.offset
     else if(x===-1.875)x+=1.875-f.offset
     b.p[j]=f.x-base.x+x*f.c
-    b.p[j+1]+=f.y-base.y
+    b.p[j+1]+=f.y-base.y+junctionTilt(f.x,f.z,f.x+x*f.c,f.z+x*f.b)
     b.p[j+2]=f.z-base.z+x*f.b
   }
   b.mesh(mat.main,root)

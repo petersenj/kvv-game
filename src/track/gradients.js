@@ -4,7 +4,7 @@ import {getRailGraph} from '../network/sidetracks-graph.js'
 import {railSegments} from '../network/rail-segments.js'
 import {streetNear,streetDrop} from '../network/street-rails.js'
 import {trackCrossings} from '../network/track-crossings.js'
-import {junctionAdjustment,junctionHeight,junctionShare} from './junction-level.js'
+import {junctionAdjustment,junctionHeight,junctionShare,railShare} from './junction-level.js'
 import {smooth as ease} from '../shared/math.js'
 
 // Metres relative to the city tramway. A segment's endpoints share node
@@ -119,6 +119,14 @@ export function streetGround(x,z){
     h=Number.isFinite(h)?h+(shared-h)*junction:shared
   }
   if(Number.isFinite(h))return {share,drop:-flush-h}
+}
+// How far the ground at (u,v) beside a rail at (x,z) is above that rail. A
+// track laid level across a sloping junction would cover its neighbours.
+export function junctionTilt(x,z,u,v){
+  const share=railShare(x,z)
+  if(!share)return 0
+  const tilt=junctionHeight(u,v,surveyed)-junctionHeight(x,z,surveyed)
+  return Number.isFinite(tilt)?tilt*share:0
 }
 function surveyed(edge,s){
   if(!values)prepare()

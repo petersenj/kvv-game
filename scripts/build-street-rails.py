@@ -22,7 +22,8 @@ kind: 1 = asphalt or similar, 2 = setts. +4 = the way is the rail itself,
 junction. Such a way can appear more than once, with one entry for every part.
 paving[i] = [OSM id, kind, x, z, dx, dz, ...]: the stone streets, footpaths
 and squares within 300 m of a street with rails in setts. kind: 1 = setts,
-2 = paving stones, 3 = compacted gravel. +4 = the way outlines a square.
+2 = paving stones, 3 = compacted gravel. +4 = the way outlines a square or
+the area of a street (area:highway).
 lanes[i] = [OSM id, km/h, x, z, dx, dz, ...]: rails that cars follow, in the
 direction of travel. These are the tram ways with railway:preferred_direction
 that lie for the most part in such a street, if it is open to cars. The speed
@@ -249,7 +250,7 @@ def build(path, within=None):
         tram = tags.get('railway') == 'tram' and not code and not tags.get('surface') and tags.get('tunnel', 'no') == 'no'
         level = tags.get('tunnel', 'no') == 'no' and tags.get('bridge', 'no') == 'no'
         road = level and tags.get('highway') in ROADS and surface(tags.get('surface'))
-        stone = level and tags.get('highway') and PAVING.get(tags.get('surface'))
+        stone = level and (tags.get('highway') or tags.get('area:highway')) and PAVING.get(tags.get('surface'))
         # A path crossing the rails marks the edge of a junction, not its surface.
         if level and tags.get('highway'):
             for n in way.nodes:
@@ -276,8 +277,9 @@ def build(path, within=None):
             # the edge line, cars pass on its inner side there.
             count = int(tags['lanes']) if tags.get('lanes', '').isdigit() else 1 if tags.get('oneway') == 'yes' else 2
             roads.append((count*3.25/2+.75, road, line))
-        area = tags.get('area') == 'yes' and len(way.nodes) > 3 and way.nodes[0].ref == way.nodes[-1].ref
-        if stone and (area or stone < 3):
+        closed = len(way.nodes) > 3 and way.nodes[0].ref == way.nodes[-1].ref
+        area = closed and (tags.get('area') == 'yes' or 'area:highway' in tags)
+        if stone and (area or stone < 3 and tags.get('highway')):
             stones.append([way.id, stone | (AREA if area else 0), *row[2:]])
         if directed:
             rails.append((way.id, heading == 'forward', row[2:]))
