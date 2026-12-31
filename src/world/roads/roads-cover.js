@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch } from '../../rendering/geometry.js'
+import { Batch,S } from '../../rendering/geometry.js'
 import { urbanLighting } from '../../rendering/lens-light.js'
 import { cobbles } from '../../rendering/cobbles.js'
 import { surfaceUniforms,assignSurfaces,groundColor } from '../terrain/surfaces.js'
@@ -74,7 +74,7 @@ function coverMaterial(mat,raised=false){
           if(dot(nearest.rgb,vec3(1.))<.001)discard;
           float code=floor(255.*nearest.a+.5);
           vLocal.y=code==25.?.013:code==0.?0.:code==3.?.004:code==7.?.008:code==2.?.003:.006;
-          vec4 setts=step(abs(vec4(a.a,b.a,c.a,d.a)*255.-29.),vec4(.5));
+          vec4 setts=step(abs(vec4(a.a,b.a,c.a,d.a)*255.-${S.sett}.),vec4(.5));
           vSett=mix(mix(setts.x,setts.y,f.x),mix(setts.z,setts.w,f.x),f.y);
           vTone=mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
           return mix(mix(parts(a),parts(b),f.x),mix(parts(c),parts(d),f.x),f.y);
@@ -208,7 +208,7 @@ function coverMaterial(mat,raised=false){
         #ifdef BANKS
           vec4 area=coverMix(vPlan.xz);
         #else
-          vSett=vTone.w==30.?1.:0.;
+          vSett=vTone.w==${S.sett}.?1.:0.;
           vec4 area=vec4(vTone.w==18.?1.:0.,vTone.w==10.?1.:0.,abs(vLocal.y-.013)<.0001?1.:0.,
             vLocal.y<.0033?.77:vTone.w==10.?.38:vTone.w==18.?.56:.19);
         #endif
