@@ -37,7 +37,9 @@ const terraces=[
   {kind:'cafe',x:5289.8,z:524.4,yaw:0,tables:3,rows:2,parasols:2,r:1.4,chairs:0x6b7a52,seed:13},
   {kind:'cafe',x:5369,z:494.9,yaw:0,tables:3,gap:1.8,chairs:0x9c7550,seed:14},
   {kind:'cafe',x:5444.9,z:498.4,yaw:0,tables:4,gap:1.8,parasols:2,r:1.4,color:0x3b4043,chairs:0x3a3d3f,seed:15},
-  {kind:'cafe',x:5477,z:502.2,yaw:0,tables:5,gap:1.8,parasols:4,r:1.1,color:0xd0565a,chairs:0xd8d3c8,seed:16}
+  {kind:'cafe',x:5477,z:502.2,yaw:0,tables:5,gap:1.8,parasols:4,r:1.1,color:0xd0565a,chairs:0xd8d3c8,seed:16},
+  // Corner of Eichelgasse, below a red awning on the wall 1.15 m behind the tables
+  {kind:'cafe',x:5580.5,z:492.03,yaw:.172,tables:5,gap:1.7,awning:9.6,wall:1.13,color:0xb43a45,chairs:0x4a3a30,seed:18}
 ]
 const passers=[
   person(5204,486.6,north,4),person(5205.1,486.9,-2.7,1),person(5236.5,489.2,1.2,8,'phone'),

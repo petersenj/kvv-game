@@ -154,6 +154,15 @@ function parasol(b,x,z,color,r=1.45){
     b.quad([x+p,2.26,z+q],[x+p,2.42,z+q],[x+u,2.42,z+v],[x+u,2.26,z+v],tint(c,.8))
   }
 }
+// Cloth on two arms along the wall behind a terrace.
+function awning(b,w,back,front,color){
+  const l=-w/2,r=w/2,high=2.95,low=2.4,under=tint(color,.62)
+  b.quad([l,high,back],[l,low,front],[r,low,front],[r,high,back],color)
+  b.quad([l,high-.02,back],[r,high-.02,back],[r,low-.02,front],[l,low-.02,front],under)
+  b.quad([l,low-.2,front],[r,low-.2,front],[r,low,front],[l,low,front],tint(color,.94))
+  b.quad([l,low-.2,front-.01],[l,low,front-.01],[r,low,front-.01],[r,low-.2,front-.01],under)
+  for(const x of [l+.1,0,r-.1])b.bar([x,2.45,back],[x,low-.03,front-.05],.02,steel,S.steel,5)
+}
 function planter(scene,x,z,seed){
   scene.solid.box(x,.24,z,.9,.48,.36,0x70695f)
   const rand=random(seed*131+7)
@@ -171,6 +180,7 @@ function cafe(scene,row){
     for(let j=0;j<rows;j++)for(let i=0;i<tables;i++)
       table(scene,(i-(tables-1)/2)*gap,(j-(rows-1)/2)*depth,chairs,[-1,1],rand)
     if(parasols)for(let i=0;i<parasols;i++)parasol(scene.solid,(i-(parasols-1)/2)*tables*gap/parasols+(rows>1?0:.45),0,color,row.r)
+    if(row.awning)awning(scene.solid,row.awning,-row.wall,.8,color)
     const w=tables*gap/2+.25
     if(row.planters!==false)for(const u of [-w,w])planter(scene,u,0,seed+(u>0))
     // Folding menu board
