@@ -1,13 +1,10 @@
 import {streetNear,stoneWay,railInRoad,junctionRails,markedCrossings} from '../../network/street-rails.js'
-import {elevationNear} from '../../track/gradients.js'
+import {streetGround} from '../../track/gradients.js'
+import {junctionDistance} from '../../track/junction-level.js'
+import areas from '../../data/junction-areas.json' with {type:'json'}
 import {smooth} from '../../shared/math.js'
 
 const size=192
-// Paving beside the rails is 4.1 cm above their datum of 11.5 m, the road
-// 3.4 cm above 11.3 m. Keep the road a centimetre lower to avoid flicker.
-const flush=11.5+.041-.01-(11.3+.034)
-// Full width of the street that is level with the rails, and its margin.
-const level=4.5,margin=7
 
 // Roads and footpaths beside rails in the street share their height. The
 // separate surveys of road, ground and rail differ by up to 15 cm, which
@@ -15,19 +12,17 @@ const level=4.5,margin=7
 export function fitStreetRails({ix,iz},points){
   for(const p of points){
     if(p.fixedDrop)continue
-    const x=ix*size+p.x,z=iz*size+p.y,street=streetNear(x,z)
-    if(!street||street.distance>=level+margin)continue
-    const h=elevationNear(x,z,0,0,level+margin+4,NaN)
-    if(!Number.isFinite(h))continue
-    p.level=smooth((level+margin-street.distance)/margin)
-    p.drop+=(-flush-h-p.drop)*p.level
+    const ground=streetGround(ix*size+p.x,iz*size+p.y)
+    if(!ground)continue
+    p.level=ground.share
+    p.drop+=(ground.drop-p.drop)*p.level
   }
 }
 
 // A street crossing the rails tilts with their gradient, or one of its edges
 // would cover them.
 export function streetRailCross({ix,iz},p,half){
-  const edge=u=>elevationNear(ix*size+p.x+p.nx*u,iz*size+p.y+p.nz*u,0,0,level+margin+4,NaN)
+  const edge=u=>-(streetGround(ix*size+p.x+p.nx*u,iz*size+p.y+p.nz*u)?.drop??NaN)
   const grade=(edge(half)-edge(-half))/(2*half)
   return Number.isFinite(grade)?Math.max(-.08,Math.min(.08,grade)):0
 }
@@ -95,13 +90,45 @@ export function findCrossings(ctx,points,half){
   }
 }
 
-// The ground between the tracks and lanes of a junction, below all of them.
-export function junctionGround({cover,ix,iz},color,surface){
-  const half=4.2,y=.0145
-  for(const {x,z,dx,dz,len} of junctionRails){
-    const p=(s,u)=>[x-ix*size+dx*s-dz*u,y,z-iz*size+dz*s+dx*u]
-    const ring=[p(-1,-half),p(-1,half),p(len+1,half),p(len+1,-half)]
-    if(ring.every(q=>q[0]<0)||ring.every(q=>q[0]>size)||ring.every(q=>q[2]<0)||ring.every(q=>q[2]>size))continue
-    cover.layer(y).quad(...ring,color,surface)
+// The carriageway carries on between the tracks and lanes of a junction.
+// Beside the rails it follows them, scripts/build-junction-areas.mjs finds
+// the gaps enclosed by tracks and roads. It lies on the levelled terrain in
+// the colour of the road, just below it and above mapped paths and islands.
+const cells=new Map()
+for(const [x,z,width,depth] of areas.rects){
+  const x0=x*areas.scale,z0=z*areas.scale,x1=x0+width*areas.scale,z1=z0+depth*areas.scale
+  for(let a=Math.floor(x0/size);a*size<x1;a++)for(let b=Math.floor(z0/size);b*size<z1;b++){
+    const key=a+','+b
+    if(!cells.has(key))cells.set(key,[])
+    cells.get(key).push([Math.max(x0-a*size,0),Math.max(z0-b*size,0),Math.min(x1-a*size,size),Math.min(z1-b*size,size)])
   }
 }
+const corridor=3.6,layer=.030
+export function junctionGround({b,cover,drop,ix,iz},color,surface){
+  const at=(x,z)=>[x,layer-(drop?.(x,z)||0),z]
+  const put=(p,q,r,s)=>{
+    cover.layer(.0145).quad(...[p,q,r,s].map(([x,z])=>[x,.0145,z]),color,surface)
+    b.quad(at(...p),at(...q),at(...r),at(...s),color,surface)
+  }
+  for(const {x,z,dx,dz,len} of junctionRails){
+    const p=(s,u)=>[x-ix*size+dx*s-dz*u,z-iz*size+dz*s+dx*u]
+    // The tile that holds the middle draws the whole piece.
+    const n=Math.max(1,Math.ceil((len+1)/2))
+    for(let i=0;i<n;i++){
+      const from=-.5+(len+1)*i/n,to=-.5+(len+1)*(i+1)/n,[mx,mz]=p((from+to)/2,0)
+      if(mx<0||mz<0||mx>=size||mz>=size)continue
+      for(let u=-corridor;u<corridor-.01;u+=corridor/2)
+        put(p(from,u),p(from,u+corridor/2),p(to,u+corridor/2),p(to,u))
+    }
+  }
+  for(const [x0,z0,x1,z1] of cells.get(ix+','+iz)||[]){
+    const n=Math.ceil((x1-x0)/2),m=Math.ceil((z1-z0)/2)
+    for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+      const a=x0+(x1-x0)*i/n,c=x0+(x1-x0)*(i+1)/n,d=z0+(z1-z0)*j/m,e=z0+(z1-z0)*(j+1)/m
+      put([a,d],[a,e],[c,e],[c,d])
+    }
+  }
+}
+// Cycle lanes and kerbs end where they enter a junction with rails, lane
+// markings only at the rails themselves.
+export const insideJunction=({ix,iz},x,z,reach=7)=>junctionDistance(ix*size+x,iz*size+z)<reach

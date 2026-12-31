@@ -8,6 +8,7 @@ import { streetAsphalt } from '../world/roads/road-colors.js'
 import { sett } from '../rendering/cobbles.js'
 import { pyramidApproach } from './pyramid-track.js'
 import { crossingAt } from './rail-crossings.js'
+import { junctionDistance } from './junction-level.js'
 import { marketSpans } from '../stations/tunnel/market-layout.js'
 import { catenaryCovered } from './infrastructure/catenary-data.js'
 import { lineTunnelDepth } from '../world/tunnels/line-tunnels-path.js'
@@ -29,7 +30,12 @@ function railway(b,from,to,fork,single,outdoor,flags) {
     for(const dir of [-1,1]){
       const side=dir<0&&!single?-3.75:0
       const a=side+dir*1.39,d=side+dir*(paved?2.04:1.75)
-      b.quad([a,level,-from],[d,-.173,-from],[d,-.173,-to],[a,level,-to],color,surface)
+      if(flags&STREET){
+        // The road lies a centimetre lower. Run out into it without a kerb.
+        const e=d+dir*.1
+        b.quad([a,level,-from],[d,level-.013,-from],[d,level-.013,-to],[a,level,-to],color,surface)
+        b.quad([d,level-.013,-from],[e,-.173,-from],[e,-.173,-to],[d,level-.013,-to],color,surface)
+      }else b.quad([a,level,-from],[d,-.173,-from],[d,-.173,-to],[a,level,-to],color,surface)
     }
   }else b.box(center,-.252,z,single?3.5:7.56,.24,len,0x535350,S.ballast)
   for(const x of single?[0]:[0,-3.75]){
@@ -181,9 +187,10 @@ export function buildSection(track,start,mat) {
     }else if(altitude<11.38)retainingWalls(b,track,from,to)
     else {
       // The separate span at Yorckstraße covers the entire branching fan.
-      // A regular mast on either arm would stand in the other track.
+      // A regular mast on either arm would stand in the other track. In a
+      // junction with rails in its asphalt it would stand on the road.
       const f=track.frame(from),{x,z}=f
-      const junction=x>=-1592&&x<=-1536&&z>=-863&&z<=-844
+      const junction=x>=-1592&&x<=-1536&&z>=-863&&z<=-844||junctionDistance(x,z)<4
       const loop=single&&((x>=5742&&x<=5779&&z>=365&&z<=380)||
         (x>=5867&&x<=5884&&z>=446&&z<=472))
       if(!junction&&!loop&&!specialSpans.some(q=>Math.abs(q.pos-from)<=115)&&!catenaryCovered(x,z)&&

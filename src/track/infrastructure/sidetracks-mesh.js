@@ -166,7 +166,11 @@ function bed(b,a,p,f,detail){
   for(const sign of [-1,1]){
     const w=sign*width
     const outer=sign*(width+(paved?.59:.31))
-    strip(b,a,p,w,outer,height,color,material,.028)
+    if(f&STREET){
+      // The road lies a centimetre lower. Run out into it without a kerb.
+      strip(b,a,p,w,outer,height,color,material,height-.013)
+      strip(b,a,p,outer,outer+sign*.1,height-.013,color,material,.028)
+    }else strip(b,a,p,w,outer,height,color,material,.028)
     const wa=sign<0?a.left:a.right,wp=sign<0?p.left:p.right
     if((wa>shoulder||wp>shoulder)&&Math.hypot(a.x-85,a.z-995)>148&&Math.hypot(p.x-85,p.z-995)>148){
       // Below every street, footpath and platform, above railway land.

@@ -18,7 +18,7 @@ import { registerRoad } from '../traffic/traffic-roads.js'
 import { reliefDrop,roadDrop,reliefTile,hasReliefTile } from '../terrain/relief.js'
 import { medianObjects,rueppurrerStreet } from './roads-objects.js'
 import { addKaiserstrasse } from './kaiserstrasse.js'
-import { junctionGround,fitStreetRails,streetRailCross,findCrossings,stoneStreet,widenForRails } from './street-rail-road.js'
+import { junctionGround,insideJunction,fitStreetRails,streetRailCross,findCrossings,stoneStreet,widenForRails } from './street-rail-road.js'
 import { streetAsphalt as asphalt,oldPavers,oldKerb,oldGravel } from './road-colors.js'
 import { nearStones,squareSurface } from '../../network/street-rails.js'
 import { sett } from '../../rendering/cobbles.js'
@@ -179,7 +179,24 @@ function pavement({b,d,ix,iz},points,edge,side) {
   }
 }
 
-function dashes(b,points,total,x) {
+// Parts of a cycle lane or kerb outside the junctions with rails.
+function outsideJunctions(ctx,points,offset){
+  const runs=[]
+  let run=[]
+  for(const p of points){
+    if(insideJunction(ctx,p.x+p.nx*offset,p.y+p.nz*offset)){
+      if(run.length>1)runs.push(run)
+      run=[]
+    }else run.push(p)
+  }
+  if(run.length>1)runs.push(run)
+  // Leave out the scraps between two tracks.
+  return runs.length===1&&runs[0].length===points.length?runs:
+    runs.filter(q=>Math.hypot(q.at(-1).x-q[0].x,q.at(-1).y-q[0].y)>5)
+}
+
+function dashes(ctx,points,total,x) {
+  const {b}=ctx
   if(total<7.5)return
   // Continue the dash phase around bends, stopping before junctions.
   for(let i=1;i<points.length;i++){
@@ -192,7 +209,8 @@ function dashes(b,points,total,x) {
     }
     for(let s=Math.floor(a.start/6)*6+2.55;s<p.start && s<total-1.6;s+=6){
       const lo=Math.max(s,a.start),hi=Math.min(s+2.56,p.start,total-1.6)
-      if(hi>lo)b.quad(pt(lo,x-.068),pt(lo,x+.068),pt(hi,x+.068),pt(hi,x-.068),markings,S.asphalt)
+      const middle=pt((lo+hi)/2,x)
+      if(hi>lo&&!insideJunction(ctx,middle[0],middle[2],3))b.quad(pt(lo,x-.068),pt(lo,x+.068),pt(hi,x+.068),pt(hi,x-.068),markings,S.asphalt)
     }
   }
 }
@@ -261,6 +279,7 @@ function embankmentRoad(ctx,points,r){
 
 function road(ctx,kind,width,flags,points) {
   if(points.length<2)return
+  if(kind===ARROW&&insideJunction(ctx,(points[0].x+points[1].x)/2,(points[0].y+points[1].y)/2,3))return
   const elevated=kind>=48&&kind<=54
   if(elevated)kind-=16
   const {b,d}=ctx,r=width*.5
@@ -351,8 +370,8 @@ function road(ctx,kind,width,flags,points) {
   // Only draw the edges. A second full road just below the pavement
   // breaks into alternating dark lines in a shallow view down a street.
   if(car){
-    strip(b,points,-r-.064,-r,y-.002,0x585956)
-    strip(b,points,r,r+.064,y-.002,0x585956)
+    for(const run of outsideJunctions(ctx,points,-r))strip(b,run,-r-.064,-r,y-.002,0x585956)
+    for(const run of outsideJunctions(ctx,points,r))strip(b,run,r,r+.064,y-.002,0x585956)
   }
   const first=b.idx.length
   strip(b,points,-r,r,y,color,m)
@@ -368,11 +387,13 @@ function road(ctx,kind,width,flags,points) {
   for(const side of [-1,1]){
     if(!(flags&(side<0?32:64)))continue
     const inner=side*(r-1.45)
-    strip(b,points,Math.min(inner,r*side),Math.max(inner,r*side),.038,0xa55d4e)
-    strip(b,points,inner-.068,inner+.068,.043,markings)
+    for(const run of outsideJunctions(ctx,points,inner)){
+      strip(b,run,Math.min(inner,r*side),Math.max(inner,r*side),.038,0xa55d4e)
+      strip(b,run,inner-.068,inner+.068,.043,markings)
+    }
     if(side<0)left=inner
     else right=inner
-    const start=points.find(p=>p.lengthToNext>6)
+    const start=points.find(p=>p.lengthToNext>6&&!insideJunction(ctx,p.x,p.y))
     if(start){
       const next=points[points.indexOf(start)+1]
       const a=Math.atan2(next.y-start.y,next.x-start.x)
@@ -382,7 +403,7 @@ function road(ctx,kind,width,flags,points) {
       d.stamp('cycle',mark(-.64,-.52),mark(-.64,.52),mark(.64,.52),mark(.64,-.52))
     }
   }
-  if(right-left>4.5)for(let i=1;i<lanes;i++)dashes(b,points,total,left+(right-left)*i/lanes)
+  if(right-left>4.5)for(let i=1;i<lanes;i++)dashes(ctx,points,total,left+(right-left)*i/lanes)
 }
 
 export function hasRoadTile(ix,iz) {
