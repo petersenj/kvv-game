@@ -142,7 +142,7 @@ export function streamLandscape(world,sim){
       if(tile.visible){
         setBuildingRange(tile,x,z,d,range)
         tile.userData.update?.(sim)
-        tile.userData.scene?.userData.update(x,z,world.plan)
+        tile.userData.scene?.userData.update(x,z,world.plan,sim.time,sim.night)
       }
     }
   }

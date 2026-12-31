@@ -53,6 +53,18 @@ test('People and goods are only built for the lively setting and nearby',()=>{
   }
 })
 
+test('Nobody is out at night',()=>{
+  for(const tile of tiles){
+    const root=buildStreetScene(...tile,mat),at=night=>{
+      root.userData.update((tile[0]+.5)*size,(tile[1]+.5)*size,{scenery:1},1,night)
+      return root.children.filter(m=>m.visible).length
+    }
+    assert.equal(at(true),1)
+    assert.ok(at(false)>2)
+    assert.equal(at(true),1)
+  }
+})
+
 test('Saved graphics settings without the option follow their profile',()=>{
   for(const p of presets){
     const {scenery,name,...old}=p

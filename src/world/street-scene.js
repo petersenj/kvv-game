@@ -8,7 +8,8 @@ import {scenes} from './street-scenes-data.js'
 
 // Market stalls, café terraces and people in the street, one mesh each for
 // the furniture and the people of a tile. The people and the goods on
-// display are only built with the graphics option "Straßenleben".
+// display are only built with the graphics option "Straßenleben", and are gone
+// at night.
 const size=192,street=11.3
 const wood=0x8a6446,steel=0x737a7c,iron=0x33393a,white=0xe4e1d8
 const furnitureRange=260,peopleRange=150,nearRange=45
@@ -213,10 +214,10 @@ export function buildStreetScene(ix,iz,mat){
   solid=scene.solid.mesh(mat.main,root)
   solid.geometry.computeBoundingSphere()
   ;({center:centre,radius:reach}=solid.geometry.boundingSphere)
-  root.userData.update=(x,z,settings)=>{
+  root.userData.update=(x,z,settings,time=0,night=false)=>{
     const d=Math.max(0,Math.hypot(centre.x+scene.x-x,centre.z+scene.z-z)-reach)
     root.visible=d<furnitureRange
-    const show=!!settings.scenery&&d<peopleRange
+    const show=!!settings.scenery&&!night&&d<peopleRange
     if(show&&!ready){
       ready=true
       scene.solid=new Batch();scene.goods=new Batch();scene.people=new Batch();scene.far=[]
