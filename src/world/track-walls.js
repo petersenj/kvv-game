@@ -143,8 +143,11 @@ export function buildFriedrichstalWalls(mat,scene){
   let model
   return {update({track,s}){
     const f=track.frame(s),distance=Math.hypot(...[f.x,f.z].map((p,i)=>Math.max(far[i][0]-p,p-far[i][1],0)))
-    if(!model&&distance<600)scene.add(model=friedrichstalWallModel(mat))
-    else if(model&&distance>680){dispose(model,mat.shared);model=null}
+    if(model)decorate(model,3)
+    if(!model&&distance<600){
+      scene.add(model=friedrichstalWallModel(mat))
+      if(distance<300)decorate(model,Infinity)
+    }else if(model&&distance>680){dispose(model,mat.shared);model=null}
   }}
 }
 
