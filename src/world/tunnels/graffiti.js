@@ -2,12 +2,15 @@ import { CanvasTexture,Float32BufferAttribute,Group,NoColorSpace } from 'three'
 import { Batch,S,random } from '../../rendering/geometry.js'
 import { tunnelGrade } from './line-tunnels-grade.js'
 import { arrow,styles,writing } from './graffiti-letters.js'
+import { friedrichstalMotifs,friedrichstalSheets } from './graffiti-friedrichstal.js'
 
-// Invented pieces in the tram underpasses, and on the walls in Hagsfeld. Every site has eight
+// Invented pieces in the tram underpasses, and on the walls in
+// Hagsfeld and Friedrichstal. Every underpass has eight
 // pieces of its own for the ramp walls and up to four for the bore, each four
 // times as wide as it is high.
 const W=1024,H=256,step=2,outside=8
 export const sheets={
+  ...friedrichstalSheets,
   // Oststadt: Schloss Gottesaue, the clubs and studios in the old
   // Schlachthof, the university, and the tram depot on Tullastraße.
   Weinweg:{
@@ -238,6 +241,7 @@ function eyes(g,x,y,r,ink){
 }
 
 const motifs={
+  ...friedrichstalMotifs({blob,shape,cloud,night,eyes,writing}),
   biplanes(g,r,ink){
     cloud(g,r,['#4cc3ff','#dff5ff','#8fdcff'],ink)
     for(const [i,x]of [190,512,834].entries()){
