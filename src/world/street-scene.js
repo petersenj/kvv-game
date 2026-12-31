@@ -1,24 +1,24 @@
-import {Group} from 'three'
+import {BufferAttribute,BufferGeometry,DynamicDrawUsage,Group,Mesh,Sphere,Vector3} from 'three'
 import {Batch,S,tint,random} from '../rendering/geometry.js'
 import {writePose} from '../passengers/passengers.js'
-import {personModel} from '../stations/hbf/plaza-people.js'
+import {personModel,promenade} from '../stations/hbf/plaza-people.js'
 import {reliefDrop} from './terrain/relief.js'
 import {marketFountain} from './market-fountain.js'
 import {scenes} from './street-scenes-data.js'
 
-// Market stalls, café terraces and people in the street, one mesh each for
-// the furniture and the people of a tile. The people and the goods on
+// Market stalls, café terraces and people in the street. The furniture of a
+// tile is one mesh, the people are one mesh for every 32 m of street. The people and the goods on
 // display are only built with the graphics option "Straßenleben", and are gone
 // at night.
 const size=192,street=11.3
 const wood=0x8a6446,steel=0x737a7c,iron=0x33393a,white=0xe4e1d8
-const furnitureRange=260,peopleRange=150,nearRange=45
+const furnitureRange=260,peopleRange=150,nearRange=30,group=32
 export const groundAt=(x,z)=>street-reliefDrop(x,z)
 
 class Scene {
   constructor(ix,iz){
     this.x=ix*size;this.z=iz*size
-    this.solid=new Batch();this.goods=new Batch();this.people=new Batch();this.far=[]
+    this.solid=new Batch();this.goods=new Batch();this.people=new Map()
   }
   // Build around the origin, then turn and stand the parts on the ground.
   // The front of a part is its local +z side, yaw 0 is towards the south.
@@ -33,13 +33,15 @@ class Scene {
   }
   // Someone looking in the direction of yaw, which is measured as above.
   person(x,z,yaw,k,pose='idle'){
-    const model=personModel(k%12,pose),n=model.position.length,{people}=this,first=people.p.length/3
+    const model=personModel(k%12,pose),n=model.position.length,cell=Math.floor(x/group)
+    if(!this.people.has(cell))this.people.set(cell,Object.assign(new Batch(),{far:[]}))
+    const people=this.people.get(cell),first=people.p.length/3
     const attributes={position:{array:new Float32Array(n)},normal:{array:new Float32Array(n)}}
     writePose({model,offset:0,scale:.93+k*37%11/100,floor:groundAt(x,z)-street+.036},attributes,x-this.x,z-this.z,yaw+Math.PI/2)
     for(const v of attributes.position.array)people.p.push(v)
     for(const v of model.tone)people.attr.push(v)
     for(const i of model.index)people.idx.push(first+i)
-    for(const i of model.far)this.far.push(first+i)
+    for(const i of model.far)people.far.push(first+i)
   }
 }
 
@@ -190,17 +192,57 @@ function menuBoard(b,x,z){
   for(let i=0;i<5;i++)b.box(x+(i%2?-.04:0),.8-i*.13,z+.055+i*.027,i%2?.26:.38,.025,.008,0xd8d2be)
 }
 
+// The length of a step, and how far it lowers the hips.
+const gait=(k,n)=>{
+  const swing=.385+((k*7+n)%6)*.011
+  return {steps:[{},{}],reach:.81*Math.sin(swing),dip:.81*(1-Math.cos(swing))}
+}
+
+// Passers-by on closed walks. One mesh for a tile, posed 30 times a second.
+function walkers(scene,plan){
+  const people=[]
+  for(const {points,speed=1.2,who} of plan){
+    const path=promenade(points.map(([x,z])=>[x-scene.x,z-scene.z]),speed,(x,z)=>groundAt(x+scene.x,z+scene.z)-street+.036)
+    for(const [at,k,side=0] of who)people.push({model:personModel(k,'walking'),path,side,scale:.93+k*37%11/100,
+      start:path.length*at,...gait(k,people.length)})
+  }
+  let total=0
+  for(const p of people){p.offset=total;total+=p.model.position.length}
+  const g=new BufferGeometry(),tone=new Float32Array(total/3*4),near=[],far=[]
+  for(const {model,offset} of people){
+    tone.set(model.tone,offset/3*4)
+    for(const i of model.index)near.push(i+offset/3)
+    for(const i of model.far)far.push(i+offset/3)
+  }
+  g.setIndex(near.concat(far))
+  g.setAttribute('tone',new BufferAttribute(tone,4))
+  for(const key of ['position','normal'])g.setAttribute(key,new BufferAttribute(new Float32Array(total),3).setUsage(DynamicDrawUsage))
+  g.boundingSphere=new Sphere(new Vector3(size/2,0,size/2),size)
+  let last=-1
+  return {geometry:g,near:near.length,pose(time){
+    const frame=Math.floor(time*30)
+    if(frame===last)return
+    last=frame
+    for(const p of people){
+      p.path.pose(p,time)
+      writePose(p,g.attributes,p.x,p.z,p.yaw,p.pace,1)
+    }
+    g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true
+  }}
+}
+
 const builders={stall,van}
 // The plan of a tile, also used by the tests: everything with its place.
 export const scenePlan=(ix,iz)=>scenes.filter(o=>Math.floor(o.x/size)===ix&&Math.floor(o.z/size)===iz)
 
 export function buildStreetScene(ix,iz,mat){
-  const plan=scenePlan(ix,iz)
+  const everything=scenePlan(ix,iz),plan=everything.filter(o=>o.kind!=='walk'),walks=everything.filter(o=>o.kind==='walk')
   if(!plan.length)return null
   const scene=new Scene(ix,iz),root=new Group()
   root.name='Straßenleben'
   root.position.set(scene.x,street,scene.z)
-  let ready=false,centre,reach,solid,people
+  let ready=false,centre,reach,solid,crowd
+  const groups=[]
   function build(full){
     for(const o of plan){
       if(o.kind==='people'){if(full)scene.person(o.x,o.z,o.yaw,o.k,o.pose)}
@@ -220,24 +262,36 @@ export function buildStreetScene(ix,iz,mat){
     const show=!!settings.scenery&&!night&&d<peopleRange
     if(show&&!ready){
       ready=true
-      scene.solid=new Batch();scene.goods=new Batch();scene.people=new Batch();scene.far=[]
+      scene.solid=new Batch();scene.goods=new Batch();scene.people=new Map()
       build(true)
-      const {goods,people:b}=scene
-      if(b.p.length){
+      for(const b of scene.people.values()){
         // Two index ranges share the vertices, near and far.
         const near=b.idx.length
-        for(const i of scene.far)b.idx.push(i)
-        people=b.mesh(mat.main,root)
-        const g=people.geometry
-        g.setDrawRange(0,near)
-        people.userData.setNear=on=>on?g.setDrawRange(0,near):g.setDrawRange(near,Infinity)
+        for(const i of b.far)b.idx.push(i)
+        const mesh=b.mesh(mat.main,root),{geometry}=mesh
+        geometry.computeBoundingSphere()
+        groups.push({mesh,near,geometry})
       }
-      scene.shown=[people,goods.mesh(mat.main,root)].filter(Boolean)
-      scene.solid=scene.goods=scene.people=scene.far=null
+      scene.shown=[...groups.map(g=>g.mesh),scene.goods.mesh(mat.main,root)].filter(Boolean)
+      if(walks.length){
+        crowd=walkers(scene,walks)
+        const mesh=new Mesh(crowd.geometry,mat.main)
+        root.add(mesh)
+        scene.shown.push(mesh)
+      }
+      scene.solid=scene.goods=scene.people=null
     }
     for(const mesh of scene.shown||[])mesh.visible=show
-    people?.userData.setNear(d<nearRange)
+    const detail=(geometry,near,close)=>close?geometry.setDrawRange(0,near):geometry.setDrawRange(near,Infinity)
+    if(show)for(const {geometry,near} of groups){
+      const {center}=geometry.boundingSphere
+      detail(geometry,near,Math.hypot(center.x+scene.x-x,center.z+scene.z-z)<nearRange)
+    }
+    if(show&&crowd){
+      crowd.pose(time)
+      detail(crowd.geometry,crowd.near,d<nearRange)
+    }
   }
-  scene.solid=scene.goods=scene.people=scene.far=null
+  scene.solid=scene.goods=scene.people=null
   return root
 }

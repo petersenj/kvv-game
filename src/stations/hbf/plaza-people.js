@@ -72,7 +72,7 @@ function step(leg,t,reach,dip){
 
 // Both directions on a promenade form a loop, so no one teleports at
 // either end. Redistribute samples along the curve for a steady foot speed.
-function promenade(points,speed){
+export function promenade(points,speed,floor=paving){
   const path=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)),true)
   path.arcLengthDivisions=1200
   const length=path.getLength(),n=Math.ceil(length/.18)
@@ -88,7 +88,7 @@ function promenade(points,speed){
     p.x=a.x+(b.x-a.x)*t+dz*u
     p.z=a.z+(b.z-a.z)*t-dx*u
     p.yaw=Math.atan2(dz,-dx)
-    p.floor=paving(p.x,p.z)
+    p.floor=floor(p.x,p.z)
     const cycle=travel/(p.scale*2*p.reach)
     const phase=cycle%2
     p.pace=cycle*Math.PI

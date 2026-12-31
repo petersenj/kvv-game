@@ -24,8 +24,33 @@ const cafes=[
   // North of the tracks, under two cream parasols
   {kind:'cafe',x:5341.4,z:493.2,yaw:0,tables:4,gap:1.75,parasols:2,r:1.5,color:0xe9dfc4,chairs:0xa2333a,seed:2},
   // Beside the choir of the church
-  {kind:'cafe',x:5350.7,z:524.8,yaw:west,tables:3,rows:2,parasols:2,r:1.4,color:0xd9b04a,chairs:0x5f7f79,seed:5},
+  {kind:'cafe',x:5351,z:524.8,yaw:west,tables:3,rows:2,parasols:2,r:1.4,color:0xd9b04a,chairs:0x5f7f79,seed:5},
   // On the pavement in front of the house
-  {kind:'cafe',x:5354.6,z:544.6,yaw:west-.37,tables:4,gap:1.9,chairs:0x7b5a3e,seed:8}
+  {kind:'cafe',x:5354.05,z:544.4,yaw:west-.37,tables:4,gap:1.9,chairs:0x7b5a3e,seed:8}
 ]
-export const scenes=[...market,...cafes]
+
+// More terraces along Pfinztalstraße and Schlossplatz, where the aerial
+// photo shows parasols, and people on their way through the old town.
+const terraces=[
+  {kind:'cafe',x:5250.6,z:489.9,yaw:0,tables:4,gap:1.7,parasols:2,r:1.2,color:0xb8322a,chairs:0x3a3d3f,seed:11},
+  {kind:'cafe',x:5277.7,z:490.6,yaw:0,tables:3,gap:1.6,parasols:2,r:1.15,color:0xe9d9c0,chairs:0xc7a06a,seed:12},
+  {kind:'cafe',x:5289.8,z:524.4,yaw:0,tables:3,rows:2,parasols:2,r:1.4,chairs:0x6b7a52,seed:13},
+  {kind:'cafe',x:5369,z:494.9,yaw:0,tables:3,gap:1.8,chairs:0x9c7550,seed:14},
+  {kind:'cafe',x:5444.9,z:498.4,yaw:0,tables:4,gap:1.8,parasols:2,r:1.4,color:0x3b4043,chairs:0x3a3d3f,seed:15},
+  {kind:'cafe',x:5477,z:502.2,yaw:0,tables:5,gap:1.8,parasols:4,r:1.1,color:0xd0565a,chairs:0xd8d3c8,seed:16}
+]
+const passers=[
+  person(5204,486.6,north,4),person(5205.1,486.9,-2.7,1),person(5236.5,489.2,1.2,8,'phone'),
+  person(5301,490.6,north+.2,2),person(5313.2,491.6,1.4,5),person(5314.3,491.7,-1.5,10),person(5328,490.9,north,7),
+  person(5386,495,north,3),person(5402.3,496.3,.5,0),person(5403.1,497.2,-2.4,6),person(5425.5,496.4,north-.2,9),
+  person(5461.8,502,-.6,11,'phone'),person(5517,524.5,1.5,1),person(5518.1,524.7,-1.6,4),person(5539.4,528,2.6,8)
+]
+const walk=(points,who,speed)=>({kind:'walk',x:points[0][0],z:points[0][1],points,who,speed})
+const walks=[
+  walk([[5192,486.4],[5212,487.4],[5238,488.8],[5241,489.4],[5238,489.9],[5212,488.5],[5192,487.4],[5189,486.8]],[[.05,2],[.4,9],[.42,6],[.75,0]],1.2),
+  walk([[5288,490.6],[5310,491.2],[5330,491.8],[5333,492.4],[5330,492.9],[5310,492.3],[5288,491.6],[5285,491.1]],[[.1,5],[.33,11],[.6,1],[.88,8]],1.15),
+  walk([[5353,512],[5354.6,503.8],[5356.5,503.4],[5356.3,514],[5353.5,528],[5351.8,541],[5348.4,552],[5347,551.6],[5350.4,540],[5353.2,528]],[[.05,3],[.3,7],[.55,10],[.8,4]],1.25),
+  walk([[5380,496.4],[5410,496.6],[5432,497.4],[5435,498.1],[5432,498.5],[5410,497.7],[5380,497.4],[5377,496.9]],[[.02,6],[.25,2],[.5,9],[.7,5]],1.3),
+  walk([[5504,521],[5520,520.4],[5543,519],[5546,520.4],[5543,522],[5525,527],[5506,527.6],[5502,524]],[[.1,0],[.35,8],[.62,3],[.85,11]],1.1)
+]
+export const scenes=[...market,...cafes,...terraces,...passers,...walks]

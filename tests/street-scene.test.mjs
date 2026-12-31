@@ -41,15 +41,16 @@ test('Everything in the street stands on the ground',()=>{
 test('People and goods are only built for the lively setting and nearby',()=>{
   const [tile]=tiles,plain=build(tile,0),full=build(tile,1)
   assert.equal(plain.children.length,1)
-  assert.equal(full.children.length,3)
+  assert.ok(full.children.length>=3&&full.children.length<12)
   full.userData.update(tile[0]*size+800,tile[1]*size,{scenery:1})
   assert.ok(!full.visible&&!full.children[1].visible)
   full.userData.update((tile[0]+.5)*size,(tile[1]+.5)*size,{scenery:0})
   assert.ok(full.visible&&full.children[0].visible&&!full.children[1].visible)
   for(const t of tiles){
-    const [solid,people]=build(t,1).children
+    const [solid,...rest]=build(t,1).children
     assert.ok(solid.geometry.index.count/3<14000)
-    if(people)assert.ok(people.geometry.index.count/3<150000)
+    const drawn=rest.reduce((n,{geometry:{index,drawRange:r}})=>n+Math.min(r.count,index.count-r.start)/3,0)
+    assert.ok(drawn<130000,t+' '+drawn)
   }
 })
 
@@ -63,6 +64,17 @@ test('Nobody is out at night',()=>{
     assert.ok(at(false)>2)
     assert.equal(at(true),1)
   }
+})
+
+test('Passers-by keep walking',()=>{
+  const walk=scenes.find(o=>o.kind==='walk'),tile=[walk.x,walk.z].map(v=>Math.floor(v/size))
+  const root=build(tile,1),at=time=>{
+    root.userData.update((tile[0]+.5)*size,(tile[1]+.5)*size,{scenery:1},time)
+    return Array.from(root.children.at(-1).geometry.attributes.position.array.slice(0,300))
+  }
+  const a=at(1),b=at(2)
+  assert.ok(a.every(Number.isFinite))
+  assert.ok(Math.abs(Math.hypot(a[0]-b[0],a[2]-b[2])-1.2)<.5)
 })
 
 test('Saved graphics settings without the option follow their profile',()=>{
