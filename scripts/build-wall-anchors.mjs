@@ -235,7 +235,27 @@ chains.push(hang(durlachAt(4574),durlachAt(4860),false,durlach,true,'far'))
 const chain=chains.flat()
 
 const cm=v=>Math.round(v*100)
+// Masts at Durlacher Stachus placed by hand, clear of the curves in both
+// directions: [found place, better place]. A pair moves as a whole.
+const moved=[[4870.4,384],[4867.8,382],[4856.7,408.5],[4857.2,412.9]]
+function place(q){
+  for(let i=0;i<moved.length;i+=2)if(Math.hypot(q.x-moved[i][0],q.z-moved[i][1])<1){
+    moved[i].used=true
+    return {...q,x:moved[i+1][0],z:moved[i+1][1]}
+  }
+  return q
+}
 const spans=chain.map(({f,a,b,dx,dz})=>{
+  const c=place(a),e=place(b)
+  if(c!==a||e!==b){
+    // Where the new wire crosses each of the two rails.
+    const length=Math.hypot(e.x-c.x,e.z-c.z),u=(e.x-c.x)/length,v=(e.z-c.z)/length
+    const rails=[-2,0].map(k=>{
+      const x=f.x+k*f.offset*f.c-c.x,z=f.z+k*f.offset*f.b-c.z
+      return cm((x*f.c+z*f.b)/(u*f.c+v*f.b))
+    }).sort((p,q)=>p-q)
+    return [cm(c.x),cm(c.z),cm(c.h),c.mast||0,cm(e.x),cm(e.z),cm(e.h),e.mast||0,Math.round(f.a*1e4),rails]
+  }
   // Angle of the track normal and the distance of both rails along the wire.
   const x=f.x-f.offset*f.c,z=f.z-f.offset*f.b,cos=dx*f.c+dz*f.b
   const rails=[-1,1].map(side=>cm(a.d+side*f.offset/cos))
@@ -309,6 +329,7 @@ const poles=[...pairs.map(p=>[p,allee]),...branch.map(p=>[p,arm])].map(([[ax,az,
   const h=carrier+1.3
   return [cm(ax),cm(az),cm(h),1,cm(bx),cm(bz),cm(h),1,Math.round(f.a*1e4),rails.map(cm)]
 })
+for(let i=0;i<moved.length;i+=2)if(!moved[i].used)throw Error('No mast found at '+moved[i])
 spans.push(...poles)
 const text='{"spans":[\n'+spans.map(row=>JSON.stringify(row)).join(',\n')+'\n]}\n'
 if(process.argv.includes('--check')){

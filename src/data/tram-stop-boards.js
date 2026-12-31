@@ -211,7 +211,7 @@ export const surfaceStopPositions=[
   [2992282219,478014,36521,18818,0,0,'position'],
   [1717702175,512700,48243,-14592,0,0,'position'],
   [1447726312,555426,50541,13896,0,0,'position'],
-  [1447726306,549118,50901,-15976,0,0,'position'],
+  [1447726306,548936,50900,-15976,0,0,'position'],
   [31100886,572256,55724,-8362,0,0,'position'],
   // Yorckstraße platforms 1 and 2: low-floor at the start of the ramp to the
   // raised section as mapped. The high-floor nodes are mapped 2.3 and 4.8 m past

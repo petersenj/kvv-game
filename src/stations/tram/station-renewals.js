@@ -33,8 +33,8 @@ export const waldstadtPlatforms=Object.fromEntries(Object.keys(sites).map(id=>
 // scene where an actual height is not tagged. Such estimates never go
 // into the dimensions returned to the station menu.
 const lowKerbs=new Set(['k37','k40','k44','k522','k523','k524','k525','k602'])
-// Durlach Schlossplatz is almost level with the street. OSM gives no height.
-// A height tagged there takes precedence once it has been imported.
+// Durlach Schlossplatz is almost level with the street. OSM gives a height
+// only for the raised part of the platform towards Auer Straße.
 const streetKerbs=new Set(['k17'])
 
 export function surveyedFace(stop,row,active){

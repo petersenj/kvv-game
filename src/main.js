@@ -10,6 +10,7 @@ import { Simulation } from './simulation/simulation.js'
 import {hazard} from './simulation/turn-signals.js'
 import {Sound} from './simulation/audio.js'
 import {initialRoute,route,lines,linePath,makeService} from './network/network.js'
+import {surveyCamera} from './world/survey-camera.js'
 import {World,modes} from './world/world.js'
 import {$,icon,initUI,setupRoute,updateUI,write} from './ui/ui.js'
 
@@ -352,7 +353,8 @@ function frame(now){
     const lever=sim.cabEffort
     const driving=lever?{...input,power:input.power||Math.max(0,lever),brake:input.brake||Math.max(0,-lever)}
       :sim.cruise?{...input,power:true}:input
-    if(world.walk){
+    if(world.survey)world.survey.update(dt)
+    else if(world.walk){
       sim.time+=dt
       sim.dwell=Math.max(0,sim.dwell-dt)
       if(world.walk.update(world,dt))invalid=true
@@ -410,7 +412,10 @@ async function main(){
   if(typeof __INSPECT__!=='undefined'&&__INSPECT__){
     // Captures and measurements need a fixed resolution.
     world.autoProfile=false
-    window.inspectSimulation={get sim(){return sim},world,start,route,makeService,camera,resume,time,walkSurface,
+    const survey=surveyCamera({world,canvas:$('scene'),notify,redraw(){invalid=true},
+      get sim(){return sim},enabled:()=>!paused&&!waiting,
+      start(index,first){start(route(index,false,first),true,5)}})
+    window.inspectSimulation={get sim(){return sim},world,survey,start,route,makeService,camera,resume,time,walkSurface,
       lock(){lock();world.pacer.reset();world.resize()},
       draw(){world.draw(sim);updateUI(sim,input,world.mode);invalid=false}}
   }

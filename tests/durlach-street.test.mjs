@@ -26,6 +26,8 @@ import {stairwells} from '../src/world/roads/underpass-stairs-layout.js'
 import {alleeTrees} from '../src/world/roads/register-trees.js'
 import {parkTrees} from '../src/world/roads/roads-objects.js'
 import {Batch} from '../src/rendering/geometry.js'
+import {endAtFrontage} from '../src/world/roads/street-rail-road.js'
+import {getRailGraph} from '../src/network/sidetracks-graph.js'
 import {Details} from '../src/world/scenery-atlas.js'
 
 const one=reverse=>new Track(route(lines.findIndex(l=>l.id==='1'),reverse))
@@ -65,7 +67,9 @@ test('trams stop at the OSM positions between Tullastraße and Turmberg with eve
 test('Friedrichschule is a kerbside stop level with the lowered street',()=>{
   for(const reverse of [false,true]){
     const track=one(reverse),stop=stopOf(track,'k16')
-    const {active,at}=stationProfiles(track,stop,regionalVehicle(track.route))
+    const {active,at,platforms}=stationProfiles(track,stop,regionalVehicle(track.route))
+    // No shelter is mapped here, on either side.
+    assert.deepEqual(platforms.flatMap(p=>p.roofs),[])
     // Nobody waits inside the car body.
     for(const x of [1.5,2.6,2.95,4])assert.ok(Math.abs(at(x,1))>1.62,`${at(x,1)}`)
     assert.ok(active.signOnly)
@@ -127,6 +131,19 @@ test('Schlossplatz is level with the street and the square meets the platform to
     const {active,platforms}=stationProfiles(track,stop,regionalVehicle(track.route))
     // Low platforms have no hand rails on their ramps.
     for(const p of platforms)assert.ok(p.low&&p.height(p.centre)<.15)
+    // Only 14.5 m towards Auer Straße are raised to 34 cm, with a slope at
+    // either end that OSM leaves out.
+    const [west,east]=reverse?[platforms.find(p=>p!==active),active]:[active,platforms.find(p=>p!==active)]
+    assert.equal(east.extra,undefined)
+    let raised=0
+    for(let z=west.minZ;z<=west.maxZ;z++){
+      const f=track.frame(stop.pos-z),h=west.height(z)
+      if(f.x>5489.5&&f.x<5502.5)assert.ok(Math.abs(h-.41)<.01,`${f.x} ${h}`)
+      if(f.x>5508||f.x<5485.4)assert.ok(h<.15,`${f.x} ${h}`)
+      if(h>.4)raised++
+    }
+    assert.ok(raised>=13&&raised<=16,`${raised}`)
+    for(const [p,length] of [[west,76.4],[east,64.1]])assert.ok(Math.abs(p.maxZ-p.minZ-length)<2,`${p.maxZ-p.minZ}`)
     assert.equal(!!active.squareAt,reverse)
     if(!reverse)continue
     assert.deepEqual(active.access,[])
@@ -382,4 +399,21 @@ test('masts stand on both pavements of Durlacher Allee from the junction to the 
   assert.ok(found.length>=11,`${found.length} pairs`)
   assert.ok(found[0]<halt-180&&found.at(-1)>halt+80)
   for(let i=1;i<found.length;i++)assert.ok(found[i]-found[i-1]<46)
+})
+
+test('side streets end at the frontage of the street with rails',()=>{
+  // Zehntstraße runs south to the middle of Pfinztalstraße.
+  const ctx={ix:27,iz:2},line=Array.from({length:21},(_,i)=>({x:50-.1*i,y:75+1.8*i}))
+  const kept=endAtFrontage(ctx,line)
+  assert.ok(kept.length>5&&kept.length<line.length-1&&kept[0]===line[0]&&kept.at(-1).square)
+  // A footpath along the rails stays whole.
+  const along=Array.from({length:21},(_,i)=>({x:20+2*i,y:104.5}))
+  assert.equal(endAtFrontage(ctx,along).length,along.length)
+})
+
+test('the trees of the register stand along the old town',()=>{
+  const trees=[25,26,27,28].flatMap(ix=>alleeTrees(ix,2).map(t=>({...t,x:ix*192+t.x,z:384+t.z})))
+  for(const [x,z] of [[5351.1,506.1],[5348.2,523.1],[5351.3,494.9]])
+    assert.ok(trees.some(t=>Math.hypot(t.x-x,t.z-z)<2.6),x+' '+z)
+  for(const t of trees)assert.ok(Math.min(99,...getRailGraph().nearby(t.x,t.z,8).map(e=>getRailGraph().project(e,t.x,t.z).distance))>3.5)
 })

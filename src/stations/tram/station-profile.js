@@ -271,6 +271,12 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
       const span=d<0?(splitPath-lo)*section:(hi-splitPath)*section
       return .02+((d<0?base:extraLevel)-.02)*clamp((Math.abs(d)-1.4)/Math.max(1,span-1.4),0,1)
     }
+    if(extra?.within){
+      // The mapped area is the raised part alone. Slopes lead up to it on
+      // either side, unless it reaches the end of the platform.
+      const past=Math.abs(z-extra.along)-extra.length*.5
+      return base+(extraLevel-base)*smooth(1-past/4)
+    }
     return base+(extra?(extraLevel-base)*smooth((z-transition)*section/slope+.5):
       hump?(.62-base)*smooth((raisedEnd-z)*sign*.22+.5)*smooth((z-raisedStart)*sign*.22+.5):0)
   }
@@ -352,7 +358,8 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   }
   if(surface&&!hall){
     for(const part of parts)for(const [offset,l,w,h,x] of part.shelters)fitRoof(part.along+offset*part.sign,l,w,h,x)
-    if(!roofs.length&&!(flags&8))fitRoof(active?14:0,regional?10.8:7.78,regional?2.45:1.66,0,undefined,false)
+    // Without a platform of its own the stop has only the shelters mapped there.
+    if(!roofs.length&&!signOnly&&!(flags&8))fitRoof(active?14:0,regional?10.8:7.78,regional?2.45:1.66,0,undefined,false)
   }
   // Some mapped paths terminate under the roof, not behind its back wall.
   // Approach through the nearer open end and leave space to turn a stroller.
@@ -465,6 +472,12 @@ export function stationProfiles(track,stop,regional) {
     const [row]=ranked.filter(p=>!stop.surface||Math.abs(p.lateral)<=16&&p.lateral*dir>=-.65)
       .sort((a,b)=>cost(a)-cost(b))
     if(!row||!stop.surface)return row
+    // OSM can show the raised part of a longer platform at street level as
+    // an area of its own on top of it.
+    const inside=(p,q)=>p.cm&&!q.cm&&!((p.flags|q.flags)&512)&&p.length<q.length*.8&&Math.abs(p.lateral-q.lateral)<2.5&&
+      Math.abs(p.along-q.along)+p.length*.5<q.length*.5+1.5
+    const whole=ranked.find(p=>inside(row,p))||row,raised=ranked.find(p=>inside(p,whole))
+    if(raised)return {...whole,extra:{...raised,within:true}}
     if(stop.id==='k507'||stop.id==='k7009'){
       // Lessingstraße has adjacent 34 and 15 cm sections. The two
       // accessible faces at Heidehof extend into shared bus bays A/B.

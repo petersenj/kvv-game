@@ -1,6 +1,6 @@
 // Stadt Karlsruhe, Fachpläne – Baumkataster (dl-de/by-2-0).
 // Trees along Durlacher Allee in Durlach, from the bridge over the railway to
-// the junction at Auer Straße. The source and command are in scripts/README.md.
+// the junction at Auer Straße, and on through the old town to Turmberg. The source and command are in scripts/README.md.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {Raycaster} from 'three'
 import {deckStreets} from '../src/world/roads/road-decks-layout.js'
@@ -19,10 +19,12 @@ if(data.spatialReference?.wkid!==25832||data.exceededTransferLimit||!data.featur
 
 // Everything a passenger can see between these eastings, up to sight metres
 // from the track. Trees in courtyards are hidden by the houses.
-const west=4440,east=4925,sight=110,tile=192
-const track=new Track(route(lines.findIndex(l=>l.id==='1'),true)),halt=track.route.stops.find(s=>s.id==='k11')
+const west=4440,east=5960,sight=110,tile=192
+const track=new Track(route(lines.findIndex(l=>l.id==='1'),true)),halts=['k11','k16','k17','k18'].map(id=>track.route.stops.find(s=>s.id===id))
 const eyes=[]
-for(let s=halt.pos-400;s<halt.pos+200;s+=8){
+const ends=halts.map(h=>h.pos)
+for(let s=Math.min(...ends)-400;s<Math.max(...ends)+400;s+=8){
+  if(s<0||s>=track.route.stops.at(-1).pos+60)continue
   const f=track.frame(s),x=f.x-f.offset*f.c,z=f.z-f.offset*f.b
   if(x>west-10&&x<east+10)eyes.push([x,track.height(s)+2.4,z])
 }
@@ -60,11 +62,11 @@ const size=(name,pine)=>{
   return [h,w]
 }
 
-const platforms=stationProfiles(track,halt,false).platforms.map(p=>{
+const platforms=halts.flatMap(halt=>stationProfiles(track,halt,false).platforms.map(p=>{
   const rows=[]
   for(let d=p.minZ-p.frontRamp-1;d<p.maxZ+p.backRamp+1;d++)rows.push(track.frame(halt.pos-d))
   return {from:Math.min(p.edge,p.outer)-.5,to:Math.max(p.edge,p.outer)+.5,rows}
-})
+}))
 const graph=getRailGraph(),masts=catenaryInventory().posts.filter(p=>p.form!==5)
 const railAt=(x,z)=>Math.min(99,...graph.nearby(x,z,60).filter(e=>e.flags&1).map(e=>graph.project(e,x,z).distance))
 const streetsAt=(x,z)=>[-1,0,1].flatMap(i=>[-1,0,1].flatMap(j=>deckStreets(at(x)+i,at(z)+j)))
@@ -109,7 +111,7 @@ let hidden=0
 for(const {attributes:a,geometry:g} of data.features){
   if(a.genutzt!=='mit Baum')continue
   const x=g.x-456000,z=5428000-g.y
-  if(x<west||x>east||Math.abs(z-340)>250)continue
+  if(x<west||x>east||z<90||z>800)continue
   if(!visible(x,z)){hidden++;continue}
   const [u,v]=beside(x,z),why=obstacle(u,v)
   if(why){(skipped[why]??=[]).push([Math.round(x),Math.round(z)]);continue}

@@ -1,5 +1,6 @@
 import { S } from '../../rendering/geometry.js'
-import { railElevation,elevationNear } from '../gradients.js'
+import { railElevation,elevationNear,junctionTilt } from '../gradients.js'
+import { railShare } from '../junction-level.js'
 import { catenaryAtIttersbach,catenaryCovered } from './catenary-data.js'
 import { RailBuffer } from './sidetracks-buffer.js'
 import { railTileSize as size } from '../../network/sidetracks-graph.js'
@@ -13,7 +14,7 @@ const TRAM=1,SERVICE=4,WIRE=8,EMBEDDED=16,BRIDGE=32,BUFFER_A=64,BUFFER_B=128
 const SWITCH_A=256,SWITCH_B=512,HIGH_VOLTAGE=1024,ELEVATED=2048,GRASS=4096,PAVED=8192,COVERED=16384
 const gauge=.755
 const mix=(x,y,t)=>x+(y-x)*t
-const at=(p,w,h,d=0)=>[p.x+w*p.nx+d*p.nz,h+(p.y||0),p.z+w*p.nz-d*p.nx]
+const at=(p,w,h,d=0)=>[p.x+w*p.nx+d*p.nz,h+(p.y||0)+w*(p.tilt||0),p.z+w*p.nz-d*p.nx]
 const lerp=(p,q,t)=>({x:mix(p.x,q.x,t),z:mix(p.z,q.z,t),s:mix(p.s,q.s,t),
   nx:mix(p.nx,q.nx,t),nz:mix(p.nz,q.nz,t),y:mix(p.y||0,q.y||0,t),
   left:mix(p.left,q.left,t),right:mix(p.right,q.right,t)})
@@ -147,6 +148,21 @@ function bend(a,b,put){
   put(prev,b)
 }
 
+// Rails crossing in a street junction must keep to its shared height between
+// the surveyed vertices as well, and across the track.
+// The heights at (a,p) are interpolated between the vertices (u,v).
+function level(a,p,u,v,f){
+  if(!(f&TRAM)||!railShare(a.x,a.z)&&!railShare(p.x,p.z))return [a,p]
+  const n=Math.max(1,Math.ceil((p.s-a.s)/2)),points=[]
+  for(let i=0;i<=n;i++){
+    const q=lerp(a,p,i/n),t=(q.s-u.s)/(v.s-u.s||1)
+    q.y-=(1-t)*junctionTilt(q.x,q.z,u.x,u.z)+t*junctionTilt(q.x,q.z,v.x,v.z)
+    q.tilt=(junctionTilt(q.x,q.z,q.x+q.nx,q.z+q.nz)-junctionTilt(q.x,q.z,q.x-q.nx,q.z-q.nz))*.5
+    points.push(q)
+  }
+  return points
+}
+
 function strip(b,a,p,left,right,h,c,m,h2=h){
   b.quad(at(a,left,h),at(a,right,h2),at(p,right,h2),at(p,left,h),c,m)
 }
@@ -166,7 +182,11 @@ function bed(b,a,p,f,detail){
   for(const sign of [-1,1]){
     const w=sign*width
     const outer=sign*(width+(paved?.59:.31))
-    strip(b,a,p,w,outer,height,color,material,.028)
+    if(f&STREET){
+      // The road lies a centimetre lower. Run out into it without a kerb.
+      strip(b,a,p,w,outer,height,color,material,height-.013)
+      strip(b,a,p,outer,outer+sign*.1,height-.013,color,material,.028)
+    }else strip(b,a,p,w,outer,height,color,material,.028)
     const wa=sign<0?a.left:a.right,wp=sign<0?p.left:p.right
     if((wa>shoulder||wp>shoulder)&&Math.hypot(a.x-85,a.z-995)>148&&Math.hypot(p.x-85,p.z-995)>148){
       // Below every street, footpath and platform, above railway land.
@@ -293,6 +313,7 @@ export function railMesh(g,ranges,mask,ix,iz,detail,material,parent){
     if(parallel&&edge.ref===running)continue
     const start=endpoint(g,edge,true,mask,parallel),end=endpoint(g,edge,false,mask,parallel)
     const pitch=edge.length/Math.max(1,Math.round(edge.length/(f&HIGH_VOLTAGE?48:32)))
+    let surveyed
     const span=(a,p)=>{
       const blade=parallel||(start.blade&&a.s<start.blade.run)||(end.blade&&edge.length-p.s<end.blade.run)
       mask.visible(a,p,blade,(lo,hi)=>{
@@ -304,7 +325,8 @@ export function railMesh(g,ranges,mask,ix,iz,detail,material,parent){
         for(let i=1;i<cuts.length;i++){
           const c=cuts[i-1]?lerp(u,v,cuts[i-1]):u,d=cuts[i]<1?lerp(u,v,cuts[i]):v
           const surface=surfaceAt((c.x+d.x)/2,(c.z+d.z)/2,f)
-          bed(b,c,d,turmberg?f|EMBEDDED:surface,detail)
+          const points=level(c,d,...surveyed,f)
+          for(let j=1;j<points.length;j++)bed(b,points[j-1],points[j],turmberg?f|EMBEDDED:surface,detail)
           if(detail&&!turmberg)sleepers(b,c,d,edge,surface,detail)
         }
         if(f&WIRE||catenaryAtIttersbach(edge)){
@@ -322,6 +344,7 @@ export function railMesh(g,ranges,mask,ix,iz,detail,material,parent){
     let a=frame(g,mask,edge,first,start,end)
     for(let i=first+1;i<=last;i++){
       const p=frame(g,mask,edge,i,start,end)
+      surveyed=[a,p]
       bend(a,p,span)
       a=p
     }

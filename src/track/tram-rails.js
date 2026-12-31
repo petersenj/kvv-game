@@ -9,6 +9,8 @@ import {surfaceAt} from '../network/city-street-rails.js'
 import {pavedCrossings,regionalSurface} from './regional-surface.js'
 import {albtalRunning,soloFrom,soloEnd} from './albtal-line.js'
 import {trackCrossings} from '../network/track-crossings.js'
+import {STREET} from '../network/street-rails.js'
+import {junctionDistance} from './junction-level.js'
 
 // GTFS connects stop areas. An OSM way can be either one of two running
 // tracks or the only rail on a street. Intersect the actual rails with a
@@ -263,6 +265,9 @@ export function lineProfiles(service,x,z){
     const arrive=b.loop?runningSpan(b.id,true,b.loop):0
     projectPair(x,z,gap,bed,start,legs[l],a.id,b.id,depart,arrive,l===legs.length-1&&!b.loop)
   }
+  // The middle of a pair can lie beside both of the rails mapped in a junction.
+  for(let k=0;k<x.length;k++)
+    if(junctionDistance(x[k],z[k])<3)bed[k]=bed[k]&~(4096|8192)|16|STREET
   for(const stop of stops){
     if(stop.island)fitPair(x,z,gap,stop,islands[stop.id])
     if(stop.albtalPair)fitAlbtal(x,z,gap,stop)

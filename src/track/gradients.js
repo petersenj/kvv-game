@@ -4,6 +4,8 @@ import {getRailGraph} from '../network/sidetracks-graph.js'
 import {railSegments} from '../network/rail-segments.js'
 import {streetNear,streetDrop} from '../network/street-rails.js'
 import {trackCrossings} from '../network/track-crossings.js'
+import {junctionAdjustment,junctionHeight,junctionShare,railShare} from './junction-level.js'
+import {smooth as ease} from '../shared/math.js'
 
 // Metres relative to the city tramway. A segment's endpoints share node
 // height with its continuation. At a crossing only the tangent distinguishes
@@ -94,7 +96,37 @@ function crossingAdjustment(edge,s){
 }
 
 export function railElevation(edge,s){
-  return surveyed(edge,s)+crossingAdjustment(edge,s)
+  const h=surveyed(edge,s)+crossingAdjustment(edge,s)
+  return h+junctionAdjustment(edge,s,h,surveyed)
+}
+
+// Paving beside the rails is 4.1 cm above their datum of 11.5 m, the road
+// 3.4 cm above 11.3 m. Keep the road a centimetre lower to avoid flicker.
+const flush=11.5+.041-.01-(11.3+.034)
+// Full width of the street that is level with the rails, and its margin.
+const level=4.5,margin=7
+// The height roads, paths and terrain take on beside rails in a street, as
+// a drop below 11.3 m, and how closely they follow it from 0 to 1.
+export function streetGround(x,z){
+  const street=streetNear(x,z)
+  if(!street)return
+  const junction=junctionShare(x,z)
+  const share=Math.max(junction,ease((level+margin-street.distance)/margin))
+  if(!share)return
+  let h=junction<1?elevationNear(x,z,0,0,level+margin+4,NaN):0
+  if(junction){
+    const shared=junctionHeight(x,z,surveyed)
+    h=Number.isFinite(h)?h+(shared-h)*junction:shared
+  }
+  if(Number.isFinite(h))return {share,drop:-flush-h}
+}
+// How far the ground at (u,v) beside a rail at (x,z) is above that rail. A
+// track laid level across a sloping junction would cover its neighbours.
+export function junctionTilt(x,z,u,v){
+  const share=railShare(x,z)
+  if(!share)return 0
+  const tilt=junctionHeight(u,v,surveyed)-junctionHeight(x,z,surveyed)
+  return Number.isFinite(tilt)?tilt*share:0
 }
 function surveyed(edge,s){
   if(!values)prepare()
