@@ -2,7 +2,7 @@ import {options,graphicsPresets} from '../rendering/graphics.js'
 
 const labels={
   resolution:'Auflösung',adaptive:'Dynamische Auflösung',samples:'Kantenglättung',textures:'Bodentexturen',filtering:'Anisotrope Filterung',
-  distance:'Sichtweite',vegetation:'Vegetation',shadows:'Schatten',reflections:'Spiegelungen',lighting:'Beleuchtung',scenery:'Straßenleben'
+  distance:'Sichtweite',vegetation:'Vegetation',shadows:'Schatten',reflections:'Spiegelungen',lighting:'Beleuchtung'
 }
 
 export function graphicsMenu(mobile){

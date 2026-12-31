@@ -5,7 +5,7 @@ import * as T from 'three'
 import { dispose } from '../rendering/geometry.js'
 import { buildCityTile, hasCityTile, buildFootprints } from './buildings/city.js'
 import { regionalBuildings,forbachTownBuildings } from './buildings/region.js'
-import { buildStreetScene } from './street-scene.js'
+import { buildMarketFountain,fountainTile } from './market-fountain.js'
 import { buildStationBuildings,hasStationBuildings,suppressStationBuilding,suppressCityStationBuilding } from '../stations/regional/depot-buildings.js'
 import { buildForbachShed } from '../stations/regional/depot-buildings-forbach.js'
 import { buildForbachChurch } from './buildings/forbach-town.js'
@@ -100,8 +100,7 @@ function buildTile(ix,iz,mat){
   root.userData.buildingItems=items
   root.userData.x=(ix+.5)*size
   root.userData.z=(iz+.5)*size
-  root.userData.scene=buildStreetScene(ix,iz,mat)
-  if(root.userData.scene)root.add(root.userData.scene)
+  if(fountainTile(ix,iz))root.add(buildMarketFountain(mat))
   return root
 }
 
@@ -142,7 +141,6 @@ export function streamLandscape(world,sim){
       if(tile.visible){
         setBuildingRange(tile,x,z,d,range)
         tile.userData.update?.(sim)
-        tile.userData.scene?.userData.update(x,z,world.plan,sim.time,sim.night)
       }
     }
   }
