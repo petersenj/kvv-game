@@ -3,7 +3,6 @@ import {Batch,S,tint,random} from '../rendering/geometry.js'
 import {writePose} from '../passengers/passengers.js'
 import {personModel,promenade} from '../stations/hbf/plaza-people.js'
 import {reliefDrop} from './terrain/relief.js'
-import {marketFountain} from './market-fountain.js'
 import {scenes} from './street-scenes-data.js'
 
 // Market stalls, café terraces and people in the street. The furniture of a
@@ -257,7 +256,6 @@ export function buildStreetScene(ix,iz,mat){
     for(const o of plan){
       if(o.kind==='people'){if(full)scene.person(o.x,o.z,o.yaw,o.k,o.pose)}
       else if(o.kind==='cafe')cafe(scene,o)
-      else if(o.kind==='fountain')scene.put(o.x,o.z,o.yaw,()=>marketFountain(scene.solid))
       else if(o.kind==='planter')scene.put(o.x,o.z,o.yaw,()=>planter(scene,0,0,o.seed))
       else scene.put(o.x,o.z,o.yaw,()=>builders[o.kind](scene,o))
     }

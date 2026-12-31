@@ -1,12 +1,11 @@
 // Places in world metres. Yaw 0 looks south, a quarter turn looks east.
-// Fountain and café positions © OpenStreetMap contributors, 2026-12-31, the
+// Café positions © OpenStreetMap contributors, 2026-12-31, the
 // layout of the terraces from the aerial photo of LGL Baden-Württemberg.
 // Colours and boards are invented, none of the cafés carries its real name.
 const north=Math.PI,east=Math.PI/2,west=-Math.PI/2
 const person=(x,z,yaw,k,pose)=>({kind:'people',x,z,yaw,k,pose})
 
 const market=[
-  {kind:'fountain',x:5345.7,z:512,yaw:.03},
   {kind:'stall',x:5329.6,z:508.6,yaw:north,goods:'fruit',seed:3},
   {kind:'stall',x:5334.4,z:508.6,yaw:north,colors:[0xb23b34,0xe4e1d8],goods:'flowers',seed:4},
   {kind:'stall',x:5339.2,z:508.6,yaw:north,colors:[0xd9a13a,0xe4e1d8],goods:'bread',seed:6},

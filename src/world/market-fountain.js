@@ -1,8 +1,12 @@
-import {S,tint,random} from '../rendering/geometry.js'
+import {Group} from 'three'
+import {Batch,S,tint,random} from '../rendering/geometry.js'
+import {reliefDrop} from './terrain/relief.js'
 
 // The Marktbrunnen in Durlach, known as Liebesbrunnen: an octagonal basin
 // with bronze panels, animals on its rim, and an embracing couple in a cage
-// of vines on the pillar. Sizes are estimated from photos.
+// of vines on the pillar. Sizes are estimated from photos. Position ©
+// OpenStreetMap contributors, 2026-12-31 (node 1447812835), EPSG:25832.
+const centre=[5345.7,512],street=11.3
 const stone=0x4d423c,edge=0x5c5049,patina=0x5f9486,leaf=0x74a596,bronze=0x35302d,gold=0xb08d45
 const ring=(r,y,k=8)=>Array.from({length:k},(_,i)=>{
   const a=(i+.5)*2*Math.PI/k
@@ -127,6 +131,13 @@ function animals(b){
   at(5,()=>{for(const s of [-1,1]){blob(s*.2,.17,0,.13,.11,.09);b.bar([s*.27,.2,0],[s*.32,.37,0],.05,c,S.matte,5,.035);b.bar([s*.1,.2,0],[s*.02,.34,0],.05,c,S.matte,4,.01)}})
 }
 
-export function marketFountain(b){
+export const fountainTile=(ix,iz)=>centre.every((v,i)=>Math.floor(v/192)===[ix,iz][i])
+export function buildMarketFountain(mat){
+  const root=new Group(),b=new Batch()
+  root.name='Marktplatz Durlach · Marktbrunnen'
+  root.position.set(centre[0],street-reliefDrop(...centre),centre[1])
+  root.rotation.y=.03
   basin(b);pillar(b);vines(b);couple(b);animals(b)
+  b.mesh(mat.main,root)
+  return root
 }
