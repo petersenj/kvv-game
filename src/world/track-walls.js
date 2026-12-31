@@ -3,6 +3,7 @@ import { walls } from './track-walls-data.js'
 import { Batch,S,dispose,tint } from '../rendering/geometry.js'
 import { elevationNear } from '../track/gradients.js'
 import { wornWalls } from './track-walls-worn.js'
+import { hedges } from './track-walls-data.js'
 
 // Walls along the tramway and the Rhine valley railway in Hagsfeld and
 // Friedrichstal, from
@@ -55,11 +56,13 @@ export const trackWalls=walls.map(({id,row,place,wall,material,colour,height,poi
     ...worn&&!place&&{colour:0xfffdf4},height:height??usual,runs:sections(points)}
 })
 
-const inHagsfeld=trackWalls.filter(w=>!w.place),inFriedrichstal=trackWalls.filter(w=>w.place)
+// A hedge as high as the wall next to it takes over at its northern end.
+const hedge=hedges.map(({points})=>({kind:'hedge',height:3.4,runs:sections(points)}))
+const inHagsfeld=[...trackWalls.filter(w=>!w.place),...hedge],inFriedrichstal=trackWalls.filter(w=>w.place)
 
 function build(b,panes,{kind,colour,posts,ribs,glass,height,runs}){
   // These have a model of their own.
-  if(kind==='worn')return
+  if(kind==='worn'||kind==='hedge')return
   const top=ground+height
   for(const rows of runs){
     const at=(q,u,y)=>[q.x+u*q.nx,q.rail+y,q.z+u*q.nz]
@@ -114,7 +117,7 @@ function build(b,panes,{kind,colour,posts,ribs,glass,height,runs}){
 export function trackWallModel(mat,trackWalls=inHagsfeld){
   const group=new Group(),b=new Batch(),panes=new Batch()
   const {x,z}=trackWalls[0].runs[0][0]
-  wornWalls(group,mat,trackWalls.filter(w=>w.kind==='worn'),x,z)
+  wornWalls(group,mat,trackWalls.filter(w=>w.kind==='worn'||w.kind==='hedge'),x,z)
   group.name='Track walls'
   group.position.set(x,0,z)
   const local=q=>({...q,x:q.x-x,z:q.z-z})

@@ -1,6 +1,6 @@
 import survey from '../data/track-walls.json' with {type:'json'}
 
-export const walls=survey.walls
+export const {walls,hedges}=survey
 
 // True if a wall stands within reach of this point.
 export function trackWallNear(x,z,reach){

@@ -17,7 +17,9 @@ query:
 
 Walls between a tram track and a main line track have no row. The row
 'railway' stands on the far side of the main line. In Hagsfeld it begins at
-Bruchsaler Straße and ends before Beuthener Straße. The row 'tram' stands on
+Bruchsaler Straße and ends before Beuthener Straße. A high hedge closes the
+rest of the way. It is not in OSM, so it continues the wall parallel to the
+track up to the retaining wall of the underpass. The row 'tram' stands on
 the far side of the tramway in Friedrichstal. Course, height, material and
 colour are taken from OSM. The renderer supplies the missing tags, see
 src/world/track-walls.js.
@@ -119,6 +121,19 @@ def beyond(ways, rails, others, row):
     return [wall for _, wall in front]
 
 
+def hedge(start, north, main):
+    """A line from here to the north at a constant distance from the track."""
+    offset = sh.Point(start).distance(main)
+    points, x = [start], start[0]
+    count = round((start[1]-north)/8)
+    for k in range(1, count+1):
+        z = start[1]+(north-start[1])*k/count
+        for _ in range(4):
+            x = sh.shortest_line(sh.Point(x, z), main).coords[1][0]+offset
+        points.append((round(x, 2), round(z, 2)))
+    return {'points': points}
+
+
 def hagsfeld(ways):
     section, tram, main = tracks()
     walls = [wall for tags, line, wall in ways if 'barrier' in tags and between(line, tram, main)
@@ -136,7 +151,7 @@ def hagsfeld(ways):
     for wall, after in zip(row, row[1:]):
         if 0 < math.dist(wall['points'][-1], after['points'][0]) < JOINT:
             wall['points'].append(after['points'][0])
-    return walls+row
+    return walls+row, hedge(row[-1]['points'][-1], north, main)
 
 
 def friedrichstal(ways):
@@ -166,9 +181,10 @@ def build(source):
         wall['points'] = points
         inside = any(south < p['lat'] < north and west < p['lon'] < east for p in way['geometry'])
         areas[inside].append((tags, line, wall))
+    walls, green = hagsfeld(areas[0])
     return {'source': 'OpenStreetMap contributors, ODbL 1.0',
             'timestamp': data['osm3s']['timestamp_osm_base'],
-            'walls': hagsfeld(areas[0])+friedrichstal(areas[1])}
+            'walls': walls+friedrichstal(areas[1]), 'hedges': [green]}
 
 
 def check(data):
@@ -181,6 +197,8 @@ def check(data):
             assert ('row' in wall) != between(line, tram, main), wall['id']
             assert line.distance(tram) > CLEAR and line.distance(main) > CLEAR, wall['id']
             assert .3 <= wall.get('height', 1) <= 6, wall['id']
+    for line in (sh.LineString(h['points']) for h in data['hedges']):
+        assert all(r.is_empty or line.distance(r) > 3 for r in rails_near([(None, line, None)]))
 
 
 def main():

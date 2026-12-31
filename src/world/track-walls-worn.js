@@ -46,15 +46,19 @@ function strip(b,rows,low,high,u,shade,metal){
   }
 }
 
-function foliage(d,rows,top,rand){
+function sprays(d,rand){
   const pick=()=>tint(greens[Math.floor(rand()*greens.length)],.82+rand()*.36)
   const tile=()=>rand()<.55?'leaves':'oak'
   // u is the offset from the wall at the lower and at the upper edge.
-  const spray=(q,r,low,high,u,v)=>{
+  return (q,r,low,high,u,v)=>{
     const l=Math.hypot(q.nx,q.nz),x=q.nx/l,z=q.nz/l
     const p=(w,y,o)=>[q.x+o*x-w*z,q.rail+y,q.z+o*z+w*x]
     d.stamp(tile(),p(-r,low,u),p(r,low,u),p(r,high,v),p(-r,high,v),pick(),22,rand()<.5)
   }
+}
+
+function foliage(d,rows,top,rand){
+  const spray=sprays(d,rand)
   for(const q of rows){
     const g=growth(q.s)
     if(g>0){
@@ -129,11 +133,41 @@ function wornWall(b,d,{colour,metal,height,runs}){
   }
 }
 
+// A dense, untrimmed hedge. A dark core closes the gaps between the leaves.
+function wildHedge(b,d,{height,runs}){
+  const rand=random(3373),spray=sprays(d,rand)
+  let s=0
+  for(const run of runs){
+    const rows=run.map((q,i)=>{
+      if(i)s+=Math.hypot(q.x-run[i-1].x,q.z-run[i-1].z)
+      const top=ground+height*(.84+.26*noise(s*.21+30))
+      const at=(u,y)=>[q.x+u*q.nx,q.rail+y,q.z+u*q.nz]
+      return {...q,top,ring:[at(-.42,-.7),at(-.5,1.2),at(-.26,top-.45),at(.26,top-.45),at(.5,1.2),at(.42,-.7)]}
+    })
+    b.loft(rows.map(q=>q.ring),0x2c3d20,22,false)
+    for(const q of [rows[0],rows.at(-1)])b.fan(q.ring,0x2c3d20,22)
+    for(let i=1;i<rows.length;i++)for(let k=0;k<4;k++){
+      const p=rows[i-1],c=rows[i],t=(k+rand()*.7)/4,q={}
+      for(const key of ['x','z','nx','nz','rail','top'])q[key]=p[key]+(c[key]-p[key])*t
+      for(const side of [-1,1]){
+        for(let y=ground-.4;y<q.top-.7;y+=side<0?.62:.95){
+          const out=.5+rand()*.24
+          spray(q,.62+rand()*.45,y,y+1.05+rand()*.5,side*out,side*(out-.12+rand()*.1))
+        }
+        spray(q,.6+rand()*.4,q.top-.95,q.top+rand()*.35,side*(.42+rand()*.15),side*.06)
+      }
+    }
+  }
+}
+
 // The walls are built relative to the point x,z.
 export function wornWalls(group,mat,walls,x,z){
   const b=new Batch(),details=new Details()
   const local=q=>({...q,x:q.x-x,z:q.z-z})
-  for(const wall of walls)wornWall(b,details,{...wall,runs:wall.runs.map(rows=>rows.map(local))})
+  for(const wall of walls){
+    const draw=wall.kind==='hedge'?wildHedge:wornWall
+    draw(b,details,{...wall,runs:wall.runs.map(rows=>rows.map(local))})
+  }
   b.mesh(mat.main,group)
   details.finish(mat,group)
 }

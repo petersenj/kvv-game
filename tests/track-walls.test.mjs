@@ -5,6 +5,7 @@ import { lines,route,Track } from '../src/simulation/simulation.js'
 import { railSegments } from '../src/network/rail-segments.js'
 import { stationProfiles } from '../src/stations/tram/station-profile.js'
 import { Details } from '../src/world/scenery-atlas.js'
+import { hedges,walls } from '../src/world/track-walls-data.js'
 import { friedrichstalWallModel,trackWalls,trackWallModel } from '../src/world/track-walls.js'
 
 const material=new MeshBasicMaterial({side:DoubleSide})
@@ -127,4 +128,16 @@ test('In Friedrichstal walls stand on both sides of the railway and beside the t
     if(ray.intersectObject(friedrichstal).length)seen++
   }
   assert(seen>18,`${seen}`)
+})
+
+test('A high hedge continues the white wall up to Beuthener Straße',()=>{
+  const [{points}]=hedges
+  assert(walls.some(w=>w.points.some(([x,z])=>x===points[0][0]&&z===points[0][1])))
+  assert(points.at(-1)[1]<-3460)
+  for(const [i,[x,z]]of points.entries()){
+    if(!i)continue
+    const [a,b]=points[i-1],y=new Raycaster(new Vector3((x+a)/2,30,(z+b)/2),new Vector3(0,-1,0),0,40)
+      .intersectObject(model)[0]?.point.y
+    assert(y>12.5&&y<17,`${z}: ${y}`)
+  }
 })
