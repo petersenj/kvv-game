@@ -13,7 +13,7 @@ function paving(x,z){
 // For the wider view, combine sub-pixel seam, hair and shoe details. Weld
 // vertices within each moving part only, preserving every joint's freedom.
 const models=new Map()
-function personModel(k,pose){
+export function personModel(k,pose){
   const key=k+'-'+pose
   if(models.has(key))return models.get(key)
   const src=passenger(k,pose),sections=[]
@@ -48,7 +48,7 @@ function personModel(k,pose){
     const a=remap[src.index[i]],b=remap[src.index[i+1]],c=remap[src.index[i+2]]
     if(a!==b&&b!==c&&a!==c)index.push(a,b,c)
   }
-  const model={k,pose,sections,upper,position:Float32Array.from(position),normal:Float32Array.from(normal),
+  const model={k,pose,sections,upper,base:src.base,position:Float32Array.from(position),normal:Float32Array.from(normal),
     tone:Float32Array.from(tone),index:Uint16Array.from(index)}
   model.far=distantIndices(model.position,model.index,sections)
   models.set(key,model)
