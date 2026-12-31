@@ -26,6 +26,8 @@ import {stairwells} from '../src/world/roads/underpass-stairs-layout.js'
 import {alleeTrees} from '../src/world/roads/register-trees.js'
 import {parkTrees} from '../src/world/roads/roads-objects.js'
 import {Batch} from '../src/rendering/geometry.js'
+import {endAtFrontage} from '../src/world/roads/street-rail-road.js'
+import {getRailGraph} from '../src/network/sidetracks-graph.js'
 import {Details} from '../src/world/scenery-atlas.js'
 
 const one=reverse=>new Track(route(lines.findIndex(l=>l.id==='1'),reverse))
@@ -397,4 +399,21 @@ test('masts stand on both pavements of Durlacher Allee from the junction to the 
   assert.ok(found.length>=11,`${found.length} pairs`)
   assert.ok(found[0]<halt-180&&found.at(-1)>halt+80)
   for(let i=1;i<found.length;i++)assert.ok(found[i]-found[i-1]<46)
+})
+
+test('side streets end at the frontage of the street with rails',()=>{
+  // Zehntstraße runs south to the middle of Pfinztalstraße.
+  const ctx={ix:27,iz:2},line=Array.from({length:21},(_,i)=>({x:50-.1*i,y:75+1.8*i}))
+  const kept=endAtFrontage(ctx,line)
+  assert.ok(kept.length>5&&kept.length<line.length-1&&kept[0]===line[0]&&kept.at(-1).square)
+  // A footpath along the rails stays whole.
+  const along=Array.from({length:21},(_,i)=>({x:20+2*i,y:104.5}))
+  assert.equal(endAtFrontage(ctx,along).length,along.length)
+})
+
+test('the trees of the register stand along the old town',()=>{
+  const trees=[25,26,27,28].flatMap(ix=>alleeTrees(ix,2).map(t=>({...t,x:ix*192+t.x,z:384+t.z})))
+  for(const [x,z] of [[5351.1,506.1],[5348.2,523.1],[5351.3,494.9]])
+    assert.ok(trees.some(t=>Math.hypot(t.x-x,t.z-z)<2.6),x+' '+z)
+  for(const t of trees)assert.ok(Math.min(99,...getRailGraph().nearby(t.x,t.z,8).map(e=>getRailGraph().project(e,t.x,t.z).distance))>3.5)
 })

@@ -69,6 +69,26 @@ export function stoneStreet({ix,iz},points){
   return surface&&{surface,rails:rails>1}
 }
 
+// A side street or path in another surface ends at the frontage of a street
+// with rails in setts. Its mapped line runs on to the middle of that street
+// and would lie across the setts as a strip. Returns the part to draw.
+const frontage=5
+export function endAtFrontage({ix,iz},points){
+  const inside=(p,q)=>{
+    const x=ix*size+p.x,z=iz*size+p.y,street=streetNear(x,z),len=Math.hypot(q.x-p.x,q.y-p.y)
+    return street?.sett&&street.distance<frontage&&junctionDistance(x,z)>7&&
+      Math.abs(((q.x-p.x)*street.dx+(q.y-p.y)*street.dz)/len)<.7
+  }
+  let a=0,b=points.length-1
+  while(a<b&&inside(points[a],points[a+1]))a++
+  while(b>a&&inside(points[b],points[b-1]))b--
+  if(!a&&b===points.length-1)return points
+  const part=points.slice(a,b+1)
+  if(a&&part.length)part[0].square=true
+  if(b<points.length-1&&part.length)part.at(-1).square=true
+  return part
+}
+
 // The marked crossings on a road, to draw once all objects of the tile are
 // known. The mark lies at the mapped node, across the road drawn there.
 export function findCrossings(ctx,points,half){

@@ -18,7 +18,7 @@ import { registerRoad } from '../traffic/traffic-roads.js'
 import { reliefDrop,roadDrop,reliefTile,hasReliefTile } from '../terrain/relief.js'
 import { medianObjects,rueppurrerStreet } from './roads-objects.js'
 import { addKaiserstrasse } from './kaiserstrasse.js'
-import { junctionGround,insideJunction,fitStreetRails,streetRailCross,findCrossings,stoneStreet,widenForRails } from './street-rail-road.js'
+import { junctionGround,insideJunction,fitStreetRails,streetRailCross,findCrossings,stoneStreet,endAtFrontage,widenForRails } from './street-rail-road.js'
 import { streetAsphalt as asphalt,oldPavers,oldKerb,oldGravel } from './road-colors.js'
 import { nearStones,squareSurface } from '../../network/street-rails.js'
 import { sett } from '../../rendering/cobbles.js'
@@ -141,7 +141,7 @@ function strip(b,points,left,right,y,c,m=S.asphalt) {
 }
 
 function cap(b,p,r,y,c,m) {
-  if(p.roadTunnelEnd || !p.x || !p.y || p.x===size || p.y===size)return
+  if(p.square || p.roadTunnelEnd || !p.x || !p.y || p.x===size || p.y===size)return
   const corners=[]
   for(let i=0;i<8;i++){
     const a=i*Math.PI/4
@@ -349,6 +349,10 @@ function road(ctx,kind,width,flags,points) {
   const car=kind<=ACCESS
   const stone=!elevated&&kind!==CYCLE&&kind!==DIRT&&stoneStreet(ctx,points)
   const middle=points[points.length>>1]
+  if(!elevated&&kind<=DIRT&&stone?.surface!=='sett'&&!stone?.rails){
+    points=endAtFrontage(ctx,points)
+    if(points.length<2)return
+  }
   const oldTown=points.some(p=>p.level>0)||nearStones(ctx.ix*size+middle.x,ctx.iz*size+middle.y)
   const [y,color,m]=stone
     ? [car?.034:kind===PAVERS?.026:land[19][0],...stoneCover[stone.surface]]
