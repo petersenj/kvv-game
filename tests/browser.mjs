@@ -393,11 +393,54 @@ async function desktop(page){
       assert.equal(await value('profileName'),'Hoch')
     }
     await click('apply')
+    if(!live){
+      await quick(5,true)
+      await click('pause');await click('settings')
+      await page.fill('#driveTime','22:37')
+      await page.fill('#driveLine','s42')
+      await page.fill('#driveTarget','<b>Durlach</b>')
+      await click('apply')
+      await wait(()=>document.querySelector('#displayTime').textContent==='22:37')
+      assert.equal(await value('lineId'),'S42')
+      assert.equal(await value('destination'),'<b>Durlach</b>')
+      await click('pause')
+      assert.equal(await value('pauseTarget'),'<b>Durlach</b>')
+      assert.equal(await page.locator('#pauseTarget b').count(),0)
+      await click('free')
+      assert.equal(await value('lineId'),'1')
+    }
   }
 
   async function layout(){
     if(group)await quick(5,false)
     await openMenu()
+    if(!live){
+      await page.fill('#from','Durlacher Tor');await press('Enter')
+      await page.fill('#to','Mühlburger Tor');await press('Enter')
+      await click('addVia')
+      await page.fill('#via1','Kongresszentrum (U)');await press('Enter')
+      await click('addVia')
+      await page.fill('#via2','Hauptbahnhof (Vorplatz)');await press('Enter')
+      await click('swap')
+      assert.equal(await page.inputValue('#via1'),'Hauptbahnhof (Vorplatz)')
+      assert.equal(await page.inputValue('#via2'),'Kongresszentrum (U)')
+      assert(await page.isEnabled('#depart'))
+      await click('depart')
+      await openMenu()
+      assert.equal(await page.inputValue('#via1'),'Hauptbahnhof (Vorplatz)')
+      await page.locator('.removeVia').first().click()
+      await page.locator('.removeVia').click()
+      await click('lineSelect')
+      await page.fill('#lineFilter','2');await press('Enter')
+      const chosen=await value('lineSelect'),summary=await value('tripSummary')
+      assert.match(summary,/^43 Haltestellen/)
+      await click('addVia')
+      assert(await page.isDisabled('#depart'))
+      await page.locator('.removeVia').click()
+      assert.equal(await value('lineSelect'),chosen)
+      assert.equal(await value('tripSummary'),summary)
+      assert(await page.isEnabled('#depart'))
+    }
     await page.locator('#from').fill('Brett')
     await press('ArrowDown');await press('Enter')
     assert.equal(await page.inputValue('#from'),'Bretten Bahnhof')
@@ -436,10 +479,23 @@ async function touch(){
 
 async function stationSearch(phone){
   await phone.tap('#line')
+  if(!live){
+    await phone.tap('#addVia')
+    await phone.fill('#via1','Kongresszentrum (U)')
+    await phone.tap('#via1ListItem0')
+    await phone.tap('#addVia')
+    await phone.fill('#via2','Hauptbahnhof (Vorplatz)')
+    await phone.tap('#via2ListItem0')
+    assert(await phone.evaluate(()=>{
+      const menu=document.querySelector('#menu')
+      return menu.scrollWidth<=menu.clientWidth&&menu.scrollHeight<=menu.clientHeight
+    }))
+  }
   await phone.tap('#lineSelect')
   await phone.tap('[data-line="S4"]')
   await phone.tap('#lineResults button')
   assert.match(await phone.innerText('#lineSelect'),/Öhringen-Cappel/)
+  assert.equal(await phone.locator('.viaStop').count(),0)
   assert(await phone.isHidden('#catalogue'))
   await phone.fill('#from','Bretten B')
   await phone.tap('#fromListItem0')

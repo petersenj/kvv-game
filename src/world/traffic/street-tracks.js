@@ -138,7 +138,7 @@ export function tramOnLane(lane,sim){
   if(own)return own
   const counter=counterOffset(sim)
   if(sim.next&&sim.counterLength&&Math.abs(counter)<counterRange)
-    return find(s+counter,-1,sim.counterLength,counterSpeed,true)
+    return find(s+counter,-1,sim.counterLength,sim.counterVelocity??counterSpeed,true)
 }
 
 // Stay behind a tram, and let nobody turn onto the rails in front of one.

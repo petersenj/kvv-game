@@ -100,8 +100,8 @@ export function signalAlignment(track){
         facing=!q.opposing&&(q.dx*site.b-q.dz*site.c)>.91*q.length
       }
     }
-    // Lights are game scenery only. A change of switch or a reversal
-    // creates a new Track and re-evaluates the facing direction. Do not
+    // A switch or reversal re-evaluates the default facing aspect.
+    // A meeting on a single line can hold it at red. Do not
     // command a display aspect absent on a recorded stop-only signal.
     const active=facing&&best<(kind==='sh7'?2.3:1.38)**2&&!(site.flags&64)
     const near=best<6.4**2

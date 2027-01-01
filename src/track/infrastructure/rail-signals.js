@@ -10,10 +10,30 @@ function distance(x,z,ix,iz){
     Math.max(0,Math.abs((iz+.5)*size-z)-size/2))
 }
 
+// Only the first main signal facing this train can guard the departure.
+// Look within the station throat, never as far as the following platform.
+function departureSignal(sim,align,x,z){
+  const reach=220,tiles=signalTiles()
+  let end=Math.min(sim.s+reach,sim.next.pos),signal
+  for(let ix=grid(x-reach);ix<=grid(x+reach);ix++)for(let iz=grid(z-reach);iz<=grid(z+reach);iz++){
+    const sites=tiles.get(tileKey(ix,iz))
+    if(!sites)continue
+    for(const site of sites){
+      if(site.kind!=='hp'&&site.kind!=='ks')continue
+      const state=align(site)
+      if(state?.active&&state.at>=sim.s&&state.at<end){
+        end=state.at
+        signal=site
+      }
+    }
+  }
+  return signal
+}
+
 export function buildRailSignals(mat){
   const root=new Group(),loaded=new Map(),queue=[]
   root.name='Eisenbahnsignale'
-  let track,align,lastX=Infinity,lastZ=Infinity
+  let track,align,waitingAt,held,lastX=Infinity,lastZ=Infinity
   function release(key){
     const old=loaded.get(key)
     if(old?.group)dispose(old.group,mat.shared)
@@ -43,9 +63,20 @@ export function buildRailSignals(mat){
       queue.length=0
       lastX=Infinity
       track=align=null
+      waitingAt=held=undefined
       if(!visible)return
       track=sim.track
       align=signalAlignment(track)
+    }
+    const stop=sim.counterWait>0?sim.here:undefined
+    if(stop!==waitingAt){
+      // Lamps and their halos are batched by tile. Refresh only the tile
+      // whose aspect changed, not the whole scene or each countdown tick.
+      const next=stop&&departureSignal(sim,align,x,z)
+      for(const site of [held,next])if(site)release(tileKey(grid(site.x),grid(site.z)))
+      held=next
+      waitingAt=stop
+      lastX=Infinity
     }
     if((x-lastX)**2+(z-lastZ)**2>64)refresh(x,z)
     let budget=2
@@ -53,7 +84,7 @@ export function buildRailSignals(mat){
       if(queue[0].d>113&&budget--<=0)break
       const {key,ix,iz,sites,detail}=queue.shift()
       release(key)
-      const group=signalModels(sites,align,ix*size,iz*size,detail,mat)
+      const group=signalModels(sites,align,ix*size,iz*size,detail,mat,held)
       if(group)root.add(group)
       loaded.set(key,{ix,iz,detail,group})
     }

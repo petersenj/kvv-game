@@ -23,24 +23,50 @@ Beide Fahrzeuge haben nur rechts Türen; an einem linken Bahnsteig bleiben sie g
 
 Auf den Linien 6, S31 und S32 fährt der ältere GT8-100C/2S (Wagen 801 bis 836). Er ist 37,61 m lang (über Kupplung), hat drei Wagenteile, vier Türen je Seite und einen 1 m hohen Fahrgastraum mit Stufen im Einstieg. Hauptmaße, Türen, Fenster und die 100 Sitzplätze folgen einer [Zeichnung mit Seitenansicht und Grundriss](https://www.transportfever.net/wsc/attachment/62602-0501-jpg/); Front, Kupplung und Dachaufbauten sind nach Fotos der Wagen [819](https://commons.wikimedia.org/wiki/File:Karlsruhe_-_Düwag_GT8-100C-2S_-_AVG_819_-_2019-05-19_11-31-29.jpg) und [813](https://commons.wikimedia.org/wiki/File:Gaggenau-2.JPG) geschätzt.
 
-In der Linienfahrt öffnest du mit **I** oder einem Klick auf den Fahrplan alle Halte. Die Zeit pausiert, solange die Übersicht offen ist. Der Spielplan berücksichtigt Streckenlänge, Tempolimits und Haltezeiten. Im Führerstand zeigt das rechte Display den Countdown bis zur nächsten Abfahrt oder Ankunft und die Sollzeiten der nächsten Halte. Vor einer Weiche ersetzt der Fahrweg die Halteliste. Die angezeigten Zeiten sind keine Auskunft für echte KVV-Fahrten.
+## Strecke und Fahrbetrieb
 
-An Fahrgasthalten zählt die Türfreigabe als Ankunft. Bis zu einem Meter Abweichung von der Halteposition und bis zu vier Sekunden Verspätung bleiben ohne Abzug. Früh ankommen kostet keine Punkte. Die Sollzeiten bleiben fest, also kannst du Verspätung aufholen. Der Autopilot wartet bei offenen Türen bis kurz vor der geplanten Abfahrt. Du selbst darfst nach dem Fahrgastwechsel früher losfahren.
+Öffne mit **L** den Netzplan. Wähle Start und Ziel. Mit **+ Über** fügst du bis zu vier Zwischenhalte hinzu. Tippe den Namen ein oder wähle den Halt auf der Karte. Der Richtungstausch kehrt auch die Reihenfolge der Zwischenhalte um.
 
-Beim Umschalten auf Nacht springt die Fahrplanuhr auf 02:00 Uhr der nächsten Nacht und läuft danach weiter. Beim Umschalten auf Tag gilt wieder die ursprüngliche Fahrplanuhr.
+Unter **Pause → Einstellungen → Fahrbetrieb** stellst du die **Spieluhr** ein. Auf Touchgeräten heißt der Menüpunkt **Grafik & Betrieb**. Ohne eigene Zeitwahl springt die Uhr mit **N** auf 02:00 Uhr der nächsten Nacht. Ein zweiter Druck bringt dich zur Tageszeit zurück. Nach einer eigenen Zeitwahl ändert **N** nur die Beleuchtung.
+
+In der **Freien Fahrt** kannst du unter **Fahrbetrieb** auch **Linie** und **Zielanzeige** eintragen. Deine Beschilderung bleibt beim Abbiegen und Wenden erhalten. Leere die Felder für die automatische Anzeige.
+
+## Fahrplan und Gegenverkehr
+
+Mit **I** öffnest du den Fahrplan deiner Linienfahrt. Das Spiel pausiert dabei. Es berechnet deine Sollzeiten aus Streckenlänge, Tempolimits und Haltezeiten. Im Führerstand zeigt das rechte Display die nächste Abfahrt oder Ankunft und die Sollzeiten der nächsten Halte. Vor einer Weiche siehst du dort den Fahrweg.
+
+Die Bahnsteigtafeln und der Gegenverkehr nutzen gespeicherte Sollfahrpläne im GTFS-Format. Auf ausgewählten Strecken fahren auch Regionalzüge und S-Bahnen der DB. Das Spiel simuliert die Fahrbewegungen und ruft keine Echtzeitdaten ab.
+
+Ist der nächste eingleisige Abschnitt schon durch einen Gegenzug belegt, wartest du in der Linienfahrt am Ausweichgleis. Schließe die Türen und beachte den Countdown „Gegenverkehr“. Verzögert sich die geplante Abfahrt dadurch, verschiebt das Spiel die folgenden Sollzeiten. In der freien Fahrt entfällt diese Wartepflicht.
+
+## Am Bahnsteig
+
+Halte möglichst am H-Schild. Der normale Spielraum beträgt 7 m davor und dahinter. In der freien Fahrt kannst du an Fahrgasthalten schon 15 m vorher halten. An langen Bahnsteigen hast du mehr Spielraum, wenn alle Türen an der Bahnsteigkante liegen. Für Wendemanöver und Betriebshalte gelten die normalen Grenzen.
+
+Bei Fahrgasthalten zählt die Türfreigabe als Ankunft. Bis zu einem Meter Abweichung vom Haltepunkt und bis zu vier Sekunden Verspätung bleiben ohne Abzug. Früh ankommen kostet keine Punkte. Der Autopilot wartet bei offenen Türen bis kurz vor der geplanten Abfahrt. Du selbst darfst nach dem Fahrgastwechsel früher losfahren, wenn die Strecke frei ist.
+
+Die Ansagen schaltest du unter **Fahrbetrieb** ein oder aus. Fehlt eine lokale deutsche Stimme oder startet sie nicht, spielt der Simulator vorbereitete Ansagen ab. Die Offlinefassung enthält die Sprachdateien. Die Webfassung lädt sie bei Bedarf als Paket.
 
 | Taste | Funktion |
 | --- | --- |
-| **T** | Türen schließen oder öffnen. In der freien Fahrt geht das im Stand bis zu 15 m vor dem Haltepunkt. Nur Türen am Bahnsteig öffnen sich. |
+| **T** | Türen schließen oder im Stand öffnen. Nur Türen am Bahnsteig öffnen sich. |
 | **W** / **S** | Beschleunigen oder bremsen |
 | **,** / **.** | Links oder rechts blinken, noch einmal drücken zum Ausschalten. Der Autopilot blinkt beim Abbiegen selbst. |
 | **I** | Fahrplan mit Soll- und Ist-Zeiten öffnen oder schließen |
-| **G** | Zwischen Linienfahrt und freier Fahrt wechseln. In der freien Fahrt fährst du als Linie E mit unverändertem Ziel. |
+| **G** | Zwischen Linienfahrt und freier Fahrt wechseln. In der freien Fahrt ist die Linie E voreingestellt. |
 | **Q** / **E** | In der freien Fahrt die nächste Weiche stellen |
 | **L** / **O** | Netzplan oder Gleiswahl öffnen |
 | **C** | Kamera wechseln |
 | **2** / **D** | Führerstand wählen / zwischen Strecke und Pult wechseln |
 | **Esc** | Pausenmenü mit Hilfe und Datenquellen öffnen |
+
+## Was ist neu?
+
+Unter **Pause → Was ist neu?** siehst du bis zu zwölf Änderungen nach Datum gruppiert. Offline- und Webfassung lesen beim Build dieselbe [Liste](src/data/changelog.json). Dafür ist kein Git-Zugriff nötig.
+
+1. Beginne die erste Zeile deines Commits mit `Spiel: `, zum Beispiel `Spiel: In Durlach, am Tivoli und an der Europahalle wenden`.
+2. Führe nach dem Commit in einem Checkout mit vollständiger Git-Historie `npm run changelog` aus.
+3. Committe die aktualisierte `src/data/changelog.json` ohne das Präfix `Spiel: `. GitHub Actions prüft die Liste mit `npm run changelog:check`.
 
 ## Wendeschleifen
 
@@ -49,7 +75,7 @@ Wähle in der freien Fahrt vor dem Halt mit **Q** oder **E** die **Wendeschleife
 Für Haus Bethlehem wähle die Schleife spätestens rund 50 m vor dem Halt Richtung Hochstetten. Der Entscheidungspunkt liegt im Spiel etwa 75 m vor der abzweigenden Weiche.
 Die separate Gleisfahrt ist in Haus Bethlehem und Hochstetten derzeit nicht verfügbar; dort funktioniert die Schleife in der Linienfahrt beziehungsweise freien Fahrt.
 
-Zusätzliche Schleifen gibt es in Blankenloch Nord, am Reitschulschlag, am Dornröschenweg, in Ettlingen Albgaubad, an der Haltestelle Haus Bethlehem, in Neureut Kirchfeld, Leopoldshafen Frankfurter Straße, am Waidweg, am Hirtenweg und am Jägerhaus. Bahnen aus dem Westen wenden ab Mühlburger Tor über das Gleisoval am Kaiserplatz, ohne an der Wende Europaplatz zu halten. An der Battstraße zeigt das Spiel die im Kartenbestand als stillgelegt markierten Gleise nur in der Umgebung.
+Zusätzliche Schleifen gibt es am Tivoli, an der Europahalle, am Durlacher Bahnhof, in Blankenloch Nord, am Reitschulschlag, am Dornröschenweg, in Ettlingen Albgaubad, an der Haltestelle Haus Bethlehem, in Neureut Kirchfeld, Leopoldshafen Frankfurter Straße, am Waidweg, am Hirtenweg und am Jägerhaus. Bahnen aus dem Westen wenden ab Mühlburger Tor über das Gleisoval am Kaiserplatz, ohne an der Wende Europaplatz zu halten. An der Battstraße zeigt das Spiel die im Kartenbestand als stillgelegt markierten Gleise nur in der Umgebung.
 
 ## Fahren am Pult
 
@@ -89,6 +115,16 @@ Die Höhenprüfung vergleicht pro Fahrbahndreieck vier Punkte mit dem ursprüngl
 
 Installiere vor dem ersten Browserdurchlauf mit `npx playwright install chromium` den zum Lockfile passenden Browser. Unter Linux kann `npx playwright install --with-deps chromium` zusätzlich die Systembibliotheken installieren. Die Browsertests lesen lokale Dateien. Du brauchst keinen Webserver.
 
+### Ansagen und Regionalfahrpläne aktualisieren
+
+Für neue Haltestellennamen erzeuge mit `uv run --no-project --with espeakng-loader==0.2.4 python scripts/build-announcements.py` die Datei `src/data/announcements.json`. Das [Skript](scripts/build-announcements.py) benötigt Node.js und FFmpeg. Es verwendet [eSpeak NG](https://github.com/espeak-ng/espeak-ng#license-information) (GPL 3 oder neuer). Das Spiel enthält nur die erzeugten MP3-Aufnahmen.
+
+Für den DB-Gegenverkehr nutze die zum KVV-Kalender passenden Daten.
+
+1. Lege das [NVBW-Archiv für den Regierungsbezirk Karlsruhe](https://www.nvbw.de/fileadmin/user_upload/service/open_data/fahrplandaten_ohne_liniennetz/rbkarlsruhe.zip) unter `raw-data/rbkarlsruhe.zip` ab. Der Download wechselt regelmäßig. Der [Import](scripts/build-regional-timetable.py) erwartet die Version `20261226`. Für neuere Daten prüfe zuerst Linien, Gleiszuordnungen und Quellenangaben.
+2. Erzeuge nach Änderungen an Regionalgleisen oder Bahnsteigzuordnungen mit `node scripts/build-counter-rails.mjs` die Gegenrichtung neu.
+3. Erstelle mit `python3 scripts/build-regional-timetable.py raw-data/rbkarlsruhe.zip` die Datei `src/data/regional-timetable-data.json`. Wiederhole diesen Schritt auch nach einem Wechsel des KVV-Fahrplans.
+
 ## Mitmachen
 
 Die [Anleitung für Mitwirkende](CONTRIBUTING.md) zeigt den Einstieg in den Code, eine reproduzierbare Testfahrt und die Prüfungen für Pull Requests. Die [Geodaten-Anleitung](scripts/README.md) beschreibt die optionalen Python-Werkzeuge. Informationen zu Ladebildern, Webtests und Veröffentlichung stehen in der [Web-Dokumentation](web/README.md).
@@ -107,6 +143,7 @@ Für mitgelieferte Daten, Texturen, Bibliotheken und Schriften gelten die jeweil
 | --- | --- |
 | Gleise, Straßen, Gebäudegrundrisse und Streckenlimits | © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), Auszüge von [Geofabrik](https://download.geofabrik.de/europe/germany.html), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Sollfahrplan und Haltestellen | [KVV GTFS](https://www.kvv.de/fahrplan/fahrplaene/open-data.html), CC0 |
+| DB-Regionalverkehr und S-Bahnen, auf gemeinsame Streckenabschnitte und Gleise begrenzt und komprimiert | [NVBW / MobiData BW® · Sollfahrplandaten](https://www.mobidata-bw.de/dataset/soll-fahrplandaten-baden-wurttemberg), Stand 26.12.2026, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
 | Zusätzliche Baumstandorte in der Nordstadt, der Innenstadt, an der Albtalbahn und an der Durlacher Allee in Durlach, ausgewählt und gerundet | [Stadt Karlsruhe, Fachpläne – Baumkataster](https://transparenz.karlsruhe.de/dataset/fachplane-baumkataster), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
 | 3D-Gebäudemodell Karlsruhe | [Stadt Karlsruhe](https://transparenz.karlsruhe.de/dataset/3d-gebaudemodell-der-stadt-karlsruhe), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Gebäudemodelle, Luftbilder und Höhen | [LGL Baden-Württemberg](https://opengeodata.lgl-bw.de/) und © [GeoBasis-DE / LVermGeoRP](https://geoshop.rlp.de/opendata-geb3dlo.html) 2026, bearbeitet, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |

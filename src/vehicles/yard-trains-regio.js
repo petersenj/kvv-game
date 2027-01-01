@@ -24,7 +24,7 @@ function board(g,code,name){
 
 // One texture holds the destination, vehicle number, operator and cycle
 // markings. Each end needs only one draw for all of its exterior lettering.
-function graphics(type,index){
+function graphics(type,index,length){
   const map=canvas(1024,512,g=>{
     const bw=type==='bw',ink=bw?'#23292b':'#f7f9fb'
     g.fillStyle=ink
@@ -50,7 +50,7 @@ function graphics(type,index){
     g.moveTo(918,338);g.lineTo(839,190);g.lineTo(876,190);g.stroke()
     g.fillStyle='#eeeef1';g.font='600 35px Barlow'
     g.fillText('94 80 1 440 '+(schemes[type].serial+index)+'-0   D-REGIO',264,415)
-    g.fillText('160    R + Mg      56,0 m     12,7 t',264,460)
+    g.fillText('160    R + Mg      '+length+',0 m     12,7 t',264,460)
   })
   const material=new MeshBasicMaterial({map,side:DoubleSide,transparent:true,depthWrite:false})
   const update=(code,name)=>{
@@ -236,8 +236,8 @@ function roof(b,start,end,middle){
 
 function body(b,glass,paint,len,middle){
   const from=middle?0:3.11,z=(from+len)/2,l=len-from
-  const windows=middle?[.43,5.641,7.385,len-.43]:[4.622,10.663,12.407,len-.428]
-  const door=(windows[1]+windows[2])/2
+  const windows=!middle?[4.622,10.663,12.407,len-.428]:
+    len>18?[.43,4.628,6.372,len-6.372,len-4.628,len-.43]:[.43,5.641,7.385,len-.43]
   b.box(0,.74,z,2.66,.362,l,black,S.rubber)
   b.box(0,.382,z,2.16,.213,l-1.87,0x25292b,S.steel)
   b.box(0,3.312,z,2.662,.326,l,0xdddfd9,S.cab)
@@ -259,7 +259,7 @@ function body(b,glass,paint,len,middle){
     b.box(side*.683,3.134,z,.25,.034,l-.63,0xfff1d5,S.light)
     b.box(side*1.277,1.649,z,.18,.115,l,black,S.rubber)
     b.box(side*1.277,3.002,z,.179,.116,l,black,S.rubber)
-    for(let k=0;k<4;k+=2){
+    for(let k=0;k<windows.length;k+=2){
       const a=windows[k],c=windows[k+1],n=Math.round((c-a)/1.754),width=(c-a)/n
       wall(a,c,1.645,1.759,0x26323b,S.rubber,1.379)
       wall(a,c,2.887,2.98,0x26323b,S.rubber,1.379)
@@ -282,31 +282,34 @@ function body(b,glass,paint,len,middle){
         }
       }
     }
-    sidePanel(door,1.917,1.77,2.341,.091,black,S.rubber)
-    for(const d of [-1,1]){
-      const u=door+d*.421
-      sidePanel(u,1.913,.799,2.239,.054,paint.door,S.paint,.008)
-      sidePanel(u,2.275,.613,1.139,.093,black,S.rubber,.016)
-      sidePanel(u,2.275,.532,1.048,.077,0x213341,S.glass,.021)
-      const x=side*1.404
-      b.bar([x,1.51,u],[x+side*.014,1.51,u],.054,0x303935,S.steel,8)
-      b.bar([x+side*.014,1.51,u],[x+side*.018,1.51,u],.035,0x78cd91,S.light,8)
+    for(let i=1;i<windows.length-1;i+=2){
+      const door=(windows[i]+windows[i+1])/2
+      sidePanel(door,1.917,1.77,2.341,.091,black,S.rubber)
+      for(const d of [-1,1]){
+        const u=door+d*.421
+        sidePanel(u,1.913,.799,2.239,.054,paint.door,S.paint,.008)
+        sidePanel(u,2.275,.613,1.139,.093,black,S.rubber,.016)
+        sidePanel(u,2.275,.532,1.048,.077,0x213341,S.glass,.021)
+        const x=side*1.404
+        b.bar([x,1.51,u],[x+side*.014,1.51,u],.054,0x303935,S.steel,8)
+        b.bar([x+side*.014,1.51,u],[x+side*.018,1.51,u],.035,0x78cd91,S.light,8)
+      }
+      b.box(side*1.336,.749,door,.126,.055,1.832,alloy,S.steel)
+      b.box(side*1.384,3.104,door,.044,.036,1.745,0xeee9d9,S.light)
+      // A compact second-class numeral beside the door.
+      const x=side*1.387,q=door+1.072
+      for(const [a,c,y,v] of [[-.079,.078,2.719,2.719],[.083,.083,2.711,2.605],
+        [-.084,.082,2.591,2.591],[-.086,-.086,2.581,2.473],[-.079,.078,2.464,2.464]]){
+        const u=q+a,w=q+c
+        b.box(x,(y+v)/2,(u+w)/2,.012,Math.abs(y-v)+.032,Math.abs(u-w)+.031,0xffffff,S.body)
+      }
     }
-    b.box(side*1.336,.749,door,.126,.055,1.832,alloy,S.steel)
-    b.box(side*1.384,3.104,door,.044,.036,1.745,0xeee9d9,S.light)
     if(!middle){
       sidePanel(3.83,1.962,.972,2.341,.097,rim,S.steel)
       sidePanel(3.83,1.962,.919,2.294,.088,paint.skin,S.paint,.009)
       sidePanel(3.83,2.253,.642,1.529,.103,black,S.rubber,.014)
       sidePanel(3.83,2.253,.562,1.436,.099,0x244056,S.glass,.021)
       b.box(side*1.412,1.381,3.997,.035,.038,.201,alloy,S.steel)
-    }
-    // A compact second-class numeral beside the door.
-    const x=side*1.387,q=door+1.072
-    for(const [a,c,y,v] of [[-.079,.078,2.719,2.719],[.083,.083,2.711,2.605],
-      [-.084,.082,2.591,2.591],[-.086,-.086,2.581,2.473],[-.079,.078,2.464,2.464]]){
-      const u=q+a,w=q+c
-      b.box(x,(y+v)/2,(u+w)/2,.012,Math.abs(y-v)+.032,Math.abs(u-w)+.031,0xffffff,S.body)
     }
   }
   roof(b,from,len,middle)
@@ -317,10 +320,11 @@ function body(b,glass,paint,len,middle){
   }
 }
 
-export function regionalUnit(mat,type,index){
+export function regionalUnit(mat,type,index,sections=lengths){
   const paint=schemes[type],group=new Group()
-  const labels=graphics(type,index)
-  const cars=lengths.map((len,i)=>{
+  const length=sections.reduce((sum,len)=>sum+len)+2*pitch
+  const labels=graphics(type,index,length)
+  const cars=sections.map((len,i)=>{
     const car=new Group(),shell=new Group(),b=new Batch(),glass=new Batch()
     if(i===2){shell.position.z=len;shell.rotation.y=Math.PI}
     car.add(shell);group.add(car)
@@ -329,6 +333,6 @@ export function regionalUnit(mat,type,index){
     b.mesh(mat.main,shell);glass.mesh(mat.glazing,shell)
     return car
   })
-  const place=trainFollower(cars,lengths,pitch)
-  return {group,cars,length:56,setDestination:labels.update,move:(path,s)=>place(path,s,0,false)}
+  const place=trainFollower(cars,sections,pitch)
+  return {group,cars,length,setDestination:labels.update,move:(path,s,doors=0,x=0,reverse=false)=>place(path,s,x,reverse)}
 }

@@ -28,8 +28,11 @@ export function openRouteMenu(api, show, {custom, browse, normal}) {
     const base=departures(start,current)[0]
     current=base.key;reverse=base.reverse;path=base.ids.slice(base.first);goal=path.at(-1)
   }
-  if(start===goal){path=returnPath(sim.service.ids,current);goal=path.at(-1);reverse=!reverse}
+  if(start===goal&&path.length===1){path=returnPath(sim.service.ids,current);goal=path.at(-1);reverse=!reverse}
   let picking='goal'
+  const vias=[]
+  const viaIds=()=>vias.map(row=>row.id)
+  const validTrip=()=>path.length>1&&(start!==goal||vias.length>0)&&vias.every(row=>row.id)
   const initial=lines.findIndex(l=>l.id===current)
   const free=normal?false:sim.free
   show('Netzplan',`${visitFields}<div class="planTop">
@@ -40,7 +43,8 @@ export function openRouteMenu(api, show, {custom, browse, normal}) {
     <div class="quick"><small>Direkt starten</small><div>${quickStarts.map(([label,code],i)=>`<button data-quick="${i}"><strong style="${paintStyle(code)}">${code}</strong><span>${label}</span></button>`).join('')}</div></div>
     <div id="mapPane"></div>${lineCatalogue}
     <div class="pair">
-      <div class="endpoint"><label for="from"><small>Start</small></label>${stationField('from','fromList','Start','Start wählen')}</div>
+      <div class="endpoint"><label for="from"><small>Start</small></label>${stationField('from','fromList','Start','Start wählen')}
+        <button id="addVia" aria-label="Zwischenhalt hinzufügen">+ Über</button></div>
       <div class="endpoint"><label for="to"><small>Ziel</small></label>${stationField('to','toList','Ziel','Ziel wählen')}</div>
     </div>
     ${visitOptions}<div id="tripSummary" role="status"></div>
@@ -75,7 +79,7 @@ export function openRouteMenu(api, show, {custom, browse, normal}) {
   // Both the profile and the start button must use the exact same
   // approach, especially when starting part-way along a scheduled trip.
   let prepared,preparedKey
-  const tripKey=()=>[planning?'custom':current,reverse,...path].join('/')
+  const tripKey=()=>[planning?'custom':current,reverse,...viaIds(),'path',...path].join('/')
   function selectedService(){
     const key=tripKey()
     if(key===preparedKey)return prepared
@@ -85,14 +89,14 @@ export function openRouteMenu(api, show, {custom, browse, normal}) {
       const i=full.indexOf(start)
       if(i>=0 && path.every((id,j)=>full[i+j]===id) && full.at(-1)===goal){ids=full;first=i}
     }
-    prepared=planning?plannedService(ids):makeService(ids,current,first,reverse)
+    prepared=planning?plannedService(ids,viaIds()):makeService(ids,current,first,reverse)
     preparedKey=key
     return prepared
   }
   function selection(){
     const key=tripKey()+'/'+selectedFree
-    const skip=selectedFree?[]:passages(path,planning?null:current)
-    return {start,goal,path,skip,profile:path.length>1&&start!==goal?{key,service:selectedService,free:selectedFree}:undefined}
+    const skip=selectedFree?[]:passages(path,planning?null:current).filter(id=>!viaIds().includes(id))
+    return {start,goal,path,skip,profile:validTrip()?{key,service:selectedService,free:selectedFree}:undefined}
   }
   const picker=mountLines(i=>{
     preset=i
@@ -102,6 +106,8 @@ export function openRouteMenu(api, show, {custom, browse, normal}) {
       return
     }
     const l=lines[i]
+    for(const row of vias.splice(0))row.el.remove()
+    picking='goal'
     planning=false
     current=l.id;path=l.stops.slice();start=path[0];goal=path.at(-1);reverse=false
     sync()
@@ -114,25 +120,31 @@ export function openRouteMenu(api, show, {custom, browse, normal}) {
     if(refreshInputs){
       $('from').value=start?name(start):''
       $('to').value=goal?name(goal):''
+      for(const row of vias)row.field.value=row.id?name(row.id):''
     }
     picker.update(planning?-1:preset,goal&&name(goal))
-    const valid=path.length>1&&start!==goal
+    const valid=validTrip()
+    $('addVia').disabled=vias.length>=4||vias.some(row=>!row.id)
     $('depart').disabled=!valid
     const service=valid&&selectedService()
     const length=valid&&service.end-service.stops[service.first].pos
     const selected=selection()
+    const prompt=(picking==='goal'?'Ziel':picking==='start'?'Start':'Zwischenhalt')+' auf der Karte wählen.'
     const line=(text,tag='span')=>Object.assign(document.createElement(tag),{textContent:text})
     $('tripSummary').replaceChildren(...valid?[
       line(path.length-selected.skip.length+' Haltestellen','b'),line(meters(length),'b'),
-      line((picking==='goal'?'Ziel':'Start')+' auf der Karte wählen.'+(service.stops.at(-1).loop?' Am Ziel liegt eine Wendeschleife.':''))
-    ]:[line('Bitte zwei verschiedene Haltestellen wählen.')])
+      line(prompt+(service.stops.at(-1).loop?' Am Ziel liegt eine Wendeschleife.':''))
+    ]:[line(!vias.length?'Bitte zwei verschiedene Haltestellen wählen.':
+      !start||!goal||vias.some(row=>!row.id)?prompt:'Kein durchgehender Fahrweg. Bitte Reihenfolge oder Halte ändern.')])
+    for(const row of vias)row.el.classList.toggle('picking',picking===row)
     $('from').parentElement.classList.toggle('picking',picking==='start')
     $('to').parentElement.classList.toggle('picking',picking==='goal')
     map?.update(selected)
   }
   function compute(){
+    if(vias.some(row=>!row.id))return
     planning=true
-    if(preset>=0 && start && goal && start!==goal){
+    if(!vias.length && preset>=0 && start && goal && start!==goal){
       for(const back of [false,true]){
         const ids=linePath(lines[preset],back)
         const i=ids.indexOf(start),j=ids.indexOf(goal)
@@ -145,7 +157,7 @@ export function openRouteMenu(api, show, {custom, browse, normal}) {
       }
     }
     if(!start||!goal){path=[];return}
-    path=shortestPath(start,goal)
+    path=shortestPath(start,goal,null,viaIds())
     preset=-1
     if(path.length>1) current=viaLine(start,path[1]).key
     reverse=false
@@ -153,7 +165,8 @@ export function openRouteMenu(api, show, {custom, browse, normal}) {
   function onPick(id){
     if(visit.active){visit.select(id);return}
     if(picking==='start'){start=id;picking='goal'}
-    else {goal=id;picking='start'}
+    else if(picking==='goal'){goal=id;picking='start'}
+    else {picking.id=id;picking='goal'}
     compute();sync()
   }
   map=mountMap($('mapPane'),network,{...selection(),onPick})
@@ -187,8 +200,49 @@ export function openRouteMenu(api, show, {custom, browse, normal}) {
       }
     })
   }
+  let viaNumber=0
+  function addVia(id){
+    const key='via'+(++viaNumber),el=document.createElement('div')
+    el.className='endpoint viaStop'
+    el.innerHTML=`<label for="${key}"><small>Über</small></label>
+      ${stationField(key,key+'List','Zwischenhalt','Station wählen')}
+      <button class="removeVia" aria-label="Zwischenhalt entfernen">${icon('close')}</button>`
+    $('to').parentElement.before(el)
+    // An empty field is just an edit. Keep the exact variant, including
+    // service-specific detours, until the driver picks a real stop.
+    const original=!id&&{current,reverse,start,goal,path,planning,preset,via:viaIds().join('/')}
+    const row={el,id,field:$(key)}
+    vias.push(row)
+    const remove=()=>{
+      vias.splice(vias.indexOf(row),1)
+      el.remove()
+      picking='goal'
+      if(original&&start===original.start&&goal===original.goal&&viaIds().join('/')===original.via){
+        ;({current,reverse,path,planning,preset}=original)
+      }else compute()
+      sync()
+    }
+    el.querySelector('button').onclick=remove
+    let before
+    const set=value=>{row.id=value;compute();sync(false)}
+    mountStationField(row.field,{
+      focus(){before=row.id;picking=row;sync(false)},
+      preview:set,
+      pick(value){picking='goal';set(value)},
+      cancel(){if(before)set(before);else remove()}
+    })
+    if(!id)row.field.focus()
+  }
+  let at=0
+  for(const id of sim.service.via||[]){
+    at=sim.service.ids.indexOf(id,at+1)
+    if(at>sim.current)addVia(id)
+  }
+  $('addVia').onclick=()=>addVia()
   $('swap').onclick=()=>{
     ;[start,goal]=[goal,start]
+    const reversed=viaIds().reverse()
+    vias.forEach((row,i)=>row.id=reversed[i])
     if(planning)compute()
     else {
       path=returnPath(path,current);reverse=!reverse
@@ -198,7 +252,7 @@ export function openRouteMenu(api, show, {custom, browse, normal}) {
   }
   $('depart').onclick=()=>{
     if(visit.active){visit.launch();return}
-    if(path.length<2)return
+    if(!validTrip())return
     api.start(selectedService(),selectedFree)
   }
   sync()
