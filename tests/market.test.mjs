@@ -106,7 +106,11 @@ test('Pyramide bay stop target follows the vehicle length when switching to the 
     assert.equal(sim.track,track)
     const mapped=stopBoardSources(track,here).coupled.offset
     assert.ok(Math.abs(stopTarget(track,here)-here.pos-mapped-20)<.001,id)
-    sim.s=stopTarget(track,here)
+    assert.ok(Math.abs(sim.s-stopTarget(track,here))<.01,id)
+    sim.doors=0;sim.doorMode='closed'
+    sim.toggleDoors()
+    assert.equal(sim.doorMode,'opening',id)
+    sim.step(5)
     assert.ok(sim.selectSprint(false))
     assert.equal(stopTarget(track,here),target,id)
     assert.ok(track.frame(sim.s-vehicleLength(sim.service)).z>-645.51,id)

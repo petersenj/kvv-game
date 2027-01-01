@@ -140,10 +140,10 @@ export function boardingEdge(track,stop){
   if(cache.has(stop))return cache.get(stop)
   const [ox,oz]=station.origin
   let best=null,score=Infinity
-  // On a manually selected track the timetable can still name the original
-  // platform. Prefer the mapped face on the chosen rail, even in a tie.
+  // Multiple platform codes can share a rail (Ittersbach). Where the
+  // timetable has no matching face, fall back to the selected running rail.
   const faces=sharedRails[stop.id]
-  const preferred=faces?.[stop.railRef]??faces?.[stop.platformCode]
+  const preferred=faces?.[stop.platformCode]??faces?.[stop.railRef]
   const frames=[5,14,24,31,0].map(d=>track.frame(stop.pos-d))
   for(const platform of station.platforms){
     const {outline,edges}=platform

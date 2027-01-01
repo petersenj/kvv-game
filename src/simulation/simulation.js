@@ -113,11 +113,12 @@ export class Simulation {
   // a service held by the timetable or station preview.
   selectSprint(enabled){
     if((enabled&&!this.free)||this.v>0||!['closed','open'].includes(this.doorMode))return false
+    const atStub=this.here.bay&&this.here.index===0
+    const offset=atStub?this.s-stopTarget(this.track,this.here):0
     this.service={...this.service,sprint:!!enabled}
     this.track.route=this.service
-    // At a departure from the stub, a longer train would extend through
-    // the buffer. Move its nose only as far as its departure marker.
-    if(this.here.bay&&this.here.index===0)this.s=Math.max(this.s,stopTarget(this.track,this.here))
+    // At the buffer keep the rear fixed when changing train length.
+    if(atStub)this.s=stopTarget(this.track,this.here)+Math.max(0,offset)
     this.lastDoorTrack=null
     this.cruise=this.auto=false
     return true
