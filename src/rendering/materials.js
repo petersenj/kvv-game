@@ -17,10 +17,16 @@ attribute vec4 motion;
 uniform float uRainTime;
 varying float vTread;
 #endif
+#ifdef MURAL
+varying vec2 vMural;
+#endif
 varying vec4 vT;
 varying vec3 vP, vWorld, vN, vEye, vWorldNormal;
 void main(){
   vT=tone;
+  #ifdef MURAL
+  vMural=uv;
+  #endif
   vec3 vertex=position;
   #ifdef HALL_MOTION
   vTread=1.-step(2.,motion.w);
@@ -74,6 +80,10 @@ varying vec4 vT;
 varying vec3 vP,vWorld,vN,vEye,vWorldNormal;
 #ifdef HALL_MOTION
 varying float vTread;
+#endif
+#ifdef MURAL
+uniform sampler2D uMural;
+varying vec2 vMural;
 #endif
 float sq(float x){return x*x;}
 float line(float v,float width){
@@ -193,6 +203,26 @@ void main(){
   vec3 ray=reflect(-eye,n);
   float fres=shine(1.-abs(dot(eye,n)),3.);
   vec3 base=vT.rgb;
+  #ifdef MURAL
+  // The sheet is stored premultiplied, so that its edges stay clean.
+  vec4 paint=texture2D(uMural,vMural);
+  if(paint.a<.012)discard;
+  base=1.32*paint.rgb/paint.a;
+  // Age the paint on the wall itself. Red holds the wear of the piece: it
+  // flakes off the grain, runs down with the rain, fades and gathers dirt.
+  float age=vT.r;
+  vec2 wall=vec2(abs(n.x)>.7?p.z:p.x,p.y);
+  float patches=texture2D(uNoise,wall*.0067).r*.6+texture2D(uNoise,wall*.017).g*.4;
+  float flakes=texture2D(uNoise,wall*.052).b*.5+texture2D(uNoise,wall*.16).r*.5;
+  float rain=texture2D(uNoise,vec2(wall.x*.031,wall.y*.0011)).g;
+  float hold=patches*.46+flakes*.34+rain*.2;
+  float loss=mix(.17,.5,age);
+  paint.a*=smoothstep(loss-.03,loss+.045+.09*age,hold)*(1.-.4*age*age);
+  if(paint.a<.012)discard;
+  float grey=dot(base,vec3(.3,.55,.15));
+  base=mix(base,vec3(grey*.75+.2),age*.5);
+  base*=1.-(.12+.22*age)*smoothstep(.45,.75,rain)-.1*age*(patches-.5);
+  #endif
   float distanceToEye=length(vEye);
   vec3 rel=vWorld-uHead;
   vec3 forward=normalize(uForward);
@@ -256,6 +286,9 @@ void main(){
   vec3 col=base*ambient*light;
   vec2 flatP=abs(n.x)>.7?p.zy:(abs(n.y)>.7?p.xz:p.xy);
   float alpha=1.;
+  #ifdef MURAL
+  alpha=paint.a;
+  #endif
   vec4 wetReflection=vec4(0.);
   if(slab){
     vec2 uv=p.xz;
@@ -678,7 +711,14 @@ export function createMaterials() {
     }
     uniforms.uDoorCount.value=count
   }
-  const materials={main,tunnel,tunnelMotion,glazing,uniforms,flare,shadow,doorLight,passengerCar:null,
+  // Paint on a wall, lit like the concrete behind it.
+  function mural(map){
+    const material=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,
+      uniforms:{...uniforms,uMural:{value:map}},defines:{MURAL:1},
+      transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
+    return material
+  }
+  const materials={main,tunnel,tunnelMotion,glazing,uniforms,flare,shadow,mural,doorLight,passengerCar:null,
     shared:new Set([main,tunnel,tunnelMotion,glazing,flare,shadow,noise,stone,emptyDepth])}
   return materials
 }
