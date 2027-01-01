@@ -153,6 +153,53 @@ function parasol(b,x,z,color,r=1.45){
     b.quad([x+p,2.26,z+q],[x+p,2.42,z+q],[x+u,2.42,z+v],[x+u,2.26,z+v],tint(c,.8))
   }
 }
+// Two planks on folding legs with a bench on either side.
+function beerTable(scene,x,z,rand){
+  const b=scene.solid,plank=0xb98a52
+  b.box(x,.74,z,2,.045,.6,plank)
+  for(const u of [-.75,.75])b.box(x+u,.36,z,.05,.72,.46,iron)
+  for(const v of [-.62,.62]){
+    b.box(x,.395,z+v,2,.04,.27,tint(plank,.9))
+    for(const u of [-.75,.75])b.box(x+u,.19,z+v,.05,.38,.2,iron)
+  }
+  for(let i=0;i<4;i++)scene.goods.box(x+(i-1.5)*.45+rand()*.16,.835,z+(i%2?.17:-.17),.075,.15,.075,i%3?0xd9962c:0xf2efe6)
+}
+// Low wall of sandstone blocks below a coping, along a line which leaves out
+// the gates. Short lengths follow the slope of the ground.
+function stoneWall(scene,{points,height=1,courses=3,thick=.36,seed=1}){
+  const rand=random(seed*313),t=thick,h=height/courses
+  for(let i=1;i<points.length;i++){
+    const [a,c]=points[i-1],[p,q]=points[i],length=Math.hypot(p-a,q-c)
+    if(points[i].gate)continue
+    const n=Math.ceil(length/1.5),w=length/n
+    for(let j=0;j<n;j++){
+      const f=(j+.5)/n
+      scene.put(a+(p-a)*f,c+(q-c)*f,Math.atan2(c-q,p-a),()=>{
+        const b=scene.solid
+        b.box(0,-.12,0,w,.26,t,0x85705f,S.concrete)
+        for(let k=0;k<courses;k++){
+          const cut=w*(.3+rand()*.4)
+          for(const [l,r] of [[-w/2,cut-w/2],[cut-w/2,w/2]]){
+            b.box((l+r)/2,(k+.5)*h,0,r-l,h,t-rand()*.04,tint(0xa98d78,.8+rand()*.34),S.concrete)
+          }
+        }
+        b.box(0,height+.04,0,w+.02,.09,t+Math.min(.1,t*.2),0xb7a594,S.concrete)
+      })
+    }
+  }
+}
+// Grass behind a stone kerb, a little above the ground around it. The corners
+// run from the north-west over the south.
+function bed(scene,o){
+  const [a,b,c,d]=o.points,n=10,m=3
+  stoneWall(scene,{...o,height:.16,courses:1,thick:.24,points:[a,b,c,d,a]})
+  const at=(i,j)=>{
+    const u=i/n,v=j/m,[x,z]=[0,1].map(k=>(a[k]*(1-v)+b[k]*v)*(1-u)+(d[k]*(1-v)+c[k]*v)*u)
+    return [x-scene.x,groundAt(x,z)-street+(i%n&&j%m?.25:.19),z-scene.z]
+  }
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++)
+    scene.solid.quad(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),0x7f9450,S.lawn)
+}
 // Cloth on two arms along the wall behind a terrace.
 function awning(b,w,back,front,color){
   const l=-w/2,r=w/2,high=2.95,low=2.4,under=tint(color,.62)
@@ -176,8 +223,11 @@ function cafe(scene,row){
   const at=(u,v)=>[x+u*c+v*s,z+v*c-u*s]
   const depth=2.1
   scene.put(x,z,yaw,()=>{
-    for(let j=0;j<rows;j++)for(let i=0;i<tables;i++)
-      table(scene,(i-(tables-1)/2)*gap,(j-(rows-1)/2)*depth,chairs,[-1,1],rand)
+    for(let j=0;j<rows;j++)for(let i=0;i<tables;i++){
+      const u=(i-(tables-1)/2)*gap,v=(j-(rows-1)/2)*depth
+      if(row.benches)beerTable(scene,u,v,rand)
+      else table(scene,u,v,chairs,[-1,1],rand)
+    }
     if(parasols)for(let i=0;i<parasols;i++)parasol(scene.solid,(i-(parasols-1)/2)*tables*gap/parasols+(rows>1?0:.45),0,color,row.r)
     if(row.awning)awning(scene.solid,row.awning,-row.wall,.8,color)
     const w=tables*gap/2+.25
@@ -188,10 +238,10 @@ function cafe(scene,row){
   for(let j=0;j<rows;j++)for(let i=0;i<tables;i++){
     if((i+j+seed)%3===2)continue
     const u=(i-(tables-1)/2)*gap,v=(j-(rows-1)/2)*depth
-    for(const side of [-1,1]){
-      if(rand()<.22)continue
-      const [px,pz]=at(u,v+side*.62)
-      scene.person(px,pz,yaw+(side>0?Math.PI:0),(seed*5+i*3+j*7+(side>0?1:4))%12,'sitting')
+    for(const side of [-1,1])for(const [n,seat] of (row.benches?[-.5,.45]:[0]).entries()){
+      if(rand()<(row.benches?.35:.22))continue
+      const [px,pz]=at(u+seat,v+side*.62)
+      scene.person(px,pz,yaw+(side>0?Math.PI:0),(seed*5+i*3+j*7+n*5+(side>0?1:4))%12,'sitting')
     }
   }
 }
@@ -240,7 +290,7 @@ function walkers(scene,plan){
   }}
 }
 
-const builders={stall,van}
+const builders={stall,van,parasol:(scene,{color=white,r})=>parasol(scene.solid,0,0,color,r)}
 // The plan of a tile, also used by the tests: everything with its place.
 export const scenePlan=(ix,iz)=>scenes.filter(o=>Math.floor(o.x/size)===ix&&Math.floor(o.z/size)===iz)
 
@@ -256,6 +306,8 @@ export function buildStreetScene(ix,iz,mat){
     for(const o of plan){
       if(o.kind==='people'){if(full)scene.person(o.x,o.z,o.yaw,o.k,o.pose)}
       else if(o.kind==='cafe')cafe(scene,o)
+      else if(o.kind==='wall')stoneWall(scene,o)
+      else if(o.kind==='bed')bed(scene,o)
       else if(o.kind==='planter')scene.put(o.x,o.z,o.yaw,()=>planter(scene,0,0,o.seed))
       else scene.put(o.x,o.z,o.yaw,()=>builders[o.kind](scene,o))
     }
