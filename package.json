@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=26.0.0"
   },
   "scripts": {
     "dev": "node scripts/watch.mjs",
@@ -14,6 +14,7 @@
     "build:offline": "node build.mjs",
     "build:inspect": "node build.mjs --inspect",
     "build:web": "node scripts/build-web.mjs",
+    "typecheck": "tsc --noEmit",
     "test": "node --test --test-concurrency=3 \"tests/*.test.mjs\"",
     "test:browser": "node tests/browser.mjs",
     "test:web": "node scripts/test-web.mjs dist/web",
@@ -22,7 +23,7 @@
     "check:districts": "node scripts/check-districts.mjs dist/web",
     "check:speeds": "node scripts/check-speeds.mjs",
     "check:terrain": "node scripts/check-terrain.mjs",
-    "check:core": "npm test && npm run build && npm run check:build && npm run check:districts && npm run check:speeds && npm run check:terrain",
+    "check:core": "npm run typecheck && npm test && npm run build && npm run check:build && npm run check:districts && npm run check:speeds && npm run check:terrain",
     "check": "npm run check:core && npm run test:browser && npm run test:web && npm run test:mobile"
   },
   "dependencies": {
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "playwright": "1.66.0"
+    "playwright": "1.66.0",
+    "typescript": "5.9.3"
   }
 }
