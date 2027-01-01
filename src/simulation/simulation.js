@@ -307,6 +307,14 @@ export class Simulation {
     return stops[i]
   }
   get next() { return this.call() }
+  hasDeparted(stop){
+    const call=this.service.stops[stop.index]
+    if(call?.id===stop.id)stop=call
+    // The leg starts with the first movement after boarding. Reopening the
+    // doors restores the service even if the train moved along the platform.
+    if(stop===this.here&&this.legTime>0&&this.doorMode==='closed')return true
+    return pastPlatform(this.track,stop,this.s)
+  }
   stopTarget(stop) { return stopTarget(this.track,stop) }
   get remaining() { return this.next ? this.stopTarget(this.next) - this.s : 0 }
   get speed() { return this.v * 3.6 }

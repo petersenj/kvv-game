@@ -1,5 +1,4 @@
 import {strFromU8} from 'fflate'
-import { pastPlatform } from './boarding.js'
 import {decodeBase64, inflateBytes} from '../shared/packed-data.js'
 import { runningRef } from '../network/berths.js'
 import { platformCode } from '../network/platform-codes.js'
@@ -193,13 +192,7 @@ export function scheduledDepartures(id,{time=0,ref='',next,prev,limit=3,horizon=
 // platform. Its presence comes from the simulation, never from a fake ETA.
 export function hasDeparted(sim,stop){
   // Scenery and station previews can have a track but no live driver.
-  if(!sim.stopTarget||!sim.track?.route)return sim.s>(sim.stopTarget?.(stop)??stop.pos)+8
-  const call=sim.service.stops[stop.index]
-  if(call?.id===stop.id)stop=call
-  // The leg starts with the first movement after boarding. Reopening the
-  // doors restores the service even if the train moved along the platform.
-  if(stop===sim.here&&sim.legTime>0&&sim.doorMode==='closed')return true
-  return pastPlatform(sim.track,stop,sim.s)
+  return sim.hasDeparted?.(stop)??(sim.s>(sim.stopTarget?.(stop)??stop.pos)+8)
 }
 
 export function departureRows(route,other,stop,ref='',sim={},limit=3){
