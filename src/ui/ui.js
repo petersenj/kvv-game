@@ -130,7 +130,7 @@ export function setupRoute(sim) {
   $('mode').setAttribute('aria-pressed',String(sim.free))
   write('driveMode',sim.service.rail?'Gleisfahrt':'Freie Fahrt')
   $('mode').title=sim.free?'Zur Linienfahrt wechseln (G)':'Freie Fahrt einschalten (G)'
-  write('lineId',sim.lineId);write('destination',sim.service.destination)
+  write('lineId',sim.lineId);write('destination',sim.destination)
   const paint=linePaint(sim.lineId)
   $('lineId').style.background=sim.service.rail?sim.service.color:paint.fill
   $('lineId').style.color=paint.ink
@@ -146,6 +146,12 @@ function updatePlan(sim){
   write('planTime',(event.departing?'Ab ':'An ')+event.clock)
   write('planDelta',event.text)
   button.classList.toggle('late',event.late)
+}
+
+export function legProgress(sim,next,remaining) {
+  if(!next)return 1
+  const distance=sim.boardingLoop?sim.here.loop.length:sim.stopTarget(next)-sim.stopTarget(sim.here)
+  return Math.max(0,Math.min(1,1-remaining/Math.max(1,distance)))
 }
 
 export function updateUI(sim,input,mode) {
@@ -225,7 +231,7 @@ export function updateUI(sim,input,mode) {
   const caption=$('next').querySelector('small')
   if(caption.textContent!==title)caption.textContent=title
   write('meters',next?meters(Math.abs(remaining)):'Ziel')
-  const ratio=next?Math.max(0,Math.min(1,1-remaining/Math.max(1,sim.boardingLoop?sim.here.loop.length:next.pos-sim.here.pos))):1
+  const ratio=legProgress(sim,next,remaining)
   const name=d=>{const s=sim.call(d);return s?label(s):''}
   const bar=$('trackline')
   write('fromStop',next?name(0):name(-1))

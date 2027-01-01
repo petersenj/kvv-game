@@ -25,7 +25,8 @@
   .pauseSummary b{font-size:17px}
   .pauseSummary span{font-size:11px}
   dialog:has(#resume) #resume{grid-area:5/1/6/2;margin:0}
-  dialog:has(#resume) #sources{grid-area:6/1/7/2;margin:0;font-size:10px;justify-content:center;text-align:center;padding:0}
+  dialog:has(#resume) #news{grid-area:6/1/7/2;justify-content:center}
+  dialog:has(#resume) #sources{grid-area:7/1/8/2;margin:0;font-size:10px;justify-content:center;text-align:center;padding:0}
   dialog:has(#resume) .support{grid-column:2;margin:0}
   dialog:has(#resume) .support :is(a,button){min-height:32px;font-size:12px;padding:4px 0}
   dialog:has(#resume)>:is(#choose,#planPause,#visitPause,.menuGrid,#switchTrain,#reset){grid-column:2}

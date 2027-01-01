@@ -89,7 +89,7 @@ function drawDriver(p,view) {
 }
 
 export function routeView(sim,branch) {
-  const {destination,color,rail}=sim.service,id=sim.lineId
+  const {color,rail}=sim.service,id=sim.lineId,destination=sim.destination??sim.service.destination
   const status=eventStatus(sim)
   const event=status&&{departing:status.departing,late:status.late,clock:status.clock,text:status.text}
   const line={id,destination,color:rail?color:linePaint(id).fill,event}

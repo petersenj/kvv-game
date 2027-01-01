@@ -52,6 +52,10 @@ dialog:not(.wide)>button:not(.confirm,.subtle),.menuGrid button{text-align:left;
 .menuGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:9px}
 .menuGrid button{font-size:13.5px}
 #sources{color:var(--muted);min-height:24px;padding-bottom:0;font-size:11px;font-weight:500;margin-top:7px}
+#changelog time{color:var(--muted);font-size:13px;font-weight:690}
+#changelog ul{margin:6px 0 16px;padding:0 0 12px 20px;border-bottom:1px solid var(--rule)}
+#changelog li{line-height:1.55;overflow-wrap:anywhere}
+#changelog li+li{margin-top:6px}
 .spacer{flex:1}
 .segments{display:flex;align-items:stretch;gap:1px;border-radius:2px;background:#c9ced0;border:1px solid #c9ced0;overflow:hidden}
 .segments button{margin:0;font-size:13px;flex:1;background:#fff;white-space:nowrap;min-height:40px;padding:0 10px;border-radius:0}
@@ -217,3 +221,32 @@ dialog.wide[open]{--column:clamp(332px,29vw,396px);padding:0;width:min(1200px,94
 .report .compose:hover{background:#ffe067}
 .report [role=status]{margin:4px 0;font-size:13px}
 @media (max-width:380px){.support svg{display:none}}
+
+/* Add intermediate stops without giving up the map on small screens. */
+.pair .endpoint:is(:first-child,.viaStop){grid-template-columns:52px minmax(0,1fr) auto}
+#addVia,.pair .removeVia{min-height:31px;padding:0 6px;font-size:12px;color:#14506b;background:#e4eaeb}
+.pair .removeVia{width:32px}
+.pair .removeVia svg{width:16px;height:16px}
+.pair .viaStop:before{border-radius:1px}
+.pair .viaStop:after,.pair .endpoint:first-child:after{content:"";position:absolute;left:4px;top:calc(50% + 5px);
+  height:calc(100% - 10px + var(--via-gap,6px));width:3px;background:var(--ink)}
+@media(max-width:760px),(max-height:584px) and (orientation:landscape){
+  .pair{--via-gap:0px}
+  .wide:has(.viaStop + .viaStop + .viaStop) .quick{display:none}
+}
+@media(orientation:landscape) and (max-height:584px){
+  .pair .viaStop .stationResults{top:auto;bottom:100%;max-height:32dvh}
+}
+.driveClock,.driveSign{display:grid;align-items:center;grid-template-columns:1fr 132px;gap:10px}
+.driveSign{grid-template-columns:84px minmax(0,1fr)}
+.driveSign label{display:grid;gap:4px;min-width:0}
+.driveClock input,.driveSign input{height:39px;font-size:16px}
+#pauseTarget{overflow-wrap:anywhere}
+@media(orientation:landscape) and (max-height:430px){
+  .wide:has(.viaStop + .viaStop + .viaStop) .planFoot{padding-block:3px 4px;gap:3px}
+  .wide:has(.viaStop + .viaStop + .viaStop) #tripSummary{padding-block:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wide:has(.viaStop + .viaStop + .viaStop) .planTop{margin-block:3px 0}
+}
+@media(orientation:landscape) and (max-height:354px){
+  .wide:has(.viaStop + .viaStop + .viaStop) .pair :is(input,#addVia,.removeVia){min-height:24px;height:24px}
+}

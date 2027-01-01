@@ -1,11 +1,12 @@
 import {graceSeconds} from '../simulation/driver-plan.js'
-import {punctuality} from '../simulation/timetable.js'
+import {punctuality,timetableClock} from '../simulation/timetable.js'
 import {openRouteMenu} from './route-menu.js'
 import {openSchedule} from './schedule-menu.js'
+import {openChangelog} from './changelog.js'
 import {graphicsMenu,bindGraphics} from './graphics-menu.js'
 import {switchPanel} from './switch-panel.js'
 import {paintStyle} from '../network/line-colors.js'
-import { $,icon,meters } from './ui.js'
+import { $,icon,meters,setupRoute } from './ui.js'
 import { fanSign,vehicleDrawing } from './wayfinding.js'
 import { coupledVehicle } from '../vehicles/vehicle-layout.js'
 import { makeService, plannedService, shortestPath } from '../network/network.js'
@@ -54,6 +55,12 @@ export function menus(api){
     show('Einstellungen',`${group('settingPages',['Fahrbetrieb','Grafik'],page)}
       <div class="settings" id="driveSettings"><small>Wetter</small>${group('light',[icon('sun')+' Tag',icon('moon')+' Nacht'],+sim.night)}
       ${group('weather',['Klar',icon('rain')+' Regen'],+sim.rain)}
+      <div class="driveClock"><label for="driveTime"><small>Spieluhr</small></label>
+        <input id="driveTime" type="time" value="${timetableClock(sim.timetableTime)}"></div>
+      ${sim.free?`<div class="driveSign">
+        <label><small>Linie</small><input id="driveLine" maxlength="4" placeholder="E" autocomplete="off"></label>
+        <label><small>Zielanzeige</small><input id="driveTarget" maxlength="40" placeholder="Automatisch" autocomplete="off"></label>
+      </div>`:''}
       <small>Zeitfaktor</small>${group('rate',['1×','2×','4×','8×'],Math.log2(api.rate))}
       <small>Bremsassistent bei Linienfahrt</small>${group('assist',['Aus','An'],+sim.assist)}
       <small>Lokale Haltestellenansagen</small>${group('speech',['Aus','An'],+sound.announcements)}
@@ -62,7 +69,24 @@ export function menus(api){
       change(+button.dataset.index)
       $(id).querySelectorAll('button').forEach(n=>n.setAttribute('aria-pressed',String(n===button)))
     })
-    bind('light',i=>sim.night=!!i);bind('weather',i=>sim.rain=!!i)
+    const clock=$('driveTime')
+    clock.onchange=()=>{
+      sim.setClock(clock.value)
+      clock.value=timetableClock(sim.timetableTime)
+    }
+    bind('light',i=>{sim.night=!!i;clock.value=timetableClock(sim.timetableTime)})
+    bind('weather',i=>sim.rain=!!i)
+    if(sim.free){
+      const line=$('driveLine'),target=$('driveTarget')
+      line.placeholder=sim.service.rail?sim.service.id:'E'
+      line.value=sim.customLine||''
+      target.value=sim.customTarget||''
+      line.oninput=target.oninput=()=>{
+        sim.setSign(line.value,target.value)
+        if(line.value!==sim.customLine)line.value=sim.customLine
+        if(!world.walk)setupRoute(sim)
+      }
+    }
     bind('assist',i=>sim.assist=!!i);bind('speech',i=>sound.announcements=!!i)
     bind('rate',i=>api.time(2**i))
     const update=bindGraphics(world)
@@ -77,7 +101,7 @@ export function menus(api){
   }
   function help(){
     const keys=[['W / S','Beschleunigen / bremsen'],['Leertaste','Notbremse'],[', / .','Blinker links / rechts'],['T','Türen am Bahnsteig bedienen'],['C / 1–6','Kamera wechseln · 6 für den Überblick'],['7','Bei offenen Türen aussteigen oder zum Zug zurückkehren'],['W A S D','Am Bahnsteig gehen, mit Umschalt schneller gehen'],['Maus','Ziehen zum Umsehen, Scrollen zum Zoomen, Doppelklick zum Zentrieren'],['G','Freie Fahrt ein- oder ausschalten'],['Q / E','Nächste Weiche umstellen'],['X','Im Stand wenden'],['Z','Im Stand zum Sprint 320 oder zurück wechseln'],['V','In freier Fahrt dauerhaft beschleunigen'],['A','Autopilot ein- oder ausschalten'],['R','Verpassten Halt korrigieren'],['B / M','Klingel / Ton umschalten'],['L / O','Netzplan / Station ansehen'],['I','Fahrplan der Linienfahrt'],['P','Pause'],['F / H','Vollbild / Anzeigen ausblenden'],['+ / −','Zeitfaktor ändern'],['N / J','Nacht / Regen umschalten']]
-    show('Steuerung',`<p>Schließe mit T die Türen. Halte W zum Fahren. Halte bis zu 7 m vor oder hinter dem Haltepunkt und öffne mit T die Türen.</p>
+    show('Steuerung',`<p>Schließe mit T die Türen. Halte W zum Fahren. Halte bis zu 7 m vor oder hinter dem Haltepunkt. An langen Bahnsteigen darfst du auch weiter vorn oder hinten halten, wenn alle Türen am Bahnsteig liegen. Öffne die Türen mit T.</p>
      <p>Mit I öffnest du den Fahrplan. Die Uhr läuft auch am Bahnsteig. Bei jedem Fahrgasthalt zählt der Moment, in dem du die Türen freigibst. Früher ankommen kostet keine Punkte. Ab ${graceSeconds + 1} Sekunden Verspätung gibt es Abzug. Du kannst Zeit bis zum nächsten Halt wieder aufholen.</p>
      <p>Mit 2 sitzt du im Führerstand. D wechselt zur Nahansicht. Ziehe den linken Hebel zum Fahren nach oben und zum Bremsen nach unten. Beim Loslassen rollt die Bahn. Klicke oder tippe auf die Tasten am Pult. Der grüne Taster öffnet die Türen, der rote daneben schließt sie.</p>
      <p>In der freien Fahrt stellst du mit Q oder E die nächste Weiche. Klicke oben auf das Weichensymbol für eine Vorschau. Die Eingabetaste übernimmt die Wahl. Esc verwirft sie. Mit Z wechselst du im Stand zum Sprint 320. Der kurze Zug fährt bis zu 320 km/h. Die Linienfahrzeuge erreichen im Spiel bis zu 160 km/h.</p>
@@ -95,6 +119,7 @@ export function menus(api){
     <details><summary>Lizenztexte für Code und Schriften</summary>
     <p>Der Simulatorcode, Three.js und fflate stehen unter der MIT-Lizenz. Für Inter und Barlow Condensed gilt die SIL Open Font License 1.1. Die Datenquellen haben eigene Bedingungen.</p>
     <pre id="licenseText"></pre></details>
+    <p>DB-Regionalzüge und S-Bahnen nach dem <a href="https://www.mobidata-bw.de/dataset/soll-fahrplandaten-baden-wurttemberg" target="_blank" rel="noopener">Sollfahrplan der NVBW / MobiData BW®</a> vom 26.12.2026 (<a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener">dl-de/by-2-0</a>). Für das Spiel auf ausgewählte gemeinsame Streckenabschnitte und Gleise begrenzt und komprimiert.</p>
     <p>Linienfolgen, Haltestellen und Abfahrtstafeln aus <a href="https://www.kvv.de/fahrplan/fahrplaene/open-data.html" target="_blank" rel="noopener">KVV GTFS</a> vom 11.12.2026 (CC0). Das Netz enthält ausgewählte Linienvarianten von VBK und AVG. Die S4 und S5 bedienen je nach Fahrt den Nahverkehrshalt Durlach Bahnhof oder den Bahnhof Karlsruhe-Durlach.</p>
     <p>Die Lichtsignale stehen an kartierten Orten. Ihre Anzeigen folgen vereinfacht dem gewählten Fahrweg. Alle Abfahrten und Fahrzeuge sind lokal simuliert. Es gibt keine Verbindung zu Echtzeitdaten.</p>
     <p>Als Vorlagen dienen der <a href="https://www.avg.info/fileadmin/user_upload/kvv/Dateien/Fahrplaene_Netzplaene/Umgebungsplaene/KVV-Umgebungsplan_Karlsruhe-Hauptbahnhof-Vorplatz.pdf" target="_blank" rel="noopener">KVV-Plan für den Bahnhofsvorplatz</a>, die <a href="https://www.vbk.info/service/die-kombiloesung/stadtbahntunnel.html" target="_blank" rel="noopener">VBK-Tunnelstationen</a> und der <a href="https://www.avg.info/index.php?id=1791" target="_blank" rel="noopener">AVG-Fahrzeugtyp ET 2010</a>.</p>
@@ -154,8 +179,8 @@ export function menus(api){
     const {sim}=api
     show('Fahrt pausiert',`<div class="trainLegend">${vehicleDrawing(api.world.train.model)}
       <span>${coupledVehicle(sim.service)?'2 × ':''}${api.world.train.model}</span><span>${sim.here.name}</span></div>
-      <div class="pauseSummary"><strong class="badge" style="${paintStyle(sim.lineId)}">${sim.lineId}</strong>
-      <div><b>${sim.service.destination}</b><br><span>${sim.service.rail?'Gleisfahrt':sim.free?'Freie Fahrt':'Linienfahrt'} · ${meters(sim.travel)} · ${duration(sim.time)}</span></div></div>
+      <div class="pauseSummary"><strong class="badge" id="pauseLine" style="${paintStyle(sim.lineId)}"></strong>
+      <div><b id="pauseTarget"></b><br><span>${sim.service.rail?'Gleisfahrt':sim.free?'Freie Fahrt':'Linienfahrt'} · ${meters(sim.travel)} · ${duration(sim.time)}</span></div></div>
       <button class="confirm" id="resume">${icon('play')} Weiterfahren</button>
       ${sim.scheduledEvent?`<button id="planPause">${icon('schedule')} Fahrplan</button>`:''}
       <button id="choose">${icon('map')} Netzplan und Linienwahl</button>
@@ -166,12 +191,16 @@ export function menus(api){
       <button id="guide">${icon('help')} Steuerung</button></div>
       <button id="switchTrain" ${sim.v||api.world.walk||!['open','closed'].includes(sim.doorMode)?'disabled':''}>${icon('train')}${sim.service.sprint?'Zurück zum Linienfahrzeug':'Sprint 320 · Freie Fahrt'}</button>
       <button id="reset">${icon('reset')} Fahrt neu starten</button>
+      <button id="news">${icon('clock')} Was ist neu?</button>
       <div class="support">
         <button id="report">${icon('pin')} Fehler hier melden</button>
         ${web?'<a id="info" href="/info" target="_blank" rel="noopener">Info &amp; Kontakt ↗</a>':
           `<button id="info">${icon('info')} Info &amp; Kontakt</button>`}
       </div>
       <button class="subtle" id="sources">Datenquellen · Stadt Karlsruhe · © OpenStreetMap</button>`)
+    $('news').onclick=()=>openChangelog(show,pause)
+    $('pauseLine').textContent=sim.lineId
+    $('pauseTarget').textContent=sim.destination
     $('report').onclick=report
     if(!web)$('info').onclick=project
     if($('planPause'))$('planPause').onclick=schedule
@@ -188,9 +217,17 @@ export function menus(api){
     show('Ziel erreicht',`<div class="result"><strong>${sim.average}</strong><span>von 100 Punkten</span></div><p>${sim.here.name} · ${meters(sim.travel)} · ${duration(sim.time)}</p>
       <div class="stops">${sim.results.map(r=>`<div><div>${r.name}${r.planned==null?'':'<span class="stopDelay">'+punctuality(r.delay)+'</span>'}</div><span>${r.error.toFixed(1).replace('.',',')} m</span><b>${r.score}</b></div>`).join('')}</div>
       <button class="confirm" id="return">${icon('swap')} ${sim.here.loop?.length?'Rückfahrt über Wendeschleife':'Rückfahrt'}</button><button id="choose">Andere Strecke</button>`)
-    $('return').onclick=()=>api.start(sim.service.custom?
-      plannedService(shortestPath(sim.here.id,sim.service.ids[sim.service.first])):
-      makeService(returnPath(sim.service.ids,sim.service.key),sim.service.key,0,!sim.service.reverse,{},[],sim.service.vehicle),sim.free,0,undefined,sim.here.loop,true)
+    $('return').onclick=()=>{
+      const {service}=sim
+      let back
+      if(service.custom){
+        const via=service.via.slice().reverse()
+        const path=shortestPath(sim.here.id,service.ids[service.first],null,via)
+        if(path.length<2)return routes(true)
+        back=plannedService(path,via)
+      }else back=makeService(returnPath(service.ids,service.key),service.key,0,!service.reverse,{},[],service.vehicle)
+      api.start(back,sim.free,0,undefined,sim.here.loop,true)
+    }
     $('choose').onclick=()=>routes()
     $('dismiss').hidden=true
   }

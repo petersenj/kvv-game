@@ -1,6 +1,7 @@
 // Production HTML and the diagnostic build share their game, CSS and notices.
 import {build} from 'esbuild'
 import {readFile} from 'node:fs/promises'
+import changelog from '../src/data/changelog.json' with {type: 'json'}
 import {lines, route} from '../src/network/network.js'
 
 export const read = path => readFile(path, 'utf8')
@@ -15,6 +16,7 @@ export async function buildGame({web = false, inspect = false, plugins = []} = {
   const define = {
     __WEB__: String(web),
     __INSPECT__: String(inspect),
+    __CHANGELOG__: JSON.stringify(changelog),
     __LINE_METRES__: JSON.stringify(lines.map((_, i) => {
       const trip = route(i)
       return trip.end - trip.stops[0].pos

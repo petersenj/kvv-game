@@ -42,6 +42,14 @@ Beim Umschalten auf Nacht springt die Fahrplanuhr auf 02:00 Uhr der nächsten Na
 | **2** / **D** | Führerstand wählen / zwischen Strecke und Pult wechseln |
 | **Esc** | Pausenmenü mit Hilfe und Datenquellen öffnen |
 
+## Was ist neu?
+
+Unter **Pause → Was ist neu?** siehst du bis zu zwölf Änderungen nach Datum gruppiert. Offline- und Webfassung lesen beim Build dieselbe [Liste](src/data/changelog.json). Dafür ist kein Git-Zugriff nötig.
+
+1. Beginne die erste Zeile deines Commits mit `Spiel: `, zum Beispiel `Spiel: In Durlach, am Tivoli und an der Europahalle wenden`.
+2. Führe nach dem Commit in einem Checkout mit vollständiger Git-Historie `npm run changelog` aus.
+3. Committe die aktualisierte `src/data/changelog.json` ohne das Präfix `Spiel: `. GitHub Actions prüft die Liste mit `npm run changelog:check`.
+
 ## Wendeschleifen
 
 Wähle in der freien Fahrt vor dem Halt mit **Q** oder **E** die **Wendeschleife**. Mit **O** siehst du beide Fahrwege. Zum Ausprobieren fahre mit der 3 vom Hammweg Richtung Waidweg. Im Linienbetrieb wählst du am Ziel **Rückfahrt über Wendeschleife**. Die Fahrt beginnt dort, wo die Fahrgäste ausgestiegen sind. Fahre zum Abfahrtsbahnsteig und öffne dort wieder die Türen.

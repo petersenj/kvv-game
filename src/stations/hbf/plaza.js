@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Batch,S,canvas } from '../../rendering/geometry.js'
 import { makeSigns,poster,kiosk,stationClock,departureBoard } from '../../rendering/signage.js'
-import { scheduledDepartures,timetableTime } from '../../simulation/timetable.js'
+import { hasDeparted,scheduledDepartures,timetableTime } from '../../simulation/timetable.js'
 import { linePaint } from '../../network/line-colors.js'
 import { platformLines } from '../pole-lines.js'
 import { complete } from '../../shared/steps.js'
@@ -16,7 +16,7 @@ import { plazaSections,plazaRail,plazaKerb,plazaLevel,plazaSurface } from './pla
 import { plazaPlatform } from './plaza-platform-geometry.js'
 import { stationFrame } from '../station-geometry.js'
 import { flatStopMarkers } from '../station.js'
-import { stopBoardSources,stopTarget } from '../../simulation/boarding.js'
+import { stopBoardSources } from '../../simulation/boarding.js'
 import { place } from '../../rendering/geometry.js'
 
 // The four paved tram tracks run across the north forecourt. All dimensions
@@ -303,17 +303,17 @@ export function* plazaSteps(track,stop,mat){
   root.userData.cameraX=ref===21||ref===24?3.11:2.962
   // Both deck levels must be within the height range of the walking grid.
   root.userData.platformY=plazaKerb+.095
-  let tick=-1,minute=-1,service,lineId,departed=false
+  let tick=-1,minute=-1,service,lineId,destination,departed=false
   root.userData.update=sim=>{
     people?.(sim)
     pedestrians.userData.update(sim)
     if(pedestrians.visible)wave(sim.time)
     const seconds=Math.floor(timetableTime(sim))
     if(seconds!==tick){tick=seconds;stationClock(tick,clock)}
-    const passed=!!stop&&sim.s>stopTarget(sim.track,stop)+8,now=Math.floor(seconds/60)
-    if(now!==minute||service!==sim.service||lineId!==sim.lineId||passed!==departed){
+    const passed=!!stop&&hasDeparted(sim,stop),now=Math.floor(seconds/60)
+    if(now!==minute||service!==sim.service||lineId!==sim.lineId||destination!==sim.destination||passed!==departed){
       updateBoards(sim)
-      minute=now;service=sim.service;lineId=sim.lineId;departed=passed
+      minute=now;service=sim.service;lineId=sim.lineId;destination=sim.destination;departed=passed
     }
     for(const [i,visit] of visits.entries()){
       const {vehicle,east,approach,r}=visit

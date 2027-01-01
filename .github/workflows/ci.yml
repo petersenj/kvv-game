@@ -19,10 +19,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - &checkout
-        name: Quellen laden
+      - name: Quellen mit vollständiger Historie laden
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - &node
@@ -39,6 +39,9 @@ jobs:
 
       - name: JavaScript-Typen prüfen
         run: npm run typecheck
+
+      - name: Änderungen im Spiel mit der Git-Historie abgleichen
+        run: npm run changelog:check
 
       - name: Offline- und Webfassung bauen
         env: &web-build
@@ -80,7 +83,11 @@ jobs:
       matrix:
         shard: [1, 2]
     steps:
-      - *checkout
+      - &checkout
+        name: Quellen laden
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - *node
       - *install
       - run: node --test --test-concurrency=3 --test-shard=${{ matrix.shard }}/2 "tests/*.test.mjs"
