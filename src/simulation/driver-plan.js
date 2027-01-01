@@ -1,6 +1,6 @@
 import { label } from '../network/network.js'
 import { Track } from '../track/track.js'
-import { dwell, stopTarget, stopZone } from './boarding.js'
+import { dwell, pastPlatform, stopTarget, stopTolerance } from './boarding.js'
 import { countdown, preciseClock, punctuality } from './timetable.js'
 
 const passengerStopSeconds = 10
@@ -22,7 +22,7 @@ export function planStart(sim) {
     const arrival = Math.ceil(sim.time) + runningBudget(sim.track, sim.here, sim.here, sim.maxSpeed, sim.s)
     return {stop: sim.here, pos: sim.s, midway: false, arrival, time: arrival + passengerStopSeconds}
   }
-  const midway = sim.v > 0 || sim.s > stopTarget(sim.track, sim.here) + stopZone
+  const midway = sim.v > 0 || pastPlatform(sim.track, sim.here, sim.s)
   const wait = midway || sim.here.technical ? 0 : passengerStopSeconds
   return {stop: sim.here, pos: sim.s, midway, time: Math.ceil(sim.time) + wait}
 }
@@ -77,6 +77,9 @@ export function arrivalResult(sim, error) {
     ? row.actual - row.arrival
     : Math.round(sim.legTime - runningBudget(sim.track, sim.here, sim.next, sim.maxSpeed))
   const latePenalty = Math.max(0, delay - graceSeconds) * .8
-  const score = Math.max(0, Math.round(100 - Math.max(0, error - 1) * 6 - latePenalty - sim.penalty))
+  // Keep the first metre perfect and the original 36-point deduction at the edge.
+  const positionPenalty = error <= 1 ? 0
+    : 36 * (error - 1) / (stopTolerance(sim.track, sim.next, sim.s, sim.free) - 1)
+  const score = Math.max(0, Math.round(100 - positionPenalty - latePenalty - sim.penalty))
   return {name: label(sim.next), error, score, delay, planned: row?.arrival}
 }
