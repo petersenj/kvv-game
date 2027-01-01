@@ -48,7 +48,7 @@ Wähle in der freien Fahrt vor dem Halt mit **Q** oder **E** die **Wendeschleife
 Für Haus Bethlehem wähle die Schleife spätestens rund 50 m vor dem Halt Richtung Hochstetten. Der Entscheidungspunkt liegt im Spiel etwa 75 m vor der abzweigenden Weiche.
 Die separate Gleisfahrt ist in Haus Bethlehem und Hochstetten derzeit nicht verfügbar; dort funktioniert die Schleife in der Linienfahrt beziehungsweise freien Fahrt.
 
-Zusätzliche Schleifen gibt es in Blankenloch Nord, am Reitschulschlag, am Dornröschenweg, in Ettlingen Albgaubad, an der Haltestelle Haus Bethlehem, in Neureut Kirchfeld, Leopoldshafen Frankfurter Straße, am Waidweg, am Hirtenweg und am Jägerhaus. An der Battstraße zeigt das Spiel die im Kartenbestand als stillgelegt markierten Gleise nur in der Umgebung.
+Zusätzliche Schleifen gibt es in Blankenloch Nord, am Reitschulschlag, am Dornröschenweg, in Ettlingen Albgaubad, an der Haltestelle Haus Bethlehem, in Neureut Kirchfeld, Leopoldshafen Frankfurter Straße, am Waidweg, am Hirtenweg und am Jägerhaus. Bahnen aus dem Westen wenden ab Mühlburger Tor über das Gleisoval am Kaiserplatz, ohne an der Wende Europaplatz zu halten. An der Battstraße zeigt das Spiel die im Kartenbestand als stillgelegt markierten Gleise nur in der Umgebung.
 
 ## Fahren am Pult
 

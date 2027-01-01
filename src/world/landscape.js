@@ -14,6 +14,7 @@ import { detailRange } from './scenery-atlas.js'
 import { buildTunnelEntrances,hasTunnelEntrances,suppressTunnelEntrance } from '../stations/tunnel/station-tunnel-entrances.js'
 import { suppressTunnelFootprint } from './tunnels/line-tunnels-path.js'
 import { suppressRiverFootprint } from './bridges/river-bridges-heilbronn.js'
+import { buildKaiserplatz,kaiserplatzTile } from './kaiserplatz.js'
 
 const size=192
 
@@ -83,9 +84,11 @@ function buildTile(ix,iz,mat){
   const station=hasStationBuildings(ix,iz)?buildStationBuildings(ix,iz,mat):null
   const forbach=ix===-16&&iz===186?buildForbachShed(mat):null
   const church=ix===-18&&iz===186?buildForbachChurch(mat):null
+  const kaiserplatz=kaiserplatzTile(ix,iz)?buildKaiserplatz(mat):null
   if(station)root.add(station)
   if(forbach)root.add(forbach)
   if(church)root.add(church)
+  if(kaiserplatz)root.add(kaiserplatz)
   for(const block of [local,outside]){
     if(!block)continue
     block.position.y=11.295
@@ -93,7 +96,7 @@ function buildTile(ix,iz,mat){
   }
   root.userData.city=local?.userData.buildings||0
   root.userData.region=region.length
-  root.userData.blocks=[local,outside,station,forbach,church].filter(Boolean)
+  root.userData.blocks=[local,outside,station,forbach,church,kaiserplatz].filter(Boolean)
   const items=[]
   for(const block of root.userData.blocks)fadeBuildings(block,mat,items)
   root.userData.buildingItems=items

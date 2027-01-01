@@ -20,6 +20,7 @@ import { createLens } from '../rendering/lens.js'
 import { createWarmup } from '../rendering/shader-warmup.js'
 import { streamLandscape } from './landscape.js'
 import { streamStations } from './nearby-stations.js'
+import { streamStreetPortals } from './tunnels/street-portals.js'
 import { streamMarket } from '../stations/tunnel/market-scene.js'
 import { sectionsNear } from './vicinity.js'
 import { orbitView,platformView } from './camera-clearance.js'
@@ -31,6 +32,7 @@ import { coupledVehicle,vehicleType } from '../vehicles/vehicle-layout.js'
 import { createSprint } from '../vehicles/sprint/sprint.js'
 import { createMaterials } from '../rendering/materials.js'
 import { secondPlatform } from '../network/terminal-rails.js'
+import { counterpart } from '../track/counterpart.js'
 import { createCounterTraffic } from '../simulation/counter-traffic.js'
 import { timetableTime } from '../simulation/timetable.js'
 
@@ -102,6 +104,7 @@ export class World {
     this.warmup.reset();this.initial=true
     this.backgroundPlaza=null
     this.market=null
+    this.streetPortals=new Map()
     this.sections.clear();this.halls.clear();this.streets.clear();this.nearby.clear()
     dispose(this.scene,this.mat.shared)
     this.scene.clear()
@@ -185,14 +188,18 @@ export class World {
         const station=stop.technical?buildOperatingPoint(track,stop,mat):
           stop.id==='k89'?buildPlazaStop(track,stop,mat):
           hasRegionalPlatforms(stop)?buildRegionalPlatforms(track,stop,mat):buildStation(track.bayMain||track,stop,mat,track)
-        if(additional&&!hasRegionalPlatforms(stop)&&additional.pos>=track.begin&&additional.pos<=track.finish){
-          const other=buildStation(track,additional,mat)
+        if(additional&&!hasRegionalPlatforms(stop)&&additional.pos>=track.begin){
+          const place=counterpart(track,stop),other=buildStation(place.track,place.stop,mat)
+          const p=place.track.frame(place.stop.pos)
           other.userData.marker.visible=false
           station.attach(other)
           const update=station.userData.update
           station.userData.update=sim=>{
             update(sim)
-            other.userData.update({s:sim.s,time:sim.time,timetableTime:timetableTime(sim),service:sim.service,track,
+            // Beyond the drawn rails, only the distance across the street counts.
+            const f=sim.track.frame(sim.s)
+            const s=place.track===track?sim.s:place.stop.pos-Math.hypot(f.x-p.x,f.z-p.z)
+            other.userData.update({s,time:sim.time,timetableTime:timetableTime(sim),service:sim.service,track:place.track,
               dwell:0,doors:0,doorMode:'closed'})
           }
         }
@@ -211,6 +218,7 @@ export class World {
     // regional station and from lines passing the forecourt without a stop.
     streamStations(this,sim,f)
     streamMarket(this,sim,f)
+    streamStreetPortals(this,f)
     const distance=Math.hypot(f.x-85,f.z-995)
     if(!activePlaza&&distance<377&&(f.level??f.y)>=7){
       if(!this.backgroundPlaza){

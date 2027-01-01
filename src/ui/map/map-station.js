@@ -7,7 +7,7 @@ import {makeService} from '../../network/network.js'
 import {alignedSurvey,boardingEdge,faceDimensions} from '../../stations/regional/regional-platforms-data.js'
 import {stationProfiles} from '../../stations/tram/station-profile.js'
 import {tramDimensions} from '../../stations/tram/station-dimensions.js'
-import {secondPlatform} from '../../network/terminal-rails.js'
+import {counterpart} from '../../track/counterpart.js'
 import {fromPlan,localZ,plazaSurvey,toPlan} from '../../stations/hbf/plaza-survey.js'
 import {plazaSections,plazaOutline,plazaRaised,plazaHalfPlate,plazaRamp} from '../../stations/hbf/plaza-platforms.js'
 import {tunnelPlan,half} from '../../stations/tunnel/station-tunnel-plan.js'
@@ -215,8 +215,8 @@ export function stationDiagram(id,{service,selected,refs=[],onTrack}){
     if(id==='py'||id==='ka')market(plan)
   }else if(!stop.technical){
     surface(plan,track,stop)
-    const other=secondPlatform(stop)
-    if(other)surface(plan,track,other)
+    const other=counterpart(track,stop)
+    if(other)surface(plan,other.track,other.stop)
   }
   const along=d=>{
     const pos=point(trainTrack.frame(p+d))
