@@ -448,7 +448,7 @@ export function carriageMap() {
     g.fillStyle='#eeeae2';g.fillRect(0,0,w,h)
     g.textBaseline='middle'
     g.fillStyle='#152332';g.font='bold 34px Inter'
-    g.fillText('Karlsruhe    ·    Innenstadt',24,33)
+    g.fillText('Karlsruhe Innenstadt',24,33)
     const stops=['Mühlburger Tor','Europaplatz','Marktplatz','Kronenplatz','Durlacher Tor','Gottesauer Platz']
     g.fillStyle='#c42821';g.fillRect(88,78,843,9)
     g.textAlign='center'

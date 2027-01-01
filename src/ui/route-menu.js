@@ -11,7 +11,7 @@ import {visitMenu,visitFields,visitOptions} from './visit-menu.js'
 
 const quickStarts=[
   ['Bahnhofsvorplatz','2','k89',false,5],
-  ['Bretten · Einfahrt','S4','de:08215:1550:1:1',false,1],
+  ['Einfahrt Bretten','S4','de:08215:1550:1:1',false,1],
   ['Bretten Bf','S4','08215:1551',false,5],
   ['Mühlburger Tor','1','k7003',true,2],
   ['Gottesauer Platz','2','go',false,1],
@@ -40,7 +40,7 @@ export function openRouteMenu(api, show, {custom, browse, normal}) {
     <button id="lineSelect" aria-expanded="false" aria-controls="catalogue"></button>
     <button id="swap" title="Fahrtrichtung tauschen" aria-label="Fahrtrichtung tauschen">${icon('swap')}</button>
     </div>
-    <div class="quick"><small>Direkt starten</small><div>${quickStarts.map(([label,code],i)=>`<button data-quick="${i}"><strong style="${paintStyle(code)}">${code}</strong><span>${label}</span>${icon('arrow')}</button>`).join('')}</div></div>
+    <div class="quick"><small>Direkt starten</small><div>${quickStarts.map(([label,code],i)=>`<button data-quick="${i}"><strong style="${paintStyle(code)}">${code}</strong><span>${label}</span></button>`).join('')}</div></div>
     <div id="mapPane"></div>${lineCatalogue}
     <div class="pair">
       <div class="endpoint"><label for="from"><small>Start</small></label>${stationField('from','fromList','Start','Start wählen')}
@@ -49,7 +49,7 @@ export function openRouteMenu(api, show, {custom, browse, normal}) {
     </div>
     ${visitOptions}<div id="tripSummary" role="status"></div>
     <div class="planFoot"><div class="segments" id="modeSelect"><button data-free="0">Linienfahrt</button><button data-free="1">Freie Fahrt</button><button data-free="2" id="railMode" hidden>Gleisfahrt</button></div>
-    <button class="confirm" id="depart">Fahrt starten ${icon('arrow')}</button></div>`,true)
+    <button class="confirm" id="depart">Fahrt starten</button></div>`,true)
   let selectedFree=free,visit
   function chooseMode(f){
     selectedFree=!!f
@@ -61,7 +61,7 @@ export function openRouteMenu(api, show, {custom, browse, normal}) {
     if(map&&!visit?.active)sync(false)
   }
   chooseMode(free)
-  $('dismiss').insertAdjacentHTML('beforebegin',`<button id="visits">${icon('camera')}Station ansehen</button>`)
+  $('dismiss').insertAdjacentHTML('beforebegin',`<button id="visits">Station ansehen</button>`)
   visit=visitMenu(api,()=>map,sync,()=>selectedFree,chooseMode)
   $('visits').onclick=()=>{
     picker.close()
@@ -129,12 +129,14 @@ export function openRouteMenu(api, show, {custom, browse, normal}) {
     const service=valid&&selectedService()
     const length=valid&&service.end-service.stops[service.first].pos
     const selected=selection()
-    const prompt=(picking==='goal'?'Ziel':picking==='start'?'Start':'Zwischenhalt')+' auf der Karte wählen'
-    $('tripSummary').textContent=valid?(path.length-selected.skip.length)+' Haltestellen · '+meters(length)+' · '+prompt:
-      !vias.length?'Bitte zwei verschiedene Haltestellen wählen.':
-      !start||!goal||vias.some(row=>!row.id)?prompt:'Kein durchgehender Fahrweg. Bitte Reihenfolge oder Halte ändern.'
+    const prompt=(picking==='goal'?'Ziel':picking==='start'?'Start':'Zwischenhalt')+' auf der Karte wählen.'
+    const line=(text,tag='span')=>Object.assign(document.createElement(tag),{textContent:text})
+    $('tripSummary').replaceChildren(...valid?[
+      line(path.length-selected.skip.length+' Haltestellen','b'),line(meters(length),'b'),
+      line(prompt+(service.stops.at(-1).loop?' Am Ziel liegt eine Wendeschleife.':''))
+    ]:[line(!vias.length?'Bitte zwei verschiedene Haltestellen wählen.':
+      !start||!goal||vias.some(row=>!row.id)?prompt:'Kein durchgehender Fahrweg. Bitte Reihenfolge oder Halte ändern.')])
     for(const row of vias)row.el.classList.toggle('picking',picking===row)
-    if(service&&service.stops.at(-1).loop)$('tripSummary').textContent+=' · Wendeschleife am Ziel'
     $('from').parentElement.classList.toggle('picking',picking==='start')
     $('to').parentElement.classList.toggle('picking',picking==='goal')
     map?.update(selected)

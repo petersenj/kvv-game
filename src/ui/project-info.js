@@ -16,7 +16,7 @@ export const projectDetails = `
     <h2>Community</h2>
     <p>Welche Station erkennst du sofort wieder? Was fehlt noch? Diskutiere mit anderen Fahrgästen und Entwicklern.</p>
     <a href="https://verkehrsforum-karlsruhe.de/threads/virtuell-durch-karlsruhe-fahren.937/" target="_blank" rel="noopener">Verkehrsforum Karlsruhe</a>
-    <a href="https://www.reddit.com/r/karlsruhe/s/uoYzniKqDk" target="_blank" rel="noopener">Reddit · r/karlsruhe</a>
+    <a href="https://www.reddit.com/r/karlsruhe/s/uoYzniKqDk" target="_blank" rel="noopener">r/karlsruhe auf Reddit</a>
   </section>
   <section>
     <h2>Mitmachen</h2>

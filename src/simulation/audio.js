@@ -327,7 +327,7 @@ export class Sound {
       const local = synth?.getVoices().filter(v=>v.localService===true && /^de([-_]|$)/i.test(v.lang))||[]
       const voice = local.find(v=>/^de[-_]DE$/i.test(v.lang)) || local[0]
       if (!voice||!window.SpeechSynthesisUtterance) return fallback()
-      const stop = name.replaceAll(' · ',', ')
+      const stop = name.replace(/ \((.+)\)$/,', $1')
       let text
       if(terminal)text=stop+'. Endstation. Fahrgäste bitte aussteigen.'
       else text=(next?'Nächster Halt, ':'')+stop+'.'+(exit?' '+exit+'.':'')

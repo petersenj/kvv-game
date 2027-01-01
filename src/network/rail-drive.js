@@ -54,8 +54,8 @@ function assemble(base,runs,origin,reverse){
       const ref=number(o.ref)
       const place=o.stopId&&stations[o.stopId].name
       const name=ref?'Gleis '+ref:place||o.text
-      o.name=o.side+(name&&!name.startsWith('Weg ')?' · '+name:'')
-      if(b.options.filter(t=>t.side===o.side).length>1)o.name=(i+1)+' · '+o.name
+      o.name=o.side+(name&&!name.startsWith('Weg ')?', '+name:'')
+      if(b.options.filter(t=>t.side===o.side).length>1)o.name=(i+1)+'. '+o.name
     }
     b.target=b.options[b.index].name
   }

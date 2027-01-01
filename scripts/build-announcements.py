@@ -5,6 +5,7 @@ import base64
 import ctypes as c
 import json
 from pathlib import Path
+import re
 import subprocess
 
 import espeakng_loader as loader
@@ -31,7 +32,7 @@ def collect(data, length, events):
 lib.espeak_SetSynthCallback(collect)
 clips = {}
 for name in sorted(set(names + ['Nächster Halt', 'Ausstieg links', 'Endstation. Fahrgäste bitte aussteigen.'])):
-    text = name.replace(' · ', ', ').replace('Hbf', 'Hauptbahnhof').replace(' Bf', ' Bahnhof')
+    text = re.sub(r' \((.+)\)$', r', \1', name).replace('Hbf', 'Hauptbahnhof').replace(' Bf', ' Bahnhof')
     phrase = text.encode('utf8')
     samples.clear()
     if lib.espeak_Synth(phrase, len(phrase)+1, 0, 1, 0, 1, None, None) or not samples:

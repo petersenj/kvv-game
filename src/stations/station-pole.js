@@ -67,7 +67,7 @@ function heilbronnPillar(g,w,h,ref){
     g.fillText(ref==='1'||i===0?'S4':'S4'+i,73,y)
   }
   g.fillStyle='#d7dde0';g.fillRect(67,590,224,1.4)
-  g.textAlign='center';g.fillStyle='#fffcf4';g.font='600 20px Inter';g.fillText('Bus · Fernverkehr',180,628,214)
+  g.textAlign='center';g.fillStyle='#fffcf4';g.font='600 20px Inter';g.fillText('Bus, Fernverkehr',180,628,214)
 }
 
 // Double-sided enamel stop plate. The destination list changes with the
