@@ -174,6 +174,7 @@ export const surfaceStopPositions=[
   [31100886,572256,55724,-8362,0,0,'position'],
   // Europäische Schule to Jägerhaus. Unchanged OSM nodes of 1 January 2027.
   [1690153847,357473,-458413,-28064,0,0,'position'],
+  [14540070379,360920,-464118,9166,0,0,'position'],
   [1690128097,363515,-440430,19862,0,0,'position'],
   [1690847765,356645,-443848,-11469,0,0,'position'],
   [1690128068,385607,-413659,-23071,0,0,'position'],

@@ -46,9 +46,9 @@ const outlined=new Set(['k409','k411'])
 export function surveyedFace(stop,row,active){
   if(!stop.surface||!row)return row
   if(outlined.has(stop.id))row={...row,outlined:true}
-  // Osteroder Straße: a fence with solid panels on the side of the street, a
-  // retaining wall on the other, which OSM has as a wall and not as a fence.
-  // See build-waldstadt-line.mjs. Reported by the project owner, 2027-01-01.
+  // Osteroder Straße: the platform data is older than the OSM extract of 1 January
+  // 2027. That has fence_type=panel on the side of the street (ways 537235714
+  // and 537235715) and a wall on the other, see build-waldstadt-line.mjs.
   if(stop.id==='k411')row=row.rail?{...row,rail:0,panels:true}:{...row,fence:[]}
   const ref=row.ref||(active?stop.platformCode:stop.oppositeCode)
   const details=tramDimensions(stop,ref)

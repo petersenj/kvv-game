@@ -36,7 +36,7 @@ test('trams of line 4 stop in Waldstadt with every door open',()=>{
     for(const id of [...mapped,...rebuilt]){
       const stop=halt(track,id)
       // OSM still has the former platforms of the rebuilt stops.
-      assert.equal(!!stopBoardSources(track,stop),mapped.includes(id)&&!(track===north&&id==='k3012'),id)
+      assert.equal(!!stopBoardSources(track,stop),mapped.includes(id),id)
       assert.notEqual(stopBoardOffset(track,stop),null,id)
       assert.equal(releaseAt(track,stop,stopTarget(track,stop),centers,stop.platformSide??1),2**centers.length-1,id)
       // The rebuilt platforms are long enough for the doors of two units.
@@ -149,11 +149,8 @@ test('fences and trees stand clear of the rails and stay cheap to draw',()=>{
 
 test('trams set down at Europäische Schule, run round the loop and call again for boarding',()=>{
   const arrival=halt(north,'k3012'),departure=halt(south,'k3012')
-  const {active}=stationProfiles(north,arrival,false)
-  // In the aerial photo a tram stands with its front near the end of the platform.
   const nose=north.frame(stopTarget(north,arrival))
-  assert.ok(Math.hypot(nose.x-3609,nose.z+4641)<3)
-  assert.ok(Math.abs(stopBoardOffset(north,arrival)+stopBoardLead+platformSignalZ(active))<.01)
+  assert.ok(Math.hypot(nose.x-3609.2,nose.z+4641.18)<.5)
   assert.deepEqual([arrival,secondPlatform(arrival),departure,secondPlatform(departure)].map(exitOnly),[true,false,false,true])
   assert.ok(!exitOnly(halt(north,'k411')))
 
@@ -202,10 +199,10 @@ test('high hedges line the track, and Osteroder Straße has a wall and a panel f
   const [wall,fence]=[1,-1].map(dir=>platforms.find(p=>p.dir===dir))
   assert.ok(fence.panels&&!fence.rail&&fence.fences.length===2)
   assert.equal(wall.fences.length,0)
-  for(let s=180;s<262;s+=5){
+  for(let s=173;s<262;s+=5){
     const near=beside(s,1,2)
     assert.ok(near.length,'wall at '+s)
-    for(const p of near)assert.ok(p.at-south.frame(s).offset>wall.outer)
+    for(const p of near)assert.ok(p.at-south.frame(s).offset>wall.outer-.1)
   }
 })
 

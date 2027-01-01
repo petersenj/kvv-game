@@ -192,12 +192,11 @@ const kinds={fence:FENCE,wall:WALL,hedge:HEDGE,railing:RAILING}
 // "In front of the main entrance" of the shopping centre, a railing separates
 // the forecourt from the track. Length estimated.
 // Behind the platforms of Osteroder Straße. The station draws them already.
-const platformFences=[537235714,537235715,667949651]
+const platformFences=[537235714,537235715]
 const railings=[[3462.5,-3532.3,3453.9,-3519.4]]
-// The retaining wall behind the southern platform of Osteroder Straße. OSM has
-// the end of it, ways 667949651 and 667949650. The start is estimated. As
-// metres from Europäische Schule and from the middle of the track.
-const retaining=[[177,5.86],[265,5.86],[268,5.8]]
+// The wall behind the southern platform of Osteroder Straße touches the platform
+// in the game. Keep it as mapped.
+const platformWalls=['1599266754','667949651','667949650']
 // High, untrimmed hedges and shrubs, as [height,metres from Europäische Schule,
 // metres from the middle of the track (left is negative),...]. The first is OSM
 // way 667949648, the others were read from the aerial photo. Heights are estimates.
@@ -297,7 +296,7 @@ for(const {id,kind,height,points} of ways){
     }
   }
   let length=0
-  for(const part of near)if(part.length>1)length+=put(kind,height,part)
+  for(const part of near)if(part.length>1)length+=put(kind,height,part,platformWalls.includes(id))
   if(length)used.set(id,[kind,Math.round(length)])
 }
 for(const row of railings)put(RAILING,1.1,Array.from({length:row.length/2},(_,i)=>[row[2*i],row[2*i+1]]))
@@ -312,7 +311,6 @@ const along=row=>{
   }
   return points
 }
-put(WALL,heights[WALL],along(retaining),true)
 for(const [height,...row] of thickets)
   put(THICKET,height,along(Array.from({length:row.length/2},(_,i)=>[row[2*i],row[2*i+1]])),true)
 writeFileSync(output,'{\n  "masts":'+JSON.stringify(masts)+',\n  "central":'+central.length+',\n  "arms":'+JSON.stringify(arms)+

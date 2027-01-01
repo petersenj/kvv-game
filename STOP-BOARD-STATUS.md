@@ -509,11 +509,8 @@ The two split-height Harmonie platforms are outside this review.
 No Sh 7 board is mapped on this section. From Europäische Schule to Jägerhaus
 trams stop at the unchanged OSM `stop_position` nodes of 1 January 2027.
 
-The exception is the arrival platform at Europäische Schule (track 2, set-down
-only). Node 1690153864 lies 42 m behind the front end of the platform, so the last
-door of a stopping tram would be beyond the other end. The aerial photo shows a
-tram with its front about 24 m ahead of this node's place in the route, close to the
-front end. The game uses an estimate there. The node should be moved in OSM.
+The arrival platform at Europäische Schule (track 2, set-down only) uses node
+14540070379 near its front end. It replaced node 1690153864 in OSM the same day.
 After this stop the tram runs round the loop and calls at track 1 for boarding.
 
 Waldstadt Zentrum, Glogauer Straße, Im Eichbäumle and Fächerbad were rebuilt in
