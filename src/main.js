@@ -43,7 +43,10 @@ function start(service=initialRoute(),free=sim?.free??false,mode=0,sprint=sim?.s
   pendingWalk=false
   web?.ready(sim,rate)
   for(const key of ['rain','night','assist'])if(before)sim[key]=before[key]
-  if(returnTrip&&before)sim.timetableOffset=before.timetableTime
+  if(returnTrip&&before){
+    sim.timetableOffset=before.timetableTime
+    if(sim.night)sim.dayOffset=(before.dayOffset??0)+before.time
+  }
   world.reset(sim);setupRoute(sim);automaticView=mode===0||mode===5
   world.setMode(mode===6?0:mode)
   if(mode===6)enterWalk()

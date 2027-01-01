@@ -61,7 +61,9 @@ export class Simulation {
     value=!!value
     if(value===this._night)return
     this._night=value
-    this.timetableOffset=value?nextNightTime(this.time)-this.time:0
+    if(value)this.dayOffset=this.timetableOffset
+    const day=this.dayOffset??0
+    this.timetableOffset=value?nextNightTime(this.time+day)-this.time:day
   }
   get timetableTime(){return this.time+this.timetableOffset}
   get platformSide(){return platformSide(this.track,this.inZone?this.next:this.here)}

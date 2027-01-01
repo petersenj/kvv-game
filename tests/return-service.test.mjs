@@ -9,6 +9,12 @@ test('Heide has an active return timetable while circling the loop',()=>{
   const inbound=makeService(['k7009','k13'],'1')
   const sim=new Simulation(makeService(['k13','k7009'],'1',0,true),false,inbound.stops.at(-1).loop)
   assert.ok(sim.boardingLoop)
+  sim.timetableOffset=600
+  const clock=eventStatus(sim).clock
+  sim.night=true
+  sim.night=false
+  assert.equal(sim.timetableTime,600)
+  assert.equal(eventStatus(sim).clock,clock)
   const origin=sim.scheduledEvent
   assert.ok(origin.arrival>0&&origin.departure>origin.arrival)
   assert.equal(eventStatus(sim).departing,false)
