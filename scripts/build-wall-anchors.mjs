@@ -36,7 +36,8 @@ function addWalls(ix,iz){
     const [a,b,c]=w,u=b.map((v,k)=>v-a[k]),v=c.map((v,k)=>v-a[k])
     const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],size=Math.hypot(...n)
     if(size<.5||Math.abs(n[1])>.05*size)continue
-    const xs=w.map(q=>q[0]),zs=w.map(q=>q[2])
+    const xs=w.map(q=>q[0]),zs=w.map(q=>q[2]),ys=w.map(q=>q[1])
+    w.low=Math.min(...ys);w.high=Math.max(...ys)
     for(let x=cell(Math.min(...xs));x<=cell(Math.max(...xs));x++)for(let z=cell(Math.min(...zs));z<=cell(Math.max(...zs));z++){
       const key=x+','+z
       if(!cells.has(key))cells.set(key,new Set())
@@ -48,15 +49,24 @@ for(let ix=-4;ix<=-1;ix++)for(let iz=-5;iz<=4;iz++)addWalls(ix,iz)
 for(let ix=2;ix<=8;ix++)for(let iz=-5;iz<=5;iz++)addWalls(ix,iz)
 for(let ix=25;ix<=30;ix++)for(let iz=1;iz<=3;iz++)addWalls(ix,iz)
 
-// Distance to the first wall at height h above the street.
-function wallAt(x,z,dx,dz,h){
+// The walls along a line. The next question is often about the same line, at
+// another height.
+let line=[]
+function wallsAlong(x,z,dx,dz){
+  if(line[0]===x&&line[1]===z&&line[2]===dx&&line[3]===dz)return line[4]
   const near=new Set()
   for(let d=0;d<=reach+8;d+=8){
     for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)
       for(const w of cells.get((cell(x+dx*d)+i)+','+(cell(z+dz*d)+j))||[])near.add(w)
   }
+  line=[x,z,dx,dz,near]
+  return near
+}
+// Distance to the first wall at height h above the street.
+function wallAt(x,z,dx,dz,h){
   let best=Infinity,square=0
-  for(const w of near){
+  for(const w of wallsAlong(x,z,dx,dz)){
+    if(w.low>h||w.high<=h)continue
     const cut=[]
     for(let k=0;k<3;k++){
       const a=w[k],b=w[(k+1)%3]
@@ -83,17 +93,25 @@ function facade(x,z,dx,dz,up=0){
 }
 // The eastern streets are wider. A mast may not stand on a carriageway, cycle
 // lane or platform there.
-const paths=new Map()
-function onStreet(x,z){
-  for(let i=Math.floor(x/192)-1;i<=Math.floor(x/192)+1;i++)for(let j=Math.floor(z/192)-1;j<=Math.floor(z/192)+1;j++){
-    const key=i+','+j
-    if(!paths.has(key))paths.set(key,deckStreets(i,j))
-    for(const s of paths.get(key)){
-      const t=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
-      if(Math.hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)<s.reach+.25)return true
+// The streets around a place, out to the widest road with rails in its lane.
+const streets=new Map(),block=8,beside=9.5
+function streetsNear(x,z){
+  const i=Math.floor(x/block),j=Math.floor(z/block),key=i+','+j
+  if(!streets.has(key)){
+    const u=(i+.5)*block,v=(j+.5)*block,list=[],a=Math.floor(x/192),b=Math.floor(z/192)
+    for(let ix=a-1;ix<=a+1;ix++)for(let iz=b-1;iz<=b+1;iz++)for(const s of deckStreets(ix,iz)){
+      const t=Math.max(0,Math.min(s.length,(u-s.x)*s.dx+(v-s.z)*s.dz))
+      if(Math.hypot(u-s.x-t*s.dx,v-s.z-t*s.dz)<Math.max(beside,s.reach+1,s.street.width/2+1)+block*.71)list.push(s)
     }
+    streets.set(key,list)
   }
-  return false
+  return streets.get(key)
+}
+function onStreet(x,z){
+  return streetsNear(x,z).some(s=>{
+    const t=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
+    return Math.hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)<s.reach+.25
+  })
 }
 const platforms=service.stops.filter(s=>['k3','k80','k85','k83','k84','k98'].includes(s.id)).flatMap(s=>
   Object.values(stationProfiles(track,s,false)).filter(p=>p?.outer!==undefined).map(p=>{
@@ -127,13 +145,12 @@ function mast(x,z,dx,dz,open,up=0){
 // A road with rails in its outer lane is drawn wider than mapped.
 function roadEdge(x,z){
   let best=Infinity
-  for(let i=Math.floor(x/192)-1;i<=Math.floor(x/192)+1;i++)for(let j=Math.floor(z/192)-1;j<=Math.floor(z/192)+1;j++)
-    for(const s of deckStreets(i,j)){
-      if(s.raised||s.street.kind>34)continue
-      const t=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
-      const u=s.x+t*s.dx,v=s.z+t*s.dz,half=s.street.width/2,d=Math.hypot(x-u,z-v)-half
-      if(d<best+7)best=Math.min(best,d-(railWidening(u,v,s.dx,s.dz,half)||0))
-    }
+  for(const s of streetsNear(x,z)){
+    if(s.raised||s.street.kind>34)continue
+    const t=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
+    const u=s.x+t*s.dx,v=s.z+t*s.dz,half=s.street.width/2,d=Math.hypot(x-u,z-v)-half
+    if(d<best+7)best=Math.min(best,d-(railWidening(u,v,s.dx,s.dz,half)||0))
+  }
   return best
 }
 function pavement(x,z,dx,dz,up){
