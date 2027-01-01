@@ -1,3 +1,4 @@
+import waldstadt from '../../data/waldstadt-line.json' with {type:'json'}
 import survey from '../../data/catenary-data.json' with {type:'json'}
 import walls from '../../data/wall-anchors.json' with {type:'json'}
 
@@ -47,6 +48,20 @@ export function catenaryInventory(){
     add(tiles,gridKey(tile((a.x+b.x)*.5),tile((a.z+b.z)*.5)),link)
     for(const {x,z}of drops)add(bins,gridKey(cell(x),cell(z)),{x,z,dx,dz})
   }
+  // Line 4 in Waldstadt, see scripts/build-waldstadt-line.mjs.
+  const waldstadtPosts=waldstadt.masts.map(([x,z],i)=>({
+    id:posts.length+i,x:x*.01,z:z*.01,height:7.4,base:0,source:-1,form:3,flags:0,central:i<waldstadt.central,links:[]
+  }))
+  posts.push(...waldstadtPosts)
+  for(const [mast,x,z] of waldstadt.arms){
+    const a=waldstadtPosts[mast],b={x:x*.01,z:z*.01},length=Math.hypot(b.x-a.x,b.z-a.z)
+    const link={mode:0,a,b,dx:(b.x-a.x)/length,dz:(b.z-a.z)/length,length,drops:[{d:length,...b,high:false}]}
+    a.links.push(link);spans.push(link)
+    add(tiles,gridKey(tile((a.x+b.x)*.5),tile((a.z+b.z)*.5)),link)
+    add(bins,gridKey(cell(b.x),cell(b.z)),{...b,dx:link.dx,dz:link.dz})
+  }
+  for(const [x,z,yaw] of waldstadt.cover)
+    add(bins,gridKey(cell(x*.01),cell(z*.01)),{x:x*.01,z:z*.01,dx:Math.cos(yaw*1e-4),dz:Math.sin(yaw*1e-4)})
   // Between Ebertstraße and Kaiserplatz the wires hang from the houses, see
   // scripts/build-wall-anchors.mjs. The few masts stand on open squares.
   // Unlike the surveyed spans, these can cross the track at an angle. Bin

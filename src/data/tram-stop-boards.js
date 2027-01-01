@@ -172,6 +172,14 @@ export const surfaceStopPositions=[
   [1447726312,555426,50541,13896,0,0,'position'],
   [1447726306,548936,50900,-15976,0,0,'position'],
   [31100886,572256,55724,-8362,0,0,'position'],
+  // Europäische Schule to Jägerhaus. Unchanged OSM nodes of 1 January 2027.
+  [1690153847,357473,-458413,-28064,0,0,'position'],
+  [1690128097,363515,-440430,19862,0,0,'position'],
+  [1690847765,356645,-443848,-11469,0,0,'position'],
+  [1690128068,385607,-413659,-23071,0,0,'position'],
+  [1690847745,384198,-411964,8568,0,0,'position'],
+  [1690128093,357569,-369617,-25479,0,0,'position'],
+  [1690441749,362076,-375683,5887,0,0,'position'],
   // Yorckstraße platforms 1 and 2: low-floor at the start of the ramp to the
   // raised section as mapped. The high-floor nodes are mapped 2.3 and 4.8 m past
   // the platform; by local observation that stop is at the platform edge.

@@ -2,7 +2,7 @@
 // Positions, bearings, clearances and densities come from build-roads.py.
 import { entenfangFoliage } from '../terrain/entenfang-woods.js'
 import nordstadt from '../../data/nordstadt-trees.json' with {type:'json'}
-import { alleeTrees,alleeTreeNear } from './register-trees.js'
+import { alleeTrees,alleeTreeNear } from './waldstadt-trees.js'
 import innerCity from '../../data/inner-city-trees.json' with {type:'json'}
 import { onRueppurrer,addRueppurrer } from './rueppurrer-strasse.js'
 import { onBoulevard } from './boulevard.js'

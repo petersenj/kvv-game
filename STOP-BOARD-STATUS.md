@@ -504,6 +504,23 @@ positions are estimates.
 
 The two split-height Harmonie platforms are outside this review.
 
+## Europäische Schule to Fächerbad
+
+No Sh 7 board is mapped on this section. From Europäische Schule to Jägerhaus
+trams stop at the unchanged OSM `stop_position` nodes of 1 January 2027.
+
+The exception is the arrival platform at Europäische Schule (track 2, set-down
+only). Node 1690153864 lies 42 m behind the front end of the platform, so the last
+door of a stopping tram would be beyond the other end. The aerial photo shows a
+tram with its front about 24 m ahead of this node's place in the route, close to the
+front end. The game uses an estimate there. The node should be moved in OSM.
+After this stop the tram runs round the loop and calls at track 1 for boarding.
+
+Waldstadt Zentrum, Glogauer Straße, Im Eichbäumle and Fächerbad were rebuilt in
+2026. OSM still has the former platforms and their stop positions, so the game
+does not use them. The stop positions are estimates at the far end of the new
+platforms. At Waldstadt Zentrum that is the end of the raised part. The bus bay beyond it has no signs.
+
 ## Weinweg to Durlach Turmberg
 
 All positions are unchanged OSM nodes of 30 December 2026. Boards for one and

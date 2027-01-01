@@ -59,6 +59,25 @@ curl -fLsS 'https://geoportal.karlsruhe.de/ags04/rest/services/Hosted/Baumkatast
 node scripts/build-nordstadt-trees.mjs raw-data/nordstadt.json
 ```
 
+### Linie 4 in der Waldstadt
+
+`build-roads.py` lässt Zäune und Mauern bis 7,1 m neben einem Gleis weg. `build-waldstadt-line.mjs` ergänzt sie zwischen Europäischer Schule und Fächerbad aus OSM, darunter die 30 cm hohen Lärmschutzwände in der Kurve vor der Glogauer Straße. Masten fehlen in OSM. Sie sind auf etwa einen halben Meter genau aus dem Luftbild DOP20 abgelesen (LGL Baden-Württemberg, dl-de/by-2-0). Wo Bäume einen Mast verdecken, ist er geschätzt. Die Fahrlinie schneidet die enge Wendeschleife um bis zu 1,5 m. Dort hält der Import 2,6 m Abstand zur Fahrlinie und rückt Zäune nach innen.
+
+Hohe Hecken stehen als Abstände zur Gleismitte in `build-waldstadt-line.mjs`. Die Hecke vor der Osteroder Straße folgt OSM (Gebüsch 667949648), die Hecken zwischen Glogauer Straße und Fächerbad dem Luftbild. Ihre Höhen sind geschätzt. An der Osteroder Straße steht hinter dem südlichen Bahnsteig eine Stützmauer. In OSM fehlt ihr größter Teil (bisher nur 667949650 und 667949651). Der Zaun am nördlichen Bahnsteig hat nach Angabe des Projektinhabers geschlossene Felder, in OSM ist er als Geländer erfasst.
+
+OSM und Luftbild zeigen an den Haltestellen Fächerbad bis Waldstadt Zentrum noch die alten, kurzen Bahnsteige. Die neuen sind seit dem 23.11.2026 in Betrieb. Ihre Länge, Breite und Höhe und die Art der Übergänge stammen aus dem [Planfeststellungsbeschluss vom 28.2.2022](https://rp.baden-wuerttemberg.de/fileadmin/RP-Internet/Karlsruhe/Abteilung_1/Referat_17/_DocumentLibraries/Planfeststellungsbeschluesse/Haltestellen_Waldstadt/Planfeststellungsbeschluss_2022-02-28.pdf). Die Lagepläne dazu lagen nicht vor. Die genaue Lage der Bahnsteige, Übergänge, Gehweganschlüsse und des Geländers am Einkaufszentrum ist deshalb geschätzt. Die Masten rückt der Import dort an die Hinterkante. Prüfe diesen Abschnitt, sobald OSM den neuen Stand enthält.
+
+Die Übergänge und der Rasen im Gleis zwischen Theodor-Heuss-Allee und Glogauer Straße stehen in `src/network/waldstadt-line.js`. Der Rasen stammt aus dem Luftbild, in OSM fehlt er.
+
+Der OSM-Auszug vom 1.1.2027 kommt aus der Overpass-API. Danach folgen die Bäume aus dem Baumkataster vom selben Tag, mit denselben Regeln wie an der Durlacher Allee, aber nur bis 80 m vom Gleis. Das Kataster enthält nur städtische Bäume. Etwa 100 weitere direkt am Gleis, vor allem auf beiden Seiten zwischen Glogauer Straße und Fächerbad, sind als Reihen nach dem Luftbild gesetzt. Ihre einzelnen Standorte sind geschätzt.
+
+```sh
+curl -fLsS https://overpass-api.de/api/interpreter --data-urlencode 'data=[out:xml][timeout:60];way["barrier"](49.0215,8.4385,49.0465,8.4535);(._;>;);out meta;' -o raw-data/waldstadt.osm
+curl -fLsS 'https://geoportal.karlsruhe.de/ags04/rest/services/Hosted/Baumkataster/FeatureServer/2/query?where=1%3D1&geometry=459050%2C5430200%2C460000%2C5432850&geometryType=esriGeometryEnvelope&inSR=25832&spatialRel=esriSpatialRelIntersects&outFields=genutzt%2Cbaumart_allgemein%2Cartdeut&outSR=25832&returnGeometry=true&f=json' -o raw-data/waldstadt-trees.json
+node scripts/build-waldstadt-line.mjs raw-data/waldstadt.osm
+node scripts/build-waldstadt-trees.mjs raw-data/waldstadt-trees.json
+```
+
 ### Baumstandorte in der Innenstadt
 
 Die Straßenbäume an der Kaiserstraße, am Karlstor, in der Mathystraße, zwischen Durlacher Tor und Poststraße, in der Kriegsstraße und weiter bis zur Tullastraße, in der Philipp-Reis-Straße und auf den angrenzenden Plätzen stammen aus demselben Baumkataster, abgerufen am 26.12.2026. Der Import übernimmt nur Standorte mit Baum in den Bereichen, die von der Bahn aus zu sehen sind, und lässt bereits vorhandene Bäume aus. Bäume am Rand einer zu breit gezeichneten Fahrbahn rückt er um höchstens 1,8 m an den Bordstein. Im Osten verschiebt er außerdem ältere Bäume, die 1,5 bis 6 m neben ihrem Standort im Kataster stehen (`moved`), und stellt Bäume an Haltestellen hinter den Bahnsteig. In `src/data/inner-city-trees.json` stehen die Bäume der Kaiserstraße zwischen Europaplatz und Kaiserplatz und die der Rüppurrer Straße in Metern (dort kennzeichnet die dritte Zahl Platanen), alle anderen wie bei der Nordstadt in Dezimetern relativ zur Kachel. Die dritte Zahl ist 1 für Nadelbäume, dazu kommen 2 für einen genauer modellierten Stamm am Gleis und 4 für eine Baumscheibe im Belag. 8 steht für die jungen Bäume im Grünstreifen der Kriegsstraße, die dort alle älteren Baumdaten ersetzen. Die Größen sind geschätzt.

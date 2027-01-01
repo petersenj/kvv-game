@@ -118,7 +118,7 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
     minZ=Math.min(-7.5,minZ)
     maxZ=Math.max(40.5,maxZ)
   }
-  if(outlinedRamps.has(stop.id)&&row){
+  if((outlinedRamps.has(stop.id)||row?.outlined)&&row){
     minZ=Math.min(centre-length*.5,extra?extra.along-extra.length*.5:Infinity)+outlinedRamp
     maxZ=Math.max(centre+length*.5,extra?extra.along+extra.length*.5:-Infinity)-outlinedRamp
   }
@@ -393,7 +393,7 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   const shield=stop.id==='mu'&&!!extra||['k7','k11','go','k503','k504'].includes(stop.id)
   return {dir,at,active,width,edge,outer,minZ,maxZ,height,frontRamp,backRamp,fit,clear,
     roofs,access,base,ref,flags,biome,regional,extra,centre,hall,columns,island,splitPath,
-    farRef:stop.oppositeCode||row?.farRef,
+    farRef:stop.oppositeCode||row?.farRef,panels:!!row?.panels,
     modern,plain,low,shield,fences,rail:!!row?.rail,surveyed:!!row,
     railway,point,signOnly,sidewalk,squareAt:square?squareAt:null,poleX,siding,kerb,bridgeDeck,bridgeStop:stop.id==='k606',
     busBay:stop.id==='k7009'&&extra?{letter:ref==='1'?'A':'B',z:extra.along,route:track.route,stop}:null,
@@ -508,6 +508,13 @@ export function stationProfiles(track,stop,regional) {
   const platforms=single&&!bothSides&&!siding&&!left.kerb&&!right.kerb&&!sharedBypass?[active]:[left,right]
   if(stop.id==='k84')tivoliLayout(track,stop,active,platforms,(x,z)=>locate(track,stop,x,z))
   else active.branch=junctionFan(track,stop)
+  // The bus bay at Waldstadt Zentrum is low, wide and free of fittings. Trams
+  // stop at the end of the raised platform, so the signs and signal stand there.
+  if(stop.id==='k408')for(const p of platforms)if(p.extra){
+    const towards=Math.sign(p.extra.along-p.centre),end=p.centre+towards*33
+    p.stopEnd=end-towards*2.7
+    if(p.active)p.signalZ=end-towards*1.18
+  }
   if(stop.id==='k605'&&stop.loop){
     // Position 3 on the outside of loop 161074838. At the two pedestrian
     // crossings the walking surface slopes down to the surrounding paths.

@@ -95,7 +95,7 @@ function deck(b,glass,profile) {
   }
   // Surveyed roadside fences end at paths, stops and entrances. Only infill
   // the characteristic grey splash guards on the busier divided avenues.
-  const panels=profile.shield&&!profile.rail
+  const panels=(profile.shield||profile.panels)&&!profile.rail
   const spans=profile.railway?[]:profile.fences.length?profile.fences:
     profile.shield||!profile.surveyed&&!profile.low&&!profile.modern?[[minZ,maxZ]]:[]
   const x=at(outer-.075)

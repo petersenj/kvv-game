@@ -4,6 +4,7 @@ import { inflateBytes } from '../../shared/packed-data.js'
 import packed from '../../data/traffic-data.json' with {type:'json'}
 import { random } from '../../rendering/geometry.js'
 import { vehicles } from './traffic-vehicles.js'
+import { waldstadtBus } from './street-tracks.js'
 import { roadPoint } from './traffic-roads.js'
 import { counterFits,vehicleLength } from '../../vehicles/vehicle-layout.js'
 import { counterOffset,counterRange,counterSpeed,maxCounterLength } from '../../simulation/counter-traffic.js'
@@ -534,7 +535,7 @@ export class TrafficFlow {
     this.streams=new Map()
     this.busy=new Uint16Array(65536)
     this.cars=[]
-    this.buses=waitingBuses.map(parkedBus)
+    this.buses=[...waitingBuses,waldstadtBus].map(parkedBus)
     this.posts=[]
     this.time=null
     this.center=null

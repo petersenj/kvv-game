@@ -205,6 +205,10 @@ export class Simulation {
       this.s=back.stops[0].pos-near.loop.length+(roll?overrun:-turnOffset)
       if(near.loop.length&&this.doorMode==='open')this.toggleDoors()
     }
+    // Free driving continues without a new Simulation, so make the second
+    // call at the boarding platform here as well. A train that rolls through the
+    // terminus does not call at either platform.
+    this.boardingLoop=!roll&&!!(loop&&near.loop.length)
     this.legTime=0;this.penalty=0
     this.setRoute(back,-Infinity)
     this.emit('hint',(loop?'Wendeschleife':'Richtungswechsel')+' · '+this.service.destination)

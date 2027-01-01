@@ -13,6 +13,7 @@ import { StationBatch,stationFrame,platformRecess } from './station-geometry.js'
 import { stationBoard,stationClock,trackNumber,departureBoard,poster,lineMap,kiosk,makeSigns } from '../rendering/signage.js'
 import { hasDeparted,timetableTime } from '../simulation/timetable.js'
 import { estimatedBoardOffset,platformSignalZ,stopBoardLead,stopBoardOffset,stopBoardSources } from '../simulation/boarding.js'
+import { exitOnly } from '../network/terminal-rails.js'
 import { tramGroundBoard,tramMainSignal } from '../data/tram-stop-boards.js'
 
 const steel=0x9ca8af, graphite=0x273342
@@ -200,6 +201,7 @@ export function buildStation(track,stop,mat,trainTrack=track) {
   const layout={project:frame.project,...entrance(track.route),doorOffsets,single}
   if(offset!==null)layout.doorPositions=plannedDoorPositions(track,stop,doorOffsets)
   if(tunnel)layout.bounds=tunnel.bounds
+  layout.exitOnly=exitOnly(stop)
   if(surface){
     layout.at=(x,dir)=>side*profiles.at(x,side*dir)
     layout.bounds=dir=>dir===1?active:profiles.left

@@ -342,7 +342,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     distant+=model.distant.length
   }
   let radius=Math.max(57,doorCenters.at(-1)||0)
-  for(const dir of layout.single?[1]:[-1,1]){
+  for(const dir of layout.exitOnly?[]:layout.single?[1]:[-1,1]){
     const at=x=>layout.at?layout.at(x,dir):dir===1?x:-3.75-x
     const forward=dir===1?0:Math.PI
     const bounds=layout.bounds?.(dir)
@@ -379,7 +379,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
       }
     }
   }
-  for(const {x,z,dir} of benchSpots) {
+  for(const {x,z,dir} of layout.exitOnly?[]:benchSpots) {
     if(dir===1 && z>-14 && z<4)continue
     if(rand()>.51 && !(stop.surface && Math.abs(z)<10))continue
     const offset=street&&!stop.surface?.23:.55
@@ -406,7 +406,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     const face=layout.bounds?.(1)??layout
     if(distance-.62<face.minZ||distance+.62>face.maxZ)continue
     if(stop.id==='k84'&&!face.clear(distance,.8))continue
-    const exiting=n===0||n===(doors===4?2:3)
+    const exiting=layout.exitOnly||n===0||n===(doors===4?2:3)
     const x=exiting?-.35:2.79+rand()*.53
     const z=distance+(exiting?0:1.04)
     add(exiting?x:approachX(layout.at?.(x,1)??x,z),z,exiting?Math.PI:-.46,(i*5+7+stop.index)%12,'walking',{distance,center,exiting,delay:rand()*.38,index:i})

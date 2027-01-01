@@ -1,3 +1,4 @@
+import {waldstadtSurface} from './waldstadt-line.js'
 import {streetNear,streetSurface} from './street-rails.js'
 
 // Karlstraße and Kaiserstraße between Ebertstraße and Kaiserplatz are paved
@@ -85,6 +86,7 @@ const sections=[
   [2300,2385,-132,-89,4096],[2300,2385,-176,-142,4096],[2300,2385,-237.5,-189,4096]
 ]
 export function surfaceAt(x,z,flags){
+  flags=waldstadtSurface(x,z,flags)
   const street=(!flags||flags&1)&&streetSurface(x,z)
   if(street)return flags&~(4096|8192)|street
   if(flags&&!(flags&1)||flags&8192||x<895||x>2385||z<-238||z>22)return flags

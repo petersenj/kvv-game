@@ -62,8 +62,10 @@ export function catenaryRoute(track){
     if(valid.has(post.id))return valid.get(post.id)
     const {x,z}=post
     const {dist,at}=nearest(x,z)
-    let ok=dist>=2.09
-    if(ok&&dist<7){
+    // A mast between the two tracks has less room, and no platform beside it.
+    let ok=dist>=(post.central?1.55:2.09)
+    if(ok&&post.central)ok=(track.level?.(at)??track.height(at))>=11.38
+    else if(ok&&dist<7){
       if((track.level?.(at)??track.height(at))<11.38)ok=false
       if(stops.some(s=>Math.abs(at-stopTarget(track,s)-2.21)<1.07&&dist<3.12))ok=false
       if(furniture.some(([u,,v])=>(x-u)**2+(z-v)**2<1.275))ok=false

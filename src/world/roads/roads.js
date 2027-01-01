@@ -20,6 +20,7 @@ import { medianObjects,rueppurrerStreet } from './roads-objects.js'
 import { addKaiserstrasse } from './kaiserstrasse.js'
 import { junctionGround,insideJunction,fitStreetRails,streetRailCross,findCrossings,stoneStreet,endAtFrontage,widenForRails } from './street-rail-road.js'
 import { outsideRoads } from './road-mouths.js'
+import { waldstadtTrackside } from './waldstadt-trackside.js'
 import { streetAsphalt as asphalt,oldPavers,oldKerb,oldGravel } from './road-colors.js'
 import { nearStones,squareSurface } from '../../network/street-rails.js'
 import { sett } from '../../rendering/cobbles.js'
@@ -453,6 +454,7 @@ export function buildRoadTile(ix,iz,mat) {
     else roadsideObject(ctx,kind,read.point(),read)
   }
   for(const mark of ctx.crossings?.values()||[])streetCrossing(ctx,mark)
+  waldstadtTrackside(ctx,frames)
   junctionGround(ctx,asphalt,S.asphalt)
   medianObjects(ctx)
   parkTrees(ctx)

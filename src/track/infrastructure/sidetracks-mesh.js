@@ -8,6 +8,7 @@ import { SETT,STREET } from '../../network/street-rails.js'
 import { streetAsphalt } from '../../world/roads/road-colors.js'
 import { sett } from '../../rendering/cobbles.js'
 import { evenRail,surfaceAt,surfaceCuts } from '../../network/city-street-rails.js'
+import { waldstadtCuts } from '../../network/waldstadt-line.js'
 
 // Flags shared with scripts/build-sidetracks.py.
 const TRAM=1,SERVICE=4,WIRE=8,EMBEDDED=16,BRIDGE=32,BUFFER_A=64,BUFFER_B=128
@@ -321,7 +322,7 @@ export function railMesh(g,ranges,mask,ix,iz,detail,material,parent){
         metres+=v.s-u.s
         // The second rail shares the embedded forecourt at Turmberg.
         const turmberg=parallel?u.x>5777.5:Math.abs(u.x-5822)<73&&Math.hypot(u.x-5822,u.z-405)<70
-        const cuts=surfaceCuts(u,v,f)
+        const cuts=waldstadtCuts(u,v,f)||surfaceCuts(u,v,f)
         for(let i=1;i<cuts.length;i++){
           const c=cuts[i-1]?lerp(u,v,cuts[i-1]):u,d=cuts[i]<1?lerp(u,v,cuts[i]):v
           const surface=surfaceAt((c.x+d.x)/2,(c.z+d.z)/2,f)
