@@ -9,6 +9,7 @@ import {surfaceAt,surfaceCuts} from '../src/network/city-street-rails.js'
 import {stopBoardSources,stopTarget,releaseAt} from '../src/simulation/boarding.js'
 import {doorCentersFor,coupledVehicle} from '../src/vehicles/vehicle-layout.js'
 import walls from '../src/data/wall-anchors.json' with {type:'json'}
+import wolfartsweier from '../src/data/wolfartsweier-line.json' with {type:'json'}
 
 const tracks=new Map()
 function service(id,reverse=false){
@@ -86,7 +87,7 @@ test('the line on to Tullastraße and the one in Philipp-Reis-Straße have two t
 
 test('the wires between Ebertstraße and Kaiserplatz hang from the houses',()=>{
   const {spans}=catenaryInventory(),own=spans.filter(s=>s.mode===4)
-  assert.equal(own.length,walls.spans.length)
+  assert.equal(own.length,walls.spans.length+wolfartsweier.wires.length)
   const posts=own.filter(s=>s.a.form===5||s.b.form===5).flatMap(s=>[s.a,s.b])
   assert.ok(posts.filter(p=>p.form===5).length>=posts.length*.9)
   for(const {a,b,length,drops} of own){

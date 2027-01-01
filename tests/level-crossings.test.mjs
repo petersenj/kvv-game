@@ -17,7 +17,7 @@ const mat={main:undefined,shared:new Set()}
 test('masts, arms and railings of the level crossings stay clear of every track',()=>{
   const graph=getRailGraph()
   const gap=([x,z])=>Math.min(20,...graph.nearby(x,z,20).map(e=>graph.project(e,x,z).distance))
-  assert.equal(crossings.length,11)
+  assert.equal(crossings.length,19)
   for(const c of crossings){
     for(const m of c.masts)assert.ok(gap(m.at)>2.7,c.name)
     for(const a of c.arms)for(let u=0;u<=a.length;u+=.25)
@@ -27,9 +27,9 @@ test('masts, arms and railings of the level crossings stay clear of every track'
   assert.ok(data.signs.some(s=>s[7]==='7,0'))
 })
 
-test('S1 runs over all crossings in both directions, other lines over none',()=>{
+test('S1 runs over all crossings near Ettlingen in both directions, S2 over none',()=>{
   for(const reverse of [false,true])
-    assert.deepEqual(crossingSpans(new Simulation(service(reverse)).track).map(q=>q.site).sort((a,b)=>a-b),crossings.map(c=>c.index))
+    assert.deepEqual(crossingSpans(new Simulation(service(reverse)).track).map(q=>q.site).sort((a,b)=>a-b),crossings.slice(0,11).map(c=>c.index))
   assert.deepEqual(crossingSpans(new Simulation(route(lines.findIndex(l=>l.id==='S2'))).track),[])
 })
 

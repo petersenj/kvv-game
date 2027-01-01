@@ -14,6 +14,10 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {deckStreets} from '../src/world/roads/road-decks-layout.js'
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
+import {lines,route} from '../src/network/network.js'
+import {Track} from '../src/track/track.js'
+import {stationProfiles} from '../src/stations/tram/station-profile.js'
+import {catenaryInventory} from '../src/track/infrastructure/catenary-data.js'
 
 const sites=[
   {name:'Neuwiesenreben',passages:[{nodes:[1832146189,1695257270]}]},
@@ -33,8 +37,20 @@ const sites=[
   {name:'Dachrebenweg',passages:[{nodes:[1211873646,1211873363,29417490,1211873611,1211873526]}]},
   // Only the two through tracks of the footpath have lights.
   {name:'Wilhelmstraße',passages:[{nodes:[1211873649,29027938,1211873428,1211873506]},
-    {nodes:[3830026008,3830026010]}]}
+    {nodes:[3830026008,3830026010]}]},
+  // Beside Zündhütle. Each carriageway of the Südtangente is a passage.
+  {name:'Südtangente',passages:[{nodes:[1513176625,1513176637]},{nodes:[1513176801,1513176825]}]},
+  {name:'Zufahrt Zündhütle',passages:[{nodes:[1657478305,1657478308]}]},
+  {name:'Weg nördlich der Südtangente',passages:[{nodes:[1657705041,1657705053]}]},
+  // Further along line 2, with lights and St Andrew's crosses only.
+  {name:'Feldweg südlich Schindweg',passages:[{nodes:[1659009584,1659009586]}]},
+  {name:'Schindweg',passages:[{nodes:[1656175965,1656175969]}]},
+  {name:'Steiermärker Straße',passages:[{nodes:[1655131584,1660518524]}]},
+  {name:'Killisfeldstraße',passages:[{nodes:[1640420489,1640420498]},{nodes:[1640420513,1640420526]}]},
+  {name:'Gritznerstraße',passages:[{nodes:[1482201961,1482201972]},{nodes:[1662385307,1662385308]},
+    {nodes:[1662385311,1482202079]}]}
 ]
+const line2=new Set(sites.slice(sites.findIndex(s=>s.name==='Südtangente')).map(s=>s.name))
 const signArea='48.925,8.375,48.962,8.425'
 const ids=sites.flatMap(s=>s.passages.flatMap(p=>p.nodes))
 if(process.argv[2]==='--query'){
@@ -122,6 +138,23 @@ function onRoad([x,z]){
   })
 }
 
+// Tram platforms of line 2 and masts of the overhead line leave no room for a
+// mast of the crossing.
+const line=new Track(route(lines.findIndex(l=>l.id==='2'),false)),wirePosts=catenaryInventory().posts
+function occupied([x,z]){
+  if(onRoad([x,z])||wirePosts.some(p=>Math.hypot(p.x-x,p.z-z)<1))return true
+  return line.route.stops.some(stop=>{
+    const at=line.frame(stop.pos)
+    return Math.hypot(at.x-x,at.z-z)<120&&stationProfiles(line,stop,false).platforms.some(p=>{
+      for(let d=p.minZ-p.frontRamp-.5;d<=p.maxZ+p.backRamp+.5;d+=.5){
+        const f=line.frame(stop.pos-d),along=(x-f.x)*f.b-(z-f.z)*f.c
+        const u=p.dir*((x-f.x)*f.c+(z-f.z)*f.b+(p.dir<0?2*f.offset:0))
+        if(Math.abs(along)<.3&&u>Math.min(p.edge,p.outer)-.4&&u<Math.max(p.edge,p.outer)+.4)return true
+      }
+    })
+  })
+}
+
 const clearance=2.9
 const result=sites.map(({name,passages})=>{
   const site={name,nodes:[],masts:[],arms:[],railings:[]}
@@ -164,7 +197,17 @@ const result=sites.map(({name,passages})=>{
       }
       if(light||cross||armed&&car){
         // Beside the drive of the barrier, or on its own at a footpath.
-        site.masts.push({at:place(kerb+(armed?.55:0)),angle,light:light||armed,cross:cross||armed&&car})
+        let at=place(kerb+(armed?.55:0))
+        if(!armed&&line2.has(name)&&occupied(at)){
+          const spots=[]
+          for(let out=0;out<=5;out+=.25)for(let back=-2;back<=5;back+=.25){
+            const u=kerb+out,spot=[round(q.p[0]+right[0]*u+q.v[0]*back),round(q.p[1]+right[1]*u+q.v[1]*back)]
+            spots.push([Math.hypot(out,back),spot])
+          }
+          at=spots.sort((a,b)=>a[0]-b[0]).find(([,spot])=>railGap(...spot)>=clearance+.15&&!occupied(spot))?.[1]
+          if(!at)throw Error('No clear place for a mast at '+name)
+        }
+        site.masts.push({at,angle,light:light||armed,cross:cross||armed&&car})
       }
       if(chicane){
         // Two overlapping railings, one from each side of the path.

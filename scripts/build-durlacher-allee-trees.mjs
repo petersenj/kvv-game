@@ -1,6 +1,8 @@
 // Stadt Karlsruhe, Fachpläne – Baumkataster (dl-de/by-2-0).
 // Trees along Durlacher Allee in Durlach, from the bridge over the railway to
 // the junction at Auer Straße, and on through the old town to Turmberg. The source and command are in scripts/README.md.
+// With "wolfartsweier" as the second argument: line 2 from Gritznerstraße to
+// Wolfartsweier Nord.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {Raycaster} from 'three'
 import {deckStreets} from '../src/world/roads/road-decks-layout.js'
@@ -19,8 +21,25 @@ if(data.spatialReference?.wkid!==25832||data.exceededTransferLimit||!data.featur
 
 // Everything a passenger can see between these eastings, up to sight metres
 // from the track. Trees in courtyards are hidden by the houses.
-const west=4440,east=5960,sight=110,tile=192
-const track=new Track(route(lines.findIndex(l=>l.id==='1'),true)),halts=['k11','k16','k17','k18'].map(id=>track.route.stops.find(s=>s.id===id))
+const south=process.argv[3]==='wolfartsweier'
+const [west,east,north,end]=south?[3840,4830,430,2790]:[4440,5960,90,800],sight=south?90:110,tile=192
+const output='src/data/'+(south?'wolfartsweier':'durlacher-allee')+'-trees.json'
+const track=new Track(route(lines.findIndex(l=>l.id===(south?'2':'1')),!south))
+const halts=(south?['k4499','k4497','k4495','k4494','k4493','k4496','k4492','k4500']:['k11','k16','k17','k18'])
+  .map(id=>track.route.stops.find(s=>s.id===id))
+// Trees of the other import, and the fences and hedges beside the track.
+const taken=south?Object.entries(JSON.parse(readFileSync('src/data/durlacher-allee-trees.json','utf8'))).flatMap(([key,rows])=>
+  rows.map(([x,z])=>[key.split(',')[0]*tile+x/10,key.split(',')[1]*tile+z/10])):[]
+const fences=south?Object.entries(JSON.parse(readFileSync('src/data/wolfartsweier-line.json','utf8')).barriers).flatMap(([key,rows])=>{
+  const [ix,iz]=key.split(',').map(Number),spans=[]
+  for(const [,,...p] of rows)for(let i=2;i<p.length;i+=2)
+    spans.push([p[i-2],p[i-1],p[i],p[i+1]].map((v,k)=>(k%2?iz:ix)*tile+v/100))
+  return spans
+}):[]
+const fenced=(x,z)=>fences.some(([a,b,c,d])=>{
+  const t=Math.max(0,Math.min(1,((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2)))
+  return Math.hypot(x-a-t*(c-a),z-b-t*(d-b))<.45
+})
 const eyes=[]
 const ends=halts.map(h=>h.pos)
 for(let s=Math.min(...ends)-400;s<Math.max(...ends)+400;s+=8){
@@ -65,7 +84,7 @@ const size=(name,pine)=>{
 const platforms=halts.flatMap(halt=>stationProfiles(track,halt,false).platforms.map(p=>{
   const rows=[]
   for(let d=p.minZ-p.frontRamp-1;d<p.maxZ+p.backRamp+1;d++)rows.push(track.frame(halt.pos-d))
-  return {from:Math.min(p.edge,p.outer)-.5,to:Math.max(p.edge,p.outer)+.5,rows}
+  return {dir:p.dir,from:Math.min(p.edge,p.outer)-.5,to:Math.max(p.edge,p.outer)+.5,rows}
 }))
 const graph=getRailGraph(),masts=catenaryInventory().posts.filter(p=>p.form!==5)
 const railAt=(x,z)=>Math.min(99,...graph.nearby(x,z,60).filter(e=>e.flags&1).map(e=>graph.project(e,x,z).distance))
@@ -89,8 +108,9 @@ function beside(x,z){
 function obstacle(x,z){
   if(railAt(x,z)<3.6)return 'track'
   if(streetsAt(x,z).some(s=>s.reach>2&&offRoad(s,x,z).inside>0))return 'road'
-  if(platforms.some(({from,to,rows})=>rows.some(f=>{
-    const u=(x-f.x)*f.c+(z-f.z)*f.b
+  if(platforms.some(({dir,from,to,rows})=>rows.some(f=>{
+    // The left platform counts from the other track.
+    const u=dir*((x-f.x)*f.c+(z-f.z)*f.b+(south&&dir<0?2*f.offset:0))
     return u>from&&u<to&&Math.abs((x-f.x)*f.b-(z-f.z)*f.c)<1
   })))return 'platform'
   if(roadTunnelPortalAt(x,z,.8)||stairwells.some(w=>{
@@ -98,6 +118,7 @@ function obstacle(x,z){
     return s>0&&s<w.length+2&&Math.abs(a)<w.half+1
   }))return 'underpass'
   if(masts.some(p=>Math.hypot(p.x-x,p.z-z)<1))return 'mast'
+  if(fenced(x,z))return 'fence'
   ray.ray.direction.set(0,-1,0)
   ray.far=Infinity
   for(const [u,v] of [[0,0],[1.2,0],[-1.2,0],[0,1.2],[0,-1.2]]){
@@ -111,7 +132,7 @@ let hidden=0
 for(const {attributes:a,geometry:g} of data.features){
   if(a.genutzt!=='mit Baum')continue
   const x=g.x-456000,z=5428000-g.y
-  if(x<west||x>east||z<90||z>800)continue
+  if(x<west||x>east||z<north||z>end||taken.some(([u,v])=>Math.hypot(u-x,v-z)<3))continue
   if(!visible(x,z)){hidden++;continue}
   const [u,v]=beside(x,z),why=obstacle(u,v)
   if(why){(skipped[why]??=[]).push([Math.round(x),Math.round(z)]);continue}
@@ -128,13 +149,13 @@ for(const t of trees){
   const height=Math.max(6,t.h*(.55+.45*width/t.w))
   // Many trees in one place: the simplest form. 1: conifer, 2: detailed
   // trunk and branches beside the street, 4: part of a grove.
-  const dense=others.filter(d=>d<16).length>=4
-  const form=Number(t.pine)|(dense?4:rail<24?2:0)
+  const dense=others.filter(d=>d<16).length>=4&&(!south||rail>9)
+  const form=Number(t.pine)|(dense?4:rail<(south?9:24)?2:0)
   if(dense)grove++
   else if(form&2)near++
   const ix=at(t.x),iz=at(t.z)
   ;(tiles[ix+','+iz]??=[]).push([Math.round((t.x-ix*tile)*10),Math.round((t.z-iz*tile)*10),Math.round(height*10),Math.round(width*10),form])
 }
 if(!trees.length)throw Error('No trees selected')
-writeFileSync('src/data/durlacher-allee-trees.json','{\n'+Object.entries(tiles).sort().map(([key,rows])=>'  "'+key+'":'+JSON.stringify(rows)).join(',\n')+'\n}\n')
+writeFileSync(output,'{\n'+Object.entries(tiles).sort().map(([key,rows])=>'  "'+key+'":'+JSON.stringify(rows)).join(',\n')+'\n}\n')
 console.log(trees.length,'trees,',grove,'in groves,',near,'detailed;',hidden,'out of sight; left out:',JSON.stringify(skipped))

@@ -43,6 +43,7 @@ Lege Rohdaten in `raw-data/` und Zwischenergebnisse in `.cache/` ab. Beide Ordne
 | Gleise in der Fahrbahn | [build-street-rails.py](build-street-rails.py) übernimmt Straßen mit `embedded_rails` und Straßenbahngleise mit eigenem `surface` unverändert aus OSM nach `src/data/street-rails.json`. Dort liegen die Schienen bündig in Asphalt oder Pflaster. Ein Gleis ohne `surface`, das innerhalb der Fahrbahn einer Straße verläuft (B 3 am Turmberg), übernimmt deren Belag. Die Straße wird bis über das Gleis verbreitert. Ein Gleis mit `psv=yes` oder `bus=yes` befahren auch Busse, es liegt deshalb in Asphalt (Wendeschleife Turmberg). Liegt es zwischen zwei höchstens 60 m entfernten Kreuzungen mit Straßen oder Wegen, gehört es zur Straßenkreuzung (Durlacher Stachus) und ist ebenso befestigt. `--within 4800 330 5900 620` beschränkt diese beiden Regeln auf Durlach. Dazu kommen die Beläge der Straßen, Wege und Plätze bis 300 m um das Schienenpflaster (`sett`, `paving_stones`, `compacted`). Autos folgen dem Gleis, wo die Straße für sie offen ist. Markierte Fußgängerüberwege (`crossing:markings=dashes` oder `zebra`) übernimmt das Skript ebenfalls; `build-roads.py` lässt sie neben Gleisen aus. Offene Treppen (`highway=steps`) aus einer Unterführung (`tunnel=yes`) kommen mit `step_count` und `width` ebenfalls von dort, zum Beispiel an der Auer Straße; ohne `width` sind sie 2 m breit. Der Auszug darf nur Durlach enthalten (Auer Straße bis Turmberg). Fehlt eine Fläche, ergänze sie in OSM und führe das Skript erneut aus. |
 | Asphalt in Straßenkreuzungen mit Gleisen | [build-junction-areas.mjs](build-junction-areas.mjs) sucht die Lücken zwischen Fahrbahnen und Gleisen (Durlacher Stachus) und schreibt `src/data/junction-areas.json`. In diesen Kreuzungen liegen Gleise, Straßen und Gelände auf einer gemeinsamen Höhe ([junction-level.js](../src/track/junction-level.js)). Nach `build-roads.py` oder `build-street-rails.py` neu ausführen, `--check` prüft den Stand. |
 | Fahrleitung in der Innenstadt | [build-wall-anchors.mjs](build-wall-anchors.mjs) sucht zwischen Ebertstraße und Kaiserplatz sowie zwischen Durlacher Tor und Poststraße und in der Durlacher Pfinztalstraße Hausfassaden für die Querseile, setzt in Durlach an der Haltestelle Turmberg und in der Gymnasiumstraße Masten auf die Gehwege, in der Kriegsstraße bis zur Tullastraße und in der Philipp-Reis-Straße die Mastpaare aus Luftbild (DOP20, LGL Baden-Württemberg, dl-de/by-2-0) und OSM und schreibt `src/data/wall-anchors.json`. Nach Änderungen an Gebäuden oder Gleislage neu ausführen, `--check` prüft den Stand. |
+| Linie 2 nach Wolfartsweier | [build-wolfartsweier-line.mjs](build-wolfartsweier-line.mjs) setzt die Masten der Fahrleitung und übernimmt Zäune, Mauern und Hecken direkt am Gleis nach `src/data/wolfartsweier-line.json`, siehe unten. |
 
 Die S2-Sonderfahrt zur Messe ist in `network.py` ergänzt. Sie fährt ohne Halt durch Hallenbad. Ihre Wendefahrt hinter Hallenbad und die Rückfahrt über das Leichtsandstraße-Abstellgleis verwenden die gesonderten Gleisverläufe aus [rails.py](rails.py). Im Gegenverkehr erscheint sie nur während derselben Sonderfahrt und wird bei der Zugauswahl doppelt gewichtet.
 Auch die Kurzfahrten der Linie 1 zur Auer Straße und Pfinztalstraße sind vom Gegenverkehr ausgeschlossen.
@@ -76,6 +77,25 @@ Die Bäume entlang der Strecke von der Eisenbahnbrücke an der Durlacher Allee d
 curl -fLsS 'https://geoportal.karlsruhe.de/ags04/rest/services/Hosted/Baumkataster/FeatureServer/2/query?where=1%3D1&geometry=460400%2C5427200%2C462100%2C5427920&geometryType=esriGeometryEnvelope&inSR=25832&spatialRel=esriSpatialRelIntersects&outFields=genutzt%2Cbaumart_allgemein%2Cartdeut&outSR=25832&returnGeometry=true&f=json' -o raw-data/durlach.json
 node scripts/build-durlacher-allee-trees.mjs raw-data/durlach.json
 ```
+
+### Linie 2 von der Gritznerstraße nach Wolfartsweier Nord
+
+`build-roads.py` lässt Zäune, Mauern und Hecken bis 7,1 m neben einem Gleis weg. `build-wolfartsweier-line.mjs` ergänzt sie hier aus OSM. Masten fehlen in OSM. Sie sind wie einige Hecken auf etwa einen halben Meter genau aus dem Luftbild DOP20 abgelesen (LGL Baden-Württemberg, dl-de/by-2-0). Wo Bäume die Masten verdecken, sind sie nach dem Abstand der Nachbarn geschätzt. Aus dem Luftbild stammen auch der Bewuchs der Lärmschutzwand, der Sichtschutz am Bahnsteig Killisfeldstraße und die Fortsetzung der Mauer bis zur Gritznerstraße, deren nördlicher Teil im Schatten liegt und geschätzt ist. Der Import rückt Masten von Gleisen, Bahnsteigen und Fahrbahnen ab. Der Rasen zwischen den Kreuzungen steht in `src/network/wolfartsweier-line.js` und stammt ebenfalls aus dem Luftbild.
+
+Der OSM-Auszug vom 1.1.2027 kommt aus der Overpass-API. Danach folgen die Bäume aus dem Baumkataster vom selben Tag, mit denselben Regeln wie an der Durlacher Allee, aber nur bis 90 m vom Gleis.
+
+```sh
+curl -fLsS https://overpass-api.de/api/interpreter --data-urlencode 'data=[out:xml][timeout:60];way["barrier"](48.965,8.440,49.003,8.490);(._;>;);out meta;' -o raw-data/wolfartsweier.osm
+curl -fLsS 'https://geoportal.karlsruhe.de/ags04/rest/services/Hosted/Baumkataster/FeatureServer/2/query?where=1%3D1&geometry=459700%2C5425000%2C461000%2C5427700&geometryType=esriGeometryEnvelope&inSR=25832&spatialRel=esriSpatialRelIntersects&outFields=genutzt%2Cbaumart_allgemein%2Cartdeut&outSR=25832&returnGeometry=true&f=json' -o raw-data/wolfartsweier.json
+node scripts/build-wolfartsweier-line.mjs raw-data/wolfartsweier.osm
+node scripts/build-durlacher-allee-trees.mjs raw-data/wolfartsweier.json wolfartsweier
+```
+
+Zwischen Wolfartsweier Nord und Zündhütle steht rechts des nördlichen Gleises eine Hecke. Hinter dem hohen Stück wirft sie im Luftbild keinen Schatten, ihre Höhe von 0,8 m ist geschätzt.
+
+Die Übergänge von der Zufahrt Zündhütle bis zur Gritznerstraße stehen in `sites` in [`build-level-crossings.mjs`](build-level-crossings.mjs). OSM nennt Schranken nur für die Südtangente, für die anderen Lichtzeichen und Andreaskreuz. Steht ein berechneter Mast auf einem Bahnsteig, auf einer Straße oder an einem Mast der Fahrleitung, rückt ihn das Skript an die nächste freie Stelle. Übergänge mit Ampeln ohne Andreaskreuz sind nicht enthalten.
+
+Die in OSM erfassten Umrisse der Bahnsteige von Zündhütle bis Killisfeldstraße enthalten die Rampen schon, außer an der Ostmarkstraße. Siehe `outlinedRamps` in [`station-profile.js`](../src/stations/tram/station-profile.js).
 
 ### Beispiel für eine Aktualisierung der Gebäudedaten
 

@@ -1,9 +1,12 @@
-import trees from '../../data/durlacher-allee-trees.json' with {type:'json'}
+import allee from '../../data/durlacher-allee-trees.json' with {type:'json'}
+import wolfartsweier from '../../data/wolfartsweier-trees.json' with {type:'json'}
 
 // Trees along Durlacher Allee between the bridge over the railway and the
-// junction at Auer Straße. Stadt Karlsruhe, Baumkataster, see
+// junction at Auer Straße, and along line 2 to Wolfartsweier. Stadt Karlsruhe, Baumkataster, see
 // scripts/build-durlacher-allee-trees.mjs. Heights and crowns are estimates.
 const size=192,reach=9
+const trees={...allee}
+for(const key in wolfartsweier)trees[key]=[...trees[key]||[],...wolfartsweier[key]]
 export const alleeTrees=(ix,iz)=>(trees[ix+','+iz]||[]).map(([x,z,h,w,form])=>
   ({x:x/10,z:z/10,height:h/10,width:w/10,pine:!!(form&1),near:!!(form&2),grove:!!(form&4)}))
 

@@ -1,4 +1,5 @@
 import {streetNear,streetSurface} from './street-rails.js'
+import {onWolfartsweierLine,wolfartsweierSurface} from './wolfartsweier-line.js'
 
 // Karlstraße and Kaiserstraße between Ebertstraße and Kaiserplatz are paved
 // throughout, including the junctions at Mathystraße and Karlstor. OSM tags
@@ -87,17 +88,24 @@ const sections=[
 export function surfaceAt(x,z,flags){
   const street=(!flags||flags&1)&&streetSurface(x,z)
   if(street)return flags&~(4096|8192)|street
-  if(flags&&!(flags&1)||flags&8192||x<895||x>2385||z<-238||z>22)return flags
+  if(flags&&!(flags&1)||flags&8192)return flags
+  if(x>2385){
+    const surface=flags&(16|4096)?0:wolfartsweierSurface(x,z)
+    return surface?flags|surface:flags
+  }
+  if(x<895||z<-238||z>22)return flags
   const part=sections.find(([a,b,c,d])=>x>=a&&x<b&&z>=c&&z<d)
   return part?flags&~(16|4096)|part[4]:flags
 }
 // Where a straight span enters or leaves one of the sections, as fractions of
 // its length from 0 to 1. The surface is uniform between two of them.
 export function surfaceCuts(p,q,flags){
-  const cuts=[0,1]
-  if((!flags||flags&1)&&(streetNear(p.x,p.z)||streetNear(q.x,q.z))){
+  const cuts=[0,1],tram=!flags||flags&1
+  const line=tram&&!(flags&8192)&&(onWolfartsweierLine(p.x,p.z)||onWolfartsweierLine(q.x,q.z))
+  if(line||tram&&(streetNear(p.x,p.z)||streetNear(q.x,q.z))){
     // The surface changes where one mapped street ends and the next begins.
-    const at=t=>streetSurface(p.x+t*(q.x-p.x),p.z+t*(q.z-p.z))
+    const surface=line?(x,z)=>surfaceAt(x,z,flags):streetSurface
+    const at=t=>surface(p.x+t*(q.x-p.x),p.z+t*(q.z-p.z))
     const n=Math.ceil(Math.hypot(q.x-p.x,q.z-p.z))
     for(let i=1;i<=n;i++){
       let a=(i-1)/n,b=i/n

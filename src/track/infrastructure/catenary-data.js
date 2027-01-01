@@ -1,5 +1,6 @@
 import survey from '../../data/catenary-data.json' with {type:'json'}
 import walls from '../../data/wall-anchors.json' with {type:'json'}
+import wolfartsweier from '../../data/wolfartsweier-line.json' with {type:'json'}
 
 // OSM way 291698157 lacks the electrified tag between two electrified
 // sections. Match only its surveyed fragments in Ittersbach Industrie.
@@ -64,6 +65,20 @@ export function catenaryInventory(){
     add(tiles,gridKey(tile((a.x+b.x)*.5),tile((a.z+b.z)*.5)),link)
     for(const {x,z}of drops)add(bins,gridKey(cell(x),cell(z)),{x,z,dx:Math.cos(yaw*1e-4),dz:Math.sin(yaw*1e-4)})
   }
+  // Line 2 to Wolfartsweier, see scripts/build-wolfartsweier-line.mjs.
+  const first=posts.length
+  for(const [x,z] of wolfartsweier.masts)
+    posts.push({id:posts.length,x:x*.01,z:z*.01,height:7.3,base:0,source:-1,form:3,flags:0,links:[]})
+  const connect=(mode,a,b,rails,yaw)=>{
+    const length=Math.hypot(b.x-a.x,b.z-a.z),dx=(b.x-a.x)/length,dz=(b.z-a.z)/length
+    const drops=(rails||[length*100]).map(d=>({d:d*.01,x:a.x+dx*d*.01,z:a.z+dz*d*.01,high:false}))
+    const link={mode,a,b,dx,dz,length,drops}
+    a.links.push(link);b.links?.push(link);spans.push(link)
+    add(tiles,gridKey(tile((a.x+b.x)*.5),tile((a.z+b.z)*.5)),link)
+    for(const {x,z}of drops)add(bins,gridKey(cell(x),cell(z)),{x,z,dx:yaw===undefined?dx:Math.cos(yaw*1e-4),dz:yaw===undefined?dz:Math.sin(yaw*1e-4)})
+  }
+  for(const [mast,x,z] of wolfartsweier.arms)connect(0,posts[first+mast],{x:x*.01,z:z*.01})
+  for(const [a,b,yaw,rails] of wolfartsweier.wires)connect(4,posts[first+a],posts[first+b],rails,yaw)
   for(const post of posts)add(tiles,gridKey(tile(post.x),tile(post.z)),post)
   inventory={bins,tiles,posts,spans}
   return inventory

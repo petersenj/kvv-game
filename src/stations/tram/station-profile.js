@@ -43,7 +43,9 @@ const flatRoofs=new Set(['k61e','k71','k621','k622','k7n','k237','k238','k239','
 const plainPaving=new Set(['k61e','k71','k503','k504','k505','k237','k238','k239','k240','08121:23','08121:24'])
 // The mapped outline includes the sloping ends. Behind them the turnouts of
 // the junctions begin, so no ramp may be added outside the outline.
-const outlinedRamps=new Set(['k61','k62']),outlinedRamp=6.2
+const outlinedRamps=new Set(['k61','k62',
+  // Between Zündhütle and Killisfeldstraße the next street or footway begins there.
+  'k4492','k4496','k4493','k4495','k4497']),outlinedRamp=6.2
 // The northern tips of the northbound platforms swing away from the straight
 // rail and leave room for the track turning east. [platform, shift, length].
 // The tram halts beside the pavement. OSM maps a sign or a line along the

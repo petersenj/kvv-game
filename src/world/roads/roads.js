@@ -18,6 +18,7 @@ import { registerRoad } from '../traffic/traffic-roads.js'
 import { reliefDrop,roadDrop,reliefTile,hasReliefTile } from '../terrain/relief.js'
 import { medianObjects,rueppurrerStreet } from './roads-objects.js'
 import { addKaiserstrasse } from './kaiserstrasse.js'
+import { trackside } from './trackside.js'
 import { junctionGround,insideJunction,fitStreetRails,streetRailCross,findCrossings,stoneStreet,endAtFrontage,widenForRails } from './street-rail-road.js'
 import { outsideRoads } from './road-mouths.js'
 import { streetAsphalt as asphalt,oldPavers,oldKerb,oldGravel } from './road-colors.js'
@@ -455,6 +456,7 @@ export function buildRoadTile(ix,iz,mat) {
   for(const mark of ctx.crossings?.values()||[])streetCrossing(ctx,mark)
   junctionGround(ctx,asphalt,S.asphalt)
   medianObjects(ctx)
+  trackside(ctx,frames)
   parkTrees(ctx)
   kuehlerKrugTrees(ctx)
   addRoadTunnels(ctx)

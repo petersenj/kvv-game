@@ -515,3 +515,12 @@ and Karl-Weysser-Straße. Friedrichschule is a kerbside stop. All doors of a
 coupled unit open there. Its two boards towards Turmberg are bolted to the house
 wall, as reported by the project owner on 30 December 2026. Their positions
 along the track still follow OSM.
+
+## Gritznerstraße to Wolfartsweier Nord
+
+All positions are unchanged OSM nodes of 1 January 2027. Towards the city, trams
+at Gritznerstraße stop at the Sh 7 board 11286263456. OSM has no direction for
+it. It lies on the track towards the city. No other Sh 7 board is mapped on this
+section, so trams stop at the `stop_position` node there. All doors open at
+every stop. At Wolfartsweier Nord both directions use node 1658883742 on
+platform 1, where the trip ends after the loop.
