@@ -5,8 +5,14 @@
   --gutter:clamp(22px,4.2vw,82px);--gold:#ffbf21;--cream:#fff0c8;
   --bottom-gap:max(env(safe-area-inset-bottom),clamp(18px,3.8vh,44px))
 }
-#rail-art{display:flex;flex:1;align-items:center;justify-content:center;width:100%;min-height:0}
+#rail-cover{position:relative;flex:1;width:100%;min-height:0;min-width:0;container-type:size}
+#rail-art{display:block;height:100%}
 #rail-art img{height:100%;width:100%;object-fit:cover;display:block}
+#rail-cover .csd-note{
+  position:absolute;bottom:clamp(12px,3vh,36px);left:var(--gutter);max-width:calc(100% - 2 * var(--gutter));
+  margin:0;padding:10px 14px;background:#071625ed;border:1px solid #ffffff30;border-radius:7px;box-shadow:0 2px 10px #0003
+}
+@container (height < 110px){#rail-cover .csd-note{display:none}}
 #rail-panel{background:#071625;width:100%;padding:clamp(15px,3vh,36px) var(--gutter) var(--bottom-gap);box-shadow:0 -1px 0 #ffffff26}
 #rail-reading{display:flex;align-items:baseline;gap:14px;color:var(--cream)}
 #loader #loadText,#rail-percent{font:600 clamp(20px,3.2vh,33px)/1.07 Barlow,'Arial Narrow',sans-serif;letter-spacing:.015em;text-align:left;color:inherit;padding:0;max-width:none}
@@ -25,7 +31,7 @@
 @media(max-width:550px){#rail-foot span{display:none}}
 #rail-retry{padding:10px 20px;color:#0b1720;background:var(--gold);border-radius:4px;font-size:16px;font-weight:700;margin-bottom:12px}
 #loader.rail-resume{background:rgba(4,12,22,.58)}
-#loader.rail-resume #rail-art,#loader.rail-resume #rail-foot{display:none}
+#loader.rail-resume #rail-cover,#loader.rail-resume #rail-foot{display:none}
 #loader.rail-resume #rail-panel{width:min(86vw,410px);padding:22px 26px 8px;box-shadow:0 6px 24px #0005;border-top:4px solid var(--gold)}
 @media(max-height:500px){
   #rail-panel{padding-block:10px max(8px,env(safe-area-inset-bottom))}
@@ -34,8 +40,7 @@
 }
 @media(min-aspect-ratio:18/9){
   #loader:not(.rail-resume){flex-direction:row;align-items:stretch}
-  #rail-art{min-width:0}
-  #rail-panel{width:26%;align-self:center;background:none;padding:26px 3vw}
+  #rail-panel{width:max(26%,210px);align-self:center;background:none;padding:min(4vh,26px) 3vw}
   #rail-reading,#rail-foot{flex-direction:column}
   #rail-percent{order:-1;margin-left:0;font-size:clamp(46px,6.6vw,102px)}
   #rail-foot a{text-align:left}

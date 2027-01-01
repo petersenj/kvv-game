@@ -1,8 +1,11 @@
 <div id="loader" data-page="{path}" data-route="{route}">
-  <picture id="rail-art">
-    <source media="(orientation: portrait)" srcset="{portrait}">
-    <img alt="{alt}" src="{cover}" fetchpriority="high">
-  </picture>
+  <div id="rail-cover">
+    <picture id="rail-art">
+      <source media="(orientation: portrait)" srcset="{portrait}">
+      <img alt="{alt}" src="{cover}" fetchpriority="high">
+    </picture>
+    <p class="csd-note"><strong>CSD Karlsruhe · <time datetime="2027-06-05">5. Juni 2027</time></strong> Marktplatz &amp; Schlossplatz</p>
+  </div>
   <div id="rail-panel">
     <div id="rail-reading">
       <span id="loadText" role="status">Streckennetz wird geladen</span>

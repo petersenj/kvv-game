@@ -90,6 +90,8 @@ export function menus(api){
   }
   function credits(){
     show('Datenquellen',`<p>Privater Fahrsimulator. Die Halte und Fahrwege basieren auf offenen Daten. Das Spiel vereinfacht Gleise, Weichen, Zugtypen, Stationen und Fahrzeiten. Die angezeigten Werte gelten nur im Spiel.</p>
+    <p class="csdNote"><strong><a href="https://www.csd-karlsruhe.de/" target="_blank" rel="noopener noreferrer">CSD Karlsruhe · <time datetime="2027-06-05">5. Juni 2027</time></a></strong>
+    Marktplatz &amp; Schlossplatz</p>
     <details><summary>Lizenztexte für Code und Schriften</summary>
     <p>Der Simulatorcode, Three.js und fflate stehen unter der MIT-Lizenz. Für Inter und Barlow Condensed gilt die SIL Open Font License 1.1. Die Datenquellen haben eigene Bedingungen.</p>
     <pre id="licenseText"></pre></details>

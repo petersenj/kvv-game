@@ -9,6 +9,11 @@ dialog::backdrop{background:#010a12a3;backdrop-filter:blur(7px)}
 dialog p{font-size:14px;line-height:1.55;font-weight:470}
 dialog summary{cursor:pointer;font-size:14px;font-weight:650;padding:8px 0}
 #licenseText{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:13px/1.5 monospace}
+.csdNote{border-block:1px solid var(--rule);padding-block:12px}
+.csdNote strong{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.csdNote strong::before{content:"";width:27px;height:18px;border-radius:1px;
+  background:linear-gradient(#e62227 0 16.667%,#ff8421 16.667% 33.333%,#ffdc16 33.333% 50%,
+    #0da24a 50% 66.667%,#1458d5 66.667% 83.333%,#82249b 83.333% 100%)}
 dialog a{color:#14506b;text-underline-offset:2px}
 dialog button{gap:9px;min-height:44px;background:transparent;padding:9px 13px;width:100%;margin:0;border-radius:2px;font-weight:640}
 dialog button:not(.confirm):hover{background:#d9e0e1}

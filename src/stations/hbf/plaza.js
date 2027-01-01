@@ -7,6 +7,7 @@ import { platformLines } from '../pole-lines.js'
 import { complete } from '../../shared/steps.js'
 import { crowdSteps,plannedDoorPositions } from '../../passengers/passengers.js'
 import { plazaPeopleSteps } from './plaza-people.js'
+import { plazaFlag } from './plaza-flag.js'
 import { buildPlazaKvv } from './plaza-kvv.js'
 import { makeTrain,getDoorOffsets,doorCentersFor } from '../../vehicles/train.js'
 import { entrance } from '../../vehicles/vehicle-layout.js'
@@ -249,6 +250,7 @@ export function* plazaSteps(track,stop,mat){
     yield
   }
   lamps(b)
+  const wave=plazaFlag(root,b,mat.main)
   const machine=kiosk()
   for(const [x,z,dir] of [[-23.84,-18.14,-1],[-62.13,-40.81,1]]){
     const h=plazaKerb+1.0035
@@ -305,6 +307,7 @@ export function* plazaSteps(track,stop,mat){
   root.userData.update=sim=>{
     people?.(sim)
     pedestrians.userData.update(sim)
+    if(pedestrians.visible)wave(sim.time)
     const seconds=Math.floor(timetableTime(sim))
     if(seconds!==tick){tick=seconds;stationClock(tick,clock)}
     const passed=!!stop&&sim.s>stopTarget(sim.track,stop)+8,now=Math.floor(seconds/60)
