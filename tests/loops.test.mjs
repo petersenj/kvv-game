@@ -159,8 +159,13 @@ test('A tram that turns back on its way from Turmberg does not return via Karl-W
     const before=sim.track.frame(sim.s)
     sim.reverse()
     const after=sim.track.frame(sim.s)
-    // The front moves to the other end or the opposite track, not further.
-    assert.ok(Math.hypot(before.x-after.x,before.z-after.z)<45,key+' '+current)
+    // The coupled set on line 1 uses the far H board at Durlach.
+    // Between stations the cab change must still stay close to the train.
+    if(current===3&&ahead===0){
+      assert.equal(sim.here.id,ids[current])
+      const back=new Simulation(makeService(sim.service.ids,key,sim.current,true))
+      assert.deepEqual(sim.track.at(sim.s),back.track.at(back.s))
+    }else assert.ok(Math.hypot(before.x-after.x,before.z-after.z)<45,key+' '+current)
     return sim.service.ids.slice(sim.current)
   }
   for(const key of ['1','8','18']){
