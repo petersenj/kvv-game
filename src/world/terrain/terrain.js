@@ -5,7 +5,7 @@ import { treeline } from './terrain-forest.js'
 import { woodlandMask } from './terrain-woods.js'
 import { detailRange } from '../scenery-atlas.js'
 import { railProfile,railVertex,railHeight,railFragment } from './terrain-rails.js'
-import { hillsideGeometry,deepest,highest } from './terrain-roofs.js'
+import { hillsideGeometry,deepest,highest,turmberg } from './terrain-roofs.js'
 export { groundElevation } from './terrain-dem.js'
 
 // View-centred annuli, drawn from the outer rim inwards. Along any sight
@@ -71,11 +71,14 @@ function rings(){
       }
     }
   }
+  // The rows beyond the houses, from the outside in.
+  slots.far=[]
   let far=row(radii.pop())
   while(radii.length){
     const r=radii.pop(),near=row(r)
     strip(near,far)
     if(r<=1536)slots[r/stride]=indices.length
+    if(r>=1536)slots.far.push({radius:r,slot:indices.length})
     if(r>=160&&r<3072)forestRow(near,r)
     far=near
   }
@@ -127,13 +130,29 @@ vec4 sampleGrid(sampler2D grid,vec2 origin,vec2 p,float stepSize,out vec3 n){
   n=vec3(dx,2.*stepSize,dz)/(2.*stepSize);
   return texture2D(grid,uv);
 }
+vec4 landAt(vec2 p,float d,out vec3 n){
+  vec3 coarseN;
+  vec4 land;
+  if(d<2400.)land=sampleGrid(uDetail,uDetailOrigin,p,uStep,n);
+  if(d>1450.){
+    vec4 farLand=sampleGrid(uRegional,uRegionalOrigin,p,4.*uStep,coarseN);
+    if(d>=2400.){
+      land=farLand;n=coarseN;
+    }else{
+      float w=smoothstep(1450.,2400.,d);
+      land=mix(land,farLand,w);
+      n=mix(n,coarseN,w);
+    }
+  }
+  return land;
+}
 void main(){
   float r=position.y<0.?floor(-position.y):position.y;
   // World.draw shifts the scene by the eye position before every pass.
   vec2 eye=cameraPosition.xz-modelMatrix[3].xz;
   vFade=1.;
   ${railVertex}
-  // Half a metre in z marks a church.
+  // Half a metre in z marks a church, three quarters the Turmberg.
   vHouse=dot(houseOrigin.xz,houseOrigin.xz)>0.?1.+2.*fract(houseOrigin.z):0.;
   if(vHouse>.5){
     // Buildings without a detailed version stay, see terrain-roofs.js. The
@@ -148,6 +167,13 @@ void main(){
     if(part.y<=${highest}.){
       float land=localSurface(home+part.xz,houseOrigin.y+part.y);
       part.y=clamp(land-h-.5,-${deepest}.,${highest}.);
+    }
+    if(vHouse>2.25){
+      // The tower outlasts the houses. Stand it on the coarser land drawn
+      // below it from afar, not on the survey used close to the hill.
+      vec3 slope;
+      h+=landAt(home,d,slope).r-uDatum+11.30-houseOrigin.y-d*d/12742000.;
+      vFade=1.-smoothstep(${turmberg.range-900}.,${turmberg.range-100}.,d);
     }
     vec3 ray=vec3(offset.x,h-cameraPosition.y,offset.y)+part;
     vTree=vec2(fract(dot(home,vec2(.37597,.08833))),0.);
@@ -165,19 +191,8 @@ void main(){
   vec2 p=mix(eye+position.xz*max(0.,r-uStride),center+position.xz*r,smoothstep(uStride,160.,r));
   vec2 offset=p-eye;
   float d=length(offset);
-  vec3 n,coarseN;
-  vec4 land;
-  if(d<2400.)land=sampleGrid(uDetail,uDetailOrigin,p,uStep,n);
-  if(d>1450.){
-    vec4 farLand=sampleGrid(uRegional,uRegionalOrigin,p,4.*uStep,coarseN);
-    if(d>=2400.){
-      land=farLand;n=coarseN;
-    }else{
-      float w=smoothstep(1450.,2400.,d);
-      land=mix(land,farLand,w);
-      n=mix(n,coarseN,w);
-    }
-  }
+  vec3 n;
+  vec4 land=landAt(p,d,n);
   float city=smoothstep(uCity.x,uCity.x+uCity.y,length(p));
   // The regional DEM, the survey and the railway share a fixed datum. No
   // term may follow the train, or the landscape heaves as it passes.
@@ -194,6 +209,8 @@ void main(){
   ${railHeight}
   vTree=position.y<0.?vec2(fract(-position.y)-.5,1.):vec2(0.);
   float woods=smoothstep(.02,.36,land.g);
+  // Only low trees grow around the tower. Full rows would hide it.
+  woods*=mix(.35,1.,smoothstep(50.,150.,length(p-vec2(${turmberg.x},${turmberg.z}))));
   vec2 separation=abs(p-uTrack);
   float rowFade=1.-smoothstep(2340.,3024.,max(separation.x,separation.y));
   h+=vTree.y*rowFade*woods*(15.+8.*crown);
@@ -218,8 +235,28 @@ varying float vRange;
 varying vec2 vTree;
 flat varying float vHouse,vFade;
 ${railFragment}
+// Rough red sandstone in courses, with a pale coping below the railing.
+vec3 keep(vec3 n){
+  vec2 q=vec2(dot(vWorld.xz,vec2(n.z,-n.x)),vWorld.y)/vec2(1.1,.55);
+  q.x+=.5*mod(floor(q.y),2.);
+  float fine=1.-smoothstep(.25,.9,max(fwidth(q.x),fwidth(q.y)));
+  float stone=texture2D(uNoise,(floor(q)+.5)/256.).r-.5;
+  vec2 edge=abs(fract(q)-.5);
+  float joint=max(smoothstep(.40,.49,edge.x),smoothstep(.36,.47,edge.y));
+  vec3 base=mix(vec3(.60,.375,.285),vec3(.70,.53,.39),.35+stone*fine);
+  base*=1.-.3*joint*fine;
+  base=mix(base,vec3(.56,.54,.50),step(${turmberg.h-.5},vWorld.y));
+  float lit=max(dot(n,uSunDirection),0.);
+  vec3 day=base*(vec3(.567,.645,.736)+vec3(.735,.651,.432)*lit);
+  day=mix(day,base*vec3(.65,.717,.756),uRain);
+  // Warm floodlights at the foot light the tower at night.
+  float flood=1.45-.7*smoothstep(0.,${turmberg.h}.,vWorld.y);
+  flood*=step(n.y,.5)*(.8+.2*abs(n.x));
+  return mix(day,base*(.149+vec3(1.25,.93,.56)*flood),uNight);
+}
 vec3 town(){
   vec3 n=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
+  if(vHouse>2.25)return keep(n);
   float colour=vTree.x;
   vec3 brick=mix(vec3(.541,.48,.392),vec3(.783,.75,.692),colour);
   vec3 roof=mix(vec3(.492,.218,.153),vec3(.215,.216,.213),smoothstep(.34,.91,colour));

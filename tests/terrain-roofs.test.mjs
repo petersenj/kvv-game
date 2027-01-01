@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Box3,MeshBasicMaterial,Vector3} from 'three'
 import {buildForbachChurch} from '../src/world/buildings/forbach-town.js'
-import {churchSite,deepest,highest,hillsideBuildings,hillsideGeometry} from '../src/world/terrain/terrain-roofs.js'
+import {churchSite,deepest,highest,hillsideBuildings,hillsideGeometry,turmberg} from '../src/world/terrain/terrain-roofs.js'
 import {hasReliefTile} from '../src/world/terrain/relief.js'
 import {groundElevation} from '../src/world/terrain/terrain-dem.js'
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
@@ -104,5 +104,35 @@ test('Die Wände entfernter Gebäude enden am Boden unter jeder Ecke',()=>{
     }
     assert.ok(feet>400)
   }
+  field.geometry.dispose()
+})
+
+test('Der Turm auf dem Turmberg steht schon ab der Untermühlstraße zwischen den Geländezeilen',()=>{
+  const slots=Array.from({length:49},(_,i)=>48*(50+48-i))
+  slots.far=Array.from({length:50},(_,i)=>({radius:1536+64*(49-i),slot:48*(i+1)}))
+  const base=Uint32Array.from({length:48*100},(_,i)=>i%3)
+  const field=hillsideGeometry(new Float32Array(9),base,slots,32)
+  const {position:p,houseOrigin:o}=field.geometry.attributes
+  const at=(line,id)=>{
+    const track=new Track(route(lines.findIndex(l=>l.id===line)))
+    return track.frame(track.route.stops.find(s=>s.id===id).pos)
+  }
+  // First index of the tower, or -1. It is the only part marked by .75.
+  const tower=()=>field.geometry.index.array.subarray(0,field.geometry.drawRange.count).findIndex(i=>i>2&&o.getZ(i)%1===.75)
+  for(const [line,id] of [['1','k10'],['S5','k1510'],['1','k18']]){
+    const {x,z}=at(line,id)
+    field.update(x,z)
+    const first=tower()
+    assert.ok(first>=0,id)
+    const reach=Math.max(Math.abs(turmberg.x-Math.round(x/32)*32),Math.abs(turmberg.z-Math.round(z/32)*32))
+    if(reach>1536)assert.equal(first,slots.far.find(r=>r.radius<=reach).slot,'Drawn right after the land it stands on')
+    const i=field.geometry.index.array[first]
+    assert.ok(Math.abs(p.getX(i)+Math.floor(o.getX(i))-turmberg.x)<8)
+    assert.ok(Math.abs(p.getZ(i)+Math.floor(o.getZ(i))-turmberg.z)<8)
+  }
+  // Out of sight, the rows that made room for it are complete again.
+  field.update(-3000,-3000)
+  assert.equal(tower(),-1)
+  assert.deepEqual(field.geometry.index.array.slice(0,slots[48]),base.slice(0,slots[48]))
   field.geometry.dispose()
 })

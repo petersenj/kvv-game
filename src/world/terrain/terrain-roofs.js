@@ -21,6 +21,12 @@ const churchParts=[
   const angle=Math.PI/2-churchSite.yaw,c=Math.cos(angle),s=Math.sin(angle)
   return {x:churchSite.x+c*u-s*v,z:churchSite.z+s*u+c*v,w,d,eaves,h,ridge,angle,church:true}
 })
+
+// The keep on the Turmberg above Durlach, way 371970579 in OSM. It is the
+// only building drawn beyond the window of the houses, from a distance
+// where the hill still stands out against the sky.
+export const turmberg={x:6367.9,z:763.8,w:5.05,d:4.6,h:25,angle:.933,range:5400}
+const keep={...turmberg,eaves:turmberg.h,ridge:turmberg.w,kind:.75}
 const atChurch=(x,z)=>Math.hypot(x-churchSite.x,z-churchSite.z)<churchSite.radius
 let tiles
 function readTiles(){
@@ -77,14 +83,15 @@ const faces=[
 // Limits of the foot of a wall, relative to the floor. All eaves are higher.
 export const deepest=16,highest=1
 function house(pos,origin,i,b){
-  const part=b.church?b:shape(b.x,b.z,b.a),{w,d,h,angle}=part
+  const part=b.church||b.kind?b:shape(b.x,b.z,b.a),{w,d,h,angle}=part
   const eaves=part.eaves??h-(part.flat?0:Math.min(d*.53,h*.36)),ridge=part.ridge??w
   // All parts of the church stand on the same ground and fade as one.
-  const {x,z}=b.church?churchSite:b,dx=b.x-x,dz=b.z-z
+  const {x,z}=b.church?churchSite:b.kind?{x:Math.floor(b.x),z:Math.floor(b.z)}:b,dx=b.x-x,dz=b.z-z
   const c=Math.cos(angle),s=Math.sin(angle)
   const ground=groundElevation(x,z)
   // Positions are whole metres. Half a metre marks a building that stays.
-  const mark=surveyed(part)?0:.5,kind=b.church?.5:0
+  // In z it marks the church, three quarters mark the Turmberg.
+  const mark=surveyed(part)?0:.5,kind=b.church?.5:b.kind||0
   function vertex(u,y,v){
     pos[i]=dx+c*u-s*v;pos[i+2]=dz+s*u+c*v
     // The walls end at the ground under each corner. The shader corrects it
@@ -103,7 +110,7 @@ function house(pos,origin,i,b){
 // occlusion without a second scene render or another depth buffer.
 export function hillsideGeometry(positions,base,slots,stride,rail){
   const capacity=rail?.capacity||0
-  const houses=data.capacity+churchParts.length
+  const houses=data.capacity+churchParts.length+1
   const index=new Uint32Array(base.length+houses*faces.length+6*capacity)
   const pos=new Float32Array(positions.length+30*houses+12*capacity)
   const origin=new Float32Array(pos.length)
@@ -115,7 +122,7 @@ export function hillsideGeometry(positions,base,slots,stride,rail){
   g.setAttribute('position',attr(pos,3))
   g.setAttribute('houseOrigin',attr(origin,3))
   g.setDrawRange(0,base.length)
-  let lastX,lastZ
+  let lastX,lastZ,first=slots[1536/stride]
   function update(x,z,railChanged=false){
     const cx=Math.round(x/stride)*stride,cz=Math.round(z/stride)*stride
     if(cx===lastX&&cz===lastZ&&!railChanged)return
@@ -142,10 +149,16 @@ export function hillsideGeometry(positions,base,slots,stride,rail){
         }
       }
     }
+    // The rows widen further out, so look for the one that holds the tower.
+    const reach=Math.max(Math.abs(keep.x-cx),Math.abs(keep.z-cz))
+    const slot=reach<1536?slots[Math.floor(reach/stride)]:slots.far?.find(row=>row.radius<=reach)?.slot
+    if(reach<keep.range&&slot!==undefined)nearby.push({...keep,d2:(keep.x-cx)**2+(keep.z-cz)**2,slot})
     rail?.insert(nearby,slots)
     if(!nearby.length&&g.drawRange.count===base.length)return
     nearby.sort((a,b)=>a.slot-b.slot||b.d2-a.d2)
-    const start=slots[1536/stride]
+    // Also restore the rows that the tower moved in the previous update.
+    const outer=Math.min(slots[1536/stride],nearby[0]?.slot??Infinity),start=Math.min(first,outer)
+    first=outer
     let from=start,k=start,p=positions.length
     for(const b of nearby){
       const {slot}=b
@@ -159,8 +172,8 @@ export function hillsideGeometry(positions,base,slots,stride,rail){
         continue
       }
       house(pos,origin,p,b)
-      const first=p/3
-      for(const v of faces)index[k++]=first+v
+      const corner=p/3
+      for(const v of faces)index[k++]=corner+v
       p+=30
     }
     index.set(base.subarray(from),k)
