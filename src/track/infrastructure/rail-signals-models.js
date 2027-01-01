@@ -347,6 +347,7 @@ function fixedSign(ctx){
     plate(b,corners(1),.072,.043,dark)
     plate(b,corners(.904),.079,.007,white,iron,S.paint)
   }else if(kind==='bü4')squareSign(ctx,head,.437,.627,'P')
+  else if(kind==='bü')squareSign(ctx,head,.68,.34,('Bü '+ref).trim())
   else if(kind==='lf7')squareSign(ctx,head,.589,.647,ref)
   else{
     // Lf 6, Zs 3 and Zs 3v. Only unambiguous single numeric values on

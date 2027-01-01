@@ -9,6 +9,7 @@ import { counterFits,vehicleLength } from '../../vehicles/vehicle-layout.js'
 import { counterOffset,counterRange,counterSpeed,maxCounterLength } from '../../simulation/counter-traffic.js'
 import { terminalAt } from '../../network/terminal-rails.js'
 import { projectLane,sharedLanes,waitingBuses,tramBlocksEntry,tramOnLane,tramOverlaps,tramPace,tramRoom } from './street-tracks.js'
+import { amber,roadArms } from '../crossings/level-crossings-state.js'
 
 // This file has no renderer state. Distances are in metres, time in simulated
 // seconds. Reversing the tram does not reverse or reset the road vehicles.
@@ -134,12 +135,32 @@ function roadNetwork(){
       }else block.rails.push(gate)
     }
   }
+  for(const {lane,bounds} of roads)addBarriers(lane,bounds)
   for(let i=0;i<lights;i++){
     posts.push({x:int()/16,z:int()/16,angle:byte()*Math.PI/128,id:uint(),phase:byte()})
   }
   if(pos!==bytes.length)throw Error('Invalid traffic data')
   network={cells,posts}
   return network
+}
+
+// Cars wait in front of the arm of a level crossing. The stop line of the
+// railway zone moves out to it if the arm stands further from the tracks.
+function addBarriers(lane,bounds){
+  for(const arm of roadArms){
+    if(arm.x<bounds.minX-9||arm.x>bounds.maxX+9||arm.z<bounds.minZ-9||arm.z>bounds.maxZ+9)continue
+    const {s,distance:d,dx,dz}=projectLane(lane,arm.x,arm.z)
+    if(d>arm.length+.5||dx*arm.dx+dz*arm.dz<.7||s<=0)continue
+    let zone=lane.zones.find(q=>q.rails.length&&q.hi>s&&q.lo<s+16)
+    if(!zone){
+      // The survey has no railway zone where a lane ends on the crossing.
+      if(lane.length>s+25)continue
+      lane.zones.push(zone={lo:s,hi:lane.length,nodes:[],rails:[],signal:null})
+      lane.zones.sort((a,b)=>a.lo-b.lo)
+    }
+    zone.lo=Math.min(zone.lo,s+.6)
+    zone.barrier=arm.site
+  }
 }
 
 // Where the rails lie in the outer lane of a road, cars drive on them as
@@ -438,7 +459,9 @@ function limitCar(car,leader,busy,held,trains,sim,time,dt,terminal,tram){
     if(d>155)break
     if(car.s-half>q.hi||car.passes.has(q))continue
     const light=q.signal?signalState(q.signal.id,q.signal.phase,time):2
+    const lowered=q.barrier===undefined?0:sim.levelCrossings?.[q.barrier]||0
     const blocked=light!==2&&!(light===1&&v*v>7.5*d)
+      ||lowered>0&&!(lowered<amber&&v*v>7.5*d)
       ||q.nodes.some(node=>occupied(node,busy,held))
       ||q.rails.some(rail=>trains.some(p=>sq(p.x-rail.x)+sq(p.z-rail.z)<18*18&&sameLevel(rail,p)))
     const exit=q.hi+2*half+4
