@@ -95,7 +95,7 @@ export function surveyCamera(api){
     }
   }
   function enter(x,z,height=120,yaw=0,tilt=0){
-    world.setMode(5)
+    api.camera(5)
     view={x,z,height:clamp(height,CLOSE,FAR),yaw:yaw*DEG,tilt:clamp(tilt,0,75)*DEG}
     world.survey=survey
     limit();remember();redraw()

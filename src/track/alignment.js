@@ -298,8 +298,6 @@ export function corridor(service,old,from,active=service.first){
   const finish=high.pos+padEnd(x,z,high,1,high.pos<end?315:601)
   extendTram(x,z,gap,bed,stops,low,-1,600)
   extendTram(x,z,gap,bed,stops,high,1,601)
-  // The track beyond both ends was only laid out now. Its surface follows.
-  for(let k=0;k<n;k++)if(k<600+low.pos||k>600+high.pos)bed[k]=surfaceAt(x[k],z[k],bed[k])
   fitStreetJunctions(service,x,z,gap,bed)
   // Remove kinks at multi-platform stop anchors without moving the route
   // away from the mapped side streets or across the adjoining blocks.
@@ -343,6 +341,11 @@ export function corridor(service,old,from,active=service.first){
       const d=yaw[i]-old.yaw[i],t=cubic(clip((i-from-602)/40))
       yaw[i]=old.yaw[i]+Math.atan2(Math.sin(d),Math.cos(d))*t
     }
+  }
+  // Classify the actual running rail after the last alignment correction.
+  for(let k=0;k<n;k++){
+    const offset=.5*spacing[k]
+    bed[k]=surfaceAt(x[k]+offset*Math.cos(yaw[k]),z[k]+offset*Math.sin(yaw[k]),bed[k])
   }
   return {east:x,north:z,yaw,spacing,bed,solo,oneWay,low:low.index,high:high.index,begin,finish}
 }

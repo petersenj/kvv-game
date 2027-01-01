@@ -301,16 +301,16 @@ export function* plazaSteps(track,stop,mat){
   root.userData.cameraX=ref===21||ref===24?3.11:2.962
   // Both deck levels must be within the height range of the walking grid.
   root.userData.platformY=plazaKerb+.095
-  let tick=-1,minute=-1,service,departed=false
+  let tick=-1,minute=-1,service,lineId,departed=false
   root.userData.update=sim=>{
     people?.(sim)
     pedestrians.userData.update(sim)
     const seconds=Math.floor(timetableTime(sim))
     if(seconds!==tick){tick=seconds;stationClock(tick,clock)}
     const passed=!!stop&&sim.s>stopTarget(sim.track,stop)+8,now=Math.floor(seconds/60)
-    if(now!==minute||service!==sim.service||passed!==departed){
+    if(now!==minute||service!==sim.service||lineId!==sim.lineId||passed!==departed){
       updateBoards(sim)
-      minute=now;service=sim.service;departed=passed
+      minute=now;service=sim.service;lineId=sim.lineId;departed=passed
     }
     for(const [i,visit] of visits.entries()){
       const {vehicle,east,approach,r}=visit

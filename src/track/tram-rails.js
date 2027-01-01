@@ -5,7 +5,6 @@ import {fitAlbtal} from './albtal.js'
 import {fitWelschneureut} from './welschneureut.js'
 import {runningSpan} from '../network/terminal-rails.js'
 import {fitYorck} from './yorck.js'
-import {surfaceAt} from '../network/city-street-rails.js'
 import {pavedCrossings,regionalSurface} from './regional-surface.js'
 import {albtalRunning,soloFrom,soloEnd} from './albtal-line.js'
 import {trackCrossings} from '../network/track-crossings.js'
@@ -282,6 +281,5 @@ export function lineProfiles(service,x,z){
     if(stop.id==='k314')gap.fill(0,stop.pos+528,stop.pos+673)
   }
   fitYorck(service,x,z,gap,bed)
-  for(let k=0;k<x.length;k++)bed[k]=surfaceAt(x[k],z[k],bed[k])
   return {gap,bed,solo}
 }

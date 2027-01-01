@@ -412,7 +412,7 @@ async function main(){
   if(typeof __INSPECT__!=='undefined'&&__INSPECT__){
     // Captures and measurements need a fixed resolution.
     world.autoProfile=false
-    const survey=surveyCamera({world,canvas:$('scene'),notify,redraw(){invalid=true},
+    const survey=surveyCamera({world,camera,canvas:$('scene'),notify,redraw(){invalid=true},
       get sim(){return sim},enabled:()=>!paused&&!waiting,
       start(index,first){start(route(index,false,first),true,5)}})
     window.inspectSimulation={get sim(){return sim},world,survey,start,route,makeService,camera,resume,time,walkSurface,

@@ -216,13 +216,13 @@ export function* plazaPeopleSteps(mat){
     g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=shadows.instanceMatrix.needsUpdate=true
   }
   pose(0)
-  let route,stop
+  let route,stops=[]
   root.userData.update=sim=>{
     if(route!==sim.service){
       route=sim.service
-      stop=route?.stops.find(q=>q.id==='k89')
+      stops=route?.stops.filter(q=>q.id==='k89')??[]
     }
-    root.visible=!stop||Math.abs(sim.s-stop.pos)<215
+    root.visible=!stops.length||stops.some(stop=>Math.abs(sim.s-stop.pos)<215)
     if(root.visible)pose(sim.time)
   }
   return root

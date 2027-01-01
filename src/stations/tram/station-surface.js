@@ -482,6 +482,11 @@ export function surfacePlatform(b,glass,signs,p,art,benchSpots,shadow) {
   }
   if(p.signOnly){
     if(front!==undefined&&flags&2)wasteBin(b,at(p.poleX-.127),front+.477,dir)
+    // A pavement stop has no deck or default shelter. Retain surveyed
+    // furniture behind the boarding area, clear of the running rail.
+    const back=Math.max(3.45,p.poleX+.4)
+    for(const z of p.machines)ticketMachine(b,signs,art.machine,x=>at(x+back-6.794),z,dir)
+    for(const z of p.benches)seat(b,{...p,outer:back+.5},z,benchSpots,shadow)
     return
   }
   const screens=p.displays.length?p.displays:art.screen?[art.section?p.centre-21:end+inward*7.5]:[]

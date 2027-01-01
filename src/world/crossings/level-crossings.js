@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Batch,S,dispose } from '../../rendering/geometry.js'
 import { hasReliefTile,roadDrop } from '../terrain/relief.js'
-import { crossings,createCrossingControl,armDrop,amber,warning } from './level-crossings-state.js'
+import { crossings,createCrossingControl,armDrop,amber } from './level-crossings-state.js'
 
 // Barriers, lights, St Andrew's crosses and railings are drawn from general
 // German practice. OSM only has the kind of protection.
@@ -153,7 +153,7 @@ export function buildLevelCrossings(mat){
         group.add(model);models.set(site,model)
       }
       model?.userData.show(t)
-      if(site.bell&&t>0&&t<warning+8)ring=Math.max(ring,Math.min(1,14/Math.max(14,d))-.05)
+      if(site.bell&&control.closing.has(site.index))ring=Math.max(ring,Math.min(1,14/Math.max(14,d))-.05)
     }
     sim.crossingBell=ring
   }

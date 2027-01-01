@@ -239,14 +239,14 @@ function carriage(mat,index,sign,logos,mechanisms,info,leaves,layout){
   }
   if(car===0){
     cab(b,glass,group,false)
-    signals.nose(group,lamps,false)
+    if(index===0)signals.nose(group,lamps,false)
     if(info&&index===0)mechanisms.driver=fitDriver(b,group,mat,regional?'regional':'tram',layout.dual?dual.dualCabShift:0)
   }
   if(car===2){
     const rear=new T.Group(),rb=new Body(),rg=new Batch()
     rear.rotation.y=Math.PI;rear.position.z=len
     cab(rb,rg,rear,true)
-    signals.nose(rear,lamps,true)
+    if(index===lengths.length-1)signals.nose(rear,lamps,true)
     rb.mesh(mat.main,rear);rg.mesh(mat.glazing,rear)
     group.add(rear)
   }

@@ -61,10 +61,10 @@ export function trainNeeds(sim,{from,to}){
   if(front>from)return true
   if(!sim.next||sim.finished)return false
   const target=sim.stopTarget(sim.next)
-  if(target<from&&target>front-2&&!sim.inZone&&sim.v*sim.v/2.2<target-front+5)return false
+  if(!sim.free&&target<from&&target>front-2&&!sim.inZone&&sim.v*sim.v/2.2<target-front+5)return false
   let wait=0
   if(sim.v<.1){
-    if(sim.inZone)return false
+    if(!sim.free&&sim.inZone)return false
     if(sim.doorMode==='open'||sim.doorMode==='opening'){
       const departure=sim.schedule?.[sim.current]?.departure
       wait=1.2+Math.max(sim.dwell,departure==null?0:departure-sim.time)
@@ -85,7 +85,9 @@ function counterNeeds(sim,{from,to}){
 export function createCrossingControl(){
   const clocks=new Float64Array(crossings.length)
   let owner,time
-  return sim=>{
+  const closing=new Set()
+  function update(sim){
+    closing.clear()
     const dt=owner===sim?sim.time-time:-1,jump=dt<0||dt>3
     owner=sim;time=sim.time
     const needed=new Map()
@@ -94,12 +96,19 @@ export function createCrossingControl(){
       const counter=counterNeeds(sim,span)
       if(!counter&&!trainNeeds(sim,span))continue
       // The other train comes into view at 212 m, too late for a far crossing.
-      const late=counter&&span.from-sim.s>120&&sim.s+sim.counterDistance-span.to<counterSpeed*(warning+lowering)
-      needed.set(span.site,late)
+      const closed=warning+lowering
+      const counterTime=counter?(sim.s+sim.counterDistance-span.to)/counterSpeed:Infinity
+      const ownTime=sim.s<=span.to&&sim.v>0?(span.from-sim.s)/sim.v:Infinity
+      // Catch up only by the missing warning time if a train appears late.
+      const minimum=clamp(closed-Math.min(counterTime,ownTime),0,closed)
+      needed.set(span.site,Math.max(needed.get(span.site)||0,minimum))
     }
     for(let i=0;i<clocks.length;i++){
       const closed=warning+lowering
-      if(needed.has(i))clocks[i]=jump||needed.get(i)?closed:Math.min(closed,clocks[i]+dt)
+      if(needed.has(i)){
+        clocks[i]=jump?closed:Math.min(closed,Math.max(needed.get(i),clocks[i]+dt))
+        if(clocks[i]>0&&clocks[i]<closed)closing.add(i)
+      }
       else{
         clocks[i]=jump?0:clocks[i]-dt
         if(clocks[i]<=warning)clocks[i]=0
@@ -108,4 +117,6 @@ export function createCrossingControl(){
     sim.levelCrossings=clocks
     return clocks
   }
+  update.closing=closing
+  return update
 }

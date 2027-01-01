@@ -110,3 +110,18 @@ test('A stop in preparation does not hold up the station square',()=>{
   assert.equal(prep.has('plaza'),false)
   assert.equal(plaza(true).name,'plaza')
 })
+
+test('Cancelling an unfinished tile runs its cleanup exactly once',()=>{
+  const {prep}=setup()
+  let releases=0
+  function* tile(){
+    try{yield true;yield true;return new Group()}
+    finally{releases++}
+  }
+  prep.request('tile',false,tile)
+  prep.advance()
+  assert.equal(releases,0)
+  prep.reset()
+  prep.reset()
+  assert.equal(releases,1)
+})

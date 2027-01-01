@@ -327,7 +327,7 @@ function road(ctx,kind,width,flags,points) {
     if(kind<=ACCESS||elevated)applyStreetGrade(ctx,path,kind,elevated)
     else for(const a of path)a.drop=ctx.drop(a.x,a.y,kind===ARROW)
     fitRoadProfile(ctx,path,kind,width,flags,elevated)
-    if(!elevated&&kind<=DIRT)fitStreetRails(ctx,path)
+    if(!elevated&&kind<=DIRT)fitStreetRails(ctx,path,kind>ACCESS)
     if(!elevated&&kind<=PAVERS)widenForRails(ctx,path,r)
     points=path
   }
@@ -464,6 +464,7 @@ export function buildRoadTile(ix,iz,mat) {
     if(hasReliefTile(ix,iz)){
       const cover=new LandCover()
       cover.layer(0).quad([0,0,0],[0,0,size],[size,0,size],[size,0,0],land[0][1],S.lawn)
+      neighbouringStreams({ix,iz,cover})
       cover.finish(mat,root,ix,iz,hasRoadTile)
     }
     return root

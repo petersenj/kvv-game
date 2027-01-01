@@ -650,9 +650,9 @@ The two split-height Harmonie platforms are outside this review.
 
 ## Weinweg to Durlach Turmberg
 
-All positions are unchanged OSM nodes of 30 December 2026. Boards for one and
-two units are mapped at Untermühlstraße in both directions and at
-Friedrichschule towards Turmberg (1T 13723285687, 2T 13723285686).
+All positions are unchanged OSM nodes of 30 December 2026. At Untermühlstraße both directions have separate markers for low-floor trams
+and dual-system trains. At Friedrichschule the markers distinguish one and
+two units towards Turmberg (1T 13723285687, 2T 13723285686).
 Trams stop at the `stop_position` node where no Sh 7 board is mapped: Weinweg,
 Auer Straße towards Turmberg, Friedrichschule towards the city, Schlossplatz
 and Karl-Weysser-Straße. Friedrichschule is a kerbside stop. All doors of a

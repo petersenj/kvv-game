@@ -9,13 +9,13 @@ const size=192
 // Roads and footpaths beside rails in the street share their height. The
 // separate surveys of road, ground and rail differ by up to 15 cm, which
 // left the paths and the track standing proud of each other.
-export function fitStreetRails({ix,iz},points){
+export function fitStreetRails({ix,iz},points,terrainBacked=false){
   for(const p of points){
     if(p.fixedDrop)continue
     const ground=streetGround(ix*size+p.x,iz*size+p.y)
     if(!ground)continue
     p.level=ground.share
-    p.drop+=(ground.drop-p.drop)*p.level
+    if(!terrainBacked)p.drop+=(ground.drop-p.drop)*p.level
   }
 }
 

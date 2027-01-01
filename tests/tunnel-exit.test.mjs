@@ -81,3 +81,12 @@ test('A start underground just before the portal does not leave the surface hidd
   exit.draw(world,null)
   assert.ok([...roots,tile].every(root=>!root.visible))
 })
+
+test('An explicit warm-up budget limits even the very first tile',()=>{
+  const world={plan:{distance:445},streets:new Map(),scene:new Scene(),mat:{main:{},shared:new Set()}}
+  const sim={s:0,track:{route:{ramps:[]},frame:()=>({x:1e6,z:1e6,y:11.5})}}
+  for(let n=1;n<=2;n++){
+    streamLandscape(world,sim,1)
+    assert.equal(world.streets.size,n)
+  }
+})

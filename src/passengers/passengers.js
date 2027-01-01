@@ -520,7 +520,7 @@ export function* crowdSteps(root,mat,stop,doorCenters,benchSpots,layout={}) {
     }
     const atStop=atPlatform(stop,sim.s,sim.free,sim.track)
     if(Math.abs(distance)>18&&!atStop)return
-    if(!started&&sim.dwell>0&&(sim.doorMode==='opening'||sim.doorMode==='open')&&atStop) {
+    if(!started&&sim.doors>0&&sim.dwell>0&&(sim.doorMode==='opening'||sim.doorMode==='open')&&atStop) {
       started=true;alignment=distance;elapsed=0
       // The centre of a rigid carriage is a chord of the curved track.
       // Capture the real sill positions once, after the train has stopped.

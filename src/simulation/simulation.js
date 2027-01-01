@@ -115,6 +115,9 @@ export class Simulation {
     if((enabled&&!this.free)||this.v>0||!['closed','open'].includes(this.doorMode))return false
     this.service={...this.service,sprint:!!enabled}
     this.track.route=this.service
+    // At a departure from the stub, a longer train would extend through
+    // the buffer. Move its nose only as far as its departure marker.
+    if(this.here.bay&&this.here.index===0)this.s=Math.max(this.s,stopTarget(this.track,this.here))
     this.lastDoorTrack=null
     this.cruise=this.auto=false
     return true
@@ -196,8 +199,16 @@ export class Simulation {
     // has no other rail and returns along the same stops.
     const terminal=near?.index===service.stops.length-1
     let ids=returnPath(service.ids,service.key)
-    let first=terminal?0:near?ids.indexOf(near.id):
-      ids.findIndex((id,i)=>id===this.next.id&&ids[i+1]===this.here.id)
+    // A diversion may visit a stop twice. Match the same occurrence
+    // on the reversed trip, including the surrounding calls if it differs.
+    const match=index=>{
+      const expected=ids.length-1-index,id=service.ids[index]
+      if(ids[expected]===id)return expected
+      const exact=ids.findIndex((q,i)=>q===id&&ids[i+1]===service.ids[index-1]&&ids[i-1]===service.ids[index+1])
+      return exact>=0?exact:ids.indexOf(id)
+    }
+    let first=terminal?0:match(near?.index??this.next.index)
+    if(!near&&ids[first+1]!==this.here.id)first=ids.findIndex((id,i)=>id===this.next.id&&ids[i+1]===this.here.id)
     if(!terminal&&(first<0||first>=ids.length-1)){
       ids=service.ids.slice().reverse()
       first=near?ids.length-1-near.index:ids.length-2-this.current
@@ -209,8 +220,7 @@ export class Simulation {
       if(stop.railRef&&stop.id!=='k89'&&(near===stop||service.selected[stop.index])&&stop.index!==near?.index+1){
         // A one-way loop may serve an extra stop in the reverse itinerary.
         // Keep the ref on the same station, never on that extra stop.
-        const i=ids.length-1-stop.index
-        const target=ids[i]===stop.id?i:ids.indexOf(stop.id)
+        const target=match(stop.index)
         if(target>=0)selected[target]=stop.railRef
       }
     }

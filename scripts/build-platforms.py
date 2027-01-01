@@ -259,7 +259,8 @@ def fences(item, shape, origin, index):
     ring_line = shape.exterior
     result = []
     for _,_,g in index.near(shape,.5):
-        points = [geo.Point(p) for p in g.coords]
+        line = g.exterior if g.geom_type == "Polygon" else g
+        points = [geo.Point(p) for p in line.coords]
         if g.length<1 or any(ring_line.distance(p)>.5 for p in points):
             continue
         result.append([local(ring_line.interpolate(ring_line.project(p)).coords[0],origin) for p in points])
@@ -713,7 +714,7 @@ def collect(features, network, paths, only=None):
             else:
                 shape=clearance(g,clearance_rails)
                 if not linear:
-                    shape=under_shelters(shape,index,tracks)
+                    shape=under_shelters(shape,index,clearance_rails)
             if shape.area<8 or shape.geom_type!='Polygon':
                 continue
             shape = geo.orient_polygons(geo.set_precision(shape,.01))

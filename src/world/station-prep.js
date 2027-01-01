@@ -14,7 +14,7 @@ export function uploads(group,shared=new Set()){
   group.traverse(object=>{
     for(const material of [object.material].flat())for(const key of maps)
       if(material?.[key])textures.add(material[key])
-    for(const {value} of Object.values(object.material?.uniforms||{}))if(value?.isCanvasTexture)textures.add(value)
+    for(const {value} of Object.values(object.material?.uniforms||{}))if(value?.isCanvasTexture&&!value.userData.painting)textures.add(value)
     if(object.isMesh)geometries.add(object.geometry)
   })
   return {textures:[...textures].filter(texture=>!shared.has(texture)),geometries:[...geometries]}
@@ -41,6 +41,7 @@ export function createStationPrep(renderer,shared,{now=()=>performance.now()}={}
     const job=jobs.get(key)
     jobs.delete(key)
     if(job?.group)dispose(job.group,shared)
+    else job?.steps.return?.()
   }
   // One texture or geometry per frame. The graphics card works on it after
   // the call returns, so its cost does not show up in the time measured here.

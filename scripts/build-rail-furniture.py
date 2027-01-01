@@ -90,7 +90,7 @@ def sources(folder,stops,cache):
     tree = geo.STRtree(shapes)
     approaches=geo.STRtree([geo.Point(s['origin'][0]+x,s['origin'][1]+z)
           for s in stops.values() for p in s['platforms'] for x,z,u,v,w,n,_ in p.get('stairs',[]) if n>=27])
-    signature = hashlib.sha256(SURVEY.read_bytes()+orjson.dumps(TAGS)).hexdigest()[:10]
+    signature = hashlib.sha256(SURVEY.read_bytes()+orjson.dumps(TAGS)+orjson.dumps(sorted(stops))).hexdigest()[:10]
     if cache:
         cache.mkdir(parents=True,exist_ok=True)
     records,features = {},{}

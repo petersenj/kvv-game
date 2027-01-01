@@ -95,7 +95,7 @@ test('Pyramide bay uses its mapped regional stop and keeps the stopping offset o
 })
 
 test('Pyramide bay stop target follows the vehicle length when switching to the Sprint',()=>{
-  for(const id of ['S12','S1','S52']){
+  for(const id of ['S12','S1','S52','S7']){
     const sim=new Simulation(makeService(['ko','et','py'],id,1),true)
     sim.current=2;sim.s=stopTarget(sim.track,sim.service.stops[2])
     sim.reverse()
@@ -106,8 +106,10 @@ test('Pyramide bay stop target follows the vehicle length when switching to the 
     assert.equal(sim.track,track)
     const mapped=stopBoardSources(track,here).coupled.offset
     assert.ok(Math.abs(stopTarget(track,here)-here.pos-mapped-20)<.001,id)
+    sim.s=stopTarget(track,here)
     assert.ok(sim.selectSprint(false))
     assert.equal(stopTarget(track,here),target,id)
+    assert.ok(track.frame(sim.s-vehicleLength(sim.service)).z>-645.51,id)
   }
 })
 
@@ -141,8 +143,11 @@ test('A coupled train fits the Pyramide bay between the buffer and the entrance 
   assert.ok(length>70)
   // Running on must not take the train through the buffer.
   sim.current=stop.index-1
+  sim.doors=0;sim.doorMode='closed'
   sim.s=stopTarget(sim.track,stop)+1.4;sim.v=5
   sim.step(.1)
+  assert.equal(sim.s,stopTarget(sim.track,stop)+1.5)
+  assert.equal(sim.v,0)
   assert.ok(sim.track.frame(sim.s).z>-645.2)
   sim.v=sim.acc=0
   sim.current=stop.index

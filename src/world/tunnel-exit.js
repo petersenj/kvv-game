@@ -110,5 +110,5 @@ export function createTunnelExit(){
     for(let i=0;i<2;i++)streamLandscape(world,surface,1)
     warming=true
   }
-  return {prepare,draw,warm,reset(){active=hidden=warmed=false},get active(){return active}}
+  return {prepare,draw,warm,reset(){active=hidden=warmed=warming=false},get active(){return active}}
 }

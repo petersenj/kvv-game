@@ -25,8 +25,7 @@ export function buildLineTunnels(mat){
       }
       if(close&&!loaded){
         const group=lineTunnelModel(tube,mat)
-        // A trip can also begin close by, where the walls are in view.
-        if(tube.frames.some(p=>(p.x-x)**2+(p.z-z)**2<300**2))decorate(group,Infinity)
+        decorate(group,3)
         active.set(tube,group)
         root.add(group)
       }else if(!close&&loaded){

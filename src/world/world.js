@@ -150,7 +150,7 @@ export class World {
     this.railSignals=buildRailSignals(this.mat)
     this.catenary=buildCatenary(this.mat)
     this.lineTunnels=buildLineTunnels(this.mat)
-    this.trackWalls=[buildTrackWalls,buildFriedrichstalWalls].map(build=>build(this.mat,this.scene))
+    this.trackWalls=[buildTrackWalls,buildFriedrichstalWalls].map(build=>build(this.mat,this.scene,this.prep))
     this.riverBridges=buildRiverBridges(this.mat)
     this.overpasses=buildOverpasses(this.mat)
     this.scene.add(this.overpasses)

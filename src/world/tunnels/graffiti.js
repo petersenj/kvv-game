@@ -835,6 +835,8 @@ export function spray(root,works,mat){
     map.anisotropy=4
     const mesh=b.mesh(mat.mural(map),group)
     mesh.geometry.setAttribute('uv',new Float32BufferAttribute(uv,2))
+    // Upload only after painting, including in the station preparation queue.
+    map.userData.painting=true
     // The material can outlive the tunnel, see shader-warmup.js.
     mesh.geometry.addEventListener('dispose',()=>map.dispose())
     mesh.visible=false
@@ -845,6 +847,8 @@ export function spray(root,works,mat){
   function* work(){
     for(const {mesh,site,index,image}of queue){
       yield* paint(site,index,image.getContext('2d',{willReadFrequently:true}))
+      const map=mesh.material.uniforms?.uMural?.value
+      if(map){delete map.userData.painting;map.needsUpdate=true}
       mesh.visible=true
       yield
     }

@@ -1,4 +1,5 @@
 import { Group } from 'three'
+import { complete } from '../shared/steps.js'
 import { walls } from './track-walls-data.js'
 import { wallGraffiti } from './track-walls-graffiti.js'
 import { decorate } from './tunnels/graffiti.js'
@@ -116,15 +117,18 @@ function build(b,panes,{kind,colour,posts,ribs,glass,height,runs}){
   }
 }
 
-export function trackWallModel(mat,trackWalls=inHagsfeld){
+export const trackWallModel=(mat,rows=inHagsfeld)=>complete(wallSteps(mat,rows))
+
+function* wallSteps(mat,trackWalls){
   const group=new Group(),b=new Batch(),panes=new Batch()
   const {x,z}=trackWalls[0].runs[0][0]
   wornWalls(group,mat,trackWalls.filter(w=>w.kind==='worn'||w.kind==='hedge'),x,z)
+  yield
   group.name='Track walls'
   group.position.set(x,0,z)
   const local=q=>({...q,x:q.x-x,z:q.z-z})
   const drawn=trackWalls.map(wall=>({...wall,runs:wall.runs.map(rows=>rows.map(local))}))
-  for(const wall of drawn)build(b,panes,wall)
+  for(const wall of drawn){build(b,panes,wall);yield}
   b.mesh(mat.main,group)
   panes.mesh(mat.glazing,group)
   wallGraffiti(group,drawn,[x,z],mat)
@@ -139,29 +143,22 @@ const box=bounds(inHagsfeld),far=bounds(inFriedrichstal)
 
 export const friedrichstalWallModel=mat=>trackWallModel(mat,inFriedrichstal)
 
-export function buildFriedrichstalWalls(mat,scene){
+// Start the geometry outside the view. Upload in the same queue as stations,
+// then paint progressively so no frame has to draw every canvas at once.
+function streamWalls(mat,scene,prep,key,rows,bounds){
   let model
   return {update({track,s}){
-    const f=track.frame(s),distance=Math.hypot(...[f.x,f.z].map((p,i)=>Math.max(far[i][0]-p,p-far[i][1],0)))
+    const f=track.frame(s)
+    const distance=Math.hypot(...[f.x,f.z].map((p,i)=>Math.max(bounds[i][0]-p,p-bounds[i][1],0)))
+    if(!model&&distance<710){
+      model=prep?prep.request(key,distance<600,()=>wallSteps(mat,rows),{later:true}):
+        distance<600?trackWallModel(mat,rows):null
+      if(model)scene.add(model)
+    }
+    if(model&&distance>760){dispose(model,mat.shared);model=null}
     if(model)decorate(model,3)
-    if(!model&&distance<600){
-      scene.add(model=friedrichstalWallModel(mat))
-      if(distance<300)decorate(model,Infinity)
-    }else if(model&&distance>680){dispose(model,mat.shared);model=null}
   }}
 }
 
-// Keep the model in the scene while the train is close to it.
-export function buildTrackWalls(mat,scene){
-  let model
-  return {update(sim){
-    const f=sim.track.frame(sim.s)
-    const [u,v]=[f.x,f.z].map((p,i)=>Math.max(box[i][0]-p,p-box[i][1],0)),distance=Math.hypot(u,v)
-    if(model)decorate(model,3)
-    if(!model&&distance<600){
-      scene.add(model=trackWallModel(mat))
-      // A trip can also begin close by, where the walls are in view.
-      if(distance<300)decorate(model,Infinity)
-    }else if(model&&distance>680){dispose(model,mat.shared);model=null}
-  }}
-}
+export const buildTrackWalls=(mat,scene,prep)=>streamWalls(mat,scene,prep,'walls/hagsfeld',inHagsfeld,box)
+export const buildFriedrichstalWalls=(mat,scene,prep)=>streamWalls(mat,scene,prep,'walls/friedrichstal',inFriedrichstal,far)

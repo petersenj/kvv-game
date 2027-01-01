@@ -49,15 +49,20 @@ test('cars drive on the rails of Kaiserstraße in both directions',()=>{
 test('cars keep flowing on both tracks and never overlap the tram',()=>{
   for(const reverse of [false,true]){
     const {track,stop}=approach(reverse),flow=new TrafficFlow(),seen=[new Set(),new Set()],start=stop.pos-(reverse?260:0)
+    let encounters=0
     for(let t=0;t<90;t+=.1){
       flow.update({track,s:start+t*7,v:7,time:t,travel:t*7})
       for(const {lane,cars,tram} of onStreet(flow)){
         for(const car of cars){
           seen[lane.points[0]<-600?0:1].add(car)
-          if(tram&&t>1)assert.ok(car.s-car.half>tram.nose||car.s+car.half<tram.tail,'a car stands in the tram')
+          if(tram&&t>1){
+            encounters++
+            assert.ok(car.s-car.half>tram.nose||car.s+car.half<tram.tail,'a car stands in the tram')
+          }
         }
       }
     }
+    assert.ok(encounters>0)
     assert.ok(seen[0].size>1&&seen[1].size>1,`${seen[0].size} and ${seen[1].size} cars`)
   }
 })

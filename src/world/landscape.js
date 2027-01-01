@@ -82,6 +82,18 @@ const middle=([,c])=>{
 
 function* tileSteps(ix,iz,mat){
   const root=new T.Group()
+  let finished=false
+  try{
+    yield* buildTile(root,ix,iz,mat)
+    finished=true
+    return root
+  }finally{
+    // Cancelling a tile must also unregister its roads and terrain edges.
+    if(!finished)dispose(root,mat.shared)
+  }
+}
+
+function* buildTile(root,ix,iz,mat){
   if(hasRoadTile(ix,iz))root.add(buildRoadTile(ix,iz,mat))
   yield
   const entrances=hasTunnelEntrances(ix,iz)
@@ -137,7 +149,6 @@ function* tileSteps(ix,iz,mat){
   root.userData.x=(ix+.5)*size
   root.userData.z=(iz+.5)*size
   if(fountainTile(ix,iz))root.add(buildMarketFountain(mat))
-  return root
 }
 
 // Only the outer belt needs the blend shader. Opaque city blocks in
@@ -182,7 +193,7 @@ export function streamLandscape(world,sim,limit=0){
     }
   }
   if(!visible)return
-  const missing=[],initial=!streets.size&&level>=4.5
+  const missing=[],initial=!limit&&!streets.size&&level>=4.5
   const reach=initial||limit||!world.prep?radius:radius+tileLead
   for(let ix=Math.floor((x-reach)/size);ix<=Math.floor((x+reach)/size);ix++){
     for(let iz=Math.floor((z-reach)/size);iz<=Math.floor((z+reach)/size);iz++){
