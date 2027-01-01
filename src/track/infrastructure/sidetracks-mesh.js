@@ -326,7 +326,7 @@ export function railMesh(g,ranges,mask,ix,iz,detail,material,parent){
           const c=cuts[i-1]?lerp(u,v,cuts[i-1]):u,d=cuts[i]<1?lerp(u,v,cuts[i]):v
           const surface=surfaceAt((c.x+d.x)/2,(c.z+d.z)/2,f)
           const points=level(c,d,...surveyed,f)
-          for(let j=1;j<points.length;j++)bed(b,points[j-1],points[j],turmberg?f|EMBEDDED:surface,detail)
+          for(let j=1;j<points.length;j++)bed(b,points[j-1],points[j],turmberg?surface|EMBEDDED:surface,detail)
           if(detail&&!turmberg)sleepers(b,c,d,edge,surface,detail)
         }
         if(f&WIRE||catenaryAtIttersbach(edge)){

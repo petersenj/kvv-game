@@ -8,6 +8,8 @@ export const SETT=65536,STREET=131072
 export const streetRailDrop=.2
 // Rails inside a junction, where the asphalt carries on between the tracks.
 export const junctionRails=[]
+// The smoothed rails stray up to a metre from a coarsely mapped bend.
+const own=1.2
 const RAIL=4,CARRIAGEWAY=8,JUNCTION=16,reach=3.45,ramp=24,size=64
 export const railRoadArea={minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity}
 const cells=new Map(),key=(a,b)=>a*65536+b,tile=v=>Math.floor(v/size)
@@ -17,7 +19,7 @@ for(const [,kind,...path] of data.ways){
     const u=x+path[i]/data.scale,v=z+path[i+1]/data.scale
     if(i){
       const len=Math.hypot(u-x,v-z)
-      const span={x,z,dx:(u-x)/len,dz:(v-z)/len,len,sett:(kind&3)===2,road:!!(kind&CARRIAGEWAY),reach:kind&RAIL?.6:reach}
+      const span={x,z,dx:(u-x)/len,dz:(v-z)/len,len,sett:(kind&3)===2,road:!!(kind&CARRIAGEWAY),reach:kind&RAIL?own:reach}
       if(kind&JUNCTION)junctionRails.push(span)
       const margin=reach+ramp,area=railRoadArea
       if(span.road){

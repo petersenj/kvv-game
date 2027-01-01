@@ -29,16 +29,21 @@ export function streetRailCross({ix,iz},p,half){
 
 // Rails beside the centre line of an ordinary road lie in its outer lane.
 // Widen the road where it would end between them, and ease back after it.
+const verge=1.5,taper=14
+// How far each edge of the road moves outwards at a place in the world.
+export function railWidening(x,z,dx,dz,half){
+  const rail=railInRoad(x,z,dx,dz,7,taper)
+  return rail&&Math.max(0,Math.abs(rail.side)+verge-half)*smooth(1-rail.past/taper)
+}
 export function widenForRails({ix,iz},points,half){
-  const verge=1.5,taper=14
   for(let i=0;i<points.length;i++){
     const p=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)]
     const len=Math.hypot(b.x-a.x,b.y-a.y)
     if(len<.01)continue
-    const rail=railInRoad(ix*size+p.x,iz*size+p.y,(b.x-a.x)/len,(b.y-a.y)/len,7,taper)
-    if(!rail)continue
+    const wide=railWidening(ix*size+p.x,iz*size+p.y,(b.x-a.x)/len,(b.y-a.y)/len,half)
+    if(wide===undefined)continue
     p.half=half
-    p.wide=Math.max(0,Math.abs(rail.side)+verge-half)*smooth(1-rail.past/taper)
+    p.wide=wide
   }
 }
 
