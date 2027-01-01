@@ -59,25 +59,27 @@ const across=[
   [4575.5,844.5,4590,850.9]
 ]
 const hedges=[
-  [4471,2605.5,4475.3,2598,4479.7,2590.5],
-  [4481.8,2587,4484.8,2581.9,4487.9,2576.7],
-  [4505.9,2533.7,4511.6,2526.6,4517.3,2519.6,4523.1,2512.8,4529,2506.1,4534.8,2499.4,4540.6,2492.7,4546.3,2485.9,
-    4551.8,2479.1,4557,2472.2],
   [4341,2105.7,4336,2099.5,4330.8,2093.3],
   [4293.6,2064.5,4287.2,2058.2,4280.8,2051.9],
   [4270.2,2041.4,4264.2,2035.7,4258.1,2030.1,4252.1,2024.5,4246,2019,4239.8,2013.6,4233.5,2008.3,4227.2,2003.2],
   // At the kindergarten.
   [4301.2,1124.1,4306.9,1118.4,4312.6,1112.8,4318.2,1107.1,4323.9,1101.5,4329.6,1095.9,4335.4,1090.3,4341.3,1084.8]
 ]
-// Between the northbound track and the road, from Wolfartsweier Nord towards
-// Zündhütle. It casts no shadow in the photo, so it is much lower than the others.
-const lowHedges=[
+// High, untrimmed hedges on both sides between Wolfartsweier Nord and Zündhütle.
+// The photo shows the long one beside the road without a shadow. That it is as
+// high and rugged as the others is known from the project owner.
+const thickets=[
+  [4471,2605.5,4475.3,2598,4479.7,2590.5],
+  [4481.8,2587,4484.8,2581.9,4487.9,2576.7],
+  [4505.9,2533.7,4511.6,2526.6,4517.3,2519.6,4523.1,2512.8,4529,2506.1,4534.8,2499.4,4540.6,2492.7,4546.3,2485.9,
+    4551.8,2479.1,4557,2472.2],
   [4490.7,2572,4494.9,2565.3,4499.1,2558.7,4503.5,2552.2,4508,2545.8,4512.7,2539.5,
     4517.6,2533.3,4522.6,2527.3,4527.7,2521.3,4532.9,2515.3,4538.1,2509.4,4543.3,2503.4,
     4548.5,2497.4,4553.7,2491.3,4558.8,2485.2,4563.7,2479,4568.6,2472.6,4573.3,2466.1,
     4577.7,2459.4,4581.8,2452.5,4585.8,2445.6,4589.6,2438.4]
 ]
-const lowHedgeHeight=.8
+// As at Glogauer Straße in Waldstadt. Estimated.
+const thicketHeight=3.1
 
 // Beside the northbound track from Killisfeldstraße towards Gritznerstraße. OSM
 // way 1288114738 is the southern part of this wall. The photo shows it for
@@ -90,10 +92,12 @@ const walls=[
 ]
 // Estimated from the length of its shadow.
 const wallHeight=1.8,mappedWall=1288114738
-// Solid panels at the back of the southbound platform Killisfeldstraße.
-const panels=[
-  [4659,670.2,4667.3,661.1,4675.7,652.6,4683.7,644.1,4691.3,635.1,4696,628.8,4700.5,622.3,4704.9,615.7]
-]
+// A fence with solid panels between the southbound track and the footway, from
+// the end of the platform Killisfeldstraße to the street before Gritznerstraße.
+// Trees hide it in the photo, so this follows the report of the project owner.
+// As metres from Wolfartsweier Nord and from the middle of the track. The fence
+// on the platform is part of the station.
+const panels=[[2829,-4.4],[2933,-4.4]]
 
 const services=['2','8'].flatMap(id=>[false,true].map(back=>new Track(route(lines.findIndex(l=>l.id===id),back))))
 const routes=services.map(catenaryRoute),track=services[0]
@@ -202,7 +206,7 @@ const gap=Math.max(...reached.slice(1).map((s,i)=>s-reached[i]))
 for(const [i,s] of reached.entries())if(s-reached[i-1]>51.8)throw Error('Gap between the supports from '+reached[i-1]+' to '+s)
 
 // Barriers as [kind,height,x,z,x,z,...] in centimetres, cut at the tile edges.
-const FENCE=1,WALL=2,HEDGE=3,NOISE=4,RAILING=5,PANEL=6
+const FENCE=1,WALL=2,HEDGE=3,NOISE=4,RAILING=5,PANEL=6,THICKET=7
 const heights={[FENCE]:1.29,[WALL]:1.32,[HEDGE]:1.53,[NOISE]:1.3,[RAILING]:.93}
 const kinds={fence:FENCE,wall:WALL,hedge:HEDGE,railing:RAILING}
 // Mapped as a fence, 1.3 m high. It is the noise barrier of the northbound track
@@ -254,7 +258,7 @@ function put(kind,height,points){
   }
   for(const p of fine){
     const d=railAt(...p),b=beside(...p)
-    const drop=d<1.9||kind!==PANEL&&onPlatform(...p)||b.d>9||b.s<=from+1||b.s>=to-1
+    const drop=d<1.9||onPlatform(...p)||b.d>9||b.s<=from+1||b.s>=to-1
     if(!drop&&part.length&&key(p)!==key(part.at(-1))){part.push(p);flush()}
     if(drop)flush()
     else part.push(p)
@@ -277,8 +281,16 @@ for(const {id,kind,height,points} of ways){
   for(const part of near)if(part.length>1)length+=put(kind,height,part)
   if(length)used.set(id,[kind,Math.round(length)])
 }
-for(const [kind,height,list] of [[HEDGE,1.5,hedges],[HEDGE,lowHedgeHeight,lowHedges],[WALL,wallHeight,walls],[PANEL,1.35,panels]])
+for(const [kind,height,list] of [[HEDGE,1.5,hedges],[THICKET,thicketHeight,thickets],[WALL,wallHeight,walls]])
   for(const row of list)put(kind,height,Array.from({length:row.length/2},(_,i)=>[row[2*i],row[2*i+1]]))
+{
+  const [[from,offset],[to]]=panels,points=[]
+  for(let s=from;s<=to;s+=2){
+    const f=track.frame(s),u=offset-f.offset
+    points.push([f.x+u*f.c,f.z+u*f.b])
+  }
+  put(PANEL,1.35,points)
+}
 const rows=list=>'[\n'+list.map(r=>'    '+JSON.stringify(r)).join(',\n')+'\n  ]'
 writeFileSync(output,'{\n  "masts":'+JSON.stringify(masts)+',\n  "arms":'+JSON.stringify(arms)+',\n  "wires":'+rows(wires)+
   ',\n  "barriers":{\n'+Object.entries(tiles).sort().map(([k,r])=>'    "'+k+'":'+JSON.stringify(r)).join(',\n')+'\n  }\n}\n')

@@ -42,6 +42,9 @@ export function surveyedFace(stop,row,active){
   const ref=row.ref||(active?stop.platformCode:stop.oppositeCode)
   const details=tramDimensions(stop,ref)
   if(!details){
+    // Killisfeldstraße: solid panels along the back of the southbound platform,
+    // from the aerial photo and the report of the project owner.
+    if(stop.id==='k4497'&&ref==='2')return {...row,fence:[[-60,60]],panels:true}
     if(!row.cm&&lowKerbs.has(stop.id))return {...row,cm:15}
     if(!row.cm&&streetKerbs.has(stop.id))return {...row,cm:5}
     return row

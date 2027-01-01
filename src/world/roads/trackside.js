@@ -1,12 +1,14 @@
 import line from '../../data/wolfartsweier-line.json' with {type:'json'}
 import {barrier} from './roads-objects.js'
+import {thicket} from './thicket.js'
+import {fencePanel,fencePitch,fencePost} from '../../stations/platform-fence.js'
 import {S,random,tint} from '../../rendering/geometry.js'
 import {lawnSpans} from '../../network/wolfartsweier-line.js'
 
 // Fences, walls and hedges right beside the track of line 2 to Wolfartsweier.
 // The road import leaves out everything within 7.1 m of a rail. See
 // scripts/build-wolfartsweier-line.mjs.
-const FENCE=1,WALL=2,HEDGE=3,NOISE=4,RAILING=5,PANEL=6
+const FENCE=1,WALL=2,HEDGE=3,NOISE=4,RAILING=5,PANEL=6,THICKET=7
 const drawn={[FENCE]:41,[WALL]:42,[HEDGE]:40,[RAILING]:41}
 
 // A low noise barrier: concrete panels between steel posts, with the rough
@@ -94,24 +96,22 @@ export function climbers({d,ix,iz},height,points){
   }
 }
 
-// Smooth closed panels in a steel frame, with a post every two metres.
-function panelFence({b},height,points,at){
-  const face=0xa3aaa7,frame=0x59645f
+// The same fence with solid panels as on the platforms, here on the ground.
+function panelFence({b},height,points){
+  const scale=height/1.07
+  let index=0
   for(let i=1;i<points.length;i++){
-    const a=points[i-1],c=points[i],n=Math.max(1,Math.round(a.lengthToNext/2))
-    const mix=t=>{
-      const q={}
-      for(const key of ['x','y','nx','nz','drop'])q[key]=a[key]+(c[key]-a[key])*t
-      return q
+    const a=points[i-1],c=points[i],n=Math.max(1,Math.round(a.lengthToNext/fencePitch)),last=i===points.length-1
+    // Metres along this section, above the ground, and across.
+    const point=(s,h,u)=>{
+      const t=s/a.lengthToNext
+      return [a.x+(c.x-a.x)*t+a.nx*u,h*scale-a.drop-(c.drop-a.drop)*t,a.y+(c.y-a.y)*t+a.nz*u]
     }
     for(let k=0;k<n;k++){
-      const p=mix(k/n),q=mix((k+1)/n)
-      for(const [u,low,high,tone,surface] of [[.025,.08,height-.05,face,S.paint],[.04,height-.05,height,frame,S.steel]]){
-        for(const side of [-u,u])b.quad(at(p,side,low),at(q,side,low),at(q,side,high),at(p,side,high),tone,surface)
-        b.quad(at(p,-u,high),at(q,-u,high),at(q,u,high),at(p,u,high),tone,surface)
-      }
-      for(const e of i===points.length-1&&k===n-1?[p,q]:[p])b.bar(at(e,0,-.1),at(e,0,height+.03),.05,frame,S.steel,4)
+      fencePost(b,point,a.lengthToNext*k/n)
+      fencePanel(b,point,a.lengthToNext*k/n,a.lengthToNext*(k+1)/n,index++)
     }
+    if(last)fencePost(b,point,a.lengthToNext)
   }
 }
 
@@ -155,7 +155,9 @@ export function trackside(ctx,frames){
     }
     frames(points)
     if(kind===NOISE){noiseWall(ctx,height/100,points,at);climbers(ctx,height/100,points)}
-    else if(kind===PANEL)panelFence(ctx,height/100,points,at)
+    else if(kind===PANEL)panelFence(ctx,height/100,points)
+    // There is little room between the track and the footway.
+    else if(kind===THICKET)thicket(ctx,height/100,points,.85)
     else barrier(ctx,drawn[kind],height/100,points,at)
   }
 }

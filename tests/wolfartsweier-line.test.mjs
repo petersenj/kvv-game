@@ -13,6 +13,7 @@ import {catenaryRoute} from '../src/track/infrastructure/catenary-route.js'
 import {Track} from '../src/track/track.js'
 import {buildRoadTile} from '../src/world/roads/roads.js'
 import {climbers} from '../src/world/roads/trackside.js'
+import {thicket} from '../src/world/roads/thicket.js'
 import {stationProfiles} from '../src/stations/tram/station-profile.js'
 import {Simulation} from '../src/simulation/simulation.js'
 import {TrafficFlow} from '../src/world/traffic/traffic-motion.js'
@@ -100,10 +101,19 @@ test('fences, the noise wall and hedges stand clear of the rails',()=>{
   // The noise wall is beside the northbound track only.
   for(const s of [1020,1060,1100]){assert.ok(near(s,1,4),`wall at ${s}`);assert.ok(!near(s,-1,4))}
   for(const s of [820,860,900])assert.ok(near(s,-1,3),`hedge at ${s}`)
+  // High hedges between Wolfartsweier Nord and Zündhütle.
+  for(const s of [115,128,138,146,155,200,250,300,316])assert.ok(near(s,1,7),`high hedge at ${s}`)
+  for(const s of [195,230,268])assert.ok(near(s,-1,7),`high hedge at ${s}`)
+  for(const p of places)if(p.kind===7)assert.equal(p.height,310)
   // Killisfeldstraße: the wall beside the northbound track, and panels behind
   // the southbound platform.
   for(const s of [2760,2800,2840,2900])assert.ok(near(s,1,2),`wall at ${s}`)
-  for(const s of [2755,2785,2815]){assert.ok(near(s,-1,6),`panels at ${s}`);assert.ok(!near(s,1,6))}
+  const platform=stationProfiles(north,north.route.stops.find(s=>s.id==='k4497'),false).platforms.find(p=>p.dir<0)
+  assert.ok(platform.panels&&!platform.rail)
+  assert.deepEqual(platform.fences,[[platform.minZ,platform.maxZ]])
+  // On the ground only between the two stations.
+  for(const s of [2755,2785,2815,2965,2990])assert.ok(!near(s,-1,6),`panels at ${s}`)
+  for(const s of [2833,2860,2890,2930]){assert.ok(near(s,-1,6),`panels at ${s}`);assert.ok(!near(s,1,6))}
   assert.ok(count(1)>15&&count(3)>5)
 })
 
@@ -140,6 +150,28 @@ test('the plants on the noise wall stay out of the clearance of the trams',()=>{
     climbers({d,ix,iz},height/100,points)
   }
   assert.ok(leaves>250&&leaves<900,leaves+'')
+})
+
+test('the high hedges stay out of the clearance of the trams',()=>{
+  const graph=getRailGraph()
+  let top=0
+  for(const [key,rows] of Object.entries(line.barriers))for(const [kind,height,...p] of rows){
+    if(kind!==7)continue
+    const [ix,iz]=key.split(',').map(Number),points=[]
+    for(let i=0;i<p.length;i+=2)points.push({x:p[i]/100,y:p[i+1]/100,drop:0})
+    points.forEach((a,i)=>{
+      const b=points[i+1]??a,c=points[i+1]?a:points[i-1],length=Math.hypot(b.x-c.x,b.y-c.y)
+      a.lengthToNext=length;a.nx=-(b.y-c.y)/length;a.nz=(b.x-c.x)/length
+    })
+    const d={p:[],stamp(tile,...rest){
+      for(const [x,y,z] of rest.slice(0,4)){
+        assert.equal(graph.nearby(ix*192+x,iz*192+z,1.5).length,0,`${ix*192+x},${iz*192+z}`)
+        top=Math.max(top,y)
+      }
+    }}
+    thicket({d,ix,iz},height/100,points,.85)
+  }
+  assert.ok(top>2.6&&top<4,top+'')
 })
 
 test('the sloping platform ends stop short of the crossing streets',()=>{

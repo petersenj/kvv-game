@@ -80,7 +80,7 @@ node scripts/build-durlacher-allee-trees.mjs raw-data/durlach.json
 
 ### Linie 2 von der Gritznerstraße nach Wolfartsweier Nord
 
-`build-roads.py` lässt Zäune, Mauern und Hecken bis 7,1 m neben einem Gleis weg. `build-wolfartsweier-line.mjs` ergänzt sie hier aus OSM. Masten fehlen in OSM. Sie sind wie einige Hecken auf etwa einen halben Meter genau aus dem Luftbild DOP20 abgelesen (LGL Baden-Württemberg, dl-de/by-2-0). Wo Bäume die Masten verdecken, sind sie nach dem Abstand der Nachbarn geschätzt. Aus dem Luftbild stammen auch der Bewuchs der Lärmschutzwand, der Sichtschutz am Bahnsteig Killisfeldstraße und die Fortsetzung der Mauer bis zur Gritznerstraße, deren nördlicher Teil im Schatten liegt und geschätzt ist. Der Import rückt Masten von Gleisen, Bahnsteigen und Fahrbahnen ab. Der Rasen zwischen den Kreuzungen steht in `src/network/wolfartsweier-line.js` und stammt ebenfalls aus dem Luftbild.
+`build-roads.py` lässt Zäune, Mauern und Hecken bis 7,1 m neben einem Gleis weg. `build-wolfartsweier-line.mjs` ergänzt sie hier aus OSM. Masten fehlen in OSM. Sie sind wie einige Hecken auf etwa einen halben Meter genau aus dem Luftbild DOP20 abgelesen (LGL Baden-Württemberg, dl-de/by-2-0). Wo Bäume die Masten verdecken, sind sie nach dem Abstand der Nachbarn geschätzt. Aus dem Luftbild stammen auch der Bewuchs der Lärmschutzwand, und die Fortsetzung der Mauer bis zur Gritznerstraße, deren nördlicher Teil im Schatten liegt und geschätzt ist. Der Import rückt Masten von Gleisen, Bahnsteigen und Fahrbahnen ab. Der Rasen zwischen den Kreuzungen steht in `src/network/wolfartsweier-line.js` und stammt ebenfalls aus dem Luftbild.
 
 Der OSM-Auszug vom 1.1.2027 kommt aus der Overpass-API. Danach folgen die Bäume aus dem Baumkataster vom selben Tag, mit denselben Regeln wie an der Durlacher Allee, aber nur bis 90 m vom Gleis.
 
@@ -91,7 +91,9 @@ node scripts/build-wolfartsweier-line.mjs raw-data/wolfartsweier.osm
 node scripts/build-durlacher-allee-trees.mjs raw-data/wolfartsweier.json wolfartsweier
 ```
 
-Zwischen Wolfartsweier Nord und Zündhütle steht rechts des nördlichen Gleises eine Hecke. Hinter dem hohen Stück wirft sie im Luftbild keinen Schatten, ihre Höhe von 0,8 m ist geschätzt.
+Die Hecken zwischen Wolfartsweier Nord und Zündhütle sind hoch und wild gewachsen wie die in der Waldstadt. Ihre Höhe von 3,1 m ist geschätzt. Im Luftbild wirft das lange Stück an der Straße keinen Schatten. Es folgt der Angabe des Projektinhabers.
+
+Der Zaun mit geschlossenen Feldern am stadtauswärtigen Bahnsteig Killisfeldstraße steht auf dem Bahnsteig und gehört zur Haltestelle (`station-renewals.js`). Nur zwischen dem Bahnsteig und der Gritznerstraße steht er auf dem Boden, zwischen Gleis und Gehweg. Dort verdecken ihn Bäume im Luftbild, seine Lage ist geschätzt.
 
 Die Übergänge von der Zufahrt Zündhütle bis zur Gritznerstraße stehen in `sites` in [`build-level-crossings.mjs`](build-level-crossings.mjs). OSM nennt Schranken nur für die Südtangente, für die anderen Lichtzeichen und Andreaskreuz. Steht ein berechneter Mast auf einem Bahnsteig, auf einer Straße oder an einem Mast der Fahrleitung, rückt ihn das Skript an die nächste freie Stelle. Übergänge mit Ampeln ohne Andreaskreuz sind nicht enthalten.
 

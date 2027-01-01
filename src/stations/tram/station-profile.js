@@ -395,7 +395,7 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   const shield=stop.id==='mu'&&!!extra||['k7','k11','go','k503','k504'].includes(stop.id)
   return {dir,at,active,width,edge,outer,minZ,maxZ,height,frontRamp,backRamp,fit,clear,
     roofs,access,base,ref,flags,biome,regional,extra,centre,hall,columns,island,splitPath,
-    farRef:stop.oppositeCode||row?.farRef,
+    farRef:stop.oppositeCode||row?.farRef,panels:!!row?.panels,
     modern,plain,low,shield,fences,rail:!!row?.rail,surveyed:!!row,
     railway,point,signOnly,sidewalk,squareAt:square?squareAt:null,poleX,siding,kerb,bridgeDeck,bridgeStop:stop.id==='k606',
     busBay:stop.id==='k7009'&&extra?{letter:ref==='1'?'A':'B',z:extra.along,route:track.route,stop}:null,
