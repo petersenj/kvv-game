@@ -219,7 +219,7 @@ export function projectTramTail(x,z,gap,bed,stop,other,dir,metres){
   const origin=600+stop.pos,start=dir<0?origin-metres:origin
   const from=dir<0?other:stop.id,to=dir<0?stop.id:other
   projectPair(x,z,gap,bed,start,{metres},from,to,0,0,true)
-  if(stopPairs[stop.id])fitPair(x,z,gap,stop,stopPairs[stop.id],dir)
+  if(stopPairs[stop.id]&&!(stop.loop&&stop.id==='k802'))fitPair(x,z,gap,stop,stopPairs[stop.id],dir)
 }
 
 export function lineProfiles(service,x,z){
@@ -275,7 +275,7 @@ export function lineProfiles(service,x,z){
     if(['08121:1123','08121:23','08121:24','08121:31002'].includes(stop.id)){
       for(let d=-135;d<=135;d++)bed[stop.pos+600+d]|=16
     }
-    if(stopPairs[stop.id])fitPair(x,z,gap,stop,stopPairs[stop.id])
+    if(stopPairs[stop.id]&&!(stop.loop&&stop.id==='k802'))fitPair(x,z,gap,stop,stopPairs[stop.id])
     // Keep the entire Rintheim terminal platform on its loop. This also
     // leaves clearance for the last carriage and the platform ramp.
     if(stop.id==='k314')gap.fill(0,stop.pos+528,stop.pos+673)

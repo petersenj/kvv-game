@@ -17,7 +17,11 @@ function runningBudget(track, from, stop, speedCap, start = stopTarget(track, fr
 // Capture the original position and time even if the table is opened later.
 // Changing daylight shifts the displayed clock, never these deadlines.
 export function planStart(sim) {
-  if (sim.free || sim.boardingLoop) return null
+  if (sim.free) return null
+  if (sim.boardingLoop) {
+    const arrival = Math.ceil(sim.time) + runningBudget(sim.track, sim.here, sim.here, sim.maxSpeed, sim.s)
+    return {stop: sim.here, pos: sim.s, midway: false, arrival, time: arrival + passengerStopSeconds}
+  }
   const midway = sim.v > 0 || sim.s > stopTarget(sim.track, sim.here) + stopZone
   const wait = midway || sim.here.technical ? 0 : passengerStopSeconds
   return {stop: sim.here, pos: sim.s, midway, time: Math.ceil(sim.time) + wait}
@@ -36,7 +40,7 @@ export function makePlan(sim, start) {
   let track = sim.track
   let from = start.stop
   let departure = start.time
-  if (!start.midway) rows[from.index] = {stop: from, departure}
+  if (!start.midway) rows[from.index] = {stop: from, departure, arrival: start.arrival}
 
   for (const stop of service.stops.slice(from.index + 1)) {
     if (stop.nonstop) continue
@@ -54,7 +58,7 @@ export function makePlan(sim, start) {
 export function eventStatus(sim) {
   const row = sim.scheduledEvent
   if (!row) return null
-  const departing = row.stop === sim.here && row.departure != null
+  const departing = !sim.boardingLoop && row.stop === sim.here && row.departure != null
   const target = departing ? row.departure : row.arrival
   const actual = departing ? null : row.actual
   const delay = (actual ?? Math.floor(sim.time)) - target

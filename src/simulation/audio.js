@@ -1,3 +1,17 @@
+import clips from '../data/announcements.json' with {type:'json'}
+import {decodeBase64} from '../shared/packed-data.js'
+
+// Web builds fetch a single static pack only when a local voice fails.
+// The self-contained HTML already has the clips. Decode just this call.
+let clipRequest
+function localClips(){
+  if(typeof clips!=='string')return clips
+  return clipRequest??=fetch(clips).then(r=>r.json()).catch(error=>{
+    clipRequest=null
+    throw error
+  })
+}
+
 import { clamp, smooth } from '../shared/math.js'
 import { doorDuration } from './boarding.js'
 import { lineTunnel } from '../world/tunnels/line-tunnels-path.js'
@@ -101,6 +115,8 @@ export class Sound {
   paused = false
   bellReady = 0
   shots = new Set()
+  spoken = new Set()
+  announcementId = 0
 
   get quiet() { return !this.enabled || this.paused || globalThis.document?.hidden }
 
@@ -282,13 +298,35 @@ export class Sound {
   announce(name,exit,terminal=false,next=true) {
     this.stopSpeech()
     const synth = window.speechSynthesis
-    if (!this.announcements || !name || !synth || !window.SpeechSynthesisUtterance) return
-    synth.getVoices() // Some systems populate the list asynchronously on first use.
+    if (!this.announcements || !name) return
+    const generation=this.announcementId
+    const fallback=async()=>{
+      if(!this.ctx?.decodeAudioData||generation!==this.announcementId)return
+      const parts=[next&&!terminal&&'Nächster Halt',name,terminal?'Endstation. Fahrgäste bitte aussteigen.':exit].filter(Boolean)
+      try{
+        const clips=await localClips()
+        if(!clips[name]||generation!==this.announcementId)return
+        const buffers=await Promise.all(parts.filter(part=>clips[part]).map(part=>
+          this.ctx.decodeAudioData(decodeBase64(clips[part]).buffer)))
+        if(generation!==this.announcementId||this.quiet||!this.announcements)return
+        let at=this.ctx.currentTime
+        for(const buffer of buffers){
+          const source=this.ctx.createBufferSource()
+          source.buffer=buffer
+          source.connect(this.bus)
+          this.spoken.add(source)
+          source.onended=()=>this.spoken.delete(source)
+          source.start(at)
+          at+=buffer.duration
+        }
+      }catch{ /* A failed clip must never interrupt the driving loop. */ }
+    }
+    synth?.getVoices()
     this.timer = setTimeout(()=>{
       if (this.quiet || !this.announcements) return
-      const local = synth.getVoices().filter(v=>v.localService===true && /^de([-_]|$)/i.test(v.lang))
+      const local = synth?.getVoices().filter(v=>v.localService===true && /^de([-_]|$)/i.test(v.lang))||[]
       const voice = local.find(v=>/^de[-_]DE$/i.test(v.lang)) || local[0]
-      if (!voice) return
+      if (!voice||!window.SpeechSynthesisUtterance) return fallback()
       const stop = name.replaceAll(' · ',', ')
       let text
       if(terminal)text=stop+'. Endstation. Fahrgäste bitte aussteigen.'
@@ -299,16 +337,34 @@ export class Sound {
       speech.volume = .65
       speech.rate = .96
       this.speech = speech
-      speech.onend = speech.onerror = () => { if (this.speech===speech) this.speech=null }
-      synth.speak(speech)
+      speech.onstart=()=>{if(this.speech===speech)clearTimeout(this.timer)}
+      speech.onend=()=>{if(this.speech===speech){clearTimeout(this.timer);this.speech=null}}
+      speech.onerror=()=>{
+        if(this.speech!==speech)return
+        speech.onend()
+        fallback()
+      }
+      this.timer=setTimeout(()=>{
+        if(this.speech!==speech)return
+        this.speech=null
+        synth.cancel()
+        fallback()
+      },1800)
+      try{
+        if(synth.paused)synth.resume()
+        synth.speak(speech)
+      }catch{speech.onerror()}
     },880)
   }
 
   stopSpeech() {
     clearTimeout(this.timer)
+    this.announcementId++
+    for(const source of this.spoken)source.stop()
+    this.spoken.clear()
     if (this.speech) {
-      window.speechSynthesis.cancel()
       this.speech = null
+      window.speechSynthesis.cancel()
     }
   }
 

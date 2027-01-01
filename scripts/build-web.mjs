@@ -41,6 +41,10 @@ function webSurvey(core,asset) {
         const {url} = await asset(name, 'jpg', await readFile(path))
         return {loader: 'js', contents: 'export default ' + JSON.stringify(url)}
       })
+      b.onLoad({filter: /announcements\.json$/}, async ({path}) => {
+        const {url} = await asset('ansagen', 'json', await readFile(path))
+        return {loader: 'js', contents: 'export default ' + JSON.stringify(url)}
+      })
       b.onLoad({filter: /\.json$/}, ({path}) => {
         const name = basename(path, '.json')
         if (Object.hasOwn(core, name)) {
