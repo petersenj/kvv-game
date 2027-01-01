@@ -55,11 +55,21 @@ export function makePlan(sim, start) {
 }
 
 // Shared wording for the timetable button and the cab display.
-export function eventStatus(sim) {
+export function eventStatus(sim, wait = sim.counterWait) {
   const row = sim.scheduledEvent
   if (!row) return null
   const departing = !sim.boardingLoop && row.stop === sim.here && row.departure != null
   const target = departing ? row.departure : row.arrival
+  if (departing && wait > 0) {
+    // The plan advances only as the train actually waits. Show the earliest
+    // possible departure without moving any deadlines ahead of time.
+    const release = Math.floor(sim.timetableTime) + wait
+    return {
+      stop: row.stop, departing, late: false,
+      clock: preciseClock(Math.max(target + sim.timetableOffset, release)),
+      text: 'Warten ' + countdown(wait)
+    }
+  }
   const actual = departing ? null : row.actual
   const delay = (actual ?? Math.floor(sim.time)) - target
   return {

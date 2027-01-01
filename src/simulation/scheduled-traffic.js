@@ -138,7 +138,9 @@ function blockOccupancy(track,first,time){
 export function singleTrackWait(sim){
   if(sim.free||sim.boardingLoop||sim.legTime||sim.v||!sim.next)return 0
   const section=segment(sim.track,sim.current)
-  if(!section?.shared||clearance(sim.track,section.path,section.a.pos)<3)return 0
+  if(!section?.shared)return 0
+  section.passing??=clearance(sim.track,section.path,section.a.pos)>=3
+  if(!section.passing)return 0
   const time=sim.timetableTime
   for(const {start,until} of blockOccupancy(sim.track,section,time)){
     if(start<=time&&time<until)return Math.ceil(until-time)

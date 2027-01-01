@@ -31,6 +31,7 @@ function meters(d) {
 function status(sim) {
   if(sim.emergency)return ['Notbremsung',red]
   if(sim.missed)return ['Halt verpasst',red]
+  if(sim.counterWait>0)return ['Gegenverkehr',amber]
   if(sim.doorMode==='closing')return ['Türen schließen',amber]
   if(sim.doorMode==='opening')return ['Türen öffnen',amber]
   if(sim.doors>0)return [sim.partialRelease?'Teilfreigabe':'Türen offen',amber]

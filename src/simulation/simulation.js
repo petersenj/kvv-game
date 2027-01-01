@@ -74,6 +74,9 @@ export class Simulation {
     this.timetableOffset=time-this.time
   }
   get timetableTime(){return this.time+this.timetableOffset}
+  // Signals and the timetable also need the block state while boarding,
+  // and immediately after a clock change, before the next physics step.
+  get counterWait(){return singleTrackWait(this)}
   get platformSide(){return platformSide(this.track,this.inZone?this.next:this.here)}
   get doorMask(){
     if(!this.doors)return -1
@@ -446,7 +449,7 @@ export class Simulation {
     if (this.auto && this.inZone && this.remaining < .8) {
       this.toggleDoors(); return
     }
-    const wait=singleTrackWait(this)
+    const wait=this.counterWait
     if(wait){
       this.cue='Gegenverkehr · '+wait+' s'
       this.acc=0

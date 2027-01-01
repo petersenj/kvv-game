@@ -165,6 +165,19 @@ test('Ubstadt Ort holds S31 through the intermediate single-track halt at Uhland
   assert.equal(singleTrackWait(sim),0)
 })
 
+test('Signal and HUD get the current block state before departure, even while boarding',()=>{
+  const sim=at('S32','08215:32007')
+  sim.setClock('08:20')
+  assert.equal(sim.doorMode,'open')
+  assert.equal(sim.counterWait,291)
+  sim.setFree(true)
+  assert.equal(sim.counterWait,0)
+  sim.setFree(false)
+  assert.equal(sim.counterWait,291)
+  sim.setClock('08:25')
+  assert.equal(sim.counterWait,0)
+})
+
 test('Gochsheim holds S32 for the train from Menzingen and keeps it visible on curved track 2',()=>{
   const sim=at('S32','08215:32007'),train=createCounterTraffic(),initial=sim.s
   sim.setClock('08:20')

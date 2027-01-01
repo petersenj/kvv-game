@@ -138,8 +138,8 @@ export function setupRoute(sim) {
   $('lineId').dataset.length=sim.lineId.length
   document.body.classList.toggle('fast',!!sim.service.sprint)
 }
-function updatePlan(sim){
-  const button=$('driverPlan'),event=eventStatus(sim)
+function updatePlan(sim,wait){
+  const button=$('driverPlan'),event=eventStatus(sim,wait)
   button.hidden=!event
   if(!event)return
   write('planStop',label(event.stop))
@@ -154,8 +154,22 @@ export function legProgress(sim,next,remaining) {
   return Math.max(0,Math.min(1,1-remaining/Math.max(1,distance)))
 }
 
+export function drivingState(sim,input,wait=sim.counterWait){
+  if(sim.emergency)return 'Notbremsung'
+  if(wait>0)return 'Gegenverkehr'
+  if(sim.auto)return 'Autopilot'
+  if(sim.doorMode==='open')return sim.partialRelease?'Kurzer Bahnsteig':'Türen offen'
+  if(sim.doorMode==='closing')return 'Türen schließen'
+  if(sim.doorMode==='opening')return 'Türen öffnen'
+  if(sim.missed)return 'Halt verpasst'
+  if(sim.inZone)return 'Am Haltepunkt'
+  if(sim.cue)return sim.cue
+  if(sim.cruise)return 'Dauerfahrt'
+  return input.brake?'Bremsen':input.power?'Beschleunigen':sim.speed>.1?'Rollen':'Fahrbereit'
+}
+
 export function updateUI(sim,input,mode) {
-  const {speed,limit,remaining,next,doorMode}=sim
+  const {speed,limit,remaining,next,doorMode,counterWait}=sim
   const units=gaugeUnits(sim)
   if(+$('gauge').dataset.units!==units)gauge(units)
   $('kmh').classList.toggle('triple',speed>=99.5)
@@ -167,7 +181,7 @@ export function updateUI(sim,input,mode) {
   $('fill').setAttribute('width',216*ratioSpeed+2)
   $('speed').classList.toggle('over',speed>limit+1)
   clock(timetableTime(sim))
-  updatePlan(sim)
+  updatePlan(sim,counterWait)
   const grade=Math.round(sim.track.grade(sim.s)*1000)
   write('incline',grade?(grade>0?'↗ ':'↘ ')+Math.abs(grade)+' ‰':'')
   // Show 0 only when standstill actions (doors, cab change) are available.
@@ -201,17 +215,8 @@ export function updateUI(sim,input,mode) {
     $('junction').classList.toggle('imminent',junction.distance<180)
     $('pointsInfo').title='Weiche '+junction.title+' · '+junction.options.map(o=>o.name).join(' / ')
   }
-  let state=sim.auto?'Autopilot':input.brake?'Bremsen':input.power?'Beschleunigen':speed>.1?'Rollen':'Fahrbereit'
-  if(sim.cruise)state='Dauerfahrt'
-  if(sim.cue)state=sim.cue
-  if(sim.inZone)state='Am Haltepunkt'
-  if(sim.missed)state='Halt verpasst'
-  if(sim.emergency)state='Notbremsung'
-  if(doorMode!=='closed')state={open:'Türen offen',closing:'Türen schließen',opening:'Türen öffnen'}[doorMode]
-  if(doorMode==='open'&&sim.partialRelease)state='Kurzer Bahnsteig'
-  if(sim.auto && !sim.emergency)state='Autopilot'
-  write('state',state)
-  $('status').style.setProperty('--lamp',sim.emergency||sim.missed?'#ff6948':sim.doors?'#ffcc32':'#68e0ac')
+  write('state',drivingState(sim,input,counterWait))
+  $('status').style.setProperty('--lamp',sim.emergency||sim.missed?'#ff6948':sim.doors||counterWait?'#ffcc32':'#68e0ac')
   const doors=$('doors')
   const active=doorMode==='open'||sim.inZone||sim.missed
   doors.classList.toggle('primary',active)
