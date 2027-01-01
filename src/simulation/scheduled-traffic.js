@@ -1,4 +1,5 @@
 import {counterServices} from '../network/network.js'
+import {closest,normalizeRef,stationTracks} from '../network/berths.js'
 import {inflateBytes} from '../shared/packed-data.js'
 import {measure,sample} from '../track/alignment.js'
 import {stationProfiles} from '../stations/tram/station-profile.js'
@@ -9,6 +10,24 @@ import rails from '../data/counter-rails.json' with {type:'json'}
 // Departure times and headsigns come from the same visits as the platform
 // boards. Arrival times, dwell and motion between them are estimates.
 const byTrack=new WeakMap()
+function berth(id,point){
+  const refs=new Set()
+  for(const {ref,forward} of stationTracks(id)){
+    if(ref&&closest(forward,point).d<.1)refs.add(normalizeRef(id,ref))
+  }
+  if(refs.size===1)return [...refs][0]
+}
+
+// Keep static yard stock off both the arrival and the departing track.
+export function counterTracksAt(track,stop){
+  const refs=new Set()
+  if(track?.route.stops[stop?.index]?.id!==stop?.id||!stop)return refs
+  for(const ref of [segment(track,stop.index-1)?.fromRef,segment(track,stop.index)?.toRef]){
+    if(ref)refs.add(ref)
+  }
+  return refs
+}
+
 function segment(track,i){
   if(i<track.low||i>=track.high||track.route.rail)return
   if(!byTrack.has(track))byTrack.set(track,[])
@@ -19,7 +38,7 @@ function segment(track,i){
   const packed=rails[b.id+'/'+a.id]
   if((!services.length&&!packed)||a.loop||b.loop||a.bay||b.bay)return cache[i]=null
   const length=b.pos-a.pos,mid=a.pos+length/2
-  let path=track.opposite,shared=false
+  let path=track.opposite,shared=false,fromRef,toRef
   if(packed){
     // Regional lines use individually surveyed running rails. Their zero
     // tram spacing does not tell us whether the railway is single track.
@@ -30,6 +49,8 @@ function segment(track,i){
       points.push([x/100,z/100])
     }
     const rail=measure(points)
+    fromRef=berth(b.id,points[0])
+    toRef=berth(a.id,points.at(-1))
     path={at(s){
       // The rear is still on the preceding segment after the nose leaves
       // a platform. Follow the connected rail through that switch.
@@ -47,7 +68,7 @@ function segment(track,i){
   }else if(!a.single&&!b.single&&!track.oneWayAt(mid)&&!track.soloAt(mid)){
     shared=track.singleAt(mid)&&!track.singleAt(a.pos)&&!track.singleAt(b.pos)
   }
-  return cache[i]={a,b,services,path,shared,regional:!!packed}
+  return cache[i]={a,b,services,path,shared,fromRef,toRef,regional:!!packed}
 }
 
 // Project a point on the *opposing* rail back onto the player's rail.
