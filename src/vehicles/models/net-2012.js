@@ -4,6 +4,7 @@ import { smooth } from '../../shared/math.js'
 import { driverFootwell } from '../train-driver.js'
 import { makeLettering } from '../train-branding.js'
 import { seat,handRail,indicators } from './salon-shared.js'
+import { comboLamp } from './lamp-bulb.js'
 
 export const key='local'
 export const model='NET 2012'
@@ -103,6 +104,12 @@ export function exteriorWipers(car,mat) {
   }
 }
 
+// The outer lamp of each cluster combines tail light, brake light and indicator.
+// Side indicators sit on window pillars: one in each end car, two in the middle.
+const sideLamp={x:1.352,y:[1.78],size:[.014,.088,.032],housing:true}
+export const lamps={point:facePoint,combo:[.993,1.063,.062],side:{
+  end:[{...sideLamp,z:3.501}],middle:[{...sideLamp,z:2.277},{...sideLamp,z:8.383}]}}
+
 export function front(b,glass,parent,mat,sign,number,tail,traffic,trafficCab) {
   const rows=(from,to,project)=>profile.slice(from,to+1).map((r,i)=>project(r,i+from))
   const strip=(from,to,c,m=S.paint)=>{
@@ -190,16 +197,21 @@ export function front(b,glass,parent,mat,sign,number,tail,traffic,trafficCab) {
     pad(.798,.917,.475,.009,.003,.021,0x4f5659,S.steel)
     for(const [j,x] of [.658,.82,.993].entries()){
       const atDepth=(h)=>facePoint(x*d,1.063,h)
-      const r=[.054,.08,.048][j],on=tail?j===2:j!==2
-      const color=tail?0xff3f27:0xf3fcff
+      if(j===2){
+        comboLamp(b,atDepth,lamps.combo[2],tail)
+        if(tail)glow(parent,mat.flare,atDepth(.082),.9,.8,0xff301e,.4)
+        continue
+      }
+      const r=[.054,.08][j],on=!tail
+      const color=0xf3fcff
       b.bar(atDepth(.012),atDepth(.038),r+.004,0x383c46,S.steel,20)
       b.bar(atDepth(.038),atDepth(.043),r,0x84949e,S.steel,20)
       b.bar(atDepth(.043),atDepth(.048),r*.87,0x162632,S.rubber,20)
-      b.bar(atDepth(.048),atDepth(.052),r*.78,on?color:0x5e181b,S.light,20)
-      b.bar(atDepth(.052),atDepth(.056),r*.67,on?0xfffef1:0x8c1f1d,S.light,20)
-      if(on && (j===1||tail)){
-        glow(parent,mat.flare,atDepth(.082),1.22,1.06,tail?0xff301e:0xd9eeff,.93)
-        if(!traffic)glow(parent,mat.flare,atDepth(.09),1.86,.107,tail?0xff361b:0xadd7ff,.72)
+      b.bar(atDepth(.048),atDepth(.052),r*.78,on?color:0x7f898e,on?S.light:S.steel,20)
+      b.bar(atDepth(.052),atDepth(.056),r*.67,on?0xfffef1:0xb4bcc0,on?S.light:S.steel,20)
+      if(on && j===1){
+        glow(parent,mat.flare,atDepth(.082),1.22,1.06,0xd9eeff,.93)
+        if(!traffic)glow(parent,mat.flare,atDepth(.09),1.86,.107,0xadd7ff,.72)
       }
     }
     for(const x of [.892,1.036]) {

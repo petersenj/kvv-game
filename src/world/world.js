@@ -37,7 +37,7 @@ import { createSprint } from '../vehicles/sprint/sprint.js'
 import { createMaterials } from '../rendering/materials.js'
 import { secondPlatform } from '../network/terminal-rails.js'
 import { counterpart } from '../track/counterpart.js'
-import { createCounterTraffic } from '../simulation/counter-traffic.js'
+import { createCounterTraffic,createCounterSignal } from '../simulation/counter-traffic.js'
 import { timetableTime } from '../simulation/timetable.js'
 
 export const modes=['Außenansicht','Führerstand','Frontkamera','Verfolger','Fahrgastraum','Überblick','Bahnsteig']
@@ -134,6 +134,7 @@ export class World {
     this.counterTrains=new Map()
     this.counter=null
     this.counterTraffic=createCounterTraffic()
+    this.counterSignal=createCounterSignal()
     this.setMode(0)
   }
   counterFor(service){
@@ -353,11 +354,14 @@ export class World {
     scene.background.set(0x0c1522).lerp(new T.Color(sim.night?0x4b5870:sim.rain?0xc3cbd3:0x9bc8e3),sun)
     train.move(track,s,sim.doors,0,false,sim.platformSide,sim.doorMask)
     train.updateDisplays?.(sim)
+    train.signal(sim.braking,sim.turnLit)
     if(this.counter)this.counter.group.visible=false
+    const counterLit=this.counterSignal(sim,service)
     if(service){
       this.counter=this.counterFor(service)
       this.counter.group.visible=true
       this.counter.move(track.opposite,s+sim.counterDistance,0,0,true)
+      this.counter.signal(false,counterLit)
     }
     this.camera(sim,inStation,nearest)
     // A camera-relative origin preserves sub-millimetre separation between

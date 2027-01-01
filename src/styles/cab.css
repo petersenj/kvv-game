@@ -10,6 +10,8 @@
   .in-cab #controls button:is(.primary,.pressed){background:var(--accent);color:#14181b;text-shadow:none}
   .in-cab #controls button#brake.pressed{background:#ff7057}
   .in-cab #controls kbd{display:none}
+  .in-cab #controls #indicators button{min-width:40px;padding:0}
+  .in-cab #controls #indicators{gap:2px}
 }
 @media(max-aspect-ratio:1/1){
   .in-cab:not(.hide-hud) #speed{display:block;position:fixed;left:12px;bottom:63px}
