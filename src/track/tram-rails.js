@@ -280,9 +280,6 @@ export function lineProfiles(service,x,z){
     // Keep the entire Rintheim terminal platform on its loop. This also
     // leaves clearance for the last carriage and the platform ramp.
     if(stop.id==='k314')gap.fill(0,stop.pos+528,stop.pos+673)
-    if(stop.id==='k18'){
-      for(let d=-70;d<=70;d++)bed[stop.pos+600+d]|=16
-    }
   }
   fitYorck(service,x,z,gap,bed)
   for(let k=0;k<x.length;k++)bed[k]=surfaceAt(x[k],z[k],bed[k])

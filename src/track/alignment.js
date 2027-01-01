@@ -1,6 +1,7 @@
 import {refinePaths} from '../network/junctions.js'
 import {grashofPlatform,platformCode} from '../network/platform-codes.js'
 import {terminalAt,terminalPaths} from '../network/terminal-rails.js'
+import {surfaceAt} from '../network/city-street-rails.js'
 import {tunnelPaths,straightenHall} from './tunnel-alignment.js'
 import {designRamp} from './tunnel-grade.js'
 import {fitMarket} from '../stations/tunnel/market-layout.js'
@@ -14,7 +15,7 @@ import {padEnd} from './track-end.js'
 import {lineProfiles,projectTramTail} from './tram-rails.js'
 import {fitStreetJunctions} from './street-junctions.js'
 import {fitCrossings} from './rail-crossings.js'
-import {fitJunctionTurns,fitStreetSwitches} from './junction-turns.js'
+import {fitJunctionTurns,fitSingleTurns,fitStreetSwitches} from './junction-turns.js'
 import raw from '../data/rail-data.json' with {type:'json'}
 
 // Units are metres in ETRS89 / UTM 32N. The small local origin is also
@@ -297,6 +298,8 @@ export function corridor(service,old,from,active=service.first){
   const finish=high.pos+padEnd(x,z,high,1,high.pos<end?315:601)
   extendTram(x,z,gap,bed,stops,low,-1,600)
   extendTram(x,z,gap,bed,stops,high,1,601)
+  // The track beyond both ends was only laid out now. Its surface follows.
+  for(let k=0;k<n;k++)if(k<600+low.pos||k>600+high.pos)bed[k]=surfaceAt(x[k],z[k],bed[k])
   fitStreetJunctions(service,x,z,gap,bed)
   // Remove kinks at multi-platform stop anchors without moving the route
   // away from the mapped side streets or across the adjoining blocks.
@@ -309,6 +312,7 @@ export function corridor(service,old,from,active=service.first){
   fitCrossings(service,x,z,spacing,begin,finish)
   fitJunctionTurns(x,z,spacing)
   fitStreetSwitches(x,z,spacing)
+  fitSingleTurns(x,z,spacing)
   // Corrections ahead of a newly set switch must not move any track under
   // the train. Preserve the approach, including its original tangents.
   if(old&&Number.isFinite(from)){

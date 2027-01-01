@@ -25,6 +25,7 @@ import { reliefDrop,roadDrop,reliefTile,hasReliefTile } from '../terrain/relief.
 import { medianObjects,rueppurrerStreet } from './roads-objects.js'
 import { addKaiserstrasse } from './kaiserstrasse.js'
 import { junctionGround,insideJunction,fitStreetRails,streetRailCross,findCrossings,stoneStreet,endAtFrontage,widenForRails } from './street-rail-road.js'
+import { outsideRoads } from './road-mouths.js'
 import { streetAsphalt as asphalt,oldPavers,oldKerb,oldGravel } from './road-colors.js'
 import { nearStones,squareSurface } from '../../network/street-rails.js'
 import { sett } from '../../rendering/cobbles.js'
@@ -405,21 +406,25 @@ function road(ctx,kind,width,flags,points) {
     strip(ctx.cover.layer(.0037),points,-r-Math.max(apron,footL?3.8:0),r+Math.max(apron,footR?3.8:0),
       .0037,...stone?stoneCover[stone.rails?'sett':stone.surface]:[oldTown?0x99938a:0xb5ab9b,S.concrete])
   }
-  if(footL)pavement(ctx,points,-r,-1)
-  if(footR)pavement(ctx,points,r,1)
+  const clear=(path,left,right)=>elevated?[path]:outsideRoads(ctx,path,left,right)
+  if(footL)for(const run of clear(points,-r-1.95,-r))pavement(ctx,run,-r,-1)
+  if(footR)for(const run of clear(points,r,r+1.95))pavement(ctx,run,r,1)
   // Only draw the edges. A second full road just below the pavement
   // breaks into alternating dark lines in a shallow view down a street.
   if(car){
-    for(const run of outsideJunctions(ctx,points,-r))strip(b,run,-r-.064,-r,y-.002,0x585956)
-    for(const run of outsideJunctions(ctx,points,r))strip(b,run,r,r+.064,y-.002,0x585956)
+    for(const part of outsideJunctions(ctx,points,-r))for(const run of clear(part,-r,-r))strip(b,run,-r-.064,-r,y-.002,0x585956)
+    for(const part of outsideJunctions(ctx,points,r))for(const run of clear(part,r,r))strip(b,run,r,r+.064,y-.002,0x585956)
   }
   const first=b.idx.length
-  strip(b,points,-r,r,y,color,m)
+  const walk=(kind===36||kind===PAVERS)&&!stone?.rails
+  const parts=walk?clear(points,-r,r):[points]
+  for(const run of parts)strip(b,run,-r,r,y,color,m)
   if(points.some(p=>p.poststrasse))poststrasseEdge(ctx,points,r,at,y,color,m)
   if(kind===36||kind===PAVERS)(b.footways??=[]).push([first,b.idx.length])
   if(car || kind===PAVERS || kind===CYCLE){
-    cap(b,points[0],r,y,color,m)
-    cap(b,points.at(-1),r,y,color,m)
+    // No round end where the strip was cut off at a road.
+    for(const [p,q] of [[points[0],parts[0]?.[0]],[points.at(-1),parts.at(-1)?.at(-1)]])
+      if(q&&p.x===q.x&&p.y===q.y)cap(b,p,r,y,color,m)
   }
   if(car&&!elevated)findCrossings(ctx,points,r)
   if(kind>LOCAL)return

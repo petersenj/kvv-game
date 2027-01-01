@@ -133,6 +133,27 @@ export function fitJunctionTurns(x,z,spacing){
   }
 }
 
+// On a tight curve of a single track in a street the smoothing also cuts the
+// corner. Past a metre and a half the surveyed rail would show beside it.
+export function fitSingleTurns(x,z,spacing){
+  const g=getRailGraph()
+  const off=k=>{
+    if(spacing[k]>.05||!(streetNear(x[k],z[k])?.distance<1))return NaN
+    return Math.min(...g.nearby(x[k],z[k],3).map(e=>g.project(e,x[k],z[k]).distance))
+  }
+  for(let i=1;i<x.length;i++){
+    if(!(off(i)>1)||off(i)===Infinity)continue
+    let from=i,to=i
+    while(from>0&&off(from)>.1)from--
+    while(to<x.length-1&&off(to)>.1)to++
+    i=to
+    from-=lead;to+=lead
+    if(from<2||to>x.length-3)continue
+    const rails=railsBetween(x,z,spacing,from,to)
+    if(rails[0]&&rails[1])follow(x,z,spacing,from,to,rails)
+  }
+}
+
 // Where a single track in a street divides, the smoothed pair opens too
 // gradually and lies beside the rails of the switch, on another side for
 // either direction. Open it as the switch does.
