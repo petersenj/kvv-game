@@ -14,6 +14,17 @@ svg{display:block;width:21px;height:21px;flex-shrink:0}
 #loader{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;background:#0d141b;font-size:20px}
 #loader svg{width:58px;height:58px;color:var(--accent)}
 #loadText{color:var(--muted);font-size:14px;text-align:center;max-width:420px;padding:0 20px}
+.csd-note{
+  display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;
+  margin:10px 20px 0;padding-top:20px;border-top:1px solid #ffffff26;
+  font-size:clamp(12px,1vw,15px);font-weight:500;line-height:1.35;color:var(--muted);text-wrap:balance
+}
+.csd-note strong{font-size:1.15em;color:var(--cream,#fff0c8)}
+.csd-note::before{
+  content:"";grid-row:1 / 3;width:36px;height:24px;border-radius:2px;box-shadow:0 0 0 1px #ffffff38;
+  background:linear-gradient(105deg,#fff2,transparent 55%,#0001),
+    linear-gradient(#e62227 4px,#ff8421 4px 8px,#ffdc16 8px 12px,#0da24a 12px 16px,#1458d5 16px 20px,#82249b 20px)
+}
 /* The station walk uses the same header and leaves the view unobstructed. */
 header{gap:10px}
 #service,#line,.route-title{min-width:0}

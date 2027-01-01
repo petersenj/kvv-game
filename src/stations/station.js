@@ -231,7 +231,7 @@ export function* stationSteps(track,stop,mat,trainTrack=track) {
   const bayLayout=bay&&bay.layout(frame,bayDoorOffsets)
   if(bayLayout&&offset!==null)bayLayout.doorPositions=plannedDoorPositions(trainTrack,stop,bayDoorOffsets)
   const boarding=bay&&(yield* crowdSteps(root,mat,stop,doors,[],bayLayout))
-  let second=0,minute=-1,departed=false,lineId
+  let second=0,minute=-1,departed=false,lineId,destination
   root.userData.update=sim=>{
     passengers(sim)
     boarding?.(sim)
@@ -243,8 +243,8 @@ export function* stationSteps(track,stop,mat,trainTrack=track) {
       second=tick
     }
     const changed=route!==sim.service,now=Math.floor(tick/60),passed=hasDeparted(sim,stop)
-    if(changed||minute!==now||passed!==departed||lineId!==sim.lineId){
-      route=sim.service;lineId=sim.lineId
+    if(changed||minute!==now||passed!==departed||lineId!==sim.lineId||destination!==sim.destination){
+      route=sim.service;lineId=sim.lineId;destination=sim.destination
       minute=now;departed=passed
       tunnel?.update?.(sim)
       for(const {screen,map,pole,other,ref,extraScreen,extraRef,farScreen,farRef} of directionSigns){

@@ -1,9 +1,10 @@
 import { counterServices,lines } from '../network/network.js'
 import { flashing,period,turnAhead } from './turn-signals.js'
 import { counterFits,vehicleLength } from '../vehicles/vehicle-layout.js'
+import { scheduledTraffic } from './scheduled-traffic.js'
 
 export const counterSpeed=10.4,counterPeriod=1040,counterRange=212
-export const counterOffset=(sim,next=false)=>425-((sim.travel+sim.time*counterSpeed)%counterPeriod)+
+export const counterOffset=(sim,next=false)=>sim.counterOffsets?.scheduled?sim.counterDistance:425-((sim.travel+sim.time*counterSpeed)%counterPeriod)+
   (next?counterPeriod+(sim.counterOffsets?.next??0):(sim.counterOffsets?.current??0))
 // Before a train comes into view, reserve enough road clearance for the
 // longest possible service, independently of the player's vehicle.
@@ -39,10 +40,10 @@ export function createGreeting(random=Math.random){
     const pass=sim.counterOffsets?.cycle,distance=sim.counterDistance
     if(track!==sim.track||cycle!==pass){track=sim.track;cycle=pass;since=null}
     if(since===null){
-      const closing=counterSpeed+(sim.v||0)
+      const closing=(sim.counterVelocity??counterSpeed)+(sim.v||0)
       if(!(distance>0&&distance<closing*greetingLead))return 0
       const s=sim.s+distance,f=sim.track.frame(s)
-      const [x,,z]=sim.track.opposite.at(s),[u,,w]=sim.track.at(s)
+      const [x,,z]=(sim.counterPath||sim.track.opposite).at(s),[u,,w]=sim.track.at(s)
       // Trains that pass on our left also have us on their left.
       side=(x-u)*f.c+(z-w)*f.b>0?1:-1
       since=random()<greetingChance?sim.time:-Infinity
@@ -56,8 +57,11 @@ export function createGreeting(random=Math.random){
 // The oncoming train runs along our track in reverse. It indicates only turns
 // its own line takes, and a turn always takes precedence over a greeting.
 function counterTurn(sim,service){
-  const {track}=sim,turn=turnAhead(track,sim.s+sim.counterDistance,counterSpeed,-1)
-  return turn&&matches(counterServices(track.route,turn.end).services,service)?turn.side:0
+  const {track}=sim,turn=turnAhead(track,sim.s+sim.counterDistance,sim.counterVelocity??counterSpeed,-1)
+  if(!turn)return 0
+  const options=counterServices(track.route,turn.end).services
+  const takesTurn=sim.counterOffsets?.scheduled?options.some(q=>q.id===service.id):matches(options,service)
+  return takesTurn?turn.side:0
 }
 export function createCounterSignal(greet=createGreeting()){
   let side=0,since=0
@@ -74,6 +78,7 @@ export function createCounterSignal(greet=createGreeting()){
 export function createCounterTraffic(random=Math.random,timingRandom=Math.random){
   let track,night,cycle,choice,previous,schedule
   return sim=>{
+    if(Number.isFinite(sim.timetableTime))return scheduledTraffic(sim,counterRange)
     const pass=Math.floor((sim.travel+sim.time*counterSpeed)/counterPeriod)
     if(schedule?.cycle!==pass){
       const {services}=counterServices(sim.track.route,sim.s)

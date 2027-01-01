@@ -1,5 +1,5 @@
 import { alignedSurvey,hasRegionalPlatforms,doorRelease,platformSide,sections } from '../stations/regional/regional-platforms-data.js'
-import { coupledVehicle,regionalVehicle,shortVehicle,vehicleLength } from '../vehicles/vehicle-layout.js'
+import { coupledVehicle,doorCentersFor,regionalVehicle,shortVehicle,vehicleLength } from '../vehicles/vehicle-layout.js'
 import { stationProfiles } from '../stations/tram/station-profile.js'
 import { toPlan } from '../stations/hbf/plaza-survey.js'
 import { plazaSections } from '../stations/hbf/plaza-platforms.js'
@@ -316,10 +316,77 @@ export function stopBoardOffset(track,stop,profile){
 export function stopTarget(track,stop){
   return track ? stop.pos+(stopBoardOffset(track,stop)??0) : stop.pos
 }
-export function atPlatform(stop,pos,free,track){
+
+const platformRanges=new WeakMap()
+const sillHalfWidth=.62
+
+// Keep the normal tolerance even on short platforms with selective release.
+// Only extend it where the entire train's doorways fit on the boarding face.
+function platformRange(track,stop){
+  const centers=doorCentersFor(track.route)
+  if(!hasRegionalPlatforms(stop)&&stop.id!=='k89'){
+    const {minZ,maxZ,signOnly}=stationProfiles(track,stop,regionalVehicle(track.route)).active
+    if(signOnly)return null
+    return {start:stop.pos-maxZ+centers.at(-1)+sillHalfWidth,
+      end:stop.pos-minZ+centers[0]-sillHalfWidth}
+  }
+  // Surveyed platforms and the forecourt follow the curved track. Find the
+  // connected range on each side of the board once, down to a centimetre.
+  const target=stopTarget(track,stop),side=platformSide(track,stop),all=(1<<centers.length)-1
+  const fits=pos=>releaseAt(track,stop,pos,centers,side)===all
+  function limit(dir){
+    let pos=target+dir*stopZone
+    if(!fits(pos))return pos
+    for(let step=4;step>.005;step/=2){
+      while(pos+dir*step>=track.begin&&pos+dir*step<=track.finish&&fits(pos+dir*step))pos+=dir*step
+    }
+    return pos
+  }
+  return {start:limit(-1),end:limit(1)}
+}
+
+function extensionAt(track,stop,pos){
+  if(!track?.route||!stop||stop.technical||stop.virtual||stop.bay||stop.loop||stop.turnback)return null
+  const {stops,turnaround}=track.route,i=stop.index
+  if(turnaround&&i===stops.length-1)return null
+  // Station lookups can visit the whole route. Ignore neighbouring stops
+  // before requesting a profile or measuring a surveyed platform.
+  const start=stops[i-1]?(stops[i-1].pos+stop.pos)/2:-Infinity
+  const end=stops[i+1]?(stops[i+1].pos+stop.pos)/2:Infinity
+  if(pos<start||pos>end)return null
+  let cache=platformRanges.get(track)
+  if(!cache||cache.route!==track.route)platformRanges.set(track,cache={route:track.route,ranges:new WeakMap()})
+  if(!cache.ranges.has(stop)){
+    const range=platformRange(track,stop)
+    cache.ranges.set(stop,range&&{start:Math.max(start,range.start),end:Math.min(end,range.end)})
+  }
+  const range=cache.ranges.get(stop)
+  return range&&pos>=range.start&&pos<=range.end?range:null
+}
+
+// Measure from the board to the usable end on the side where the train stopped.
+export function stopTolerance(track,stop,pos,free){
+  const target=stopTarget(track,stop),early=pos<target
+  const base=early&&free&&!stop.technical?earlyStop:stopZone
+  const range=extensionAt(track,stop,pos)
+  if(!range)return base
+  return Math.max(base,early?target-range.start:range.end-target)
+}
+
+export function atStopBoard(stop,pos,free,track){
   if(!stop||stop.virtual)return false
   const remaining=stopTarget(track,stop)-pos
   return remaining>=-stopZone&&remaining<=(free&&!stop.technical?earlyStop:stopZone)
+}
+
+export function atPlatform(stop,pos,free,track){
+  return atStopBoard(stop,pos,free,track)||!!extensionAt(track,stop,pos)
+}
+
+export function pastPlatform(track,stop,pos){
+  if(!stop)return false
+  const target=stopTarget(track,stop)
+  return pos>target+stopZone&&!extensionAt(track,stop,pos)
 }
 
 // The rear unit can extend past a street platform even at a perfect stop.
@@ -342,6 +409,6 @@ export function releaseAt(track,stop,pos,centers,side){
     onPlatform=z=>signOnly||z+stop.pos-pos>=minZ&&z+stop.pos-pos<=maxZ
   }
   let mask=0
-  for(const [i,d] of centers.entries())if(onPlatform(d-.62)&&onPlatform(d+.62))mask|=1<<i
+  for(const [i,d] of centers.entries())if(onPlatform(d-sillHalfWidth)&&onPlatform(d+sillHalfWidth))mask|=1<<i
   return mask
 }

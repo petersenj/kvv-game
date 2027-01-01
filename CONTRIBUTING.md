@@ -53,10 +53,13 @@ Importiere gemeinsam genutzte Funktionen direkt aus ihrem Modul. Für `clamp` un
 
 ## Prüfungen einzeln ausführen
 
+TypeScript prüft die JavaScript-Module aus [tsconfig.json](tsconfig.json) und ihre Importe, ohne Dateien zu erzeugen. Nutze für neue Module JSDoc mit den gemeinsamen Typen `Stop`, `Leg`, `Service` und `Track` aus [src/types.d.ts](src/types.d.ts). Ergänze das Modul unter `include`, wenn es noch nicht erfasst ist.
+
 | Befehl | Was wird geprüft? |
 | --- | --- |
+| `npm run typecheck` | Typen der ausgewählten JavaScript-Module |
 | `npm test` | Alle Dateien nach dem Muster `tests/*.test.mjs` |
-| `npm run check:core` | Tests, beide Builds und Datenprüfungen vor den Browserfahrten |
+| `npm run check:core` | Typprüfung, Tests, beide Builds und Datenprüfungen vor den Browserfahrten |
 | `npm run check:speeds` | Limits und Datenabdeckung in beiden Richtungen |
 | `npm run check:terrain` | Geländehöhen, Streckenabdeckung, Dächer und Freigabe der 3D-Ressourcen |
 | `npm run check:build` | Lizenztexte, Dateiliste, Verweise und Prüfsummen beider Builds |

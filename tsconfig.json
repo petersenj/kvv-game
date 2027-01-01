@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "allowJs": true,
+    "checkJs": true,
+    "strict": true,
+    "noEmit": true,
+    "types": []
+  },
+  "include": [
+    "src/types.d.ts",
+    "src/network/calls.js",
+    "src/shared/math.js",
+    "src/stations/tunnel/market-layout.js",
+    "src/track/pyramid.js",
+    "src/track/tunnel-grade.js"
+  ]
+}

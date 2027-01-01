@@ -1,6 +1,8 @@
 import { clampToStart as clamp } from '../shared/math.js'
 import { Object3D } from 'three'
 import { getRailGraph,railTileSize } from '../network/sidetracks-graph.js'
+import { normalizeRef } from '../network/berths.js'
+import { counterTracksAt } from '../simulation/scheduled-traffic.js'
 import { alignedSurvey,boardingEdge } from '../stations/regional/regional-platforms-data.js'
 import { buildRailMask } from '../track/infrastructure/sidetracks-mask.js'
 import { trainFollower } from './train-running.js'
@@ -230,7 +232,10 @@ export function yardPlan(track,stop,clear,previous=[]){
   const nodes=g.stops[stop.id]
   if(!station||!nodes||!isYard(stop))return []
   const lines=margins(station),result=[]
-  const occupied=new Set([stop.railRef,boardingEdge(track,stop)?.ref])
+  // Reserve the running tracks for the entire visit. A scheduled train
+  // may only enter view after the background trains have already arrived.
+  const rail=ref=>normalizeRef(stop.id,ref)
+  const occupied=new Set([rail(stop.railRef),rail(boardingEdge(track,stop)?.ref),...counterTracksAt(track,stop)])
   const junction=track.route.branches.find(b=>b.kind==='platform'&&b.stationIndex===stop.index)
   const selectable=new Set(junction&&stop.pos-junction.pos<380?junction.options.map(q=>q.id):[])
   const [ox,oz]=station.origin
@@ -242,7 +247,7 @@ export function yardPlan(track,stop,clear,previous=[]){
     const priority=ref=>ref===prev?.ref?-1:Number(selectable.has(ref))
     const refs=service.refs.split(' ').sort((a,b)=>priority(a)-priority(b))
     for(const ref of refs){
-      if(occupied.has(ref))continue
+      if(occupied.has(rail(ref)))continue
       for(const [id,label] of nodes){
         if(label!==ref)continue
         const n=g.nodes.get(id),path=pathFor(g,n,ref,service.heading)
@@ -257,7 +262,7 @@ export function yardPlan(track,stop,clear,previous=[]){
       if(best)break
     }
     if(!best)continue
-    occupied.add(best.ref)
+    occupied.add(rail(best.ref))
     result.push(best)
   }
   return result

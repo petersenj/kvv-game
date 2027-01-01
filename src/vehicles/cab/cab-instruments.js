@@ -31,6 +31,7 @@ function meters(d) {
 function status(sim) {
   if(sim.emergency)return ['Notbremsung',red]
   if(sim.missed)return ['Halt verpasst',red]
+  if(sim.counterWait>0)return ['Gegenverkehr',amber]
   if(sim.doorMode==='closing')return ['Türen schließen',amber]
   if(sim.doorMode==='opening')return ['Türen öffnen',amber]
   if(sim.doors>0)return [sim.partialRelease?'Teilfreigabe':'Türen offen',amber]
@@ -89,7 +90,7 @@ function drawDriver(p,view) {
 }
 
 export function routeView(sim,branch) {
-  const {destination,color,rail}=sim.service,id=sim.lineId
+  const {color,rail}=sim.service,id=sim.lineId,destination=sim.destination??sim.service.destination
   const status=eventStatus(sim)
   const event=status&&{departing:status.departing,late:status.late,clock:status.clock,text:status.text}
   const line={id,destination,color:rail?color:linePaint(id).fill,event}

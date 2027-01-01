@@ -1,11 +1,12 @@
 import { platformSide,exitSide,boardingEdge } from '../stations/regional/regional-platforms-data.js'
 import { coupledVehicle,doorCentersFor,vehicleLength,vehicleMaxSpeed,rightSideOnly } from '../vehicles/vehicle-layout.js'
-import { atPlatform,releaseAt,stopTarget,stopZone,doorDuration,dwell } from './boarding.js'
+import { atPlatform,atStopBoard,pastPlatform,releaseAt,stopTarget,stopZone,doorDuration,dwell } from './boarding.js'
 import { returnPath } from '../network/terminal-rails.js'
 import { switchRail,reverseRail,growRail } from '../network/rail-drive.js'
 import { initialRoute, chooseBranch, makeService, label } from '../network/network.js'
 import { insideKarlsruhe } from '../world/karlsruhe-boundary.js'
-import { nextNightTime } from './timetable.js'
+import { nextNightTime,timeOfDay } from './timetable.js'
+import { singleTrackWait } from './scheduled-traffic.js'
 import { clamp } from '../shared/math.js'
 import { Track } from '../track/track.js'
 import { autopilotSignal, flashing, hazard } from './turn-signals.js'
@@ -61,11 +62,21 @@ export class Simulation {
     value=!!value
     if(value===this._night)return
     this._night=value
+    if(this.manualClock)return
     if(value)this.dayOffset=this.timetableOffset
     const day=this.dayOffset??0
     this.timetableOffset=value?nextNightTime(this.time+day)-this.time:day
   }
+  setClock(clock){
+    const time=timeOfDay(this.timetableTime,clock)
+    if(time==null)return
+    this.manualClock=true
+    this.timetableOffset=time-this.time
+  }
   get timetableTime(){return this.time+this.timetableOffset}
+  // Signals and the timetable also need the block state while boarding,
+  // and immediately after a clock change, before the next physics step.
+  get counterWait(){return singleTrackWait(this)}
   get platformSide(){return platformSide(this.track,this.inZone?this.next:this.here)}
   get doorMask(){
     if(!this.doors)return -1
@@ -101,7 +112,7 @@ export class Simulation {
     // Changing to free driving half way through an express leg must not
     // turn the platforms already passed into missed calls.
     if(this.free){
-      while(this.next?.nonstop&&this.remaining < -stopZone)this.current++
+      while(this.next?.nonstop&&pastPlatform(this.track,this.next,this.s))this.current++
     }
     if(this.entered&&previousCall!==this.next){
       this.entered=false
@@ -127,7 +138,15 @@ export class Simulation {
   }
   // Free driving runs as a special service. The underlying line stays with
   // the route, so vehicle and scheduled operation are unaffected.
-  get lineId(){return this.free&&!this.service.rail?'E':this.service.id}
+  setSign(line,target){
+    this.customLine=line.toUpperCase().replace(/[^A-Z0-9ÄÖÜ-]/g,'').slice(0,4)
+    this.customTarget=target.trim().replace(/\s+/g,' ').slice(0,40)
+  }
+  get lineId(){
+    if(!this.free)return this.service.id
+    return this.customLine||(this.service.rail?this.service.id:'E')
+  }
+  get destination(){return (this.free&&this.customTarget)||this.service.destination}
   get maxSpeed(){
     if(this.free)return this.service.sprint?320:160
     return vehicleMaxSpeed(this.service)
@@ -181,7 +200,10 @@ export class Simulation {
 
   reverse(roll=false,overrun=0) {
     if(this.finished)return
-    const near=this.service.stops.find(s=>atPlatform(s,this.s,this.free,this.track))||
+    // A long platform can still reach the doors after departure. Reversing
+    // then must keep the train on the leg back to that stop.
+    const near=this.service.stops.find(s=>atStopBoard(s,this.s,this.free,this.track))||
+      ((this.doors||!this.next)&&atPlatform(this.here,this.s,this.free,this.track)?this.here:null)||
       (!this.next&&this.here?.bay&&Math.abs(this.s-this.here.pos)<40?this.here:null)
     const turnaround=this.service.turnaround&&near?.index===this.service.stops.length-1
     if(!this.free&&!turnaround)return this.emit('hint','Zum Wenden Freie Fahrt mit G aktivieren')
@@ -288,6 +310,14 @@ export class Simulation {
     return stops[i]
   }
   get next() { return this.call() }
+  hasDeparted(stop){
+    const call=this.service.stops[stop.index]
+    if(call?.id===stop.id)stop=call
+    // The leg starts with the first movement after boarding. Reopening the
+    // doors restores the service even if the train moved along the platform.
+    if(stop===this.here&&this.legTime>0&&this.doorMode==='closed')return true
+    return pastPlatform(this.track,stop,this.s)
+  }
   stopTarget(stop) { return stopTarget(this.track,stop) }
   get remaining() { return this.next ? this.stopTarget(this.next) - this.s : 0 }
   get speed() { return this.v * 3.6 }
@@ -295,7 +325,7 @@ export class Simulation {
   get limitEstimated() { return this.track.speeds.at(this.s).estimated }
   get nextLimit() { return this.track.speeds.nextChange(this.s,Math.max(350,this.v**2/1.7+60)) }
   get inZone() { return this.v===0 && atPlatform(this.next,this.s,this.free,this.track) }
-  get missed() { return !this.free && !!this.next && this.remaining < -stopZone }
+  get missed() { return !this.free && pastPlatform(this.track,this.next,this.s) }
   get done() { return this.free?this.current-this.service.first:this.results.length }
   get average() { return Math.round(this.results.reduce((n,r) => n + r.score,0) / Math.max(1,this.results.length)) }
   emit(type, detail, extra) { this.events.push({ type,detail,...extra }) }
@@ -411,7 +441,7 @@ export class Simulation {
     if(this.service.rail?.open&&this.service.end-this.s<850){
       this.setRoute(growRail(this.service),this.service.end-8)
     }
-    if (this.free && this.remaining < -stopZone) {this.pass();return}
+    if (this.free && pastPlatform(this.track,this.next,this.s)) {this.pass();return}
     if (this.auto && this.missed) this.recover()
     if (this.inZone && this.next.technical && (!this.auto || this.remaining < .8)) {
       this.arrive(); return
@@ -419,7 +449,28 @@ export class Simulation {
     if (this.auto && this.inZone && this.remaining < .8) {
       this.toggleDoors(); return
     }
+    const wait=this.counterWait
+    if(wait){
+      this.cue='Gegenverkehr · '+wait+' s'
+      this.acc=0
+      // Move only deadlines delayed by enforced waiting. An early driver
+      // still has to wait for the original scheduled departure.
+      const second=Math.floor(this.time)
+      const last=Math.floor(this.time-dt)
+      if(second>last&&second>this.schedule?.[this.current]?.departure){
+        const row=this.schedule[this.current]
+        const delay=second-Math.max(row.departure,last)
+        row.departure+=delay
+        for(const row of this.schedule.slice(this.current+1)){
+          if(!row)continue
+          row.arrival+=delay
+          if(row.departure!=null)row.departure+=delay
+        }
+      }
+      return
+    }
     const rem = this.remaining, kmh = this.speed, assisted = (this.assist && !this.free) || this.auto
+    const missed=this.missed
     const safeSpeed = Math.sqrt(1.86*Math.max(0,rem-.08))
     const sprint=this.free&&this.service.sprint
     const drag = .035 + this.v*this.v*(sprint?.000077:.00018) + this.track.grade(this.s)*9.81
@@ -432,7 +483,7 @@ export class Simulation {
     if (assisted) {
       const target=this.track.speeds.target(this.s,this.maxSpeed,this.s+rem)
       demand = Math.min(demand,(target-this.v)*1.8)
-      if (safeSpeed <= this.v + .85 && rem > -stopZone) {
+      if (safeSpeed <= this.v + .85 && !missed) {
         demand = Math.min(demand, (safeSpeed - this.v) * 2.8 - Math.min(.9,this.v*2))
         if (this.v > 0) this.cue = 'Bremsassistent'
       } else if (target < Math.min(this.limit,this.maxSpeed)/3.6 && this.v > target-.4) {
@@ -453,11 +504,11 @@ export class Simulation {
       this.cue=railEnd<.6?'Gleisende · X zum Wenden':'Gleisende'
     }
     if (input.emergency) this.activateEmergency()
-    if (this.emergency || input.emergency || this.missed) demand = this.free?-4.6:-2.35
+    if (this.emergency || input.emergency || missed) demand = this.free?-4.6:-2.35
     // Rolling resistance and gradients alone do not light the brake lamps. The
     // two thresholds keep them steady while the autopilot holds its speed.
     this.slowing=input.brake>0||this.emergency||demand< -drag-(this.slowing?.05:.2)
-    const jerk = (this.emergency || this.missed ? 8 : 2.6) * dt
+    const jerk = (this.emergency || missed ? 8 : 2.6) * dt
     this.acc = clamp(this.acc + clamp(demand - this.acc, -jerk, jerk), this.free?-4.6:-2.35, sprint?3.22:this.free?2.45:1.45)
     const v0 = this.v
     this.v = clamp(this.v + this.acc*dt,0,Math.max(v0,this.maxSpeed/3.6))
@@ -485,7 +536,7 @@ export class Simulation {
     if(this.next?.bay&&this.remaining < -spare){
       this.s=stopTarget(this.track,this.next)+spare;this.v=0;this.acc=0
     }
-    if(this.free && this.remaining < -stopZone){this.pass();return}
+    if(this.free && pastPlatform(this.track,this.next,this.s)){this.pass();return}
     if (ds > 0 || this.legTime > 0) this.legTime += dt
     if (rem < 180 && !this.entered) {
       const stop=this.next

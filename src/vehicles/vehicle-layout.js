@@ -37,6 +37,7 @@ export const couplerGap=.9
 const codeOf=service=>service.vehicle||service.id
 export function vehicleType(service){
   if(service.sprint)return 'sprint'
+  if(service.vehicle==='DBRegio')return 'DBRegio'
   const code=codeOf(service)
   for(const [type,config] of Object.entries(fleet.types)){
     if(config.lines.includes(code))return type
@@ -65,7 +66,7 @@ export function vehicleMaxSpeed(service){
 }
 export const unitLength=service=>service.sprint?20:shortVehicle(service)?shortLength:longVehicle(service)?longLength:dualVehicle(service)?dualLength:regionalVehicle(service)?37:37.2
 export const unitDoorCentersFor=service=>service.sprint?sprintDoors:shortVehicle(service)?shortDoors:longVehicle(service)?longDoors:dualVehicle(service)?dualDoors:regionalVehicle(service)?regionalDoors:doorCenters
-export const vehicleLength=service=>coupledVehicle(service)?2*unitLength(service)+couplerGap:unitLength(service)
+export const vehicleLength=service=>service.vehicle==='DBRegio'&&!service.sprint?67:coupledVehicle(service)?2*unitLength(service)+couplerGap:unitLength(service)
 const coupledDoors=new Map()
 export function doorCentersFor(service){
   const doors=unitDoorCentersFor(service)

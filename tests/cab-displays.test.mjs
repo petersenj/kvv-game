@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createRefresh,displayIntervals,slowdown} from '../src/vehicles/cab/cab-refresh.js'
 import {driverView,routeView,statusView} from '../src/vehicles/cab/cab-instruments.js'
-import {Simulation} from '../src/simulation/simulation.js'
+import {Simulation,lines,route} from '../src/simulation/simulation.js'
+import {drivingState} from '../src/ui/ui.js'
 import {initialRoute} from '../src/network/network.js'
 
 // Everything on the displays changes in every frame of a 60 Hz picture.
@@ -50,4 +51,25 @@ test('The views follow speed, doors and emergency braking',()=>{
   assert.equal(driverView(sim).label,'Notbremsung')
   assert.notEqual(driverView(sim).urgent,before[0].urgent)
   assert.notEqual(statusView(sim).urgent,before[1].urgent)
+})
+
+test('HUD and cab explain the S32 hold at Gochsheim with and without autopilot',()=>{
+  const line=lines.findIndex(l=>l.id==='S32')
+  for(const auto of [false,true]){
+    const sim=new Simulation(route(line,false,lines[line].stops.indexOf('08215:32007')))
+    sim.setClock('08:20')
+    sim.auto=auto
+    const input=auto?{}:{power:true}
+    if(!auto)sim.toggleDoors()
+    while(sim.time<289)sim.step(.25,input)
+    assert.equal(sim.counterWait,2)
+    assert.equal(drivingState(sim,input),'Gegenverkehr')
+    assert.equal(driverView(sim).label,'Gegenverkehr')
+    assert.deepEqual(routeView(sim,null).event,{departing:true,late:false,clock:'08:24:51',text:'Warten 0:02'})
+    assert.equal(sim.scheduledEvent.departure,289)
+    while(sim.time<292)sim.step(.25,input)
+    assert.equal(drivingState(sim,input),auto?'Autopilot':'Beschleunigen')
+    assert.notEqual(driverView(sim).label,'Gegenverkehr')
+    assert.equal(routeView(sim,null).event.departing,false)
+  }
 })

@@ -10,7 +10,7 @@ import {islands} from '../track/island-stops.js'
 import {terminalAt,loopOptions,returnPath,shortTurn} from './terminal-rails.js'
 import {albtalPair} from '../track/albtal.js'
 import {hasRegionalPlatforms} from '../stations/regional/regional-platforms-data.js'
-import {bidirectionalVehicle} from '../vehicles/vehicle-layout.js'
+import {bidirectionalVehicle,regionalVehicle} from '../vehicles/vehicle-layout.js'
 import {routeEdges, distance, bends, rampFor} from '../track/alignment.js'
 export {distance}
 import data from '../data/network-data.json' with {type:'json'}
@@ -87,15 +87,28 @@ export function choices(prev,id){
 }
 
 let planner
-export function shortestPath(start,goal,avoid=null) {
+export function shortestPath(start,goal,avoid=null,via=[]) {
   planner??=tripPlanner(lines)
-  return planner.path(start,goal,avoid)
+  return planner.path(start,goal,avoid,via)
 }
-export function plannedService(ids){
+export function plannedService(ids,via=[]){
   planner??=tripPlanner(lines)
   const patterns=planner.patterns(ids)
-  const service=makeService(ids,patterns[0],0,false,{},patterns)
+  // Mixed trips need doors on both sides. A mainline leg also needs a
+  // dual-voltage train even when the journey starts on a city tram line.
+  const vehicles=[...new Set(patterns)].map(key=>({vehicle:lineName(key)?.vehicle||key.split(' ')[0]}))
+  const model=vehicles.length===1?vehicles[0]:vehicles.find(regionalVehicle)||vehicles.find(bidirectionalVehicle)
+  return customStops(makeService(ids,patterns[0],0,false,{},patterns,model?.vehicle||'NET2012'),via)
+}
+function customStops(service,via){
   service.custom=true
+  service.via=via.slice()
+  let at=0
+  for(const id of via){
+    at=service.ids.indexOf(id,at+1)
+    if(at<0)break
+    service.stops[at].nonstop=false
+  }
   return service
 }
 export function viaLine(from,to,preferred){
@@ -291,7 +304,8 @@ export function chooseBranch(service,branch,turn) {
       {...service.selected,[i]:'4'},service.stops.slice(0,i).map(s=>s.pattern),service.vehicle)
   }
   if(branch.kind==='platform'){
-    return makeService(service.ids,service.key,service.first,service.reverse,{...service.selected,[i]:opt.id},service.patterns,service.vehicle)
+    const next=makeService(service.ids,service.key,service.first,service.reverse,{...service.selected,[i]:opt.id},service.patterns,service.vehicle)
+    return service.custom?customStops(next,service.via):next
   }
   const from=service.stops[i].id
   const {key,path}=viaLine(from,opt.id,service.key)

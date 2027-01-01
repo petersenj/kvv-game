@@ -250,7 +250,7 @@ function lightSignal(ctx,active){
 
 import {elevationNear} from '../gradients.js'
 
-export function signalModels(sites,align,ox,oz,detail,mat){
+export function signalModels(sites,align,ox,oz,detail,mat,held){
   const root=new T.Group(),b=new Batch(),faces=[],halos=[]
   root.name='Gleisausstattung'
   root.position.set(ox,11.5,oz)
@@ -264,7 +264,7 @@ export function signalModels(sites,align,ox,oz,detail,mat){
       label:(u,y,v,w,h,text,ink=labelInk,bg=paper)=>faces.push({...face(u,y,v,w,h),text,ink,bg}),
       flare:(u,y,v,d,color)=>halos.push({...face(u,y,v,d,d),color})}
     const first=b.p.length
-    if(['hp','ks','vr','vks','sh','rep'].includes(kind))lightSignal(ctx,state.active)
+    if(['hp','ks','vr','vks','sh','rep'].includes(kind))lightSignal(ctx,state.active&&site!==held)
     else if(['motor','manual','drive'].includes(kind))pointsCabinet(ctx)
     else fixedSign(ctx)
     if(state.stopBoard){

@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import {stopTarget} from '../src/simulation/boarding.js'
+import {atPlatform,releaseAt,stopTarget} from '../src/simulation/boarding.js'
 import { Simulation, Track, lines, route } from '../src/simulation/simulation.js'
 import { chooseBranch, initialRoute, makeService, shortestPath, stations } from '../src/network/network.js'
 import { doorRelease, hasRegionalPlatforms, platformSide } from '../src/stations/regional/regional-platforms-data.js'
-import { unitDoorCentersFor } from '../src/vehicles/vehicle-layout.js'
+import { doorCentersFor,unitDoorCentersFor } from '../src/vehicles/vehicle-layout.js'
 
 const bretten='08215:1551',rinklingen='de:08215:1550:1:1'
 const findLine=name=>lines.findIndex(l=>l.id===name)
@@ -160,6 +160,68 @@ test('All mapped boarding positions release doors only on a platform and each se
   assert.deepEqual(restricted,short)
 })
 
+test('A long platform accepts early and late stops without moving the train',()=>{
+  for(const [service,offset] of [[initialRoute(),-30],[initialRoute(),27],[at('S4',rinklingen),-35],[at('S4',rinklingen),71]]){
+    const sim=new Simulation(service)
+    sim.toggleDoors()
+    step(sim,2)
+    const stop=sim.next,target=sim.stopTarget(stop),doors=doorCentersFor(service)
+    const outside=target+offset+Math.sign(offset)
+    assert.notEqual(releaseAt(sim.track,stop,outside,doors,platformSide(sim.track,stop)),(1<<doors.length)-1)
+    sim.s=outside
+    assert.equal(sim.inZone,false)
+    assert.equal(sim.missed,offset>0)
+    sim.s=target+offset
+    assert.ok(sim.inZone)
+    assert.equal(sim.missed,false)
+    sim.toggleDoors()
+    step(sim,2)
+    assert.equal(sim.here,stop)
+    assert.equal(sim.s,target+offset)
+    assert.equal(sim.doorMask,(1<<doors.length)-1)
+    sim.setFree(true)
+    sim.setFree(false)
+    assert.equal(sim.scheduledEvent.stop,stop)
+  }
+})
+
+test('Free driving passes the stop only after the last valid position',()=>{
+  const sim=new Simulation(initialRoute(),true)
+  sim.toggleDoors()
+  step(sim,2)
+  const stop=sim.next,target=sim.stopTarget(stop)
+  sim.s=target+27
+  sim.step(.01)
+  assert.equal(sim.next,stop)
+  assert.ok(sim.inZone)
+  sim.s=target+28
+  sim.step(.01)
+  assert.equal(sim.here,stop)
+  assert.equal(sim.skipped,1)
+})
+
+test('Changing the vehicle on the same track updates the usable platform length',()=>{
+  const sim=new Simulation(initialRoute(),true)
+  sim.s=sim.stopTarget(sim.next)-40
+  assert.equal(sim.inZone,false)
+  assert.ok(sim.selectSprint(true))
+  assert.ok(sim.inZone)
+  assert.ok(sim.selectSprint(false))
+  assert.equal(sim.inZone,false)
+})
+
+test('Stops without a bounded platform and special stops keep their usual tolerances',()=>{
+  const sim=new Simulation(initialRoute())
+  const kerb=sim.service.stops.find(s=>s.id==='k16')
+  for(const stop of [kerb,...['technical','turnback','bay','loop'].map(flag=>({...sim.next,[flag]:true}))]){
+    const target=sim.stopTarget(stop)
+    assert.ok(atPlatform(stop,target+7,false,sim.track))
+    assert.ok(!atPlatform(stop,target+8,false,sim.track))
+    assert.ok(!atPlatform(stop,target-8,false,sim.track))
+    assert.equal(atPlatform(stop,target-15,true,sim.track),!stop.technical)
+  }
+})
+
 test('A missed stop can be recovered in a line service',()=>{
   const sim=new Simulation(initialRoute())
   sim.toggleDoors()
@@ -167,7 +229,7 @@ test('A missed stop can be recovered in a line service',()=>{
   const target=sim.stopTarget(sim.next)
   sim.s=target+7
   assert.equal(sim.missed,false)
-  sim.s=target+8
+  sim.s=target+28
   assert.ok(sim.missed)
   sim.recover()
   assert.equal(sim.s,target)
@@ -214,7 +276,12 @@ test('S12 only announces Wasen after the Albtalbahnhof. Free driving may serve t
   assert.equal(sim.events.find(e=>e.type==='announce').detail,sim.here.name)
   const midway=new Simulation(at('S12','k1201'))
   midway.toggleDoors();step(midway,2)
-  midway.s=midway.service.stops.find(s=>s.id==='k1208').pos+15
+  const platform=midway.service.stops.find(s=>s.id==='k1208')
+  midway.s=platform.pos+15
+  midway.setFree(true)
+  assert.equal(midway.next,platform)
+  midway.setFree(false)
+  midway.s=platform.pos+60
   midway.setFree(true)
   assert.equal(midway.next.id,'k1209')
   assert.equal(midway.skipped,0)

@@ -519,7 +519,7 @@ export function makeFixtures(mat,station){
   const interchange=station.platforms.length>=3&&station.platforms.some(p=>p.stairs?.length)
   let diagram,columns
   let b=new Batch(),glass=new Batch(),faces=[],shadows=[],signs=makeSigns(root)
-  let clock,screen,second=0,service,stop,refresh,minute=0,departed=false,lineId,boards=[]
+  let clock,screen,second=0,service,stop,refresh,minute=0,departed=false,lineId,destination,boards=[]
   function add(kind,x,y,z,yaw=0,opt={},platform){
     if(kind==='column')return
     if(kind==='exitRail')yaw=opt.angle
@@ -711,8 +711,8 @@ export function makeFixtures(mat,station){
     const tick=Math.floor(timetableTime(sim))
     if(clock && tick!==second){stationClock(tick,clock);second=tick}
     const passed=stop&&hasDeparted(sim,stop)
-    if(refresh && (sim.service!==service||minute!==Math.floor(tick/60)||passed!==departed||lineId!==sim.lineId)){
-      service=sim.service;lineId=sim.lineId
+    if(refresh && (sim.service!==service||minute!==Math.floor(tick/60)||passed!==departed||lineId!==sim.lineId||destination!==sim.destination)){
+      service=sim.service;lineId=sim.lineId;destination=sim.destination
       minute=Math.floor(tick/60)
       departed=passed
       refresh(sim)
