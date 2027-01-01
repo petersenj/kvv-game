@@ -57,8 +57,10 @@ export function registerRoad(root,ix,iz,kind,points,width,elevated){
   if(kind<32||kind>34||points.length<2||width<=0)return
   const keys=registrations.get(root)||registerTile(root)
   const y=kind===34?11.331:surface
-  const rim=(a,d)=>({x:ix*192+a.x+a.nx*d,z:iz*192+a.y+a.nz*d,
-    h:y-(a.drop||0)+d*(a.cross||0)})
+  const rim=(a,side)=>{
+    const d=side+Math.sign(side)*(a.wide||0)
+    return {x:ix*192+a.x+a.nx*d,z:iz*192+a.y+a.nz*d,h:y-(a.drop||0)+d*(a.cross||0)}
+  }
   const radius=width*.5
   let left=rim(points[0],-radius),right=rim(points[0],radius)
   for(let i=1;i<points.length;i++){

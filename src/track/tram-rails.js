@@ -7,6 +7,9 @@ import {fitYorck} from './yorck.js'
 import {surfaceAt} from '../network/city-street-rails.js'
 import {pavedCrossings,regionalSurface} from './regional-surface.js'
 import {albtalRunning,soloFrom,soloEnd} from './albtal-line.js'
+import {trackCrossings} from '../network/track-crossings.js'
+import {STREET} from '../network/street-rails.js'
+import {junctionDistance} from './junction-level.js'
 
 // GTFS connects stop areas. An OSM way can be either one of two running
 // tracks or the only rail on a street. Intersect the actual rails with a
@@ -81,6 +84,10 @@ const localPairs={
   'k624/k623':[215,2.21,5.16],
   'k237/k238':[420,2.05,5.16]
 }
+const parted=(x,z,first,other)=>trackCrossings().some(q=>
+  Math.hypot(x-q.x,z-q.z)<70&&(x-q.x)*q.dx+(z-q.z)*q.dz>-1&&
+  (q.a.includes(first)&&q.b.includes(other)||q.b.includes(first)&&q.a.includes(other)))
+
 function crossSection(x,z,c,b,limits,accept){
   const graph=getRailGraph(),hits=[]
   const max=limits?.[2]??5.16,wide=max>6
@@ -103,7 +110,7 @@ function crossSection(x,z,c,b,limits,accept){
   if(!first||Math.abs(first.side)>(wide?max*.5:2.7))return
   let best
   for(const other of hits.slice(1)){
-    if(!accept&&(other.edge.flags&1)!==(first.edge.flags&1))continue
+    if(!accept&&(other.edge.flags&1)!==(first.edge.flags&1)||parted(x,z,first.edge,other.edge))continue
     const measured=Math.abs(other.side-first.side)
     if(measured<(limits?.[1]??2.61)||measured>max)continue
     const gap=limits?Math.max(2.94,measured):measured
@@ -217,7 +224,7 @@ export function projectTramTail(x,z,gap,bed,stop,other,dir,metres){
 
 export function lineProfiles(service,x,z){
   const {stops,legs}=service
-  const gap=new Float32Array(x.length),bed=new Uint16Array(x.length)
+  const gap=new Float32Array(x.length),bed=new Uint32Array(x.length)
   const solo=new Uint8Array(x.length)
   for(let l=0;l<legs.length;l++){
     const a=stops[l],b=stops[l+1],start=a.pos+600
@@ -257,6 +264,9 @@ export function lineProfiles(service,x,z){
     const arrive=b.loop?runningSpan(b.id,true,b.loop):0
     projectPair(x,z,gap,bed,start,legs[l],a.id,b.id,depart,arrive,l===legs.length-1&&!b.loop)
   }
+  // The middle of a pair can lie beside both of the rails mapped in a junction.
+  for(let k=0;k<x.length;k++)
+    if(junctionDistance(x[k],z[k])<3)bed[k]=bed[k]&~(4096|8192)|16|STREET
   for(const stop of stops){
     if(stop.island)fitPair(x,z,gap,stop,islands[stop.id])
     if(stop.albtalPair)fitAlbtal(x,z,gap,stop)
@@ -268,9 +278,6 @@ export function lineProfiles(service,x,z){
     // Keep the entire Rintheim terminal platform on its loop. This also
     // leaves clearance for the last carriage and the platform ramp.
     if(stop.id==='k314')gap.fill(0,stop.pos+528,stop.pos+673)
-    if(stop.id==='k18'){
-      for(let d=-70;d<=70;d++)bed[stop.pos+600+d]|=16
-    }
   }
   fitYorck(service,x,z,gap,bed)
   for(let k=0;k<x.length;k++)bed[k]=surfaceAt(x[k],z[k],bed[k])

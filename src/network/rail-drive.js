@@ -1,6 +1,7 @@
 import { lines,stations } from './network.js'
 import { platformCode } from './platform-codes.js'
 import { rightHandTrack } from './berths.js'
+import { surfaceAt } from './city-street-rails.js'
 import { railStarts, starter, surveyRun, extend, turnRuns, flipRuns, trainLength } from './rail-path.js'
 
 const unnumbered='–'
@@ -123,7 +124,7 @@ export function reverseRail(service,pos,near){
 // extra 600 m at each end is a virtual tangent only, never a switch.
 export function railGrid(service,previous,from){
   const {points,chain,flags,metres}=service.rail
-  const n=Math.ceil(metres)+1202,spacing=new Float64Array(n),bed=new Uint16Array(n)
+  const n=Math.ceil(metres)+1202,spacing=new Float64Array(n),bed=new Uint32Array(n)
   const x=new Float64Array(n),z=new Float64Array(n),yaw=new Float64Array(n)
   for(let i=0,k=1;i<n;i++){
     const s=i-600
@@ -131,7 +132,7 @@ export function railGrid(service,previous,from){
     const a=points[k-1],b=points[k]
     const t=(s-chain[k-1])/(chain[k]-chain[k-1])
     x[i]=a[0]+t*(b[0]-a[0]);z[i]=a[1]+t*(b[1]-a[1])
-    bed[i]=flags[k-1]
+    bed[i]=surfaceAt(x[i],z[i],flags[k-1])
   }
   const east=x.slice(),north=z.slice()
   for(let i=4;i<n-4;i++){

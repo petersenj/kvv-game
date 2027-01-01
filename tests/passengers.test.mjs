@@ -193,3 +193,27 @@ test('Boarding passengers reach the actual door before crossing the sill',()=>{
     for(const child of root.children){child.geometry.dispose();child.material?.dispose()}
   }
 })
+
+test('Passengers walk to an open door at an even pace when a tram stops off its board',()=>{
+  const centers=[0,7,14,21]
+  for(const error of [-6,-3,0,4]){
+    const root=new T.Group(),stop={id:'near',index:0,surface:true,pos:0}
+    let path=[],last,inside=0
+    const layout={single:true,minZ:-100,maxZ:100,unitDoors:4,doorOffsets:()=>centers.map(z=>({x:0,z})),
+      project:(x,z,yaw=0)=>{path.push([x,z]);return {x,z,y:0,yaw}}}
+    const update=crowd(root,{shadow:null},stop,centers,[],layout)
+    for(let i=0;i<=110;i++){
+      path=[]
+      update({time:0,s:error,free:false,doorMode:'open',doors:1,doorMask:15,dwell:Math.max(0,3.5-i/30)})
+      for(const [x,z] of path){
+        if(x>1.1&&x<1.28)assert.ok(centers.some(c=>Math.abs(z-(c-error))<.05),`${error}: door at ${z}`)
+        if(x<0)inside++
+        // 3.3 m/s at most. Drifting passengers reached 8 m/s.
+        if(last)assert.ok(last.some(([u,v])=>Math.hypot(x-u,z-v)<.11),`${error}: jump at ${x} ${z}`)
+      }
+      if(path.length)last=path
+    }
+    assert.ok(inside>0)
+    for(const child of root.children){child.geometry.dispose();child.material?.dispose()}
+  }
+})

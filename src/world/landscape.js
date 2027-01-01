@@ -5,6 +5,7 @@ import * as T from 'three'
 import { dispose } from '../rendering/geometry.js'
 import { buildCityTile, hasCityTile, buildFootprints } from './buildings/city.js'
 import { regionalBuildings,forbachTownBuildings } from './buildings/region.js'
+import { buildMarketFountain,fountainTile } from './market-fountain.js'
 import { buildStationBuildings,hasStationBuildings,suppressStationBuilding,suppressCityStationBuilding } from '../stations/regional/depot-buildings.js'
 import { buildForbachShed } from '../stations/regional/depot-buildings-forbach.js'
 import { buildForbachChurch } from './buildings/forbach-town.js'
@@ -102,6 +103,7 @@ function buildTile(ix,iz,mat){
   root.userData.buildingItems=items
   root.userData.x=(ix+.5)*size
   root.userData.z=(iz+.5)*size
+  if(fountainTile(ix,iz))root.add(buildMarketFountain(mat))
   return root
 }
 

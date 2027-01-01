@@ -152,6 +152,29 @@ test('All Turmberg services use the correct side and serve Karl-Weysser-Straße 
   assert.deepEqual(shortestPath('k17','k19'),['k17','k18','k19'])
 })
 
+test('A tram that turns back on its way from Turmberg does not return via Karl-Weysser-Straße',()=>{
+  const turn=(key,ids,current,ahead)=>{
+    const sim=new Simulation(makeService(ids,key,current),true)
+    sim.s=sim.here.pos+ahead;sim.doors=0;sim.doorMode='closed'
+    const before=sim.track.frame(sim.s)
+    sim.reverse()
+    const after=sim.track.frame(sim.s)
+    // The front moves to the other end or the opposite track, not further.
+    assert.ok(Math.hypot(before.x-after.x,before.z-after.z)<45,key+' '+current)
+    return sim.service.ids.slice(sim.current)
+  }
+  for(const key of ['1','8','18']){
+    const line=lines.find(l=>l.id===key)
+    const ids=[line.stops,line.back].find(p=>p[0]==='k18')
+    for(const [current,ahead] of [[2,0],[2,150],[3,0],[3,120]]){
+      const path=turn(key,ids,current,ahead)
+      assert.deepEqual(path.slice(path.indexOf('k17')),['k17','k18'],key+' '+current+' '+ahead)
+    }
+    // On the one-way part there is no other rail.
+    assert.deepEqual(turn(key,ids,1,120),['k17','k19','k18'])
+  }
+})
+
 test('A manually selected loop track is retained when the destination or line number changes',()=>{
   for(const [code,pattern] of [['1','1'],['8','8'],['1','8'],['18','1']]){
     const sim=new Simulation(makeService(['k17','k18'],code,0,false,{},[code,pattern]),true)

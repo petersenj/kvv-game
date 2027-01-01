@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Batch } from '../../rendering/geometry.js'
 import { urbanLighting } from '../../rendering/lens-light.js'
+import { cobbles } from '../../rendering/cobbles.js'
 import { surfaceUniforms,assignSurfaces,groundColor } from '../terrain/surfaces.js'
 import { reliefTile } from '../terrain/relief.js'
 import { detailRange } from '../scenery-atlas.js'
@@ -44,6 +45,7 @@ function coverMaterial(mat,raised=false){
     fragmentShader:`
       varying vec3 vWorld,vPlan;
       vec3 vLocal;
+      float vSett;
       #ifdef BANKS
         uniform sampler2D uCover;
         varying vec3 vSlope;
@@ -70,6 +72,8 @@ function coverMaterial(mat,raised=false){
           if(dot(nearest.rgb,vec3(1.))<.001)discard;
           float code=floor(255.*nearest.a+.5);
           vLocal.y=code==25.?.013:code==0.?0.:code==3.?.004:code==7.?.008:code==2.?.003:.006;
+          vec4 setts=step(abs(vec4(a.a,b.a,c.a,d.a)*255.-29.),vec4(.5));
+          vSett=mix(mix(setts.x,setts.y,f.x),mix(setts.z,setts.w,f.x),f.y);
           vTone=mix(mix(a,b,f.x),mix(c,d,f.x),f.y);
           return mix(mix(parts(a),parts(b),f.x),mix(parts(c),parts(d),f.x),f.y);
         }
@@ -105,6 +109,7 @@ function coverMaterial(mat,raised=false){
         }
         return mix(base,stone,rock*(1.-smoothstep(100.,230.,range)*.42));
       }
+      ${cobbles}
       ${urbanLighting}
       ${groundColor}
       // Only soften a surveyed border. Neighbouring full tiles share the
@@ -160,7 +165,8 @@ function coverMaterial(mat,raised=false){
           vec3 stones=texture2D(uStone,p*.423).rgb;
           color=mix(color,vTone.rgb*(.17+stones.r*1.51+grains*.341+tuft.b*.085),area.y);
         }
-        color=surveyedGround(p,color,grains,area.w);
+        if(vSett>0.)color=mix(color,vTone.rgb*cobbles(p).rgb*(.95+grains*.14)*(1.-.2*uRain),vSett);
+        color=surveyedGround(p,color,grains,area.w*(1.-vSett));
         // Keep the aerial colour. Add detail after blending so the coarse
         // survey cannot wash out close grass, ballast or station paving.
         if(uPhoto){
@@ -171,7 +177,7 @@ function coverMaterial(mat,raised=false){
           float turf=texture2D(uGrass,uv*.246).g-.514;
           float grit=texture2D(uGravel,uv*.155).g-.646;
           float stone=texture2D(uConcrete,uv*.54).g-.45;
-          float detail=mix(mix(.71*stone,1.42*turf,area.x),1.46*grit,area.y);
+          float detail=mix(mix(.71*stone*(1.-vSett),1.42*turf,area.x),1.46*grit,area.y);
           color*=clamp(1.+detail,.53,1.53);
         }
         #ifdef BANKS
@@ -200,6 +206,7 @@ function coverMaterial(mat,raised=false){
         #ifdef BANKS
           vec4 area=coverMix(vPlan.xz);
         #else
+          vSett=vTone.w==29.?1.:0.;
           vec4 area=vec4(vTone.w==18.?1.:0.,vTone.w==10.?1.:0.,abs(vLocal.y-.013)<.0001?1.:0.,
             vLocal.y<.0033?.77:vTone.w==10.?.38:vTone.w==18.?.56:.19);
         #endif

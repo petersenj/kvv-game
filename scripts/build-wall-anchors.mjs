@@ -1,6 +1,7 @@
 // Place the cross-span wires between Ebertstraße and Kaiserplatz and between
-// Durlacher Tor and Poststraße on the
-// facades beside the track, and those from Kriegsstraße to Tullastraße on masts: node scripts/build-wall-anchors.mjs [--check]
+// Durlacher Tor and Poststraße, and those of Pfinztalstraße in Durlach, on the
+// facades beside the track, and those from Kriegsstraße to Tullastraße and
+// of Durlacher Allee, Gymnasiumstraße (B 3), Hengstplatz and Turmberg on masts: node scripts/build-wall-anchors.mjs [--check]
 //
 // These streets have no mapped catenary masts. The wires
 // hang between the houses. Their exact positions are estimates: every anchor
@@ -15,6 +16,7 @@ import {getRailGraph} from '../src/network/sidetracks-graph.js'
 import {buildCityTile,hasCityTile} from '../src/world/buildings/city.js'
 import {catenaryRoute} from '../src/track/infrastructure/catenary-route.js'
 import {deckStreets} from '../src/world/roads/road-decks-layout.js'
+import {railWidening} from '../src/world/roads/street-rail-road.js'
 import {stationProfiles} from '../src/stations/tram/station-profile.js'
 
 const output=new URL('../src/data/wall-anchors.json',import.meta.url)
@@ -44,6 +46,7 @@ function addWalls(ix,iz){
 }
 for(let ix=-4;ix<=-1;ix++)for(let iz=-5;iz<=4;iz++)addWalls(ix,iz)
 for(let ix=2;ix<=8;ix++)for(let iz=-5;iz<=5;iz++)addWalls(ix,iz)
+for(let ix=25;ix<=30;ix++)for(let iz=1;iz<=3;iz++)addWalls(ix,iz)
 
 // Distance to the first wall at height h above the street.
 function wallAt(x,z,dx,dz,h){
@@ -69,11 +72,12 @@ function wallAt(x,z,dx,dz,h){
   }
   return {d:best,square}
 }
-function facade(x,z,dx,dz){
-  const first=wallAt(x,z,dx,dz,carrier+1)
+// up is the height of the rails above the city tramway. Anchors count from there.
+function facade(x,z,dx,dz,up=0){
+  const first=wallAt(x,z,dx,dz,carrier+1+up)
   if(first.d>reach||first.square<.5)return
   const height=Math.min(9,Math.max(6.9,carrier+.12*first.d))
-  const hit=wallAt(x,z,dx,dz,height),above=wallAt(x,z,dx,dz,height+.7)
+  const hit=wallAt(x,z,dx,dz,height+up),above=wallAt(x,z,dx,dz,height+.7+up)
   if(Math.abs(hit.d-first.d)>.3||Math.abs(above.d-first.d)>.3)return
   return {x:x+dx*hit.d,z:z+dz*hit.d,d:hit.d,h:height}
 }
@@ -104,38 +108,89 @@ function onPlatform(x,z){
   }))
 }
 // The nearest free place for a mast on an open side, clear of every rail.
-function mast(x,z,dx,dz,open){
+function mast(x,z,dx,dz,open,up=0){
   if(open)for(let d=5;d<=24;d+=.5){
     const u=x+dx*d,v=z+dz*d
     if(getRailGraph().nearby(u,v,2.6).length||onStreet(u,v)||onPlatform(u,v))continue
-    if(wallAt(x,z,dx,dz,3).d<d+1)return
+    if(wallAt(x,z,dx,dz,3+up).d<d+1)return
     return {x:u,z:v,d,h:carrier+1.3,mast:1}
   }
   for(let d=9;d<=14;d+=.5){
     const u=x+dx*d,v=z+dz*d
     if(getRailGraph().nearby(u,v,3.2).length||open&&(onStreet(u,v)||onPlatform(u,v)))continue
-    if(wallAt(x,z,dx,dz,3).d<d+1)return
+    if(wallAt(x,z,dx,dz,3+up).d<d+1)return
     return {x:u,z:v,d,h:carrier+1.3,mast:1}
+  }
+}
+
+// The pavement beside a road: just outside the kerb and clear of the rails.
+// A road with rails in its outer lane is drawn wider than mapped.
+function roadEdge(x,z){
+  let best=Infinity
+  for(let i=Math.floor(x/192)-1;i<=Math.floor(x/192)+1;i++)for(let j=Math.floor(z/192)-1;j<=Math.floor(z/192)+1;j++)
+    for(const s of deckStreets(i,j)){
+      if(s.raised||s.street.kind>34)continue
+      const t=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
+      const u=s.x+t*s.dx,v=s.z+t*s.dz,half=s.street.width/2,d=Math.hypot(x-u,z-v)-half
+      if(d<best+7)best=Math.min(best,d-(railWidening(u,v,s.dx,s.dz,half)||0))
+    }
+  return best
+}
+function pavement(x,z,dx,dz,up){
+  const wall=wallAt(x,z,dx,dz,3+up).d
+  for(let d=2.6;d<=20&&d<wall-.4;d+=.1){
+    const u=x+dx*d,v=z+dz*d
+    if(roadEdge(u,v)<.5||getRailGraph().nearby(u,v,2.6).length)continue
+    return {x:u,z:v,d,h:carrier+1.3,mast:1}
+  }
+}
+
+// Masts south of Durlacher Allee which the aerial photo DOP20 (LGL Baden-
+// Württemberg, dl-de/by-2-0) shows by their shadows, to about a metre.
+const photographed=[[4766.5,380.3],[4805.5,392]]
+// The far pavement of a road which runs beside the tracks. The mast stands
+// behind it, or on it with onPavement.
+function farPavement(x,z,dx,dz,up,square,onPavement){
+  if(square)for(const [u,v] of photographed){
+    const d=(u-x)*dx+(v-z)*dz
+    if(d>0&&d<27&&Math.abs((u-x)*dz-(v-z)*dx)<.4&&roadEdge(u,v)>.2)return {x:u,z:v,d,h:carrier+1.3,mast:1,seen:1}
+  }
+  const wall=wallAt(x,z,dx,dz,3+up).d
+  let crossed=false
+  for(let d=4;d<=27&&d<wall-.4;d+=.1){
+    const u=x+dx*d,v=z+dz*d,edge=roadEdge(u,v)
+    if(edge<0)crossed=true
+    if(crossed&&edge>=.5&&(onPavement||!onStreet(u,v)))return {x:u,z:v,d,h:carrier+1.3,mast:1}
   }
 }
 
 // Supports are about 30 m apart and never over 46 m. On the wider streets in
 // the east the schematic masts may take over where neither side has a place.
-function hang(from,to,wide){
+function hang(from,to,wide,track,relief=false,kerb=''){
   const candidates=[]
   for(let s=from;s<=to;s++){
-    const f=track.frame(s),x=f.x-f.offset*f.c,z=f.z-f.offset*f.b
+    const f=track.frame(s),x=f.x-f.offset*f.c,z=f.z-f.offset*f.b,up=relief?track.height(s)-11.5:0
     // Try oblique wires only where the shortest one is not already clear.
     for(const skew of [0,4,-4,8,-8,12,-12,16,-16,20,-20,24,-24,28,-28,32,-32,36,-36]){
       if(skew&&candidates.at(-1)?.s===s&&candidates.at(-1).cost<=Math.abs(skew)*.35)break
       const t=skew*Math.PI/180,dx=f.c*Math.cos(t)-f.b*Math.sin(t),dz=f.b*Math.cos(t)+f.c*Math.sin(t)
-      let a=facade(x,z,-dx,-dz),b=facade(x,z,dx,dz)
+      if(kerb==='far'||kerb==='across'){
+        const [a,b]=[-1,1].map(k=>farPavement(x,z,k*dx,k*dz,up,Math.abs(skew)<5,kerb==='across'))
+        if(a&&b&&a.d+b.d<46)candidates.push({s,f,a,b,dx,dz,cost:Math.abs(skew)*.35+.5*(a.d+b.d)-(a.seen||b.seen?60:0)})
+        continue
+      }
+      if(kerb){
+        const a=pavement(x,z,-dx,-dz,up),b=kerb==='both'?pavement(x,z,dx,dz,up):facade(x,z,dx,dz,up)
+        if(a&&b&&a.d+b.d<34)candidates.push({s,f,a,b,dx,dz,cost:Math.abs(skew)*.35+.5*(a.d+b.d)})
+        continue
+      }
+      let a=facade(x,z,-dx,-dz,up),b=facade(x,z,dx,dz,up)
       // Pillars of the bridge over Kronenplatz are not a facade.
       if(wide&&a?.d<8)a=null
       if(wide&&b?.d<8)b=null
       let cost=Math.abs(skew)*.35
-      if(!a){a=mast(x,z,-dx,-dz,wide);cost+=60}
-      if(!b){b=mast(x,z,dx,dz,wide);cost+=60}
+      if(!a){a=mast(x,z,-dx,-dz,wide,up);cost+=60}
+      if(!b){b=mast(x,z,dx,dz,wide,up);cost+=60}
       if(!a||!b||wide&&a.d+b.d>56)continue
       cost+=.35*Math.max(0,a.d+b.d-26)
       candidates.push({s,f,a,b,dx,dz,cost})
@@ -160,14 +215,75 @@ function hang(from,to,wide){
   if(!chain.length)throw Error('No chain of supports')
   return chain
 }
-const chains=[hang(stop('k91')+95,stop('k37w')+286,false),hang(stop('k3')+58,stop('k98')-68,true)]
+// Pfinztalstraße from Auer Straße to Hengstplatz. OSM has no catenary mast here
+// and the aerial photo shows none. Masts do stand on both roads beyond.
+const durlach=new Track(route(lines.findIndex(l=>l.id==='1'),true)),durlachAt=x=>{
+  let s=durlach.route.stops.find(s=>s.id==='k11').pos
+  while(durlach.frame(s).x>x)s--
+  while(durlach.frame(s).x<x)s++
+  return s
+}
+const chains=[hang(stop('k91')+95,stop('k37w')+286,false,track),hang(stop('k3')+58,stop('k98')-68,true,track),
+  hang(durlachAt(4925),durlachAt(5600),false,durlach,true)]
+// Around Turmberg the supports follow what a local reports: masts on both
+// pavements of Gymnasiumstraße (B 3), wall mounts on both sides of Badener
+// Straße, and at Hengstplatz masts on the left and wall mounts on the right on
+// the way to Turmberg. OSM has none of them, and trees and shadows hide the
+// masts in the aerial photo, so they are spaced like the other supports.
+const home=new Track(route(lines.findIndex(l=>l.id==='1'),false)),turmberg=durlach.route.stops.find(s=>s.id==='k18').pos
+chains.push(hang(84,232,false,home,true,'both'),hang(312,398,false,home,true),
+  hang(turmberg-229,turmberg-120,false,durlach,true,'left'))
+// Durlacher Allee from the junction at Auer Straße to the bridge over the
+// railway: masts on the far pavements, with the wires across the whole street.
+chains.push(hang(durlachAt(4574),durlachAt(4860),false,durlach,true,'far'))
+// The Turmberg stop: masts on the pavements beyond the roads on both sides, as
+// a local reports. The wires cross both tracks and their platforms.
+const loop=hang(turmberg-72,turmberg+42,false,durlach,true,'across')
+for(const node of loop)node.second=true
+chains.push(loop)
 const chain=chains.flat()
 
+// Distance along the wire to each track it crosses. The two tracks at Turmberg
+// are separate one-way tracks, so the route itself only knows its own.
+function crossed({a,b,dx,dz}){
+  const graph=getRailGraph(),span=a.d+b.d,found=[]
+  for(let d=2;d<span-2;d+=.05){
+    const x=a.x+dx*d,z=a.z+dz*d
+    const near=Math.min(9,...graph.nearby(x,z,.5).map(e=>graph.project(e,x,z).distance))
+    if(near>.1)continue
+    if(found.length&&d-found.at(-1).d<1){if(near<found.at(-1).near)found[found.length-1]={d,near}}
+    else found.push({d,near})
+  }
+  if(found.length!==2)throw Error(found.length+' tracks below the wire at '+a.x+','+a.z)
+  return found.map(q=>cm(q.d))
+}
+
 const cm=v=>Math.round(v*100)
-const spans=chain.map(({f,a,b,dx,dz})=>{
+// Masts at Durlacher Stachus placed by hand, clear of the curves in both
+// directions: [found place, better place]. A pair moves as a whole.
+const moved=[[4870.4,384],[4867.8,382],[4856.7,408.5],[4857.2,412.9]]
+function place(q){
+  for(let i=0;i<moved.length;i+=2)if(Math.hypot(q.x-moved[i][0],q.z-moved[i][1])<1){
+    moved[i].used=true
+    return {...q,x:moved[i+1][0],z:moved[i+1][1]}
+  }
+  return q
+}
+const spans=chain.map(node=>{
+  const {f,a,b,dx,dz}=node
+  const c=place(a),e=place(b)
+  if(c!==a||e!==b){
+    // Where the new wire crosses each of the two rails.
+    const length=Math.hypot(e.x-c.x,e.z-c.z),u=(e.x-c.x)/length,v=(e.z-c.z)/length
+    const rails=[-2,0].map(k=>{
+      const x=f.x+k*f.offset*f.c-c.x,z=f.z+k*f.offset*f.b-c.z
+      return cm((x*f.c+z*f.b)/(u*f.c+v*f.b))
+    }).sort((p,q)=>p-q)
+    return [cm(c.x),cm(c.z),cm(c.h),c.mast||0,cm(e.x),cm(e.z),cm(e.h),e.mast||0,Math.round(f.a*1e4),rails]
+  }
   // Angle of the track normal and the distance of both rails along the wire.
   const x=f.x-f.offset*f.c,z=f.z-f.offset*f.b,cos=dx*f.c+dz*f.b
-  const rails=[-1,1].map(side=>cm(a.d+side*f.offset/cos))
+  const rails=node.second?crossed(node):[-1,1].map(side=>cm(a.d+side*f.offset/cos))
   return [cm(a.x),cm(a.z),cm(a.h),a.mast||0,cm(b.x),cm(b.z),cm(b.h),b.mast||0,Math.round(f.a*1e4),rails]
 })
 // Kriegsstraße is too wide for wires between the houses. Pairs of masts stand
@@ -238,6 +354,7 @@ const poles=[...pairs.map(p=>[p,allee]),...branch.map(p=>[p,arm])].map(([[ax,az,
   const h=carrier+1.3
   return [cm(ax),cm(az),cm(h),1,cm(bx),cm(bz),cm(h),1,Math.round(f.a*1e4),rails.map(cm)]
 })
+for(let i=0;i<moved.length;i+=2)if(!moved[i].used)throw Error('No mast found at '+moved[i])
 spans.push(...poles)
 const text='{"spans":[\n'+spans.map(row=>JSON.stringify(row)).join(',\n')+'\n]}\n'
 if(process.argv.includes('--check')){

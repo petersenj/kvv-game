@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { urbanLighting } from './lens-light.js'
 import { canvas, random } from './geometry.js'
+import { cobbles } from './cobbles.js'
 
 const vertexShader = /* glsl */ `
 attribute vec4 tone;
@@ -87,6 +88,7 @@ float grain(vec2 q){
 float worn(vec2 q){
   return texture2D(uNoise,q*.0124).b*.62+texture2D(uNoise,q*.0026).x*.38-.5;
 }
+${cobbles}
 ${urbanLighting}
 #ifdef GLAZING
 // Window-local coordinates keep beads attached to the car as it travels.
@@ -179,7 +181,7 @@ void main(){
   if(uMirror>.5){
     // At a raised boarding strip the slab can be above the average mirror
     // plane. Clip the underside as well as the ground to avoid self-reflection.
-    bool paving=slab || m==12. || m==13.;
+    bool paving=slab || m==12. || m==13. || m==29.;
     if(vWorld.y<uLevel+(paving?.31:.017))discard;
   }
   vec3 p=vP;
@@ -419,7 +421,7 @@ void main(){
   } else if(m==8. || m==15.){
     col=base*(.77+.18*front+.09*up-.27*down);
     if(m==15.) col+=.037*fres;
-  } else if(m==9. || m==10. || m==12. || m==13. || m==18.){
+  } else if(m==9. || m==10. || m==12. || m==13. || m==18. || m==29.){
     vec2 uv=flatP;
     float noise=grain(uv);
     if(m==9.){
@@ -456,6 +458,11 @@ void main(){
         col*=clamp(vec3(1.)+(turf-vec3(.575,.514,.355))*vec3(1.13,1.32,1.04),.56,1.64);
       }
       col*=1.-.117*uRain;
+    } else if(m==29.) {
+      vec4 pave=cobbles((vWorld-uOrigin).xz);
+      col=base*pave.rgb*(.93+noise*.17);
+      col*=.44+.56*daylight+.61*beam;
+      col*=1.-uRain*up*(.17+.1*pave.a);
     } else {
       col*=.904+noise*.262+worn(uv)*.138;
       if(m==12.) col*=1.-.29*max(line(uv.x/3.,.002),line(uv.y/1.5,.003));
@@ -527,6 +534,7 @@ void main(){
         float puddle=smoothstep(-.21,.163,worn(flatP));
         float gloss=(.028+.23*fres+puddle*(.036+.22*fres))*uSun*uRain*up;
         if(m==4. || m==10. || m==12.)gloss*=.44;
+        if(m==29.)gloss*=.7;
         vec3 reflection=mix(vec3(.54,.617,.683),vec3(.078,.102,.136),uNight);
         if(m==13.){
           if(uNight>.01){

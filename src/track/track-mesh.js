@@ -3,7 +3,13 @@ import { Batch,S,place,canvas,decal,glow,tint } from '../rendering/geometry.js'
 import { hallStart, hallEnd } from '../stations/station.js'
 import { toPlan } from '../stations/hbf/plaza-survey.js'
 import { projection } from './pyramid.js'
+import { SETT,STREET } from '../network/street-rails.js'
+import { streetAsphalt } from '../world/roads/road-colors.js'
+import { sett } from '../rendering/cobbles.js'
 import { pyramidApproach } from './pyramid-track.js'
+import { crossingAt } from './rail-crossings.js'
+import { junctionDistance } from './junction-level.js'
+import { junctionTilt } from './gradients.js'
 import { marketSpans } from '../stations/tunnel/market-layout.js'
 import { catenaryCovered } from './infrastructure/catenary-data.js'
 import { lineTunnelDepth } from '../world/tunnels/line-tunnels-path.js'
@@ -20,13 +26,18 @@ function railway(b,from,to,fork,single,outdoor,flags) {
   const center=single?0:-1.875
   if(paved||grass){
     const level=paved?.041:.007
-    const color=paved?(flags&16?0x858280:0x9a9993):0x86955b
-    const surface=paved?S.asphalt:S.lawn
+    const color=paved?(flags&SETT?sett:flags&STREET?streetAsphalt:flags&16?0x858280:0x9a9993):0x86955b
+    const surface=paved?(flags&SETT?S.sett:S.asphalt):S.lawn
     b.box(center,level-.115,z,single?2.78:6.53,.23,len,color,surface)
     for(const dir of [-1,1]){
       const side=dir<0&&!single?-3.75:0
       const a=side+dir*1.39,d=side+dir*(paved?2.04:1.75)
-      b.quad([a,level,-from],[d,-.173,-from],[d,-.173,-to],[a,level,-to],color,surface)
+      if(flags&STREET){
+        // The road lies a centimetre lower. Run out into it without a kerb.
+        const e=d+dir*.1
+        b.quad([a,level,-from],[d,level-.013,-from],[d,level-.013,-to],[a,level,-to],color,surface)
+        b.quad([d,level-.013,-from],[e,-.173,-from],[e,-.173,-to],[d,level-.013,-to],color,surface)
+      }else b.quad([a,level,-from],[d,-.173,-from],[d,-.173,-to],[a,level,-to],color,surface)
     }
   }else b.box(center,-.252,z,single?3.5:7.56,.24,len,0x535350,S.ballast)
   for(const x of single?[0]:[0,-3.75]){
@@ -157,7 +168,7 @@ export function buildSection(track,start,mat) {
     const stop=near.find(q=>q.pos+hallStart<=s+step*.5 && q.pos+hallEnd>=s+step*.5)
     const altitude=track.level(s+step*.5)
     const oneWay=!!track.oneWayAt?.((s+to)*.5)
-    const narrow=track.railOffset((s+to)*.5)<.055
+    const narrow=track.railOffset((s+to)*.5)<.055||!!crossingAt(track,(s+to)*.5)
     const single=oneWay||track.soloAt?.(from)||narrow
     const d=py?projection(py.pos,north?1:-1,(s+to)/2):0
     const approach=d>=53&&d<204
@@ -191,9 +202,10 @@ export function buildSection(track,start,mat) {
     }else if(altitude<11.38)retainingWalls(b,track,from,to,ramp)
     else {
       // The separate span at Yorckstraße covers the entire branching fan.
-      // A regular mast on either arm would stand in the other track.
+      // A regular mast on either arm would stand in the other track. In a
+      // junction with rails in its asphalt it would stand on the road.
       const f=track.frame(from),{x,z}=f
-      const junction=x>=-1592&&x<=-1536&&z>=-863&&z<=-844
+      const junction=x>=-1592&&x<=-1536&&z>=-863&&z<=-844||junctionDistance(x,z)<4
       const loop=single&&((x>=5742&&x<=5779&&z>=365&&z<=380)||
         (x>=5867&&x<=5884&&z>=446&&z<=472))
       // Between the head of such a ramp and the points there is no room
@@ -218,7 +230,7 @@ export function buildSection(track,start,mat) {
     if(!oneWay&&x<-2.32&&(f.offset>.055||merging.some(([lo,hi])=>j>=lo&&j<hi)))x+=3.75-2*f.offset
     else if(!oneWay&&x===-1.875)x+=1.875-f.offset
     b.p[j]=f.x-base.x+x*f.c
-    b.p[j+1]+=f.y-base.y
+    b.p[j+1]+=f.y-base.y+junctionTilt(f.x,f.z,f.x+x*f.c,f.z+x*f.b)
     b.p[j+2]=f.z-base.z+x*f.b
   }
   b.mesh(mat.main,root)

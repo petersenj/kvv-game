@@ -1,5 +1,6 @@
 import { smooth } from '../../shared/math.js'
 import { elevationNear } from '../../track/gradients.js'
+import { streetRailLanes } from '../../network/street-rails.js'
 import { vehicleLength } from '../../vehicles/vehicle-layout.js'
 import { counterOffset,counterRange,counterSpeed } from '../../simulation/counter-traffic.js'
 
@@ -55,9 +56,25 @@ export const streetTrackLanes=[{speed:50,width:3.24,rank:3,points:[
   [720.7,824.1],[759.1,818.8],[795.1,816.1],[806,815.8],[816.5,817.4],[826,818],[830.6,817.7],[840.4,817.1]
 ]}]
 
+// Further shared sections come straight from OSM, see build-street-rails.py.
+export const sharedLanes=[...streetTrackLanes,
+  ...streetRailLanes.map(({speed,points})=>({speed,width:2.9,rank:1,points}))]
+
 // The bus of line 73 waits at its terminus Europaplatz (Sparkasse), between
 // the kerb and the southern track. OSM node 402502204 gives the front.
 export const waitingBus={front:[-379.6,-749.9],dx:.997,dz:.077,sign:['73','NEUREUT-','KIRCHFELD'],onTrack:true}
+
+// Buses at Durlach Turmberg. Bays, line numbers and destinations are from OSM,
+// 2026-12-30: stop positions 3396513795, 3396527393, 391983244 on the lane
+// tagged bus:lanes:backward=designated and 985949605 on the bus road beside
+// track 1, with the route relations that depart there. The stop position
+// gives the front, `across` the distance to its right.
+const turmbergBuses=[
+  {node:[5801.92,376.64],dx:.84,dz:.542,across:3.35,sign:['21','GRÖTZINGEN','NORD']},
+  {node:[5816.9,386.3],dx:.84,dz:.542,across:3.35,sign:['27','WALDBRONN']},
+  {node:[5836.79,398.88],dx:.845,dz:.535,across:3.35,sign:['23','STUPFERICH']},
+  {node:[5831.97,419.98],dx:-.849,dz:-.528,across:1,sign:['22','GRÖTZINGEN','BAHNHOF']}
+].map(({node:[x,z],dx,dz,across,sign})=>({sign,dx,dz,front:[x-across*dz,z+across*dx]}))
 
 // Buses at Ettlingen Stadtbahnhof. Stops, line numbers and destinations are from
 // OSM, 2026-12-27 (route relations at nodes 477593707, 489642190 and platform
@@ -73,7 +90,7 @@ const ettlingenBuses=[
   const dx=.891,dz=.454,across=side*3.85
   return {...bus,front:[724.6+along*dx-across*dz,7214.7+along*dz+across*dx],dx:side*dx,dz:side*dz}
 })
-export const waitingBuses=[waitingBus,...ettlingenBuses]
+export const waitingBuses=[waitingBus,...ettlingenBuses,...turmbergBuses]
 
 const climb=(d,ramp)=>{
   const [from,to]=ramp.length?ramp:[0,ramp]

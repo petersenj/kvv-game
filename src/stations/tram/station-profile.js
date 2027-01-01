@@ -20,8 +20,12 @@ import { tramStopBoards } from '../../data/tram-stop-boards.js'
 import { ebertstrasseLayout } from './station-ebertstrasse.js'
 import { poststrasseLayout } from './station-poststrasse.js'
 import { reliefDrop } from '../../world/terrain/relief.js'
+import { streetDrop } from '../../network/street-rails.js'
 import { clamp, smooth } from '../../shared/math.js'
 
+// Trains stop at a mapped position well ahead of the anchor here. Moving the
+// platform under the anchor would pull it away from the crossing at its end.
+const mappedEnds=new Set(['k11'])
 // OSM grass areas intersect the mapped tram alignment at these stops.
 const lawnStops=new Set(['au','go','k13','k203','k204','k205','k206','k238','k239','k240','k3017','k310','k313','k314','k4494','k4495','k5','k5003','k621','k6218','k622','k623','k624','k626','k64','k65','k7003','k71','k8'])
 const stairsByStop={du:[-19,36],kr:[-27,49],ka:[-15,37],eu:[-25,40],py:[-22,34],et:[-24,45],ko:[-15,38]}
@@ -44,6 +48,9 @@ const plainPaving=new Set(['k61e','k71','k503','k504','k505','k237','k238','k239
 const outlinedRamps=new Set(['k61','k62']),outlinedRamp=6.2
 // The northern tips of the northbound platforms swing away from the straight
 // rail and leave room for the track turning east. [platform, shift, length].
+// The tram halts beside the pavement. OSM maps a sign or a line along the
+// kerb here, not the outline of a platform.
+const kerbStops=new Set(['k16','k304','k505'])
 const bentTips={k61:['3',.6,10.5],k62:['3',.95,14]}
 const site=stop=>stop.id.replace(/^(k\d+)[wens]$/,'$1')
 
@@ -94,7 +101,7 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   // Kirchplatz has a bus stop pole facing the shelter across one track.
   // Only the active side gets a boardable edge.
   const kerb=stop.id==='k304'&&!active&&point
-  const signOnly=stop.id==='k505'||stop.id==='k304'
+  const signOnly=kerbStops.has(stop.id)
   const railway=stop.id==='k802'
   // Only the boarding side needs the full door envelope at ±7 m stopping
   // tolerance. Opposite platforms can be staggered across an intersection.
@@ -105,7 +112,7 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   const front=next&&!next.technical?Math.min(reach,(next.pos-stop.pos)*.5-8.5):reach
   const rear=prev&&!prev.technical?Math.min(reach,(stop.pos-prev.pos)*.5-8.5):reach
   let extra=row?.extra
-  const z0=!surface?12:extra?centre:active?clamp(centre,40.5-length*.5,length*.5-7.5):
+  const z0=!surface?12:extra||mappedEnds.has(stop.id)?centre:active?clamp(centre,40.5-length*.5,length*.5-7.5):
     clamp(centre,Math.min(length*.5,front)-front,rear-Math.min(length*.5,rear))
   let minZ=Math.max(-front,Math.min(z0-length*.5,extra?extra.along-extra.length*.5:Infinity))
   let maxZ=Math.min(rear,Math.max(z0+length*.5,extra?extra.along+extra.length*.5:-Infinity))
@@ -213,7 +220,8 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   // Board at rail level on street stops. The shelter and pole still stand
   // on the actual pavement, which can be set back several metres.
   const base=signOnly?.07:surface?clamp(cm*.01+.07,.12,.62):.375
-  const sidewalk=signOnly?(row?.apron?.rise??0)-.173:undefined
+  const rail=signOnly&&track.frame(stop.pos)
+  const sidewalk=signOnly?(row?.apron?.rise??0)-.173+streetDrop(rail.x,rail.z):undefined
   const hump=cm<=40&&(row?.raised||!surface)
   const humpLength=clamp(Math.abs(row?.raised||15),6,29)
   const sign=surface&&row?.raised?-Math.sign(row.raised*row.sign):active?1:-1
@@ -255,6 +263,12 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
       const span=d<0?(splitPath-lo)*section:(hi-splitPath)*section
       return .02+((d<0?base:extraLevel)-.02)*clamp((Math.abs(d)-1.4)/Math.max(1,span-1.4),0,1)
     }
+    if(extra?.within){
+      // The mapped area is the raised part alone. Slopes lead up to it on
+      // either side, unless it reaches the end of the platform.
+      const past=Math.abs(z-extra.along)-extra.length*.5
+      return base+(extraLevel-base)*smooth(1-past/4)
+    }
     return base+(extra?(extraLevel-base)*smooth((z-transition)*section/slope+.5):
       hump?(.62-base)*smooth((raisedEnd-z)*sign*.22+.5)*smooth((z-raisedStart)*sign*.22+.5):0)
   }
@@ -272,6 +286,13 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   // pavement and the rail can already be on different gradients there.
   // Bridge decks have a separate walkway above the underlying terrain.
   let frontY,backY
+  // The platform towards Turmberg is the edge of the square, OSM area
+  // 158184813. Its surface meets the paving behind the platform.
+  const square=stop.id==='k17'&&row?.z>508
+  const squareAt=(x,z)=>{
+    const f=track.frame(stop.pos-z)
+    return 11.334-reliefDrop(f.x+x*f.c,f.z+x*f.b)-f.y
+  }
   function landing(z){
     if(!surface||bridgeDeck)return -.128
     const f=track.frame(stop.pos-z)
@@ -279,7 +300,7 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
     const local=at(edge+width*.5)
     const x=(fit?fit(local,z):local)+(dir===1||!separation?0:separation-2*f.offset)
     const ground=11.30-reliefDrop(f.x+x*f.c,f.z+x*f.b)
-    return clamp(ground+.048-f.y,-.52,-.065)
+    return clamp(ground+.048-f.y,-.52,-.065+streetDrop(f.x,f.z))
   }
   const height=z=>{
     if(signOnly||stop.id==='k606')return base
@@ -287,7 +308,7 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
     if(z>maxZ)return level(maxZ)+((backY??=landing(maxZ+backRamp))-level(maxZ))*clamp((z-maxZ)/backRamp,0,1)
     return level(z)
   }
-  const crossings=island||railway?[]:fixtures('crossings').filter(z=>z>minZ+2&&z<maxZ-2&&clear(z,1.3))
+  const crossings=island||railway||square?[]:fixtures('crossings').filter(z=>z>minZ+2&&z<maxZ-2&&clear(z,1.3))
   const roofs=[]
   const apron=row?.apron||dir===1&&stop.loop&&({
     k18:row?.ref==='1'&&{x:3.89,machine:3.86,gable:true},
@@ -329,7 +350,8 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   }
   if(surface&&!hall){
     for(const part of parts)for(const [offset,l,w,h,x] of part.shelters)fitRoof(part.along+offset*part.sign,l,w,h,x)
-    if(!roofs.length&&!(flags&8))fitRoof(active?14:0,regional?10.8:7.78,regional?2.45:1.66,0,undefined,false)
+    // Without a platform of its own the stop has only the shelters mapped there.
+    if(!roofs.length&&!signOnly&&!(flags&8))fitRoof(active?14:0,regional?10.8:7.78,regional?2.45:1.66,0,undefined,false)
   }
   // Some mapped paths terminate under the roof, not behind its back wall.
   // Approach through the nearer open end and leave space to turn a stroller.
@@ -369,13 +391,13 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   const modern=island||flatRoofs.has(stop.id)||boulevard
   const plain=island||plainPaving.has(stop.id)||boulevard||!!(flags&128)
   const low=cm<24||!!(flags&256)&&!railway
-  const poleX=point?(flags&128?outer-.297:clamp(dir*row.lateral-row.gap,edge+.82,signOnly?10:outer-.284)):null
-  const shield=stop.id==='mu'&&!!extra||['k7','go','k503','k504'].includes(stop.id)
+  const poleX=point||signOnly?(flags&128?outer-.297:clamp(dir*(row?.lateral||0)-(row?.gap||0),edge+.82,signOnly?10:outer-.284)):null
+  const shield=stop.id==='mu'&&!!extra||['k7','k11','go','k503','k504'].includes(stop.id)
   return {dir,at,active,width,edge,outer,minZ,maxZ,height,frontRamp,backRamp,fit,clear,
     roofs,access,base,ref,flags,biome,regional,extra,centre,hall,columns,island,splitPath,
     farRef:stop.oppositeCode||row?.farRef,
     modern,plain,low,shield,fences,rail:!!row?.rail,surveyed:!!row,
-    railway,point,signOnly,sidewalk,poleX,siding,kerb,bridgeDeck,bridgeStop:stop.id==='k606',
+    railway,point,signOnly,sidewalk,squareAt:square?squareAt:null,poleX,siding,kerb,bridgeDeck,bridgeStop:stop.id==='k606',
     busBay:stop.id==='k7009'&&extra?{letter:ref==='1'?'A':'B',z:extra.along,route:track.route,stop}:null,
     splitSign:extra?.ref&&ref!==extra.ref?{route:track.route,stop,other:!active}:null,
     lamps:fixtures('lamps'),bins:fixtures('bins'),boards:fixtures('boards'),
@@ -442,6 +464,12 @@ export function stationProfiles(track,stop,regional) {
     const [row]=ranked.filter(p=>!stop.surface||Math.abs(p.lateral)<=16&&p.lateral*dir>=-.65)
       .sort((a,b)=>cost(a)-cost(b))
     if(!row||!stop.surface)return row
+    // OSM can show the raised part of a longer platform at street level as
+    // an area of its own on top of it.
+    const inside=(p,q)=>p.cm&&!q.cm&&!((p.flags|q.flags)&512)&&p.length<q.length*.8&&Math.abs(p.lateral-q.lateral)<2.5&&
+      Math.abs(p.along-q.along)+p.length*.5<q.length*.5+1.5
+    const whole=ranked.find(p=>inside(row,p))||row,raised=ranked.find(p=>inside(p,whole))
+    if(raised)return {...whole,extra:{...raised,within:true}}
     if(stop.id==='k507'||stop.id==='k7009'){
       // Lessingstraße has adjacent 34 and 15 cm sections. The two
       // accessible faces at Heidehof extend into shared bus bays A/B.
@@ -521,7 +549,7 @@ export function stationProfiles(track,stop,regional) {
   }
   const at=(x,dir)=>{
     const p=dir===1?right:left
-    if(p.signOnly)return p.at(p.poleX-1.28+clamp(x-2.95,-.35,.32))
+    if(p.signOnly)return p.at(Math.max(p.edge+.6,p.poleX-1.28)+clamp(x-2.95,-.35,.32))
     const near=Math.min(1.028,p.width*.45)
     return p.at(p.edge+near+clamp((x-2.6)/1.1,0,1)*clamp(p.width-1.18-near,.05,1.15))
   }

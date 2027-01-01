@@ -144,6 +144,7 @@ export class World {
   }
   setMode(mode){
     if(mode!==6)this.walk=null
+    this.survey?.leave();this.survey=null
     this.deskView=false
     this.mode=mode; this.pan=0; this.tilt=mode===1?-.144:0; this.zoom=1; this.sight=null
   }
@@ -247,8 +248,11 @@ export class World {
     const bore=lineTunnelDepth(track,s)
     let target
     cam.up.set(0,1,0)
+    cam.near=.04
     let orbit=false
-    if(this.mode===6){
+    if(this.survey){
+      this.survey.pose(cam)
+    }else if(this.mode===6){
       this.walk.pose(cam,this.pan,this.tilt)
     }else if(this.mode===5 && (f.level??f.y)>11.38 && bore< -25 && lineTunnelDepth(track,s-43)< -20) {
       orbit=true
@@ -305,13 +309,19 @@ export class World {
       target=cam.position.clone().add(new T.Vector3(f.b,track.grade(s)-.033,-f.c))
       cam.fov=this.mode===1?64:69
     }
+    const posed=this.survey||this.mode===6
     if(this.mode===4)this.train.rideCamera(cam)
-    else if(this.mode!==6)cam.lookAt(target)
-    if(!orbit&&this.mode!==6){cam.rotateY(this.pan);cam.rotateX(this.tilt)}
-    cam.zoom=orbit?1:this.zoom
+    else if(!posed)cam.lookAt(target)
+    if(!orbit&&!posed){cam.rotateY(this.pan);cam.rotateX(this.tilt)}
+    cam.zoom=orbit||this.survey?1:this.zoom
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
-    this.train.group.visible=this.mode===0||this.mode>=3
+    this.train.group.visible=!this.survey&&(this.mode===0||this.mode>=3)
+    // Vehicles would hide the rails and lanes in a survey.
+    if(this.survey){
+      this.traffic.visible=false
+      if(this.counter)this.counter.group.visible=false
+    }
   }
   draw(sim) {
     const {track,train,mat,scene,cam,renderer}=this
