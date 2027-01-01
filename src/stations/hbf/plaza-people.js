@@ -186,6 +186,8 @@ export function buildPlazaPeople(mat){
     else g.setDrawRange(0,count)
   }
   mesh.userData.reflectionRange=shadows.userData.reflectionRange=40
+  mesh.userData.reflectionDistance=shadows.userData.reflectionDistance=({x,z})=>
+    Math.sqrt(people.reduce((least,p)=>Math.min(least,(p.x-x)**2+(p.z-z)**2),Infinity))
   root.add(mesh,shadows)
   const tx=new T.Object3D()
   let last=-1
