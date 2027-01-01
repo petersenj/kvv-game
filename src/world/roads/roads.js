@@ -283,6 +283,29 @@ function embankmentRoad(ctx,points,r){
   }
 }
 
+// The map cuts a river at the tile border. Two square ends leave a wedge of
+// grass across the water where it crosses the border at an angle.
+function stream(ctx,points,r){
+  const extend=(p,d)=>[{...p,x:p.x+d*r*.5*p.nz,y:p.y-d*r*.5*p.nx}]
+  points=[...extend(points[0],-1),...points,...extend(points.at(-1),1)]
+  ;(ctx.streams??=[]).push({points,r})
+  strip(ctx.cover.layer(.0118),points,-r-.48,r+.48,.0118,0x6a764f,S.lawn)
+  strip(ctx.cover.layer(land[WATER][0]),points,-r,r,...land[WATER])
+}
+// A river near the border also covers a part of the next tile.
+function neighbouringStreams(ctx){
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+    if(!i&&!j)continue
+    for(const street of new Set(deckStreets(ctx.ix+i,ctx.iz+j).filter(s=>s.street.kind===STREAM).map(s=>s.street))){
+      const r=street.width*.5,points=street.path.map(p=>new T.Vector2(p.x+i*size,p.y+j*size))
+      const x=points.map(p=>p.x),z=points.map(p=>p.y),near=2*r+1
+      if(points.length<2||Math.max(...x)<-near||Math.min(...x)>size+near||Math.max(...z)<-near||Math.min(...z)>size+near)continue
+      frames(points)
+      stream(ctx,points,r)
+    }
+  }
+}
+
 function road(ctx,kind,width,flags,points) {
   if(points.length<2||flatEbertStairs(ctx,kind,points))return
   const ebert=fitEbertRoad(ctx,kind,width,points)
@@ -357,8 +380,7 @@ function road(ctx,kind,width,flags,points) {
     return
   }
   if(kind===STREAM){
-    strip(ctx.cover.layer(.0118),points,-r-.48,r+.48,.0118,0x6a764f,S.lawn)
-    strip(ctx.cover.layer(land[WATER][0]),points,-r,r,...land[WATER])
+    stream(ctx,points,r)
     return
   }
   const car=kind<=ACCESS
@@ -455,6 +477,7 @@ export function buildRoadTile(ix,iz,mat) {
   rueppurrerStreet(ctx)
   // Portal squares have an explicit polygon with the ramp cut out of it.
   if(read.byte()!==255)cover.layer(0).quad([0,0,0],[0,0,size],[size,0,size],[size,0,0],land[0][1],S.lawn)
+  neighbouringStreams(ctx)
   while(read.more()){
     const kind=read.byte()
     if(kind<=PARKING||kind===RAILWAY)polygon(cover.layer(land[kind][0]),kind,read,ix,iz)
