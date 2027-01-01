@@ -61,8 +61,8 @@ function prepare(record){
   const half=record.width?record.width*.5:
     record.ref==='4950'?6.13:record.ref==='4111'?5.53:record.underpass&&double?5.34:double?5.05:
     record.ref==='4201'?3.88:record.underpass?3.39:record.name==='Rappentunnel'?3.39:2.87
-  const height=record.underpass?5.92:double?8.05:record.ref==='4201'?6.9:6.42
-  const spring=record.underpass?5.86:double?2.12:record.ref==='4201'?3.04:3.47
+  const height=record.height??(record.underpass?5.92:double?8.05:record.ref==='4201'?6.9:6.42)
+  const spring=record.underpass?height-.06:double?2.12:record.ref==='4201'?3.04:3.47
   const tube={...record,nominal:record.length,half,spring,height,frames,length,frame,double,rails}
   // Bin short stretches instead of searching a full 900 m tube per camera
   // frame. Include approach space for the exterior camera and for the HUD.

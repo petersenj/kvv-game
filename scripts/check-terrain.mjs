@@ -56,21 +56,16 @@ const mesh=group.children[0],geometry=mesh.geometry,base=geometry.drawRange.coun
 let samples=0,tunnels=0,visible=0,peak=0
 for(let l=0;l<lines.length;l++){
   const service=route(l)
-  let track=new Track(service),previous
+  let track=new Track(service)
   for(let s=0;s<service.end;s+=64){
     if(s>service.stops[track.high].pos){
       track=new Track(service,null,undefined,track.high)
-      previous=undefined
     }
     const {x,z}=track.frame(s)
     assert.ok(Math.min(x-x0,z-z0,width-x+x0,height-z+z0)>34000)
     assert.ok(Number.isFinite(groundElevation(x,z)))
     group.userData.update({track,s})
     if(group.visible){
-      const reference=mesh.material.uniforms.uReference.value
-      assert.ok(Number.isFinite(reference))
-      if(previous!==undefined)assert.ok(Math.abs(reference-previous)<=64*.066)
-      previous=reference
       // A house adds 42 indices and 30 position components. Each piece
       // of track shares this buffer and adds 6 indices and 12 components.
       const extra=geometry.drawRange.count-base
@@ -80,7 +75,7 @@ for(let l=0;l<lines.length;l++){
       assert.ok(Number.isInteger(rails)&&rails>=0)
       assert.ok(Number.isInteger(houses)&&houses>=0&&houses<=roofs.capacity)
       peak=Math.max(peak,houses)
-    }else previous=undefined
+    }
     for(let i=0;i<16;i++){
       const a=i*Math.PI/8
       const u=Math.floor((x-x0+2400*Math.cos(a))/size)

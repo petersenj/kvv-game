@@ -150,6 +150,8 @@ function lighting(b,parent,mat,tail,d){
     glow(parent,mat.flare,face(0,2.979,.045),.536,.284,0xe5f0ff,.56)
   }
 }
+// Here x is the angle around the nose rather than a width.
+export const lamps={point:(t,y,out)=>skin(y,t,out),out:.034,turn:[[1.02,1.228,.05]],brake:[[.84,1.16,.056]]}
 function cameras(b,d){
   const point=(x,y,z)=>[x*d,y,z]
   b.bar(point(1.237,2.748,3.77),point(1.37,2.715,3.684),.038,0x333e48,S.steel,8)
@@ -242,12 +244,13 @@ function flankPanels(parent,b,g,d,sign,logo){
   }
 }
 
-export function sprintShell(car,b,g,mat,sign,logo,traffic){
+export function sprintShell(car,b,g,mat,sign,logo,traffic,signals){
   let wipe
   for(const tail of [false,true]){
     const parent=new T.Group()
     if(tail){parent.position.z=length;parent.rotation.y=Math.PI}
     car.add(parent)
+    signals.nose(parent,lamps,tail)
     const solid=b.p.length,transparent=g.p.length
     nose(b,g)
     for(const d of sides){

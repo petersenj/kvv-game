@@ -112,7 +112,7 @@ export function mountProfile(element,button,locate){
     gain.textContent=signed(p.h)+' m'
     grade.textContent=signed(p.grade)+' ‰'
     canvas.setAttribute('aria-valuenow',String(Math.round(p.s)))
-    canvas.setAttribute('aria-valuetext',[km.textContent,call.textContent,gain.textContent+' ab Start',grade.textContent].join(' · '))
+    canvas.setAttribute('aria-valuetext',[km.textContent,call.textContent,gain.textContent+' ab Start',grade.textContent].join(', '))
     prev.disabled=p.s===0;next.disabled=p.s===model.length
     locate(p);render()
   }

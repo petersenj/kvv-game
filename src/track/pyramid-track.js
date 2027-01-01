@@ -1,5 +1,5 @@
 import { S } from '../rendering/geometry.js'
-import { baySide,bayDepth,crossing,turnout,projection } from './pyramid.js'
+import { baySide,bayDepth,crossing,joint,turnout,projection } from './pyramid.js'
 
 // Local coordinates of the cut-and-cover branching chamber. Positive u
 // is east of track 4. Positive d is south of the middle of the platform.
@@ -45,7 +45,7 @@ export function pyramidApproach(b,from,to,stop,north){
     const w=wall(d)+6.91
     b.box(...at(w/2-6.91,6.136,d),w,.322,.265,0x616664,S.concrete)
     const paths=[0,-3.75]
-    if(d<97)paths.push(turnout(d)*baySide)
+    if(d<joint-5)paths.push(turnout(d)*baySide)
     for(const x of paths){
       b.box(...at(x,5.673,d),.024,1.16,.024,0x5d6061,S.steel)
       b.box(...at(x,5.243,d),1.051,.045,.042,0x67696a,S.steel)
@@ -53,7 +53,17 @@ export function pyramidApproach(b,from,to,stop,north){
     }
   }
   const link=lo>=158&&lo<198
-  if(lo>=102&&!link)return
+  if(lo>=joint&&!link)return
+  branchTrack(b,at,lo,hi,link)
+  if(hiZ!==loZ&&[joint-1,160,197].some(d=>lo<=d&&hi>d)){
+    b.box(...at(1.41,.039,(lo+hi)/2),.523,.226,.649,0x383c3d,S.steel)
+    b.box(...at(1.41,.154,(lo+hi)/2),.377,.036,.448,0xdda639,S.paint)
+  }
+}
+
+// The diverging track itself. The last metres of the bay inside the hall use
+// the same curve as the chamber outside. at() takes the distance from track 4.
+export function branchTrack(b,at,lo,hi,link=false,wires=[4.76,5.092]){
   const offset=d=>link?-crossing(d)*3.75:turnout(d)*baySide
   const y=d=>link?0:turnout(d)*bayDepth
   const coord=(d,x,h)=>at(offset(d)+x,y(d)+h,d)
@@ -76,12 +86,8 @@ export function pyramidApproach(b,from,to,stop,north){
       for(const s of [-1,1])b.box(...coord(d,s*.755,-.033),.304,.049,.172,0x313336,S.rubber)
     }
   }
-  for(const h of [4.76,5.092]){
+  for(const h of wires){
     const wire=d=>coord(d,0,h)
     b.bar(wire(lo),wire(hi),h>5?.008:.013,0x7d604b,S.steel,5)
-  }
-  if(hiZ!==loZ&&[101,160,197].some(d=>lo<=d&&hi>d)){
-    b.box(...at(1.41,.039,(lo+hi)/2),.523,.226,.649,0x383c3d,S.steel)
-    b.box(...at(1.41,.154,(lo+hi)/2),.377,.036,.448,0xdda639,S.paint)
   }
 }

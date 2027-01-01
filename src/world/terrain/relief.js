@@ -1,6 +1,8 @@
 import { inflateBytes } from '../../shared/packed-data.js'
+import { riverBeds } from './river-beds.js'
 import { wildbadGround } from './wildbad-ground.js'
 import { durlachGround } from '../roads/durlach-underpass.js'
+import { poststrasseGround } from '../roads/poststrasse.js'
 import survey from '../../data/ground-data.json' with {type:'json'}
 import forbach from '../../data/forbach-ground-data.json' with {type:'json'}
 import { streetGround } from '../../track/gradients.js'
@@ -80,8 +82,10 @@ export function reliefTile(ix,iz){
       const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
       grid=Int16Array.from({length:plane},(_,i)=>view.getInt16(i*2,true))
     }
+    riverBeds(grid,ix,iz)
     if(ix===56&&iz>=145&&iz<=147)wildbadGround(grid,ix,iz,n)
     durlachGround(grid,ix,iz,n)
+    poststrasseGround(grid,ix,iz,n)
     if(cache.size>=100)cache.delete(cache.keys().next().value)
     cache.set(key,grid=levelStreets(grid,ix,iz))
   }

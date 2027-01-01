@@ -5,13 +5,17 @@ import { trackElevation } from './gradients.js'
 import { assignBay } from './pyramid.js'
 import { SpeedProfile } from '../simulation/speeds.js'
 import { railGrid } from '../network/rail-drive.js'
+import { handOver } from './welschneureut.js'
 
 // Trains and structures use the same metre-indexed projected alignment.
 export class Track {
   constructor(service,old,from,active=service.first) {
     this.route=service
     this.tube=cityProfile(service)
-    Object.assign(this,service.rail?railGrid(service,old,from):corridor(service,old,from,active))
+    // A new route continues the smooth curves, without the exact handover.
+    const before=old?.smooth??old
+    Object.assign(this,service.rail?railGrid(service,before,from):corridor(service,before,from,active))
+    handOver(this)
     const bay=service.stops.find(s=>s.bay)
     if(bay)assignBay(this,bay)
     this.opposite={at:s=>this.at(s,-2*this.railOffset(s))}
@@ -31,7 +35,12 @@ export class Track {
     const k=clamp(s+600,0,this.spacing.length-1.001),i=Math.floor(k)
     return .5*(this.spacing[i]+(this.spacing[i+1]-this.spacing[i])*(k-i))
   }
-  singleAt(s){return this.railOffset(s)<1.307}
+  // The two directions can use separate rails while their centre still parts.
+  oneWayAt(s){return !!this.oneWay?.some(([a,b])=>s>=a&&s<=b)}
+  // Only the running rail is part of the service here, although the second
+  // track beside it is in its true position.
+  soloAt(s){return !!this.solo?.[Math.floor(s)+600]}
+  singleAt(s){return this.oneWayAt(s)||this.soloAt(s)||this.railOffset(s)<1.307}
   // Normalised portal position for lighting, culling and the tunnel shell.
   // Use height() or frame().y for the physical position.
   level(s){

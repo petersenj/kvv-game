@@ -2,6 +2,7 @@
 
 After build-platforms.py, run
     python scripts/build-rail-furniture.py raw-data
+After build-platforms.py --stations ID..., pass the same --stations here.
 The optional --cache DIR keeps local OSM point queries for re-running the
 layout checks. Existing source extracts and platform data stay unchanged.
 """
@@ -89,7 +90,7 @@ def sources(folder,stops,cache):
     tree = geo.STRtree(shapes)
     approaches=geo.STRtree([geo.Point(s['origin'][0]+x,s['origin'][1]+z)
           for s in stops.values() for p in s['platforms'] for x,z,u,v,w,n,_ in p.get('stairs',[]) if n>=27])
-    signature = hashlib.sha256(SURVEY.read_bytes()+orjson.dumps(TAGS)).hexdigest()[:10]
+    signature = hashlib.sha256(SURVEY.read_bytes()+orjson.dumps(TAGS)+orjson.dumps(sorted(stops))).hexdigest()[:10]
     if cache:
         cache.mkdir(parents=True,exist_ok=True)
     records,features = {},{}
@@ -738,11 +739,25 @@ if __name__=='__main__':
     parser.add_argument('source',type=Path,nargs='?',default=Path('raw-data'))
     parser.add_argument('--cache',type=Path)
     parser.add_argument('--check',action='store_true')
+    parser.add_argument('--stations',nargs='+',metavar='ID',help='replace only these stations')
     args=parser.parse_args()
     stops=orjson.loads(SURVEY.read_bytes())['stops']
-    if args.check:
+    if args.check or args.stations:
         data=orjson.loads(OUTPUT.read_bytes())
-    else:
+    if args.stations:
+        only={sid:stops[sid] for sid in args.stations}
+        fresh=build(*sources(args.source,only,args.cache),only)
+        # Fixtures are addressed by index, so nothing of the old entry stays.
+        for sid,s in only.items():
+            data['names'].pop(sid,None)
+            for p in s['platforms']:
+                data['platforms'].pop(p['osm'],None)
+                data['bridges'].pop(p['osm'],None)
+            for r in s.get('roofs',[]):
+                data['roofs'].pop(r['osm'],None)
+        for key in ('platforms','roofs','bridges','names'):
+            data[key].update(fresh[key])
+    elif not args.check:
         data=build(*sources(args.source,stops,args.cache),stops)
     check(data,stops)
     if not args.check:

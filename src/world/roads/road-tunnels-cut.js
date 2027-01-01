@@ -1,11 +1,14 @@
 import { tileCuttings,crossingProfile } from './road-tunnels-profile.js'
+import { ebertStairsCut } from './ebert-stairs.js'
 import { elevationNear } from '../../track/gradients.js'
+import { hallCut } from './schwarzwald-underpass.js'
 
 // Cut only the DGM triangles that intersect the open volume of a passage.
 // An upper railway and the earth over an intact ceiling remain in place.
 // Work in the road's own frame so a diagonal portal need not clear an
 // entire grid square beyond either end of the opening.
 export function roadTunnelCut(grid,origin,n,cut){
+  cut=ebertStairsCut(origin,n,cut)
   const crossings=tileCuttings(origin.x/192,origin.z/192)
   if(!crossings)return cut
   function section(a,b,left,right,clearance,begin=0){
@@ -44,7 +47,7 @@ export function roadTunnelCut(grid,origin,n,cut){
   }
   for(const record of crossings){
     const {rows,approaches,height,enclosed,ends}=crossingProfile(record)
-    if(enclosed||record.pavementOf)continue
+    if(enclosed||record.pavementOf||record.hall)continue
     for(let i=1;i<rows.length;i++)
       section(rows[i-1],rows[i],record.left,record.right,height+.016)
     for(const [end,path]of approaches.entries()){
@@ -58,5 +61,5 @@ export function roadTunnelCut(grid,origin,n,cut){
       }
     }
   }
-  return cut
+  return hallCut(grid,origin,n,cut)
 }

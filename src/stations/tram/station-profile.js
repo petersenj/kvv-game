@@ -14,9 +14,13 @@ import { albtalProfiles,albtalSpans } from './station-albtal.js'
 import { yorckProfiles } from './station-yorck.js'
 import { terminalSiding,turmbergProfiles } from './station-siding.js'
 import { crossoverSite } from './station-crossovers.js'
+import { platformWall } from './station-wall.js'
+import { trackWallNear } from '../../world/track-walls-data.js'
 import { pyramidWall } from '../tunnel/station-tunnel-plan.js'
 import { biomeAt } from '../../network/network.js'
 import { tramStopBoards } from '../../data/tram-stop-boards.js'
+import { ebertstrasseLayout } from './station-ebertstrasse.js'
+import { poststrasseLayout } from './station-poststrasse.js'
 import { reliefDrop } from '../../world/terrain/relief.js'
 import { streetDrop } from '../../network/street-rails.js'
 import { clamp, smooth } from '../../shared/math.js'
@@ -182,7 +186,8 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
     for(let z=minZ;z<-8;z+=.5)if(limit(z)<1.07)minZ=Math.min(-8,z+1)
     for(let z=maxZ;z>40;z-=.5)if(limit(z)<1.07)maxZ=Math.max(40,z-1)
   }
-  const shape=island?(x,z)=>{
+  const wall=surface&&!island&&!siding?platformWall(track,stop,dir,!separation,edge,width,minZ,maxZ,limit):null
+  const shape=wall?(x,z)=>at(wall.fit(at(x),z)):island?(x,z)=>{
     const local=at(x)
     if(local<=edge)return x
     const span=Math.max(.56,2*(track.railOffset(stop.pos-z)-edge))
@@ -214,6 +219,11 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   const fences=parts.flatMap(part=>(part.fence||[]).map(range=>
     range.map(d=>clamp(part.along+d*part.sign,minZ,maxZ)).sort((a,b)=>a-b)))
     .filter(([a,b])=>b-a>.45)
+  // A wall right behind the platform takes the place of the fence.
+  const walled=z=>{
+    const [x,,v]=track.at(stop.pos-z,at(outer))
+    return trackWallNear(x,v,2.4)
+  }
   const cm=signOnly?0:row?.cm||(point?10:34)
   // Board at rail level on street stops. The shelter and pole still stand
   // on the actual pavement, which can be set back several metres.
@@ -401,7 +411,7 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
     lamps:fixtures('lamps'),bins:fixtures('bins'),boards:fixtures('boards'),
     clocks:fixtures('clocks'),steps:fixtures('steps'),red:fixtures('red'),
     displays:fixtures('displays'),machines:fixtures('machines'),benches:fixtures('benches'),
-    stairs:[[stairFront,-1],[stairRear,1]],lifts:near(row?.lifts)}
+    stairs:[[stairFront,-1],[stairRear,1]],lifts:near(row?.lifts),walled,wall}
 }
 
 export function stationProfiles(track,stop,regional) {
@@ -518,6 +528,9 @@ export function stationProfiles(track,stop,regional) {
     active.lamps=[9.42,32.96,56.84]
     active.poleX=3.102
   }
+  if(stop.id==='k91')ebertstrasseLayout(platforms,(x,z)=>locate(track,stop,x,z).along,ranked,
+    (dir,row)=>({...sideProfile(track,stop,dir,row,regional,biome,separation,false),site:{route:track.route,stop}}))
+  if(stop.id==='k98')poststrasseLayout(track,stop,platforms,locate)
   if(stop.id==='k80')kronenLayout(track,stop,active,platforms,(x,z)=>locate(track,stop,x,z))
   if(stop.id==='08215:32704')friedrichstalLayout(track,stop,active,platforms)
   if(stop.id==='k107')rheinbergLayout(track,stop,active,platforms,ranked,
@@ -527,6 +540,12 @@ export function stationProfiles(track,stop,regional) {
     if(!stop.background)active.northStops=track.frame(stop.pos)
   }
   const fit=(right.fit||left.fit)?(x,z)=>(x>0?right:left).fit?.(x,z)??x:null
+  // Signs turn with a wall that is not quite parallel to the track.
+  if(fit&&(right.wall||left.wall))fit.turn=(x,z)=>{
+    if(!(x>0?right:left).wall)return 0
+    const slope=fit(x,z+.5)-fit(x,z-.5)
+    return Math.abs(slope)<.1?Math.atan(slope):0
+  }
   const baySide=stop.id==='py'?Math.sign(track.frame(stop.pos).c)||1:0
   const height=(x,z,y=0)=>{
     const side=x>0?right:left
@@ -576,7 +595,7 @@ export function tramPlatformSpans(track,stop) {
     }
     return spans
   }
-  const spans=platforms.filter(p=>!p.signOnly&&!p.siding).map(p=>{
+  const spans=platforms.flatMap(p=>p.bus?[p,p.bus]:[p]).filter(p=>!p.signOnly&&!p.siding).map(p=>{
     const mid=p.edge+p.width*.5
     const [front,rear]=p.deck||[p.minZ-p.frontRamp,p.maxZ+p.backRamp]
     return {start:stop.pos-rear,end:stop.pos-front,

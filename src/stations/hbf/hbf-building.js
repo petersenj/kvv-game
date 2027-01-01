@@ -107,7 +107,7 @@ export function suppressHbfBuilding({ix,iz,style,x,z}){
     (style===12&&Math.abs(x-132.32)<.4&&Math.abs(z-1002.42)<.4)
 }
 
-export function buildHbfBuilding(mat){
+export function* hbfBuildingSteps(mat){
   const group=new T.Group()
   group.name='Karlsruhe Hbf · Empfangsgebäude Nord'
   // EPSG:25832 minus (456000,5428000), with north along the negative z axis.
@@ -118,12 +118,15 @@ export function buildHbfBuilding(mat){
   group.userData.x=group.position.x
   group.userData.z=group.position.z
   const ctx={group,mat,b:new Batch(),f:new Batch(),glass:new Batch(),signs:new StationLabels()}
-  addWings(ctx)
-  gable(ctx)
-  addEntrance(ctx)
-  finishFacade(ctx)
-  ctx.b.mesh(mat.main,group).name='Sprossen, Portale und Stahlbau'
-  ctx.glass.mesh(mat.glazing,group).name='Glasdächer und Türen'
+  for(const part of [addWings,gable,addEntrance,finishFacade]){
+    part(ctx)
+    yield
+  }
+  const frame=yield* ctx.b.meshSteps(mat.main,group)
+  frame.name='Sprossen, Portale und Stahlbau'
+  yield
+  const glass=yield* ctx.glass.meshSteps(mat.glazing,group)
+  glass.name='Glasdächer und Türen'
   ctx.signs.finish(group)
   return group
 }

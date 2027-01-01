@@ -12,7 +12,7 @@ export function graphicsMenu(mobile){
     </select></label>`).join('')
   return `<section class="graphics" id="picture" hidden>
     <div class="pixelBoard" aria-live="polite">
-      <div><small id="profileName"></small><b id="pixels"></b></div>
+      <b id="pixels"></b><span id="profileName"></span>
       <span id="renderInfo"></span>
     </div>
     <div class="segments" id="graphics" aria-label="Grafikprofile">
@@ -36,16 +36,16 @@ export function bindGraphics(world){
     panel.querySelector('#profileName').textContent=index<0?'Individuell':presets[index].name
     panel.querySelector('#pixels').textContent=plan.width+' × '+plan.height
     const aa=plan.samples?plan.samples+'× MSAA':'MSAA aus'
-    panel.querySelector('#renderInfo').textContent=plan.sceneWidth!==plan.width?
-      'Intern '+plan.sceneWidth+' × '+plan.sceneHeight+' · '+aa:'WebGL 2 · '+aa
-    if(plan.dynamic<1)panel.querySelector('#renderInfo').textContent+=' · dynamisch '+Math.round(plan.dynamic*100)+' %'
+    const details=[plan.sceneWidth!==plan.width?'Intern '+plan.sceneWidth+' × '+plan.sceneHeight:'WebGL 2',aa]
+    if(plan.dynamic<1)details.push('Dynamisch '+Math.round(plan.dynamic*100)+' %')
+    panel.querySelector('#renderInfo').textContent=details.join(', ')
     const limits=Object.keys(labels).filter(k=>plan[k]!==graphics[k]).map(k=>{
       const choice=options[k].find(([value])=>value===plan[k])
       return labels[k]+' '+(choice?.[1]??plan[k])
     })
     const note=panel.querySelector('#graphicsLimit')
     note.hidden=!limits.length
-    note.textContent='Für dieses Gerät angepasst · '+limits.join(' · ')
+    note.textContent='Für dieses Gerät angepasst: '+limits.join(', ')
   }
   buttons.forEach(b=>b.onclick=()=>{world.setGraphics(presets[b.dataset.index]);sync()})
   fields.forEach(f=>f.onchange=()=>{

@@ -176,7 +176,7 @@ function information(ctx){
     p.fillStyle='#c73929';p.beginPath();p.arc(52,204,5,0,Math.PI*2);p.fill()
     print(p,'KARLSRUHE',96,248,161,'bold 18px Arial')
     print(p,'Bahnhofplatz',96,268,129,'bold 13px Arial','#53665b')
-    print(p,'Zoologischer Stadtgarten  ·  Eingang Süd',96,287,171,'10px Arial')
+    print(p,'Zoologischer Stadtgarten, Eingang Süd',96,287,171,'10px Arial')
   })
   local(ctx,-48.55,5.22,1.461,()=>{
     b.box(0,1.154,0,1.497,2.294,.282,0x3e4544,S.steel)

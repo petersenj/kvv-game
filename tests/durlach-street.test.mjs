@@ -26,7 +26,7 @@ import {stairwells} from '../src/world/roads/underpass-stairs-layout.js'
 import {alleeTrees} from '../src/world/roads/register-trees.js'
 import {parkTrees} from '../src/world/roads/roads-objects.js'
 import {Batch} from '../src/rendering/geometry.js'
-import {endAtFrontage} from '../src/world/roads/street-rail-road.js'
+import {endAtFrontage,railWidening} from '../src/world/roads/street-rail-road.js'
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
 import {Details} from '../src/world/scenery-atlas.js'
 
@@ -211,7 +211,7 @@ test('every track in the junction at Durlacher Stachus lies in asphalt',()=>{
     for(let s=0;s<track.route.stops.at(-1).pos;s+=1){
       const f=track.frame(s)
       if(f.x<4815||f.x>5040||f.z<370||f.z>470)continue
-      assert.equal(streetSurface(f.x,f.z)&(16|SETT),16,`${f.x},${f.z}`)
+      assert.equal(track.bed[s+600]&(16|SETT),16,`${f.x},${f.z}`)
       checked++
     }
     assert.ok(checked>150,`${checked}`)
@@ -285,7 +285,9 @@ test('around Turmberg the wire hangs from the pavements and houses, not from the
   const road=(x,z)=>Math.min(...[-1,0,1].flatMap(i=>[-1,0,1].flatMap(j=>
     deckStreets(Math.floor(x/192)+i,Math.floor(z/192)+j).filter(s=>!s.raised&&s.street.kind<=34).map(s=>{
       const t=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
-      return Math.hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)-s.street.width/2
+      const u=s.x+t*s.dx,v=s.z+t*s.dz,half=s.street.width/2
+      // The road is drawn wider where the rails lie in its outer lane.
+      return Math.hypot(x-u,z-v)-half-(railWidening(u,v,s.dx,s.dz,half)||0)
     }))))
   for(const p of posts)if(p.x>5640&&p.x<5900&&p.z>370&&p.z<600&&p.form===mast)
     assert.ok(road(p.x,p.z)>.4,`mast in the road at ${p.x},${p.z}`)
@@ -308,6 +310,55 @@ test('around Turmberg the wire hangs from the pavements and houses, not from the
       count++
     }
     assert.ok(count>=3,`${count} supports`)
+  }
+})
+
+test('masts on both pavements carry the wires over the two tracks at the Turmberg stop',()=>{
+  const track=one(true),end=stopOf(track,'k18').pos,graph=getRailGraph(),align=catenaryRoute(track)
+  const spans=catenaryInventory().spans.filter(s=>s.mode===4&&s.a.x>5765&&s.a.x<5885&&s.a.z<425)
+  assert.equal(spans.length,4)
+  const trees=[29,30].flatMap(ix=>[1,2].flatMap(iz=>alleeTrees(ix,iz).map(t=>[ix*192+t.x,iz*192+t.z])))
+  for(const span of spans){
+    assert.deepEqual([span.a.form,span.b.form],[3,3])
+    assert.ok(align.enabled(span))
+    assert.equal(span.drops.length,2)
+    for(const {x,z} of span.drops){
+      assert.ok(graph.nearby(x,z,.15).length,`no track below ${x},${z}`)
+      assert.ok(catenaryCovered(x,z))
+    }
+    // Beyond the road on either side, not on a platform or between the tracks.
+    assert.ok(span.drops[0].d>11&&span.length-span.drops[1].d>5)
+    for(const p of [span.a,span.b])assert.ok(trees.every(([x,z])=>Math.hypot(x-p.x,z-p.z)>.9),`tree at ${p.x},${p.z}`)
+  }
+  for(let s=end-65;s<=end+40;s+=5){
+    const f=track.frame(s)
+    assert.ok(catenaryCovered(f.x,f.z),'placeholder mast at '+s)
+  }
+})
+
+test('the whole loop around Turmberg lies in asphalt',()=>{
+  // OSM tags the tracks shared with buses psv=yes, the rest surface=asphalt.
+  const PAVED=16,street=131072
+  for(const reverse of [false,true]){
+    const track=one(reverse),end=stopOf(track,'k18').pos
+    for(let s=end-(reverse?250:120);s<=end+(reverse?60:400);s++){
+      const bed=track.bed[Math.round(s)+600],f=track.frame(s)
+      assert.ok(bed&PAVED&&bed&street,`ballast at ${f.x.toFixed(0)},${f.z.toFixed(0)}`)
+    }
+  }
+})
+
+test('the single track keeps to its surveyed rails in the curves of the Turmberg loop',()=>{
+  // Beyond 1.5 m the surveyed rail is drawn as a second one beside it.
+  const graph=getRailGraph()
+  for(const reverse of [false,true]){
+    const track=one(reverse),end=stopOf(track,'k18').pos
+    for(let s=end-(reverse?220:120);s<=end+(reverse?120:400);s++){
+      const f=track.frame(s)
+      if(f.offset>.055)continue
+      const off=Math.min(...graph.nearby(f.x,f.z,3).map(e=>graph.project(e,f.x,f.z).distance))
+      assert.ok(off<.6,`${off} m off at ${f.x.toFixed(0)},${f.z.toFixed(0)}`)
+    }
   }
 })
 

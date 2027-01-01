@@ -1,6 +1,6 @@
 /* Large, unboxed instruments leave the windscreen clear. Each scale and
    label sits in the shade of its own edge, even when looking into the sun. */
-:root{--accent:#ffd231;--red:#e93535;--muted:#c9d2d7;--pad:clamp(20px,3.15vw,66px);--edge:var(--pad);--top:clamp(22px,3.9vh,52px);--bottom:clamp(22px,4.4vh,61px);--panel:#121a21;--rail:clamp(148px,13vw,224px);--label:clamp(11px,.82vw,15px);--mark:clamp(48px,4.3vw,74px)}
+:root{--accent:#ffd231;--red:#e93535;--muted:#c9d2d7;--pad:clamp(20px,3.15vw,66px);--edge:var(--pad);--top:clamp(22px,3.9vh,52px);--bottom:clamp(22px,4.4vh,61px);--panel:#14181b;--rail:clamp(148px,13vw,224px);--label:clamp(12px,.9vw,16px);--mark:clamp(48px,4.3vw,74px)}
 #shade{position:fixed;inset:0;pointer-events:none;background:
  linear-gradient(180deg,rgba(5,11,15,.71),rgba(7,14,18,.34) calc(var(--top) + 52px),transparent max(24vh,158px)),
  linear-gradient(0deg,#070e13df,rgba(4,11,17,.47) calc(var(--bottom) + 64px),transparent max(32vh,212px))}
@@ -13,20 +13,22 @@
 }
 body.hide-hud :is(header,#speed,#next,#controls,#junction,#shade,#message,#pace){display:none}
 body.walking .drive-options{display:none}
-small{font-size:var(--label);text-transform:uppercase;letter-spacing:.14em;line-height:1.2;font-weight:720}
+small{font-size:var(--label);line-height:1.2;font-weight:550}
 b{font-weight:690}
 kbd{font:700 12px Inter,sans-serif;line-height:1;display:grid;place-items:center;min-width:22px;height:22px;padding:3px 4px;color:inherit;border:1px solid #fff9;border-radius:3px;text-shadow:none}
 header{position:fixed;inset:var(--top) var(--pad) auto;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
 header button{pointer-events:auto}
 #line{gap:clamp(10px,1vw,19px);text-align:left;justify-content:flex-start}
-#lineId,.badge{display:grid;place-items:center;font-size:calc(var(--mark)*.7);font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.06em;min-width:var(--mark);height:var(--mark);padding:0 .22em;line-height:1;border-radius:3px;color:#0c1418;background:var(--accent);text-shadow:none;box-shadow:0 2px 6px #0002}
+#lineId,.badge{display:grid;place-items:center;font-size:calc(var(--mark)*.7);font-weight:850;font-variant-numeric:tabular-nums;min-width:var(--mark);height:var(--mark);padding:0 .22em;line-height:1;border-radius:3px;color:#0c1418;background:var(--accent);text-shadow:none;box-shadow:0 2px 6px #0002}
 #lineId[data-length="2"]{font-size:calc(var(--mark)*.55)}
 #lineId[data-length="3"]{font-size:calc(var(--mark)*.48)}
 #lineId[data-length="4"]{font-size:calc(var(--mark)*.41)}
 .route-title{display:grid;gap:3px}
 .route-title small{color:#ffffffe3}
-#destination{max-width:23vw;display:block;font-size:clamp(22px,2.1vw,42px);line-height:1.11;letter-spacing:-.047em;font-weight:720}
-#line svg{height:16px;width:16px;margin-top:1.1em}
+/* A line number beside a name already reads as a destination sign. */
+body:not(.walking) .route-title small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#destination{max-width:23vw;display:block;font:600 clamp(29px,2.75vw,54px)/1.05 Barlow,sans-serif}
+#line svg{height:16px;width:16px}
 .drive-options{display:flex;align-items:center;gap:17px;white-space:nowrap;width:max-content}
 .drive-options button{height:43px;gap:8px;font-size:13px;font-weight:610}
 .drive-options kbd{font-size:10px;height:18px;min-width:18px;padding:2px;opacity:.81}
@@ -41,10 +43,9 @@ header button{pointer-events:auto}
 .tools button{width:clamp(40px,3vw,58px);height:clamp(42px,3vw,54px);gap:10px}
 .tools button svg{height:clamp(21px,1.56vw,29px);width:clamp(21px,1.56vw,29px);filter:drop-shadow(0 1px 4px #0006)}
 #view{font-weight:590;font-size:14px;width:auto;padding-inline:10px}
-#pause{margin-left:8px;width:clamp(40px,3.35vw,66px);border:1.5px solid #fffb;border-radius:50%;aspect-ratio:1;height:auto}
+#pause{margin-left:8px;width:clamp(40px,3.35vw,66px);aspect-ratio:1;height:auto}
 #pause svg{width:21px;height:21px}
-#pause:hover{background:#fff;color:#0d1217}
-#stationTime{display:flex;align-items:center;gap:11px;padding-right:clamp(12px,1.4vw,27px);margin-right:clamp(8px,.72vw,18px);border-right:1px solid #ffffff63;font-weight:560;font-size:clamp(17px,1.35vw,26px);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+#stationTime{display:flex;align-items:center;gap:11px;padding-right:clamp(12px,1.4vw,27px);margin-right:clamp(8px,.72vw,18px);border-right:1px solid #ffffff63;font-weight:560;font-size:clamp(17px,1.35vw,26px);font-variant-numeric:tabular-nums}
 #clock{height:clamp(34px,2.8vw,52px);width:auto;filter:drop-shadow(0 1px 5px #07141c4d)}
 #junction{position:fixed;display:flex;top:var(--top);left:50%;transform:translateX(-50%);align-items:stretch;gap:8px;min-height:var(--mark);max-width:32vw}
 #junction button{gap:2px}
@@ -57,19 +58,19 @@ header button{pointer-events:auto}
 #pointsInfo>span>span{display:flex;gap:9px;align-items:center;white-space:nowrap;font-size:var(--label);font-weight:650}
 #pointsDistance{color:var(--accent);font-variant-numeric:tabular-nums}
 #pointsTarget{font-size:clamp(15px,1.22vw,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.23}
-#message{position:fixed;left:50%;top:calc(var(--top) + var(--mark) + 19px);transform:translateX(-50%);max-width:48vw;width:max-content;background:#10171bec;color:#fff;padding:11px 20px;font-size:14px;font-weight:590;line-height:1.36;border-left:4px solid var(--accent)}
+#message{position:fixed;left:50%;top:calc(var(--top) + var(--mark) + 19px);transform:translateX(-50%);max-width:48vw;width:max-content;background:#14181bf2;color:#ffffffd6;padding:10px 16px 11px;font-size:15px;line-height:1.36;border-radius:3px;text-align:center;text-wrap:balance}
+#message b{color:#fff;font-weight:650;margin-right:.35em}
 #speed{width:var(--rail);position:fixed;left:var(--pad);bottom:var(--bottom);pointer-events:none}
 #digital{display:flex;align-items:baseline;line-height:.95;gap:8px}
-#kmh{font:600 clamp(78px,6.45vw,124px)/.86 Barlow,sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums;display:block;min-width:.45em;margin-left:-.03em}
-#digital>span:first-of-type{font-size:clamp(13px,1.04vw,21px);font-weight:560;letter-spacing:-.01em;line-height:1}
-#limit{display:grid;place-items:center;width:clamp(32px,2.7vw,50px);aspect-ratio:1;line-height:1;position:absolute;right:0;top:.28em;color:#12171f;font-weight:830;letter-spacing:-.04em;border:clamp(3px,.27vw,5px) solid #fb4137;border-radius:50%;background:white;font-size:clamp(15px,1.19vw,22px);text-shadow:none;box-shadow:0 1px 5px #0003}
+#kmh{font:600 clamp(78px,6.45vw,124px)/.86 Barlow,sans-serif;font-variant-numeric:tabular-nums;display:block;min-width:.45em;margin-left:-.03em}
+#digital>span:first-of-type{font-size:clamp(13px,1.04vw,21px);font-weight:560;line-height:1}
+#limit{display:grid;place-items:center;width:clamp(32px,2.7vw,50px);aspect-ratio:1;line-height:1;position:absolute;right:0;top:.28em;color:#12171f;font-weight:830;border:clamp(3px,.27vw,5px) solid #fb4137;border-radius:50%;background:white;font-size:clamp(15px,1.19vw,22px);text-shadow:none;box-shadow:0 1px 5px #0003}
 #limit{pointer-events:auto;font-variant-numeric:tabular-nums}
-#limit.threeDigits{font-size:clamp(12px,.95vw,18px);letter-spacing:-.06em}
+#limit.threeDigits{font-size:clamp(12px,.95vw,18px)}
 #limit.estimated{border-color:var(--accent)}
 #limit.estimated::after{content:"≈";position:absolute;top:-.68em;left:-.57em;background:var(--accent);border-radius:2px;line-height:1;font-size:1.04em;width:1.03em;text-align:center}
-#advance{position:absolute;right:0;bottom:calc(100% + 10px);display:flex;align-items:center;gap:.55em;padding:.28em .62em .28em .45em;background:#08121bee;font-size:clamp(12px,.94vw,17px);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.12;border-left:3px solid #8cebc0}
-#advance strong{font-size:1.17em;letter-spacing:-.035em;color:#8cebc0}
-#advance.lower{border-color:var(--accent)}
+#advance{position:absolute;right:0;bottom:calc(100% + 10px);display:flex;align-items:center;gap:.55em;padding:.28em .62em .28em .45em;background:#14181bf2;border-radius:3px;font-size:clamp(12px,.94vw,17px);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.12}
+#advance strong{font-size:1.17em;color:#8cebc0}
 #advance.lower strong{color:var(--accent)}
 #speed:has(.triple) #kmh{font-size:clamp(67px,5.25vw,104px)}
 #speed:has(.triple) #digital>span:first-of-type{font-size:12px}
@@ -77,7 +78,7 @@ header button{pointer-events:auto}
 #gauge{width:100%;height:auto;color:var(--accent);margin:10px 0 6px;overflow:visible}
 #status{display:flex;align-items:center;gap:8px;min-height:18px;font-size:clamp(12px,.94vw,17px);font-weight:610;white-space:nowrap}
 #status i{width:6px;aspect-ratio:1;background:var(--lamp);border-radius:1px;box-shadow:0 0 4px #0005}
-#incline{margin-left:auto;font-size:.81em;font-variant-numeric:tabular-nums;letter-spacing:.005em;color:#e4ebeb}
+#incline{margin-left:auto;font-size:.81em;font-variant-numeric:tabular-nums;color:#e4ebeb}
 #controls{position:fixed;right:var(--pad);bottom:calc(var(--bottom) - 5px);display:grid;gap:3px;justify-items:end}
 #controls button{white-space:nowrap;gap:13px;font-size:clamp(14px,1vw,19px);font-weight:620;line-height:1.12;min-height:clamp(33px,2.45vw,47px);flex-direction:row-reverse}
 #controls kbd{font-size:13px;height:clamp(25px,1.85vw,33px);aspect-ratio:1;background:#0a151d53}
@@ -88,10 +89,10 @@ header button{pointer-events:auto}
 #next:active{transform:translateX(-50%) scale(.99)}
 .interval,.calling{display:flex;align-items:center;gap:12px;padding-left:var(--target)}
 .interval{font-size:clamp(13px,1vw,19px);font-variant-numeric:tabular-nums;white-space:nowrap;gap:14px}
-.interval small{color:#fffffff2}
+.interval small{color:#ffffffe0;font-size:1em}
 #meters{color:var(--accent);font-weight:730}
 .calling{margin-top:5px}
-#stop{line-height:1.13;font-size:clamp(23px,2vw,40px);font-weight:695;letter-spacing:-.039em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stop{font:600 clamp(29px,2.6vw,52px)/1.08 Barlow,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #platform{background:#fff;color:#11171c;white-space:nowrap;font-size:clamp(11px,.9vw,16px);font-weight:780;text-shadow:none;font-style:normal;padding:.22em .4em;border-radius:2px}
 .sign-text{display:block;width:max-content;transform-origin:left center}
 @keyframes show-terminus{
@@ -105,9 +106,10 @@ header button{pointer-events:auto}
  .sign-text[data-overflow]{width:auto;overflow:hidden;text-overflow:ellipsis}
 }
 #trackline{display:block;position:relative;height:4px;background:linear-gradient(to right,#ffffff94 0%,#ffffff94 86%,#ffffff08);margin:17px 0 12px}
-#trackline i{position:absolute;background:#fff;aspect-ratio:1;width:10px;border-radius:50%;top:50%;transform:translate(-50%,-50%);outline:2px solid #182125}
+/* Stops are strokes across the line, as on a printed line diagram. */
+#trackline i{position:absolute;background:#fff;width:4px;height:16px;top:50%;transform:translate(-50%,-50%)}
 #trackline .here{left:0}
-#trackline .future{left:var(--target);width:12px;background:#151e22;box-shadow:0 0 0 3px var(--light),0 0 0 6px #101a1f96;outline:none;border:2px solid #181d21}
+#trackline .future{left:var(--target);width:6px;height:26px;background:var(--light)}
 #trackline .later{left:var(--ahead)}
 #trackline.end{background:linear-gradient(to right,#ffffff94 var(--ahead),transparent var(--ahead))}
 #trackline.last{background:linear-gradient(to right,#ffffff94 var(--target),transparent var(--target))}
@@ -134,7 +136,7 @@ header button{pointer-events:auto}
 }
 @media(max-width:940px),(max-height:540px){
  :root{--pad:20px;--top:19px;--bottom:18px;--mark:40px;--rail:129px;--label:10px}
- #destination{font-size:18px}
+ #destination{font-size:25px}
  #line{gap:9px}
  #line svg{width:14px}
  .drive-options{gap:10px}
@@ -159,9 +161,10 @@ header button{pointer-events:auto}
  #incline{display:none}
  #next{width:46vw;--target:29%;--ahead:69%}
  #trackline{margin:12px 0 9px}
- #trackline .future{width:9px;box-shadow:0 0 0 2px var(--light),0 0 0 4px #101a1f96}
+ #trackline i{width:3px;height:12px}
+ #trackline .future{width:5px;height:20px}
  .calling{gap:9px;margin-top:3px}
- #stop{font-size:20px}
+ #stop{font-size:26px}
  #controls{gap:0}
  #controls button{font-size:12.5px;min-height:32px;gap:9px}
  #controls kbd{font-size:12px;height:23px}
@@ -180,14 +183,14 @@ header button{pointer-events:auto}
 }
 @media(max-width:740px){
  #destination{max-width:36vw}#line svg{display:none}
- #junction{top:calc(var(--top) + 78px);left:var(--pad);transform:none;max-width:calc(100vw - var(--pad)*2);background:#0b141db5;border-left:3px solid var(--accent)}
+ #junction{top:calc(var(--top) + 78px);left:var(--pad);transform:none;max-width:calc(100vw - var(--pad)*2);background:#14181be0;border-radius:3px}
  #junction>button{padding:6px 9px;min-height:43px;min-width:36px}
  #message{top:calc(var(--top) + 137px);max-width:88vw;font-size:12px}
  #shade{background:linear-gradient(to bottom,#071018bf,rgba(8,19,32,.31) 100px,transparent 202px),linear-gradient(to top,#080e14ef,#0c101b80 122px,transparent 241px)}
 }
 @media(max-width:580px){
  :root{--top:max(15px,env(safe-area-inset-top));--pad:16px;--bottom:max(15px,env(safe-area-inset-bottom));--mark:35px;--rail:110px;--label:9px}
- #destination{max-width:calc(100vw - 257px);font-size:16px}
+ #destination{max-width:calc(100vw - 257px);font-size:23px}
  .tools{gap:1px}
  .tools button,#view{height:34px;width:34px}
  #pause{width:32px;height:32px;margin-left:4px}
@@ -195,10 +198,9 @@ header button{pointer-events:auto}
  #full{display:none}
  #message{font-size:12px}
  #next{width:53vw;--target:0%;--ahead:68%}
- #stop{font-size:18px}
+ #stop{font-size:24px}
  .interval{justify-content:space-between;font-size:13px}
  #trackline{height:3px;margin:14px 0 8px;--target:60%;--ahead:100%}
- #trackline .later{width:7px}
  .otherStops span{max-width:88%;font-size:11px}
  #toStop{display:none}
  #digital{gap:4px}
@@ -213,7 +215,7 @@ header button{pointer-events:auto}
 }
 @media(max-width:368px){
  :root{--pad:11px;--rail:99px}
- #destination{font-size:14px;max-width:calc(100vw - 211px)}
+ #destination{font-size:20px;max-width:calc(100vw - 211px)}
  .tools button,#view{width:31px}
  #stationTime,#platform{display:none}
  #controls button{font-size:12px}
@@ -227,7 +229,7 @@ header button{pointer-events:auto}
  #digital>span:first-of-type{font-size:11px}
  #speed:has(.triple) #kmh{font-size:41px}
  #gauge{margin:5px 0 2px}
- #stop{font-size:17px}
+ #stop{font-size:22px}
  .tools button,#view{height:34px;width:34px}
  #controls button{min-height:27px;font-size:12px}
  .otherStops{font-size:10px;height:16px}
@@ -239,7 +241,7 @@ header button{pointer-events:auto}
  #junction{top:var(--top);left:50%;transform:translateX(-50%);background:transparent;max-width:32vw;border:0}
  #junction>button{min-width:0;padding:0 4px;min-height:36px}
  #junction #fork{display:none}
- #destination{max-width:21vw;font-size:16px}
+ #destination{max-width:21vw;font-size:22px}
  #line svg{display:none}
  #next{width:42vw;left:48%;right:auto;transform:translateX(-50%);bottom:var(--bottom)}
  #next:active{transform:translateX(-50%) scale(.99)}
@@ -255,4 +257,14 @@ header button{pointer-events:auto}
  #controls button{padding:0 7px;min-height:34px;background:#050c1299}
  #controls kbd{display:none}
  #controls button:is(.primary,.pressed){background:var(--accent);color:#131a1c;text-shadow:none}
+}
+
+/* Indicators share the row of driving controls. The arrows flash with the lamps.
+   Phones leave them out, the row has no space to spare. */
+#indicators{display:flex;gap:clamp(8px,.7vw,14px)}
+#controls #indicators button{flex-direction:row;gap:6px}
+#indicators svg{width:20px;height:20px;stroke-width:2.6}
+#controls #indicators button.lit{color:#ffa51f}
+@media(max-width:740px),(max-height:530px) and (pointer:coarse){
+ #indicators{display:none}
 }

@@ -120,14 +120,14 @@ export function createCab(mat,model) {
     }
     return hit
   }
-  function update(sim) {
+  function update(sim,scale) {
     const f=sim.track.frame(sim.s)
     group.position.set(...sim.track.at(sim.s+.15,0,2.16))
     group.rotation.set(Math.atan(sim.track.grade(sim.s))-.033,-f.a,0,'YXZ')
     desk.update(sim,group.userData.pressed)
     finish.update(sim)
-    updatePanels(sim)
-    group.userData.wipersActive=wipers(sim)
+    updatePanels(sim,scale)
+    wipers(sim)
   }
   return {group,update,pick,controls}
 }

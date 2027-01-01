@@ -49,7 +49,7 @@ export function cabInput(canvas,tip,api){
       const d=active.y0-e.clientY
       const amount=Math.sign(d)*clamp((Math.abs(d)-5)/Math.min(96,canvas.clientHeight*.16),0,1)
       api.effort(amount)
-      show(e,amount?(amount>0?'Fahren':'Bremsen')+' · '+Math.round(Math.abs(amount)*100)+' %':'Nullstellung')
+      show(e,amount?(amount>0?'Fahren':'Bremsen')+' '+Math.round(Math.abs(amount)*100)+' %':'Nullstellung')
     }else if(Math.hypot(active.x0-e.clientX,active.y0-e.clientY)>12){
       active.cancelled=true
       world.cab.group.userData.pressed=null

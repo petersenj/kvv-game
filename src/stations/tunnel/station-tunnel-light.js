@@ -163,7 +163,7 @@ export function lightRig(b,plan){
 }
 
 export function bayRig(b,side,z,end){
-  for(let d=-46;d<51;d+=7){
+  for(let d=-39;d<51;d+=7){
     const y=4.368,v=z(d)
     let start=side.wall+.56
     for(const a of side.flights){

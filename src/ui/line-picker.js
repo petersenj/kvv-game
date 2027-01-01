@@ -53,10 +53,10 @@ export function mountLines(onPick,preview){
       option.setAttribute('aria-pressed',String(selected===row.i))
       const title=label(row.ends[0],'b')
       const details=label('','span')
-      const short=row.name?row.name+' · ':''
-      details.append(title,label(short+'ab '+row.ends[1]+' · '+row.length,'span'))
-      option.append(badge(row.code),details)
-      option.insertAdjacentHTML('beforeend',icon(row.i===selected?'check':'right'))
+      const from='ab '+row.ends[1]
+      const note=!row.name?from:row.name.includes(row.ends[1])?row.name:row.name+', '+from
+      details.append(title,label(note,'span'))
+      option.append(badge(row.code),details,label(row.length,'i'))
       option.onclick=()=>activate(row.i)
       option.onpointerenter=event=>{if(event.pointerType==='mouse')showPreview(row)}
       option.onfocus=()=>showPreview(row)
@@ -71,7 +71,7 @@ export function mountLines(onPick,preview){
     board.hidden=false
     const list=byCode.get(code)
     for(const b of board.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.line===code))
-    showRoutes(list,list.length===1?'Strecke der Linie '+code:'Linie '+code+' · '+list.length+' Fahrwege')
+    showRoutes(list,list.length===1?'Strecke der Linie '+code:list.length+' Fahrwege der Linie '+code)
   }
   for(const [index,name]of categories.entries()){
     const group=document.createElement('div')
@@ -142,8 +142,8 @@ export function mountLines(onPick,preview){
     else button.insertAdjacentHTML('beforeend',icon('pin'))
     button.append(label(title))
     button.insertAdjacentHTML('beforeend',icon('chevron'))
-    button.title=(row?row.id+' · ':'')+title
-    button.setAttribute('aria-label',button.title+' · Linie wählen')
+    button.title=(row?'Linie '+row.id+': ':'')+title
+    button.setAttribute('aria-label',button.title+'. Linie wählen')
   }}
 }
 

@@ -4,7 +4,7 @@ import { Batch } from '../../rendering/geometry.js'
 // Cab surfaces use local coordinates. The highlights should stay on a lever or
 // a window jamb when the tram goes around a bend or the driver looks sideways.
 export const rubber=1, powder=2, enamel=3, steel=4, lit=5,
-  doors=6, ready=7, automatic=8, emergency=9, rain=10, braking=11
+  doors=6, ready=7, automatic=8, emergency=9, rain=10, braking=11, leftLamp=12, rightLamp=13, hazardLamp=14
 export const ink=0x141b21, seal=0x0b1014, trim=0x3e494f, alloy=0x839295
 
 export function cabMaterial(mat,group) {
@@ -12,7 +12,7 @@ export function cabMaterial(mat,group) {
   const uniforms={
     uNoise,uHall,uSun,uLinear,uNight,
     uToCab:{value:new T.Matrix3()}, uEye:{value:new T.Vector3()},
-    uState:{value:new T.Vector4()}, uBrake:{value:0},uDeskLamp:{value:0}
+    uState:{value:new T.Vector4()}, uBrake:{value:0},uTurn:{value:0},uDeskLamp:{value:0}
   }
   const material=new T.ShaderMaterial({
     side:T.DoubleSide, uniforms,
@@ -32,7 +32,7 @@ export function cabMaterial(mat,group) {
         gl_Position=projectionMatrix*(modelViewMatrix*vec4(position,1.));
       }`,
     fragmentShader:/* glsl */`
-      uniform float uSun,uHall,uLinear,uNight,uBrake,uDeskLamp;
+      uniform float uSun,uHall,uLinear,uNight,uBrake,uTurn,uDeskLamp;
       uniform vec4 uState;
       uniform sampler2D uNoise;
       varying vec3 vP,vN,vEye;
@@ -70,7 +70,9 @@ export function cabMaterial(mat,group) {
         result+=uDeskLamp*vec3(.48,.391,.29)*base*(1.-smoothstep(.35,1.08,length(p.xz-vec2(0.,-.83))));
         if(m>=5.){
           float on=m==5.?1.:m==6.?uState.x:m==7.?1.-uState.x:
-                   m==8.?uState.y:m==9.?uState.z:m==10.?uState.w:uBrake;
+                   m==8.?uState.y:m==9.?uState.z:m==10.?uState.w:
+                   m==12.?max(step(uTurn,-.5),step(1.5,uTurn)):m==13.?step(.5,uTurn):
+                   m==14.?step(1.5,uTurn):uBrake;
           result=mix(result*.39,base*(.96+.12*n.y),on);
         }
         gl_FragColor=vec4(result,1.);
@@ -83,6 +85,7 @@ export function cabMaterial(mat,group) {
     rotation.makeRotationFromQuaternion(group.quaternion)
     uniforms.uToCab.value.setFromMatrix4(rotation).transpose()
     uniforms.uState.value.set(+(sim.doors>0), +!!sim.auto,+!!sim.emergency,+(sim.wiper?sim.wiper>0:!!sim.rain))
+    uniforms.uTurn.value=sim.turnLit||0
     uniforms.uDeskLamp.value=+!!sim.deskLamp
     uniforms.uBrake.value=+(sim.acc<-.22 || !sim.speed)
   }

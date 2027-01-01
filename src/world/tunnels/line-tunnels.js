@@ -2,6 +2,7 @@ import { Group } from 'three'
 import { dispose } from '../../rendering/geometry.js'
 import { tunnels } from './line-tunnels-path.js'
 import { lineTunnelModel } from './line-tunnels-model.js'
+import { decorate } from './graffiti.js'
 export { lineTunnel,lineTunnelAt,lineTunnelDepth,lineTunnelMouth,suppressTunnelFootprint } from './line-tunnels-path.js'
 
 export function buildLineTunnels(mat){
@@ -9,6 +10,7 @@ export function buildLineTunnels(mat){
   root.name='Eisenbahntunnel'
   let lastX=Infinity,lastZ=Infinity
   root.userData.update=sim=>{
+    for(const group of active.values())decorate(group,3)
     const {x,z}=sim.track.frame(sim.s)
     if((x-lastX)**2+(z-lastZ)**2<64)return
     lastX=x;lastZ=z
@@ -23,6 +25,7 @@ export function buildLineTunnels(mat){
       }
       if(close&&!loaded){
         const group=lineTunnelModel(tube,mat)
+        decorate(group,3)
         active.set(tube,group)
         root.add(group)
       }else if(!close&&loaded){

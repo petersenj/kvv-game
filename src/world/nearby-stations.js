@@ -1,22 +1,31 @@
 import { dispose } from '../rendering/geometry.js'
-import { buildStation } from '../stations/station.js'
-import { buildRegionalPlatforms,hasRegionalPlatforms } from '../stations/regional/regional-platforms.js'
-import { localSites,siteKey,canShow,sceneryService } from './vicinity.js'
+import { stationSteps } from '../stations/station.js'
+import { regionalPlatformSteps,hasRegionalPlatforms } from '../stations/regional/regional-platforms.js'
+import { localSites,siteLead,siteKey,canShow,sceneryService } from './vicinity.js'
 import { timetableTime } from '../simulation/timetable.js'
 
-function backgroundStation(site,mat){
+function* backgroundSteps(site,mat){
   const {track,stop,service}=sceneryService(site)
-  const group=hasRegionalPlatforms(stop)?buildRegionalPlatforms(track,stop,mat):buildStation(track,stop,mat)
+  yield
+  const group=hasRegionalPlatforms(stop)?yield* regionalPlatformSteps(track,stop,mat):yield* stationSteps(track,stop,mat)
   group.name=stop.name+' · '+site.key
   if(group.userData.marker)group.userData.marker.visible=false
   const state={track,service,s:stop.pos+30,doors:0,dwell:0,doorMode:'closed',legTime:70}
-  return {site,group,state,tick:-1}
+  group.userData.background=state
+  return group
+}
+
+function refresh(group,sim){
+  const state=group.userData.background
+  state.time=sim.time
+  state.timetableTime=timetableTime(sim)
+  group.userData.update?.(state)
 }
 
 // A non-stopping train still passes real platforms. Keep those structures
 // independent of the current service, without a second player train.
 export function streamStations(world,sim,f){
-  const {nearby,halls,track,scene,mat}=world
+  const {nearby,halls,track,scene,mat,prep}=world
   const active=new Set()
   for(const [i,group] of halls){
     if(group.visible)active.add(siteKey(track.route.ids,i,track.route.stops[i].pattern))
@@ -31,17 +40,20 @@ export function streamStations(world,sim,f){
   }
   for(const site of localSites(f)){
     if(nearby.has(site.key)||!canShow(site,track,active))continue
-    if(Math.hypot(site.x-f.x,site.z-f.z)>site.radius)continue
-    const item=backgroundStation(site,mat)
-    nearby.set(site.key,item)
-    scene.add(item.group)
+    const distance=Math.hypot(site.x-f.x,site.z-f.z)
+    if(distance>site.radius+siteLead)continue
+    // The stop may already be on its way as a part of this service.
+    const due=distance<=site.radius,{ids,stops}=track.route,i=ids.indexOf(site.id)
+    if(!due&&prep.has('hall/'+i)&&siteKey(ids,i,stops[i]?.pattern)===site.key)continue
+    const group=prep.request('site/'+site.key,due,()=>backgroundSteps(site,mat),{first:group=>refresh(group,sim)})
+    if(!group)continue
+    nearby.set(site.key,{site,group,tick:-1})
+    scene.add(group)
   }
   for(const item of nearby.values()){
     const tick=Math.floor(timetableTime(sim))
     if(!item.group.visible||item.tick===tick)continue
     item.tick=tick
-    item.state.time=sim.time
-    item.state.timetableTime=timetableTime(sim)
-    item.group.userData.update?.(item.state)
+    refresh(item.group,sim)
   }
 }

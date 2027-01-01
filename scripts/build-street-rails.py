@@ -4,15 +4,18 @@
     python scripts/build-street-rails.py durlach.osm --within 4800 330 5900 620
     python scripts/build-street-rails.py --check
 
-The input is any extract osmium can read (.osm, .osm.pbf). Three kinds of ways
+The input is any extract osmium can read (.osm, .osm.pbf). These ways
 count, and nothing is added or corrected by hand:
   highway=*    with embedded_rails=tram|light_rail|yes
   railway=tram with a paved surface=* of its own
+  railway=tram with psv=yes or bus=yes and no surface: buses drive on the
+               track, so it lies in asphalt
   railway=tram without a surface, as far as it runs along inside the
                carriageway of a highway=*: that road's surface applies
   railway=tram without a surface between two crossings with a highway=* not
                more than 60 m apart along the rails, one of them a road:
                the track lies in the junction and is paved like that road
+The last two also apply to a track with a paved surface, which then counts.
 --within limits the last two rules to a rectangle (west north east south).
 Where a surface is missing or wrong, change it in OSM and run this again.
 
@@ -76,6 +79,11 @@ def kind(tags):
     return 0
 
 
+def shared_with_buses(tags):
+    return (tags.get('railway') == 'tram' and not tags.get('surface') and tags.get('tunnel', 'no') == 'no'
+            and any(tags.get(key) in ('yes', 'designated') for key in ('psv', 'bus')))
+
+
 def beside(p, line, reach=3):
     for a, b in zip(line, line[1:]):
         u, v = b[0]-a[0], b[1]-a[1]
@@ -118,7 +126,7 @@ def inside_road(line, roads):
         if i < len(codes) and codes[i] == codes[start]:
             continue
         # A few metres are a crossing or a corner, not a shared street.
-        if codes[start] and i-start >= 12:
+        if codes[start] and sum(map(math.dist, dense[start:i], dense[start+1:i+1])) >= 12:
             yield codes[start], dense[start:i+1]
         start = i
 
@@ -181,7 +189,14 @@ def unpacked(row):
 
 
 def close_to(line, others, reach):
-    return any(math.dist(p, q) < reach for p in line for other in others for q in other)
+    def near(p, a, b):
+        dx, dz = b[0]-a[0], b[1]-a[1]
+        t = ((p[0]-a[0])*dx + (p[1]-a[1])*dz) / (dx*dx + dz*dz or 1)
+        t = max(0, min(1, t))
+        return math.dist(p, (a[0]+t*dx, a[1]+t*dz)) < reach
+
+    return any(near(p, a, b) for other in others for points, path in ((line, other), (other, line))
+               for p in points for a, b in zip(path, path[1:]))
 
 
 def shared_lanes(rails, streets):
@@ -192,17 +207,19 @@ def shared_lanes(rails, streets):
         for u, v in zip(row[::2], row[1::2]):
             x, z = x+u, z+v
             line.append((x/100, z/100))
-        speeds, total = [], 0
+        speeds, total, shared = [], 0, 0
         for a, b in zip(line, line[1:]):
             n = max(1, round(math.dist(a, b)))
-            total += n
+            length = math.dist(a, b)
+            total += length
             for i in range(n):
                 t = (i+.5)/n
                 p = a[0]+t*(b[0]-a[0]), a[1]+t*(b[1]-a[1])
                 speed = next((s for s, street in streets if beside(p, street)), 0)
                 if speed:
                     speeds.append(speed)
-        if len(speeds)*2 <= total:
+                    shared += length/n
+        if shared*2 <= total:
             continue
         points = line if forward else line[::-1]
         lanes.append([id, min(speeds), [(round(u*100), round(v*100)) for u, v in points]])
@@ -230,7 +247,7 @@ def shared_lanes(rails, streets):
 def build(path, within=None):
     ways, rails, streets, trams, roads, stones = [], [], [], [], [], []
     crossings, marked = {}, []
-    steps, below = [], set()
+    steps, below, own = [], set(), {}
     objects = (osm.FileProcessor(str(path)).with_locations()
                .with_filter(osm.filter.EntityFilter(osm.osm.WAY | osm.osm.NODE)))
     for way in objects:
@@ -247,7 +264,8 @@ def build(path, within=None):
         code = kind(tags)
         heading = tags.get('railway') == 'tram' and tags.get('railway:preferred_direction')
         directed = heading in ('forward', 'backward')
-        tram = tags.get('railway') == 'tram' and not code and not tags.get('surface') and tags.get('tunnel', 'no') == 'no'
+        tram = (tags.get('railway') == 'tram' and (code or not tags.get('surface'))
+                and tags.get('tunnel', 'no') == 'no')
         level = tags.get('tunnel', 'no') == 'no' and tags.get('bridge', 'no') == 'no'
         road = level and tags.get('highway') in ROADS and surface(tags.get('surface'))
         stone = level and (tags.get('highway') or tags.get('area:highway')) and PAVING.get(tags.get('surface'))
@@ -268,10 +286,14 @@ def build(path, within=None):
             continue
         if code:
             ways.append(row)
+        elif shared_with_buses(tags):
+            ways.append([way.id, 1 | RAIL, *row[2:]])
         line = unpacked(row[2:])
         if tram:
             refs = [n.ref for n in way.nodes]
             trams.append((way.id, refs, [local(n) for n in way.nodes]))
+            if code:
+                own[way.id] = code & 3
         if road:
             # Lane widths as in build-roads.py. The rail may lie as far out as
             # the edge line, cars pass on its inner side there.
@@ -295,11 +317,11 @@ def build(path, within=None):
         return inside(p) and not any(beside(p, street, 3.45) for street in streets_with_rails)
 
     for id, surf, part in in_junction(trams, crossings, open_track):
-        ways.append([id, surf | RAIL | JUNCTION, *packed(part)])
+        ways.append([id, own.get(id, surf) | RAIL | JUNCTION, *packed(part)])
     for id, _, line in trams:
         for surf, part in inside_road(line, roads):
             if inside(part[len(part)//2]):
-                ways.append([id, surf | RAIL | CARRIAGEWAY, *packed(part)])
+                ways.append([id, own.get(id, surf) | RAIL | CARRIAGEWAY, *packed(part)])
     stairs = []
     for id, tags, refs, line in steps:
         if (refs[0] in below) == (refs[-1] in below):
