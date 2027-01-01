@@ -1,11 +1,11 @@
 import * as T from 'three'
-import { localHeights } from './terrain-local.js'
+import { localHeights,surveyRange } from './terrain-local.js'
 import { elevationMaps } from './terrain-dem.js'
 import { treeline } from './terrain-forest.js'
 import { woodlandMask } from './terrain-woods.js'
 import { detailRange } from '../scenery-atlas.js'
 import { railProfile,railVertex,railHeight,railFragment } from './terrain-rails.js'
-import { hillsideGeometry } from './terrain-roofs.js'
+import { hillsideGeometry,deepest,highest } from './terrain-roofs.js'
 export { groundElevation } from './terrain-dem.js'
 
 // View-centred annuli, drawn from the outer rim inwards. Along any sight
@@ -99,22 +99,26 @@ uniform sampler2D uRegional,uDetail,uNoise;
 uniform sampler2D uBedHeights,uLocalGround;
 uniform float uStride;
 uniform vec2 uLocalOrigin,uTreeRange;
+// Correct the elevation model by the survey, up to and under the train.
+// Fading towards the train's own level would sink a hill on approach.
 float localSurface(vec2 p,float h){
   float range=length(p-uTrack);
-  if(range>=592.)return h;
-  vec2 texel=(p-uLocalOrigin)/uStride;
-  vec2 sampleHeight=texelFetch(uLocalGround,ivec2(round(texel)),0).rg;
-  float weight=sampleHeight.y*smoothstep(75.,163.,range)*(1.-smoothstep(348.,592.,range));
-  return mix(h,sampleHeight.x,weight);
+  if(range>=${surveyRange[1]}.)return h;
+  vec2 texel=(p-uLocalOrigin)/uStride,f=fract(texel);
+  ivec2 cell=ivec2(floor(texel));
+  vec2 a=texelFetch(uLocalGround,cell,0).rg,b=texelFetch(uLocalGround,cell+ivec2(1,0),0).rg;
+  vec2 c=texelFetch(uLocalGround,cell+ivec2(0,1),0).rg,d=texelFetch(uLocalGround,cell+ivec2(1,1),0).rg;
+  vec4 weight=vec4(a.y,b.y,c.y,d.y)*vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y);
+  return h+dot(weight,vec4(a.x,b.x,c.x,d.x)-h)*(1.-smoothstep(${surveyRange[0]}.,${surveyRange[1]}.,range));
 }
 uniform vec2 uBedOrigin;
 attribute vec3 houseOrigin;
 uniform vec2 uRegionalOrigin,uDetailOrigin,uCity;
-uniform float uDatum,uStep,uReference,uSurface;
+uniform float uDatum,uStep;
 varying vec3 vLand,vNormal,vWorld;
 varying float vRange;
 varying vec2 vTree;
-flat varying float vHouse;
+flat varying float vHouse,vFade;
 vec4 sampleGrid(sampler2D grid,vec2 origin,vec2 p,float stepSize,out vec3 n){
   vec2 texel=1./vec2(textureSize(grid,0));
   vec2 uv=((p-origin)/stepSize+.5)*texel;
@@ -127,16 +131,27 @@ void main(){
   float r=position.y<0.?floor(-position.y):position.y;
   // World.draw shifts the scene by the eye position before every pass.
   vec2 eye=cameraPosition.xz-modelMatrix[3].xz;
+  vFade=1.;
   ${railVertex}
-  vHouse=float(dot(houseOrigin.xz,houseOrigin.xz)>0.);
+  // Half a metre in z marks a church.
+  vHouse=dot(houseOrigin.xz,houseOrigin.xz)>0.?1.+2.*fract(houseOrigin.z):0.;
   if(vHouse>.5){
-    vec2 offset=houseOrigin.xz-eye;
+    // Buildings without a detailed version stay, see terrain-roofs.js. The
+    // others go once the detailed one in front is opaque, see landscape.js.
+    bool stays=fract(houseOrigin.x)>.25;
+    vec2 home=floor(houseOrigin.xz),offset=home-eye;
     float d=length(offset);
-    float h=uSurface+smoothstep(220.,555.,d)*(houseOrigin.y-uReference);
-    float scale=smoothstep(uTreeRange.x,uTreeRange.y,length(houseOrigin.xz-uTrack))*(1.-smoothstep(1280.,1460.,d));
-    vec3 ray=vec3(offset.x,h-cameraPosition.y,offset.y)+position*scale;
-    vTree=vec2(fract(dot(houseOrigin.xz,vec2(.37597,.08833))),0.);
-    vWorld=position;
+    float h=localSurface(home,houseOrigin.y);
+    float near=smoothstep(uTreeRange.x,mix(uTreeRange.x,uTreeRange.y,.28),length(home-uTrack));
+    vFade=(stays?1.:near)*(1.-smoothstep(1280.,1460.,d));
+    vec3 part=position;
+    if(part.y<=${highest}.){
+      float land=localSurface(home+part.xz,houseOrigin.y+part.y);
+      part.y=clamp(land-h-.5,-${deepest}.,${highest}.);
+    }
+    vec3 ray=vec3(offset.x,h-cameraPosition.y,offset.y)+part;
+    vTree=vec2(fract(dot(home,vec2(.37597,.08833))),0.);
+    vWorld=part;
     vRange=d;
     vNormal=vec3(0.,1.,0.);vLand=vec3(0.);
     gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*ray,1.);
@@ -164,19 +179,18 @@ void main(){
     }
   }
   float city=smoothstep(uCity.x,uCity.x+uCity.y,length(p));
-  float local=smoothstep(220.,555.,d);
-  // The regional DEM has a fixed origin. uSurface already adds the
-  // changing elevation of the observer's railway to the local blend.
-  float relief=(land.r-uDatum)*city+11.30-uReference;
+  // The regional DEM, the survey and the railway share a fixed datum. No
+  // term may follow the train, or the landscape heaves as it passes.
+  float relief=(land.r-uDatum)*city+11.30;
   // Keep the surface buildings at grade. Woodland has a small, irregular
   // crown above the already filtered surface sampled by EU-DEM.
   float crown=texture2D(uNoise,p/(256.*19.)).a;
   float woodland=smoothstep(.04,.39,survey(p,length(p-uTrack)).r);
-  float h=uSurface+local*(relief+woodland*land.g*(2.+5.*crown)-d*d/12742000.);
+  float h=relief+woodland*land.g*(2.+5.*crown)-d*d/12742000.;
   // Keep the continuous surface of the Rhine below the approaches to
   // Maxau as the foreground mesh blends into the far elevation data.
   float rhine=(1.-smoothstep(610.,1170.,length(p-vec2(-6921.,-3748.))))*smoothstep(.42,.85,land.a);
-  h=mix(localSurface(p,h),uSurface-11.26,rhine);
+  h=mix(localSurface(p,h),4.35,rhine);
   ${railHeight}
   vTree=position.y<0.?vec2(fract(-position.y)-.5,1.):vec2(0.);
   float woods=smoothstep(.02,.36,land.g);
@@ -202,15 +216,18 @@ uniform vec4 uOppositeMouth;
 varying vec3 vLand,vNormal,vWorld;
 varying float vRange;
 varying vec2 vTree;
-flat varying float vHouse;
+flat varying float vHouse,vFade;
 ${railFragment}
 vec3 town(){
   vec3 n=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
   float colour=vTree.x;
   vec3 brick=mix(vec3(.541,.48,.392),vec3(.783,.75,.692),colour);
   vec3 roof=mix(vec3(.492,.218,.153),vec3(.215,.216,.213),smoothstep(.34,.91,colour));
-  if(n.y>.96)roof=vec3(.388,.385,.368);
-  vec2 q=vec2(dot(vWorld.xz,vec2(n.z,-n.x)),vWorld.y)/vec2(3.1,3.05);
+  bool church=vHouse>1.5;
+  if(church){
+    brick=vec3(.62,.375,.275);roof=vec3(.29,.285,.285);
+  }else if(n.y>.96)roof=vec3(.388,.385,.368);
+  vec2 q=vec2(dot(vWorld.xz,vec2(n.z,-n.x)),vWorld.y)/(church?vec2(5.45,17.):vec2(3.1,3.05));
   vec2 panes=1.-smoothstep(vec2(.12),vec2(.245)+min(fwidth(q)*.19,vec2(.16)),abs(fract(q)-.5));
   float glass=panes.x*panes.y*step(.5,vWorld.y)*step(n.y,.2);
   float blind=fract(colour+dot(floor(q),vec2(.307,.228)));
@@ -301,6 +318,7 @@ vec3 landColour(){
   return mix(day,night,uNight);
 }
 void main(){
+  if(vFade<=0.)discard;
   vec3 paint=vHouse>.5?town():vHouse<-.5?railColour():landColour();
   vec3 air=mix(vec3(.64,.756,.847),vec3(.87,.884,.875),smoothstep(2200.,28400.,vRange));
   air=mix(air,vec3(.787,.827,.866),uRain);
@@ -308,7 +326,7 @@ void main(){
   float clear=mix(.84,.59,uRain)*exp(-vRange*mix(.000131,.00055,uRain));
   vec3 rgb=mix(air,paint,clear);
   rgb=mix(vec3(.042,.069,.113),rgb,smoothstep(.005,.32,max(uSun,uOppositeMouth.w)));
-  gl_FragColor=vec4(rgb,1.);
+  gl_FragColor=vec4(rgb,vFade);
   if(uLinear>.5)gl_FragColor=sRGBTransferEOTF(gl_FragColor);
 }`
 
@@ -323,7 +341,10 @@ export function buildTerrain(mat){
     vertexShader,fragmentShader,
     uniforms:{...mat.uniforms,...maps.uniforms,...local.uniforms,...woods.uniforms,...rail.uniforms,
       uWoodline:{value:crown},uStride:{value:stride},uTrack:{value:track},uTreeRange:detailRange(mat)},
-    depthTest:true,depthWrite:false
+    depthTest:true,depthWrite:false,
+    // Only distant buildings blend, over the land drawn behind them.
+    blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,
+    blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor
   })
   // The program outlives this terrain, see shader-warmup.js.
   terrain.geometry.addEventListener('dispose',()=>{maps.dispose();local.dispose();crown.dispose();woods.dispose();rail.dispose()})
@@ -337,7 +358,7 @@ export function buildTerrain(mat){
     group.visible=level>3.4
     if(!group.visible)return
     track.set(x,z)
-    maps.update(x,z,sim)
+    maps.update(x,z)
     local.update(x,z)
     woods.update(x,z)
     terrain.update(x,z,rail.update(sim,x,z))

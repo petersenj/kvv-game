@@ -25,7 +25,7 @@ async function buildSurvey(asset) {
   for (const [id, parts] of groups) {
     districts[id] = await asset('bezirk', 'json', JSON.stringify(parts))
   }
-  for (const name of ['roads-data', 'surface-data', 'terrain-data', 'sidetracks-data', 'traffic-data']) {
+  for (const name of ['roads-data', 'surface-data', 'terrain-data', 'far-ground-data', 'sidetracks-data', 'traffic-data']) {
     core[name] = await asset(name, 'json', await readFile('src/data/' + name + '.json'))
   }
   return {core, districts}
