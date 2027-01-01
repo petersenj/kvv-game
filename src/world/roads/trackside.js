@@ -4,6 +4,7 @@ import {thicket} from './thicket.js'
 import {fencePanel,fencePitch,fencePost} from '../../stations/platform-fence.js'
 import {S,random,tint} from '../../rendering/geometry.js'
 import {lawnSpans} from '../../network/wolfartsweier-line.js'
+import {streetAsphalt as asphalt} from './road-colors.js'
 
 // Fences, walls and hedges right beside the track of line 2 to Wolfartsweier.
 // The road import leaves out everything within 7.1 m of a rail. See
@@ -144,9 +145,30 @@ function verges({cover,ix,iz}){
   }
 }
 
+// The bus lane beside the platforms of Zündhütle, B 3 southbound. OSM places
+// the way off the middle of its lanes (placement=right_of:1), so the drawn
+// road ends short of the kerb. Its middle from the aerial photo DOP20, LGL
+// Baden-Württemberg, dl-de/by-2-0.
+const busLane=[[4565.4,2347.2],[4551.8,2338.5],[4537.5,2329.3],[4523.1,2320.2],[4509.6,2311.6],[4498.9,2304.6]],laneHalf=1.3,laneLevel=.0335
+function busBay({b,cover,drop,ix,iz}){
+  for(let i=1;i<busLane.length;i++){
+    const [x,z]=busLane[i-1],[u,v]=busLane[i],len=Math.hypot(u-x,v-z),n=Math.ceil(len/2)
+    const dx=(u-x)/len,dz=(v-z)/len
+    for(let k=0;k<n;k++){
+      const from=len*k/n,to=len*(k+1)/n,mid=(from+to)/2
+      if(Math.floor((x+dx*mid)/size)!==ix||Math.floor((z+dz*mid)/size)!==iz)continue
+      const ring=[[from,-1],[from,1],[to,1],[to,-1]].map(([s,o])=>
+        [x+dx*s-o*laneHalf*dz-ix*size,z+dz*s+o*laneHalf*dx-iz*size])
+      cover.layer(.0145).quad(...ring.map(([p,q])=>[p,.0145,q]),asphalt,S.asphalt)
+      b.quad(...ring.map(([p,q])=>[p,laneLevel-(drop?.(p,q,true)??0),q]),asphalt,S.asphalt)
+    }
+  }
+}
+
 const at=(p,offset,y)=>[p.x+p.nx*offset,y-p.drop,p.y+p.nz*offset]
 export function trackside(ctx,frames){
   verges(ctx)
+  busBay(ctx)
   for(const [kind,height,...path] of line.barriers[ctx.ix+','+ctx.iz]||[]){
     const points=[]
     for(let i=0;i<path.length;i+=2){

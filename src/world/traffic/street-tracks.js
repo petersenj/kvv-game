@@ -69,6 +69,11 @@ export const waitingBus={front:[-379.6,-749.9],dx:.997,dz:.077,sign:['73','NEURE
 // track 1, with the route relations that depart there. The stop position
 // gives the front, `across` the distance to its right.
 const turmbergBuses=[
+  // Two more at Zündhütle, in the bus lanes of the B 3 beside line 2. Stop
+  // positions 1141464177 and 297576072, OSM 2027-01-01. The place across the
+  // lanes is from the aerial photo DOP20, LGL Baden-Württemberg, dl-de/by-2-0.
+  {node:[4522.8,2313.1],dx:.849,dz:.528,across:5.2,sign:['24','BERGWALD']},
+  {node:[4521.7,2297.8],dx:-.852,dz:-.524,across:5,sign:['47','HAUPTBAHNHOF']},
   {node:[5801.92,376.64],dx:.84,dz:.542,across:3.35,sign:['21','GRÖTZINGEN','NORD']},
   {node:[5816.9,386.3],dx:.84,dz:.542,across:3.35,sign:['27','WALDBRONN']},
   {node:[5836.79,398.88],dx:.845,dz:.535,across:3.35,sign:['23','STUPFERICH']},

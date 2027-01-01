@@ -12,6 +12,11 @@ import {catenaryCovered,catenaryInventory} from '../src/track/infrastructure/cat
 import {catenaryRoute} from '../src/track/infrastructure/catenary-route.js'
 import {Track} from '../src/track/track.js'
 import {buildRoadTile} from '../src/world/roads/roads.js'
+import {roadDrop} from '../src/world/terrain/relief.js'
+import {STREET} from '../src/network/street-rails.js'
+import {buildCityTile} from '../src/world/buildings/city.js'
+import {buildShotTower,shotTowerTile} from '../src/world/buildings/shot-tower.js'
+import {suppressTramBuilding} from '../src/stations/station-clearance.js'
 import {climbers} from '../src/world/roads/trackside.js'
 import {thicket} from '../src/world/roads/thicket.js'
 import {stationProfiles} from '../src/stations/tram/station-profile.js'
@@ -235,4 +240,57 @@ test('line 2 runs over all mapped crossings with lights and crosses, whose masts
         assert.ok(Math.abs((x-f.x)*f.b-(z-f.z)*f.c)>.3||u<Math.min(p.edge,p.outer)||u>Math.max(p.edge,p.outer),c.name)
       }
   }
+})
+
+test('the rails lie level with the B 3 at Zündhütle, from edge to edge',()=>{
+  for(const track of [north,south]){
+    const spots=[]
+    for(let s=track.begin;s<track.finish;s++){
+      const f=track.frame(s),x=f.x-f.offset*f.c,z=f.z-f.offset*f.b
+      if(Math.hypot(x-4461.8,z-2276.8)<18)spots.push([s,f,x,z])
+    }
+    const paved=spots.filter(([s])=>track.bed[s+600]&STREET)
+    assert.ok(paved.length>=24&&paved.length<=30,paved.length+'')
+    assert.equal(paved.at(-1)[0]-paved[0][0],paved.length-1)
+    for(const [s,f] of paved)for(const u of [-1.4,0,1.4]){
+      // Paving is 4.1 cm above the rail datum, the road 3.4 cm above 11.3 m.
+      const gap=f.y+.041-(11.334-roadDrop(f.x+u*f.c,f.z+u*f.b))
+      assert.ok(gap>-.005&&gap<.04,`${s}: ${gap}`)
+    }
+  }
+})
+
+test('two buses wait at Zündhütle in lanes that no car uses',()=>{
+  const sim=new Simulation(route(lines.findIndex(l=>l.id==='2'),false)),flow=new TrafficFlow()
+  const buses=flow.buses.filter(b=>Math.hypot(b.x-4520,b.z-2305)<40)
+  assert.deepEqual(buses.map(b=>b.spec.sign[0]).sort(),['24','47'])
+  sim.s=440
+  for(let k=0;k<900;k++){
+    sim.time+=.1
+    flow.update(sim)
+    for(const car of flow.cars)for(const bus of buses){
+      if(flow.buses.includes(car))continue
+      const u=car.x-bus.x,v=car.z-bus.z
+      if(Math.abs(u*bus.dx+v*bus.dz)<bus.half+car.half)assert.ok(Math.abs(u*bus.dz-v*bus.dx)>2.3)
+    }
+  }
+})
+
+test('the shot tower is round and replaces the prism of the city model',()=>{
+  const plain=new ShaderMaterial(),mat=new Proxy({main:plain,shared:new Set(),uniforms:{}},{get:(o,k)=>o[k]??plain})
+  assert.ok(shotTowerTile(24,12)&&!shotTowerTile(24,11))
+  const old=[]
+  buildCityTile(24,12,mat,o=>{if(suppressTramBuilding(o))old.push(o);return false})
+  assert.equal(old.length,1)
+  const tower=buildShotTower(mat)
+  let top=-Infinity,wide=0,foot=0
+  tower.traverse(o=>{
+    const p=o.geometry?.attributes.position
+    for(let i=0;i<(p?.count??0);i++){
+      const r=Math.hypot(p.getX(i)+tower.position.x-4647.55,p.getZ(i)+tower.position.z-2451.21)
+      top=Math.max(top,p.getY(i));wide=Math.max(wide,r)
+      if(p.getY(i)<2)foot=Math.max(foot,r)
+    }
+  })
+  assert.ok(top>40&&top<43&&wide<3.5&&foot<2.7)
 })

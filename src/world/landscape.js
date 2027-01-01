@@ -9,6 +9,7 @@ import { buildMarketFountain,fountainTile } from './market-fountain.js'
 import { buildStationBuildings,hasStationBuildings,suppressStationBuilding,suppressCityStationBuilding } from '../stations/regional/depot-buildings.js'
 import { buildForbachShed } from '../stations/regional/depot-buildings-forbach.js'
 import { buildForbachChurch } from './buildings/forbach-town.js'
+import { buildShotTower,shotTowerTile } from './buildings/shot-tower.js'
 import { tramBuildingTile,suppressTramBuilding,suppressTramFootprint } from '../stations/station-clearance.js'
 import { buildRoadTile, hasRoadTile } from './roads/roads.js'
 import { detailRange } from './scenery-atlas.js'
@@ -97,6 +98,11 @@ function buildTile(ix,iz,mat){
   root.userData.blocks=[local,outside,station,forbach,church].filter(Boolean)
   const items=[]
   for(const block of root.userData.blocks)fadeBuildings(block,mat,items)
+  if(shotTowerTile(ix,iz)){
+    const tower=buildShotTower(mat)
+    root.add(tower)
+    fadeBuildings(tower,mat,items)
+  }
   root.userData.buildingItems=items
   root.userData.x=(ix+.5)*size
   root.userData.z=(iz+.5)*size

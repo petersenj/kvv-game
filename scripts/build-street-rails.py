@@ -2,6 +2,7 @@
 """Import the streets that carry tram rails, with their surface, from OSM.
 
     python scripts/build-street-rails.py durlach.osm --within 4800 330 5900 620
+    python scripts/build-street-rails.py zuendhuetle.osm --level-crossings --within 4440 2250 4490 2300
     python scripts/build-street-rails.py --check
 
 The input is any extract osmium can read (.osm, .osm.pbf). These ways
@@ -18,11 +19,17 @@ count, and nothing is added or corrected by hand:
 The last two also apply to a track with a paved surface, which then counts.
 --within limits the last two rules to a rectangle (west north east south).
 Where a surface is missing or wrong, change it in OSM and run this again.
+--level-crossings keeps the file and only renews the level crossings inside
+the rectangle: nodes railway=level_crossing|tram_level_crossing with barriers
+(crossing:barrier=*, not no) on a road. There the rails lie level with the
+road from edge to edge, by its lanes=* and the angle between the two. A
+narrow island between two carriageways is paved like them.
 
 ways[i] = [OSM id, kind, x, z, dx, dz, ...] in centimetres, local EPSG:25832.
 kind: 1 = asphalt or similar, 2 = setts. +4 = the way is the rail itself,
 +8 = it runs inside the carriageway of an ordinary road, +16 = it lies in a
-junction. Such a way can appear more than once, with one entry for every part.
+junction, +32 = it runs across a level crossing and ends 2 m short of its edges. Such a way can appear more
+than once, with one entry for every part.
 paving[i] = [OSM id, kind, x, z, dx, dz, ...]: the stone streets, footpaths
 and squares within 300 m of a street with rails in setts. kind: 1 = setts,
 2 = paving stones, 3 = compacted gravel. +4 = the way outlines a square or
@@ -57,7 +64,11 @@ SMOOTH = ('asphalt', 'paved', 'concrete', 'concrete:plates', 'paving_stones')
 RAIL = 4
 CARRIAGEWAY = 8
 JUNCTION = 16
+CROSSING = 32
 ACROSS = 60
+ISLAND = 12
+# As far as the surroundings of a stored line belong to it, see street-rails.js.
+REACH = 2
 AREA = 4
 PAVING = dict.fromkeys(SETTS, 1) | dict(paving_stones=2, compacted=3, fine_gravel=3)
 ROADS = ('primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street')
@@ -167,6 +178,77 @@ def in_junction(trams, crossings, inside):
             if codes[start]:
                 yield id, codes[start], line[start:i+1]
             start = i
+
+
+def over_roads(line, refs, barriers, roads):
+    """The parts of a tram way on level crossings, over the full width of the roads."""
+    chain = [0]
+    for a, b in zip(line, line[1:]):
+        chain.append(chain[-1]+math.dist(a, b))
+    spans = []
+    for i, ref in enumerate(refs):
+        if ref not in barriers:
+            continue
+        a, b = line[max(0, i-1)], line[min(len(line)-1, i+1)]
+        for width, surf, road_refs, road in roads:
+            if ref not in road_refs:
+                continue
+            j = road_refs.index(ref)
+            p, q = road[max(0, j-1)], road[min(len(road)-1, j+1)]
+            u, v, dx, dz = b[0]-a[0], b[1]-a[1], q[0]-p[0], q[1]-p[1]
+            sine = abs(u*dz-v*dx)/(math.hypot(u, v)*math.hypot(dx, dz))
+            if sine < .3:
+                continue
+            half = width/2/sine-REACH
+            spans.append((max(0, chain[i]-half), min(chain[-1], chain[i]+half), surf))
+    joined = []
+    for low, high, surf in sorted(spans):
+        if joined and low-joined[-1][1] <= ISLAND+2*REACH:
+            joined[-1] = (joined[-1][0], max(high, joined[-1][1]), joined[-1][2])
+        else:
+            joined.append((low, high, surf))
+
+    def at(s):
+        i = next(i for i in range(1, len(chain)) if s <= chain[i] or i == len(chain)-1)
+        t = (s-chain[i-1])/(chain[i]-chain[i-1])
+        return tuple(p+t*(q-p) for p, q in zip(line[i-1], line[i]))
+
+    for low, high, surf in joined:
+        yield surf, [at(low), *(p for p, s in zip(line, chain) if low+.01 < s < high-.01), at(high)]
+
+
+def level_crossings(path, within=None):
+    west, north, east, south = within or (-math.inf, -math.inf, math.inf, math.inf)
+    barriers, trams, roads = set(), [], []
+    for item in osm.FileProcessor(str(path)).with_locations():
+        tags = item.tags
+        if item.is_node():
+            if (tags.get('railway') in ('level_crossing', 'tram_level_crossing')
+                    and tags.get('crossing:barrier', 'no') != 'no'):
+                x, z = local(item)
+                if west <= x <= east and north <= z <= south:
+                    barriers.add(item.id)
+        elif item.is_way() and all(n.location.valid() for n in item.nodes):
+            refs, line = [n.ref for n in item.nodes], [local(n) for n in item.nodes]
+            if tags.get('railway') == 'tram':
+                trams.append((item.id, refs, line))
+            elif tags.get('highway') in ROADS and surface(tags.get('surface')):
+                lanes = tags.get('lanes', '')
+                count = int(lanes) if lanes.isdigit() else 1 if tags.get('oneway') == 'yes' else 2
+                roads.append((count*3.25, surface(tags['surface']), refs, line))
+    return [[id, surf | RAIL | CROSSING, *packed(part)]
+            for id, refs, line in trams for surf, part in over_roads(line, refs, barriers, roads)]
+
+
+def renew_crossings(data, rows, within):
+    west, north, east, south = within or (-math.inf, -math.inf, math.inf, math.inf)
+
+    def renewed(row):
+        x, z = unpacked(row[2:])[0]
+        return row[1] & CROSSING and west-30 <= x <= east+30 and north-30 <= z <= south+30
+
+    data['ways'] = sorted([row for row in data['ways'] if not renewed(row)]+rows)
+    return data
 
 
 def packed(points):
@@ -330,7 +412,7 @@ def build(path, within=None):
 
 def check(data):
     assert data['scale'] == 100 and data['ways']
-    ids = [row[0] for row in data['ways'] if not row[1] & (CARRIAGEWAY | JUNCTION)]
+    ids = [row[0] for row in data['ways'] if not row[1] & (CARRIAGEWAY | JUNCTION | CROSSING)]
     assert len(set(ids)) == len(ids), 'duplicate way'
     for row in data['ways']:
         assert row[1] & 3 in (1, 2) and len(row) >= 6 and len(row) % 2 == 0, row[0]
@@ -348,12 +430,18 @@ if __name__ == '__main__':
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument('extract', type=Path, nargs='?')
     args.add_argument('--within', type=float, nargs=4, metavar=('WEST', 'NORTH', 'EAST', 'SOUTH'))
+    args.add_argument('--level-crossings', action='store_true')
     args.add_argument('--check', action='store_true')
     ns = args.parse_args()
     if ns.check:
         check(orjson.loads(OUTPUT.read_bytes()))
     elif ns.extract:
-        result = build(ns.extract, ns.within)
+        if ns.level_crossings:
+            rows = level_crossings(ns.extract, ns.within)
+            print('\n'.join(f'{row[0]} {unpacked(row[2:])}' for row in rows))
+            result = renew_crossings(orjson.loads(OUTPUT.read_bytes()), rows, ns.within)
+        else:
+            result = build(ns.extract, ns.within)
         check(result)
         OUTPUT.write_bytes(orjson.dumps(result) + b'\n')
         print(len(result['ways']), 'ways', len(result['lanes']), 'lanes', len(result['paving']), 'paved', len(result['crossings']), 'crossings', len(result['stairs']), 'stairs', OUTPUT.stat().st_size, 'bytes')
