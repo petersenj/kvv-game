@@ -47,7 +47,8 @@ export function cutRoadBed(ctx,points,radius,elevated){
 const edges=new WeakMap()
 export function shapeRoadBed(geometry,material,origin,bed){
   const pos=geometry.attributes.position
-  if(bed)for(const [i,h] of bed)pos.setY(i,h)
+  // Beside a walled cutting the drawn ground can already be lower.
+  if(bed)for(const [i,h] of bed)if(h<pos.getY(i))pos.setY(i,h)
   let border=edges.get(material)
   if(!border)edges.set(material,border=new Map())
   const keys=[]

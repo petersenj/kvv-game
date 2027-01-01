@@ -1,3 +1,4 @@
+import {levelCrossing} from '../tunnels/walled-cuttings.js'
 import { clampToStart as clamp } from '../../shared/math.js'
 import { S } from '../../rendering/geometry.js'
 import { tunnels,projection } from '../tunnels/line-tunnels-path.js'
@@ -299,6 +300,7 @@ function heilbronnRoad(ctx,path,kind,elevated){
 export function fitRoadProfile(ctx,path,kind,width,flags,elevated){
   const {ix,iz}=ctx
   if(!elevated)fitRoadEntrance(ctx,path,kind,width,stairFlight)
+  if(ctx.drop&&!elevated&&kind>=35&&kind<=38)levelCrossing(ix,iz,path)
   if(!elevated&&kind>=35&&kind<=38)fitUpperWalk(ctx,path,width)
   if(kind===42)fitUpperWalk(ctx,path,.18,true)
   if(ix>=-40&&ix<=-35&&iz>=-21&&iz<=-20)maxauRoad(ctx,path,kind,width,elevated)

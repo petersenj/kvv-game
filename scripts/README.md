@@ -137,6 +137,10 @@ Die Weinweg-Unterführung ist aus den OSM-Gleisen 98241445 und 98241447 abgeleit
 
 An der Autobahnbrücke vor Untermühlstraße gleicht [durlach-underpass.js](../src/world/roads/durlach-underpass.js) das geschätzte Profil der abgesenkten Fahrbahn und des Geländes zur Laufzeit an. Die Anpassung wird auch nach einem Neuimport angewendet.
 
+Zwischen Knielinger Allee und Haus Bethlehem liegen S1 und S11 im Einschnitt. [build-nordstadt-cutting.py](build-nordstadt-cutting.py) übernimmt dort Gleise, Gelände und Brücken aus DGM1 und DOM1 des LGL. Führe es nach [build-ground.py](build-ground.py) aus. Das Skript gleicht die Enden an die vorhandenen Höhen an und darf deshalb nur auf frisch erzeugte oder eingecheckte Daten angewendet werden, nicht auf sein eigenes Ergebnis. Die Stützwände am Tunnel unter der Franz-Lust-Straße ergänzt [walled-cuttings.js](../src/world/tunnels/walled-cuttings.js) zur Laufzeit.
+
+Für die Unterführung zwischen Neureut-Kirchfeld und Eggenstein Süd macht [build-neureut-underpass.py](build-neureut-underpass.py) dasselbe, mit denselben Voraussetzungen. OSM enthält dort einzelne Brücken der L 605 statt eines Tunnels. Der gemeinsame Deckel steht deshalb als `DECKS` in [build-line-tunnels.py](build-line-tunnels.py).
+
 Zwischen Entenfang und Kühler Krug ergänzt [kuehler-krug-woods.js](../src/world/terrain/kuehler-krug-woods.js) Baumkarten auf der B10-Seite. Wege, Gewässer und Sportflächen bleiben anhand der importierten Straßendaten frei.
 
 Das aktive [OSM-Gleis 1230923510](https://www.openstreetmap.org/way/1230923510/history/9) zwischen Rastatt und Haueneberstein trägt noch ein veraltetes `construction:railway`-Tag. Die Importe berücksichtigen es trotzdem. Version 9 vom 4. Dezember 2026 liefert das Limit von 160 km/h für 27 neue Teilstücke. Nach einem Gleisimport auch `build-speeds.py` mit denselben Auszügen ausführen. Sein Höhenprofil im aktuellen Datenstand ist vom parallelen Gleis abgeleitet; ein vollständiger Höhenimport ersetzt diese Schätzung.
