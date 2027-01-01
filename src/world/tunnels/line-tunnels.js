@@ -2,15 +2,8 @@ import { Group } from 'three'
 import { dispose } from '../../rendering/geometry.js'
 import { tunnels } from './line-tunnels-path.js'
 import { lineTunnelModel } from './line-tunnels-model.js'
+import { decorate } from './graffiti.js'
 export { lineTunnel,lineTunnelAt,lineTunnelDepth,lineTunnelMouth,suppressTunnelFootprint } from './line-tunnels-path.js'
-
-// Paint the graffiti over many frames while the train is still far away.
-function decorate(group,budget){
-  const {paint}=group.userData,end=performance.now()+budget
-  if(!paint)return
-  do if(paint()){delete group.userData.paint;return}
-  while(performance.now()<end)
-}
 
 export function buildLineTunnels(mat){
   const root=new Group(),active=new Map()

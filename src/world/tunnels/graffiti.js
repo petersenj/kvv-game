@@ -2,12 +2,15 @@ import { CanvasTexture,Float32BufferAttribute,Group,NoColorSpace } from 'three'
 import { Batch,S,random } from '../../rendering/geometry.js'
 import { tunnelGrade } from './line-tunnels-grade.js'
 import { arrow,styles,writing } from './graffiti-letters.js'
+import { friedrichstalMotifs,friedrichstalSheets } from './graffiti-friedrichstal.js'
 
-// Invented pieces in the tram underpasses. Every site has eight
+// Invented pieces in the tram underpasses, and on the walls in
+// Hagsfeld and Friedrichstal. Every underpass has eight
 // pieces of its own for the ramp walls and up to four for the bore, each four
 // times as wide as it is high.
 const W=1024,H=256,step=2,outside=8
 export const sheets={
+  ...friedrichstalSheets,
   // Oststadt: Schloss Gottesaue, the clubs and studios in the old
   // Schlachthof, the university, and the tram depot on Tullastraße.
   Weinweg:{
@@ -58,6 +61,37 @@ export const sheets={
       ['waves'],
       ['EGG-LEO',['#f1ff8a','#7ed957','#00a676']],
       ['dragonflies']
+    ]},
+  // The street is named after Jena, the city of lenses and telescopes.
+  'Hagsfeld Jenaer Straße':{
+    seed:656,worn:.6,ink:'#17153f',
+    pieces:[
+      ['JENAER',['#fff27a','#ff9f1c','#e71d73']],
+      ['telescopes'],
+      ['WEITBLICK',['#c8fbff','#38b6ff','#5a35d6']],
+      ['planets'],
+      ['owls']
+    ]},
+  // Geroldsäcker is an old field name.
+  'Hagsfeld Geroldsäcker':{
+    seed:390,worn:.6,ink:'#2b1a10',
+    pieces:[
+      ['GEROLDSÄCKER',['#f6ff8f','#8bd130','#1d8a4a']],
+      ['tractors'],
+      ['hares'],
+      ['ACKERGOLD',['#fff3a6','#ffb81c','#d9480f']],
+      ['poppies'],
+      ['S2',['#f3c4ff','#b04bd8','#5b1a8c']]
+    ]},
+  // The trams stop right beside the main line through the Rhine valley.
+  'Hagsfeld Bahnhof':{
+    seed:531,worn:.6,ink:'#101a35',
+    pieces:[
+      ['HAGSFELD',['#ffe45c','#ff6b35','#c9184a']],
+      ['locomotives'],
+      ['RHEINTALBAHN',['#d4fff4','#1cc8b0','#0b5f8a']],
+      ['signals'],
+      ['FERNWEH',['#ffe0f0','#ff5fa2','#7b2cbf']]
     ]}
 }
 
@@ -98,6 +132,18 @@ function drips(g,r,colour,count=7){
     const x=110+r()*804,y=185+r()*15
     g.lineWidth=4+r()*4
     g.beginPath();g.moveTo(x,y);g.lineTo(x,y+18+r()*30);g.stroke()
+  }
+}
+
+// Night sky with stars, for the pieces about astronomy.
+function night(g,r,[top,middle,bottom],ink){
+  const sky=g.createLinearGradient(0,10,0,246)
+  sky.addColorStop(0,top);sky.addColorStop(.6,middle);sky.addColorStop(1,bottom)
+  shape(g,[[20,236],[44,20],[984,26],[1004,236]],sky,ink,9)
+  for(let i=0;i<34;i++){
+    const x=60+r()*900,y=36+r()*170
+    if(i%5)blob(g,x,y,1.5+r()*3,'#fff8d6')
+    else star(g,x,y,9+r()*9,'#fff8d6')
   }
 }
 
@@ -176,8 +222,8 @@ function tag(g,r,text){
 
 // From fresh paint to nearly washed off, spread evenly over a site.
 export function wear(site,index){
-  const {seed,pieces}=sheets[site],n=pieces.length
-  return .12+.8*((index*7+seed)%n)/(n-1)
+  const {seed,pieces,worn=.8}=sheets[site],n=pieces.length
+  return .12+worn*((index*7+seed)%n)/(n-1)
 }
 
 function leaf(g,x,y,r,turn,fill,ink){
@@ -197,6 +243,7 @@ function eyes(g,x,y,r,ink){
 }
 
 const motifs={
+  ...friedrichstalMotifs({blob,shape,cloud,night,eyes,writing}),
   biplanes(g,r,ink){
     cloud(g,r,['#4cc3ff','#dff5ff','#8fdcff'],ink)
     for(const [i,x]of [190,512,834].entries()){
@@ -521,6 +568,165 @@ const motifs={
       g.restore()
     }
   },
+  telescopes(g,r,ink){
+    night(g,r,['#17206b','#5b2bb5','#ff6f91'],ink)
+    for(const [i,x]of [190,512,834].entries()){
+      const fill=['#ffd23d','#2fd3c0','#ff7a3d'][i]
+      g.strokeStyle=ink;g.lineWidth=11;g.lineCap='round'
+      for(const u of [-44,0,44]){g.beginPath();g.moveTo(x,150);g.lineTo(x+u,232);g.stroke()}
+      g.save();g.translate(x,130);g.rotate([-.42,-.3,-.5][i])
+      shape(g,[[-104,-17],[-34,-17],[-34,17],[-104,17]],'#eef4fb',ink,8)
+      shape(g,[[-40,-25],[42,-25],[42,25],[-40,25]],fill,ink,8)
+      shape(g,[[36,-34],[106,-38],[106,38],[36,34]],fill,ink,8)
+      g.beginPath();g.ellipse(106,0,11,38,0,0,Math.PI*2)
+      g.fillStyle='#bdf3ff';g.fill();g.lineWidth=7;g.stroke()
+      g.fillStyle='#ffffff';g.globalAlpha=.6;g.fillRect(-30,-17,62,8);g.globalAlpha=1
+      g.restore()
+      blob(g,x,148,13,'#ffffff',ink,6)
+    }
+  },
+  planets(g,r,ink){
+    night(g,r,['#120d4f','#2446b8','#27b5c9'],ink)
+    for(const [x,y,d,fill,band]of [[150,132,64,'#ff9a3d','#ffd08a'],[392,96,40,'#3ddc97','#b5ffd9'],[610,146,70,'#ff5d8f','#ffb3c9'],[868,120,56,'#ffd23d','#fff3b0']]){
+      const ringed=d===70
+      if(ringed){g.strokeStyle=ink;g.lineWidth=26;g.beginPath();g.ellipse(x,y,122,30,-.22,Math.PI,Math.PI*2);g.stroke()
+        g.strokeStyle='#ffe08a';g.lineWidth=13;g.stroke()}
+      blob(g,x,y,d,fill)
+      g.save();g.beginPath();g.arc(x,y,d,0,Math.PI*2);g.clip()
+      g.strokeStyle=band;g.lineWidth=d*.2
+      for(const v of [-.45,.05,.55]){g.beginPath();g.moveTo(x-d,y+v*d+8);g.quadraticCurveTo(x,y+v*d-10,x+d,y+v*d+6);g.stroke()}
+      g.restore()
+      g.beginPath();g.arc(x,y,d,0,Math.PI*2);g.strokeStyle=ink;g.lineWidth=8;g.stroke()
+      if(ringed)for(const [colour,width]of [[ink,26],['#ffe08a',13]]){
+        g.strokeStyle=colour;g.lineWidth=width;g.beginPath();g.ellipse(x,y,122,30,-.22,0,Math.PI);g.stroke()
+      }
+    }
+    // A comet between the planets.
+    shape(g,[[470,40],[386,22],[478,58]],'#fff6c9');star(g,488,52,24,'#ffffff',ink,5,.5)
+  },
+  owls(g,r,ink){
+    night(g,r,['#2a1a6e','#7a3df0','#ff8fb1'],ink)
+    g.strokeStyle=ink;g.lineCap='round';g.lineWidth=20;g.beginPath();g.moveTo(40,212);g.quadraticCurveTo(512,234,984,206);g.stroke()
+    g.strokeStyle='#8a5a33';g.lineWidth=10;g.stroke()
+    for(const [i,x]of [170,398,626,854].entries()){
+      const fill=['#ff9a3d','#2fc4b2','#ffd23d','#ff6fa8'][i]
+      for(const d of [-1,1])shape(g,[[x+d*22,54],[x+d*58,22],[x+d*62,78]],fill,ink,8)
+      shape(g,[[x-68,112],[x-68,34,x+68,34,x+68,112],[x+72,216,x-72,216,x-68,112]],fill,ink,8)
+      shape(g,[[x-36,140],[x-20,122,x+20,122,x+36,140],[x+34,206,x-34,206,x-36,140]],'#fff3d6',ink,5)
+      g.strokeStyle=ink;g.lineWidth=5
+      for(const v of [156,176])for(const u of [-16,0,16]){g.beginPath();g.arc(x+u,v,7,.2,Math.PI-.2);g.stroke()}
+      for(const d of [-1,1]){
+        blob(g,x+d*28,88,27,'#ffffff',ink,7);blob(g,x+d*28-d*4,90,12,ink);blob(g,x+d*28-d*8,85,4,'#ffffff')
+        shape(g,[[x+d*66,104],[x+d*92,140,x+d*78,180,x+d*54,186]],fill,ink,7)
+        blob(g,x+d*18,208,9,'#ffb000',ink,5)
+      }
+      shape(g,[[x-10,102],[x+10,102],[x,124]],'#ff7a1f',ink,5)
+    }
+  },
+  tractors(g,r,ink){
+    cloud(g,r,['#8fdcff','#ffffff','#c5efff'],ink)
+    shape(g,[[30,240],[30,206],[300,186,700,218,994,196],[994,240]],'#a8692f',ink,7)
+    for(const [i,x]of [185,512,839].entries()){
+      const fill=['#e4002c','#2fa84a','#1583e0'][i]
+      g.strokeStyle=ink;g.lineWidth=11;g.lineCap='round'
+      g.beginPath();g.moveTo(x-72,104);g.lineTo(x-72,54);g.stroke()
+      for(const [k,d]of [[0,9],[1,13],[2,17]])blob(g,x-76+k*22,40-k*9,d,'#ffffff',ink,4)
+      shape(g,[[x+2,110],[x+12,34],[x+94,34],[x+98,110]],'#dff6ff',ink,8)
+      shape(g,[[x-2,24],[x+106,24],[x+106,40],[x-2,40]],fill,ink,7)
+      shape(g,[[x-118,104],[x+110,100],[x+110,170],[x-118,170]],fill,ink,8)
+      g.fillStyle=ink;for(let k=0;k<4;k++)g.fillRect(x-106+k*15,118,7,36)
+      for(const [u,v,d]of [[-78,186,34],[62,164,58]]){
+        blob(g,x+u,v,d,'#3a3f52',ink,8);blob(g,x+u,v,d*.56,'#ffd23d',ink,6);blob(g,x+u,v,d*.18,ink)
+        g.strokeStyle='#8b95a7';g.lineWidth=5
+        for(let k=0;k<12;k++){const a=k*Math.PI/6;g.beginPath();g.moveTo(x+u+d*.72*Math.cos(a),v+d*.72*Math.sin(a));g.lineTo(x+u+d*.9*Math.cos(a+.15),v+d*.9*Math.sin(a+.15));g.stroke()}
+      }
+    }
+  },
+  hares(g,r,ink){
+    cloud(g,r,['#ffd873','#fff3c4','#ff9f5a'],ink)
+    for(const [i,x]of [190,512,834].entries()){
+      const fill=['#b98252','#8f9bb3','#d9a066'][i]
+      g.save();g.translate(x,148);g.rotate([-.12,.08,-.1][i])
+      // Ears laid back in full run.
+      for(const [u,lean]of [[-50,0],[-36,16]])
+        shape(g,[[u-20,-34],[u-6,-78,u+46+lean,-104,u+74+lean,-96],[u+58+lean,-66,u+30,-38,u+8,-26]],fill,ink,7)
+      shape(g,[[52,16],[96,22,130,42,142,62],[118,70,84,58,46,44]],fill,ink,7)
+      shape(g,[[-52,14],[-92,30,-128,34,-142,28],[-134,50,-90,56,-34,42]],fill,ink,7)
+      shape(g,[[-60,-14],[-20,-44,60,-52,96,-14],[112,22,70,50,20,40],[-20,46,-60,40,-70,12]],fill,ink,8)
+      shape(g,[[-104,-6],[-100,-44,-50,-52,-34,-22],[-28,6,-60,22,-88,14],[-100,10,-106,4,-104,-6]],fill,ink,8)
+      blob(g,108,-14,17,'#ffffff',ink,6);blob(g,-72,-22,10,'#ffffff',ink,4);blob(g,-74,-21,5,ink);blob(g,-104,-6,6,ink)
+      g.restore()
+    }
+    g.lineCap='round';g.strokeStyle='#4f9e3a';g.lineWidth=8
+    for(let i=0;i<32;i++){const x=46+i*30;g.beginPath();g.moveTo(x,244);g.lineTo(x+(i%3-1)*8,216-i%4*4);g.stroke()}
+  },
+  poppies(g,r,ink){
+    const sky=g.createLinearGradient(0,10,0,246)
+    sky.addColorStop(0,'#38bdf8');sky.addColorStop(.6,'#fff1a8');sky.addColorStop(1,'#7cc243')
+    shape(g,[[20,236],[44,20],[984,26],[1004,236]],sky,ink,9)
+    g.lineCap='round'
+    // Ears of corn between the flowers.
+    for(let i=0;i<9;i++){
+      const x=78+i*109,top=66+i%2*22
+      g.strokeStyle='#c98b1e';g.lineWidth=7;g.beginPath();g.moveTo(x,234);g.quadraticCurveTo(x-6,150,x+8,top);g.stroke()
+      for(let k=0;k<5;k++)for(const d of [-1,1]){
+        g.beginPath();g.ellipse(x+5+d*9,top+k*15,6,12,d*.5,0,Math.PI*2)
+        g.fillStyle='#ffcf3d';g.fill();g.lineWidth=4;g.strokeStyle=ink;g.stroke()
+      }
+    }
+    for(let i=0;i<8;i++){
+      const x=132+i*109,y=118+(i*5%3)*16
+      g.strokeStyle='#1f7a3a';g.lineWidth=9;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+9,190,x,234);g.stroke()
+      for(const [u,v]of [[-24,-4],[24,-4],[0,-25],[0,17]])blob(g,x+u,y+v,30,i%3?'#e8202a':'#ff5a36',ink,6)
+      blob(g,x,y-2,14,'#2b1a10');for(let k=0;k<6;k++)blob(g,x+20*Math.cos(k),y-2+20*Math.sin(k),3,'#2b1a10')
+    }
+  },
+  locomotives(g,r,ink){
+    cloud(g,r,['#ff8f5a','#ffd9a0','#ffc06a'],ink)
+    g.fillStyle=ink;g.fillRect(36,218,952,9)
+    // An electric engine and two freight cars with containers.
+    shape(g,[[64,196],[56,150],[84,66],[352,66],[380,150],[372,196]],'#e4002c',ink,9)
+    shape(g,[[92,82],[128,82],[128,126],[74,126]],'#dff6ff',ink,6)
+    shape(g,[[344,82],[308,82],[308,126],[362,126]],'#dff6ff',ink,6)
+    g.fillStyle='#ffffff';g.fillRect(62,152,312,14)
+    for(let k=0;k<4;k++){g.fillStyle='#7d1020';g.fillRect(150+k*38,86,26,34)}
+    g.strokeStyle=ink;g.lineWidth=7;g.lineJoin='round'
+    g.beginPath();g.moveTo(180,64);g.lineTo(212,42);g.lineTo(180,20);g.moveTo(150,18);g.lineTo(212,18);g.stroke()
+    blob(g,80,174,9,'#fff6b0',ink,4)
+    for(const [x,colours]of [[404,['#1583e0','#ffd23d']],[700,['#2fa84a','#ff7a3d']]]){
+      g.fillStyle=ink;g.fillRect(x-26,184,310,14)
+      for(const [k,colour]of colours.entries()){
+        const u=x+k*140
+        shape(g,[[u,72],[u+132,72],[u+132,184],[u,184]],colour,ink,8)
+        g.strokeStyle=ink;g.globalAlpha=.4;g.lineWidth=5
+        for(let v=20;v<130;v+=19){g.beginPath();g.moveTo(u+v,82);g.lineTo(u+v,174);g.stroke()}
+        g.globalAlpha=1
+      }
+    }
+    for(const x of [112,162,274,324,430,472,626,668,726,768,922,964])blob(g,x,205,17,'#8b95a7',ink,6)
+  },
+  signals(g,r,ink){
+    const sky=g.createLinearGradient(0,10,0,246)
+    sky.addColorStop(0,'#3b1fa8');sky.addColorStop(.6,'#ff6f91');sky.addColorStop(1,'#ffc53d')
+    shape(g,[[20,236],[44,20],[984,26],[1004,236]],sky,ink,9)
+    blob(g,512,150,62,'#fff07a')
+    // The rails run towards the setting sun.
+    g.strokeStyle=ink;g.lineWidth=9
+    for(let k=0;k<6;k++){const y=166+k*k*2.7,w=22+k*k*7;g.beginPath();g.moveTo(512-w*1.3,y);g.lineTo(512+w*1.3,y);g.stroke()}
+    for(const d of [-1,1])for(const [colour,width]of [[ink,15],['#eef4fb',6]]){
+      g.strokeStyle=colour;g.lineWidth=width;g.beginPath();g.moveTo(512+d*10,150);g.lineTo(512+d*200,240);g.stroke()
+    }
+    for(const [i,x]of [116,262,762,908].entries()){
+      g.fillStyle=ink;g.fillRect(x-7,100,14,136)
+      shape(g,[[x-36,40],[x-24,26],[x+24,26],[x+36,40],[x+36,144],[x+24,158],[x-24,158],[x-36,144]],'#232a45',ink,8)
+      for(const [k,colour]of ['#ff2d3f','#ffd000','#35e07a'].entries()){
+        const lit=k===[0,2,1,2][i]
+        if(lit){g.globalAlpha=.4;blob(g,x,54+k*38,28,colour);g.globalAlpha=1}
+        blob(g,x,54+k*38,15,lit?colour:'#4a5272',ink,4)
+        if(lit)blob(g,x-5,49+k*38,4,'#ffffff')
+      }
+    }
+  },
   waves(g,r,ink){
     for(const [i,colour]of ['#c9f4ff','#4fd0f5','#1f8fe0','#2447c4'].entries()){
       const y=62+i*44,points=[[22,236],[22,y]]
@@ -597,13 +803,22 @@ function inside(tube,runs){
 export function graffiti(root,tube,ramps,mat){
   const site=tube.underpass
   if(!sheets[site]||!mat.mural||typeof document==='undefined')return
-  const group=new Group(),queue=[],runs=[...ramps],pieces=layout(site,ramps)
-  group.name='Graffiti'
+  const runs=[...ramps],pieces=layout(site,ramps)
   pieces.length=outside
-  for(const [index,piece]of [...pieces,...inside(tube,runs)].entries()){
-    if(!piece||index>=sheets[site].pieces.length)continue
-    const {run,from,segments,height,foot}=piece
-    const {rows,mirrored}=runs[run],b=new Batch(),uv=[]
+  const works=[]
+  for(const [index,piece]of [...pieces,...inside(tube,runs)].entries())
+    if(piece&&index<sheets[site].pieces.length)works.push({...piece,...runs[piece.run],site,index})
+  spray(root,works,mat)
+}
+
+// Hang all pieces on their walls. Each names its sheet and index, the rows of
+// the wall with the first one and the number of segments, height and foot.
+export function spray(root,works,mat){
+  if(!mat.mural||typeof document==='undefined')return
+  const group=new Group(),queue=[]
+  group.name='Graffiti'
+  for(const {site,index,rows,mirrored,from,segments,height,foot}of works){
+    const b=new Batch(),uv=[]
     const point=(k,y)=>{
       const q=rows[from+k]
       uv.push(mirrored?1-k/segments:k/segments,y)
@@ -623,12 +838,12 @@ export function graffiti(root,tube,ramps,mat){
     // The material can outlive the tunnel, see shader-warmup.js.
     mesh.geometry.addEventListener('dispose',()=>map.dispose())
     mesh.visible=false
-    queue.push({mesh,index,image})
+    queue.push({mesh,site,index,image})
   }
   root.add(group)
   // Separate textures also spread the uploads. Each piece shows once it is dry.
   function* work(){
-    for(const {mesh,index,image}of queue){
+    for(const {mesh,site,index,image}of queue){
       yield* paint(site,index,image.getContext('2d',{willReadFrequently:true}))
       mesh.visible=true
       yield
@@ -637,4 +852,12 @@ export function graffiti(root,tube,ramps,mat){
   const steps=work()
   // Paint one step. True once everything is finished.
   root.userData.paint=()=>steps.next().done
+}
+
+// Paint over many frames while the train is still far away.
+export function decorate(group,budget){
+  const {paint}=group.userData,end=performance.now()+budget
+  if(!paint)return
+  do if(paint()){delete group.userData.paint;return}
+  while(performance.now()<end)
 }
