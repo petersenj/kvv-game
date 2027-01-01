@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Simulation,lines,route} from '../src/simulation/simulation.js'
+import {eventStatus} from '../src/simulation/driver-plan.js'
 import {preciseClock,punctuality} from '../src/simulation/timetable.js'
 
 function release(sim,time,offset=0){
@@ -44,6 +45,27 @@ test('Door release is measured against fixed deadlines with time to catch up',()
   assert.equal(punctuality(early.delay),'0:24 früh')
   assert.equal(punctuality(75),'1:15 spät')
   assert.equal(punctuality(0),'pünktlich')
+})
+
+test('The countdown switches from departure to the next arrival and reports delays',()=>{
+  const sim=new Simulation(),first=sim.schedule[sim.next.index]
+  assert.deepEqual(eventStatus(sim),{stop:sim.here,departing:true,late:false,clock:'08:12:10',text:'noch 0:10'})
+  sim.schedule[sim.current].departed=10
+  sim.time=first.arrival-65
+  const event=eventStatus(sim)
+  assert.equal(event.stop,sim.next)
+  assert.equal(event.departing,false)
+  assert.equal(event.clock,preciseClock(first.arrival))
+  assert.equal(event.text,'noch 1:05')
+  sim.time=first.arrival
+  assert.equal(eventStatus(sim).text,'jetzt')
+  sim.time=first.arrival+4
+  assert.equal(eventStatus(sim).late,false)
+  sim.time=first.arrival+5
+  assert.equal(eventStatus(sim).late,true)
+  assert.equal(eventStatus(sim).text,'0:05 spät')
+  sim.setFree(true)
+  assert.equal(eventStatus(sim),null)
 })
 
 test('Station time counts before opening the plan and day/night changes preserve deadlines',()=>{

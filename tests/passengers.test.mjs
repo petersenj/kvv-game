@@ -128,7 +128,7 @@ test('Boarding passengers wait at the planned doors without sliding when doors o
         const samples=[]
         const bounds={minZ:-100,maxZ:100,edge:1.425,outer:5,width:3.575,
           clear:()=>false,obstacles:[],access:[],columns:[]}
-        const layout={single:true,bounds:()=>bounds,at:x=>x,doorOffsets,doorPositions:planned,
+        const layout={single:true,filteredDoors:true,bounds:()=>bounds,at:x=>x,doorOffsets,doorPositions:planned,
           project:(x,z,yaw=0)=>{if(x>2.7)samples.push(z);return {x,z,y:0,yaw}}}
         const root=new T.Group()
         const update=crowd(root,{shadow:null},stop,centers,[],layout)
@@ -137,7 +137,7 @@ test('Boarding passengers wait at the planned doors without sliding when doors o
           [planned[i]+1.04]:[])
         for(const z of waiting)assert.ok(samples.some(v=>Math.abs(v-z)<1e-4),id+' initial position')
         samples.length=0
-        sim.current=stop.index-1;sim.s=target+error;sim.v=0
+        sim.current=stop.index;sim.s=target+error;sim.v=0
         sim.doorMode='opening';sim.doors=0;sim.dwell=3.5
         update(sim)
         sim.doors=.5
@@ -190,6 +190,30 @@ test('Boarding passengers reach the actual door before crossing the sill',()=>{
     }
     assert.ok(samples.length>0)
     for(const z of samples)assert.ok(Math.abs(z-(10-error))<1e-5,'sill at '+z)
+    for(const child of root.children){child.geometry.dispose();child.material?.dispose()}
+  }
+})
+
+test('Passengers walk to an open door at an even pace when a tram stops off its board',()=>{
+  const centers=[0,7,14,21]
+  for(const error of [-6,-3,0,4]){
+    const root=new T.Group(),stop={id:'near',index:0,surface:true,pos:0}
+    let path=[],last,inside=0
+    const layout={single:true,minZ:-100,maxZ:100,unitDoors:4,doorOffsets:()=>centers.map(z=>({x:0,z})),
+      project:(x,z,yaw=0)=>{path.push([x,z]);return {x,z,y:0,yaw}}}
+    const update=crowd(root,{shadow:null},stop,centers,[],layout)
+    for(let i=0;i<=110;i++){
+      path=[]
+      update({time:0,s:error,free:false,doorMode:'open',doors:1,doorMask:15,dwell:Math.max(0,3.5-i/30)})
+      for(const [x,z] of path){
+        if(x>1.1&&x<1.28)assert.ok(centers.some(c=>Math.abs(z-(c-error))<.05),`${error}: door at ${z}`)
+        if(x<0)inside++
+        // 3.3 m/s at most. Drifting passengers reached 8 m/s.
+        if(last)assert.ok(last.some(([u,v])=>Math.hypot(x-u,z-v)<.11),`${error}: jump at ${x} ${z}`)
+      }
+      if(path.length)last=path
+    }
+    assert.ok(inside>0)
     for(const child of root.children){child.geometry.dispose();child.material?.dispose()}
   }
 })

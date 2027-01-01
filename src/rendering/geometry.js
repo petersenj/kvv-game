@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { complete } from '../shared/steps.js'
 
 // Shared indexed geometry for static parts. Each vertex carries a surface type,
 // so rails, concrete, paint and lights can share a single draw call.
@@ -7,7 +8,10 @@ export const S = {
   tunnel:9, ballast:10, tactile:11, concrete:12, asphalt:13, bright:14, rubber:15, window:16,
   cab:17, lawn:18, body:19, reflection:20,
   // 21–23 are reserved for lit windows, vegetation and fountain spray.
-  pavers:24
+  pavers:24,
+  // 25–28 belong to the city tunnel. Cast is concrete with the marks of
+  // upright formwork boards instead of panel joints.
+  sett:29, cast:30
 }
 const rgb = new Map()
 const color = c => {
@@ -103,12 +107,14 @@ export class Batch {
     }
     this.fan(pts,c,m)
   }
-  mesh(material,parent) {
+  mesh(material,parent) {return complete(this.meshSteps(material,parent))}
+  *meshSteps(material,parent) {
     if (!this.p.length) return
     const g = new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(this.p,3))
     g.setAttribute('tone',new T.Float32BufferAttribute(this.attr,4))
     g.setIndex(this.idx)
+    yield
     g.computeVertexNormals()
     const result = new T.Mesh(g,material)
     parent.add(result)
@@ -121,11 +127,15 @@ export function random(seed=12) {
   let n=seed
   return () => (n = (n*16807)%2147483647) / 2147483647
 }
-export function canvas(w,h,draw) {
+// The browser rasterises a canvas when the texture is uploaded. Large detailed
+// sheets are drawn in software instead, where flush() does it in portions.
+export const flush=p=>{p.getImageData(0,0,1,1)}
+export function canvas(w,h,draw,software=false) {
   const cv=document.createElement('canvas')
   cv.width=w; cv.height=h
-  const p=cv.getContext('2d')
+  const p=cv.getContext('2d',software?{willReadFrequently:true}:undefined)
   draw(p,w,h)
+  if(software)flush(p)
   const map=new T.CanvasTexture(cv)
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4

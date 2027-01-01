@@ -7,14 +7,16 @@ import {walkSurface} from './simulation/walk-surface.js'
 import {bindJoystick,canWalk,walkCamera,walkingKeys} from './simulation/walk.js'
 import { clamp } from './shared/math.js'
 import { Simulation } from './simulation/simulation.js'
+import {hazard} from './simulation/turn-signals.js'
 import {Sound} from './simulation/audio.js'
 import {initialRoute,route,lines,linePath,makeService} from './network/network.js'
+import {surveyCamera} from './world/survey-camera.js'
 import {World,modes} from './world/world.js'
 import {$,icon,initUI,setupRoute,updateUI,write} from './ui/ui.js'
 
 initUI()
 let sim,world,input={},paused=false,invalid=true,lastTime=0,noticeTimer
-let automaticView=true,rate=1,lastDraw=0,flowing=false
+let automaticView=true,rate=1,lastPanel=0,flowing=false
 const menu=$('menu'),sound=new Sound()
 const web=typeof __WEB__!=='undefined'&&__WEB__?globalThis.__railWeb:null
 let waiting=false,pendingWalk=false,panel,drag
@@ -99,6 +101,7 @@ function camera(index){
 function toggleAuto(){
   if(world.walk)camera(1)
   sim.auto=!sim.auto;sim.cruise=false;release();resume()
+  if(sim.indicator!==hazard)sim.indicator=0
   notify(sim.auto?'Autopilot aktiv · A zum Übernehmen':'Manuelle Steuerung')
 }
 function doors(){
@@ -153,6 +156,12 @@ function focusDesk(){
   }
   invalid=true
 }
+function indicate(side){
+  if(paused||waiting||world.walk)return
+  sim.indicate(side);invalid=true
+  const name=side===hazard?'Warnblinker':side<0?'Blinker links':'Blinker rechts'
+  notify(sim.indicator?name:side===hazard?'Warnblinker aus':'Blinker aus',1000)
+}
 function cabAction(id){
   if(paused||waiting||world.mode!==1)return
   invalid=true
@@ -173,6 +182,8 @@ function cabAction(id){
       }else notify('Zug steht',1200)
       break
     case 'left':case 'right':sim.switch(id==='left'?-1:1);break
+    case 'blinkLeft':case 'blinkRight':indicate(id==='blinkLeft'?-1:1);break
+    case 'hazard':indicate(hazard);break
     case 'points':
       if(sim.free&&sim.switchInfo)points()
       else sim.switch(1)
@@ -218,6 +229,8 @@ function bind(){
   $('pointsInfo').onclick=points
   $('view').onclick=view;$('pause').onclick=pause;$('line').onclick=routes;$('next').onclick=routes
   $('doors').onclick=doors
+  $('blinkLeft').onclick=()=>indicate(-1)
+  $('blinkRight').onclick=()=>indicate(1)
   $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
   window.addEventListener('pointerdown',()=>sound.init(),true)
   window.addEventListener('keydown',()=>sound.init(),true)
@@ -250,6 +263,8 @@ function bind(){
     KeyQ:()=>sim.switch(-1),
     KeyE:()=>sim.switch(1),
     KeyX:()=>sim.reverse(),
+    Comma:()=>indicate(-1),
+    Period:()=>indicate(1),
     KeyB:()=>sound.bell(),
     KeyT:doors,
     KeyR:()=>sim.recover(),
@@ -334,11 +349,12 @@ function frame(now){
     }
     if(waiting){waiting=false;sound.pause(false);invalid=true}
     if(pendingWalk){pendingWalk=false;enterWalk()}
-    const moving=!!sim.cabEffort||sim.dwell>0||sim.v>0||sim.doorMode==='closing'||sim.doorMode==='opening'||sim.auto||input.power||sim.cruise
+    const moving=!!sim.cabEffort||sim.dwell>0||sim.v>0||sim.doorMode==='closing'||sim.doorMode==='opening'||sim.auto||input.power||sim.cruise||!!sim.turnSignal
     const lever=sim.cabEffort
     const driving=lever?{...input,power:input.power||Math.max(0,lever),brake:input.brake||Math.max(0,-lever)}
       :sim.cruise?{...input,power:true}:input
-    if(world.walk){
+    if(world.survey)world.survey.update(dt)
+    else if(world.walk){
       sim.time+=dt
       sim.dwell=Math.max(0,sim.dwell-dt)
       if(world.walk.update(world,dt))invalid=true
@@ -359,7 +375,8 @@ function frame(now){
       if(ev.type==='finish')finish()
       invalid=true
     }
-    if(invalid||moving||sim.dwell>0||now-lastDraw>125){
+    if(invalid||moving||sim.dwell>0||now-lastPanel>125){
+      lastPanel=now
       $('desk').hidden=world.mode!==1
       $('desk').setAttribute('aria-pressed',String(world.deskView))
       write('deskLabel',world.deskView?'Strecke':'Fahrpult')
@@ -367,13 +384,12 @@ function frame(now){
       document.body.classList.toggle('desk-view',world.deskView)
       updateUI(sim,driving,world.mode)
     }
-    if(invalid||moving||sim.rain||world.cab.group.userData.wipersActive||now-lastDraw>125){
-      if(web&&!web.ready(sim,rate)){requestAnimationFrame(frame);return}
-      // Only consecutive frames measure the speed of the graphics.
-      if(flowing)world.pace(interval)
-      world.draw(sim);sound.update(sim);invalid=false;lastDraw=now;drew=true
-      if(web)web.drawn()
-    }
+    // Other trains, cars and people also move while this train stands still.
+    if(web&&!web.ready(sim,rate)){requestAnimationFrame(frame);return}
+    // Only consecutive frames measure the speed of the graphics.
+    if(flowing)world.pace(interval)
+    world.draw(sim);sound.update(sim);invalid=false;drew=true
+    if(web)web.drawn()
   }
   flowing=drew
   requestAnimationFrame(frame)
@@ -396,7 +412,10 @@ async function main(){
   if(typeof __INSPECT__!=='undefined'&&__INSPECT__){
     // Captures and measurements need a fixed resolution.
     world.autoProfile=false
-    window.inspectSimulation={get sim(){return sim},world,start,route,makeService,camera,resume,time,walkSurface,
+    const survey=surveyCamera({world,camera,canvas:$('scene'),notify,redraw(){invalid=true},
+      get sim(){return sim},enabled:()=>!paused&&!waiting,
+      start(index,first){start(route(index,false,first),true,5)}})
+    window.inspectSimulation={get sim(){return sim},world,survey,start,route,makeService,camera,resume,time,walkSurface,
       lock(){lock();world.pacer.reset();world.resize()},
       draw(){world.draw(sim);updateUI(sim,input,world.mode);invalid=false}}
   }

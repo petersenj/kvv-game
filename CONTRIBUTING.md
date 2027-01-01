@@ -23,6 +23,8 @@ Damit startest du in Bretten am Bahnhof in der Übersicht. Ergänze `&zurueck` f
 
 Die Diagnosefassung stellt in der Browserkonsole `window.inspectSimulation` bereit. Mit `inspectSimulation.sim.here` siehst du den aktuellen Halt und mit `inspectSimulation.sim.next` das nächste Ziel. Die normalen Builds enthalten diesen Zugang nicht.
 
+In der Diagnosefassung öffnet **K** eine Draufsicht auf die Umgebung des Zuges. Ziehen oder WASD verschiebt die Kamera, Umschalt + Ziehen dreht und neigt sie, das Mausrad zoomt. Ein Doppelklick richtet sie wieder nach Norden aus. Ein Klick zeigt die Koordinaten und schreibt einen OSM-Link in die Browserkonsole. Die Ansicht steht in der Adresse und bleibt beim Neuladen erhalten. `dist/inspect/index.html#oben=4870,395,130` zeigt zum Beispiel den Durlacher Stachus aus 130 m Höhe.
+
 ## Wo gehört die Änderung hin?
 
 Die [Spielschleife](src/main.js) verarbeitet Eingaben und aktualisiert die Simulation. Die 3D-Szene und die Bedienoberfläche lesen danach den neuen Zustand. Für eine Änderung am Fahrverhalten kannst du die Simulation direkt in Node.js testen. Eine Beispielfahrt mit Halten und Bewertung findest du in [driver-plan.test.mjs](tests/driver-plan.test.mjs).

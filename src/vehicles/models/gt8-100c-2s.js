@@ -44,6 +44,10 @@ const at=(rows,y)=>{
 const taper=z=>z<1.39?.09+.24*(1.39-z)/.77:z<2.3?.09*(2.3-z)/.91:0
 const sideX=(y,z)=>at(wall,y)-taper(z)
 export const face=(x,y,out=0)=>[x,y,at(nose,y)+.1*x*x-out]
+// The outer pair at the rear are tail lights that brighten for braking. There are
+// no indicators on the noses, only four along each side.
+export const lamps={point:face,out:.05,brake:[[.845,1.034,.029],[.845,1.12,.029]],
+  side:{end:[2.39,13.3].map(z=>({x:1.329,y:[2.125,2.215],size:[.026,.044,.03],z}))}}
 const halfWidth=y=>y>3.3?.96-(y-3.3)*1.5:.96
 
 function rounded(lo,hi,bottom,top,r,point){
@@ -212,10 +216,10 @@ export function dualFront(b,glass,parent,mat,sign,logos,tail,fitCab,traffic){
       lampBulb(b,out=>face(d*x,1.077,out-.012),.063,on?0xf7fbff:0x9aa4a6,on?0xfffdf1:0xb9c0c0)
     }
     for(const y of [1.034,1.12])
-      lampBulb(b,out=>face(d*.845,y,out-.014),.029,tail?0xff3020:0x7a1f1e,tail?0xff7a60:0x8c2a26)
+      lampBulb(b,out=>face(d*.845,y,out-.014),.029,tail?0x9c1812:0x7a1f1e,tail?0xc4382a:0x8c2a26)
     const lamp=tail?.845:.737
-    glow(parent,mat.flare,face(d*lamp,1.077,.085),tail?.75:1.04,tail?.7:1.02,tail?0xff3d1c:0xfff1d8,.92)
-    if(!traffic)glow(parent,mat.flare,face(d*lamp,1.077,.09),1.6,.1,tail?0xff3d1c:0xffeccb,.55)
+    glow(parent,mat.flare,face(d*lamp,1.077,.085),tail?.75:1.04,tail?.7:1.02,tail?0xff3d1c:0xfff1d8,tail?.35:.92)
+    if(!tail&&!traffic)glow(parent,mat.flare,face(d*lamp,1.077,.09),1.6,.1,0xffeccb,.55)
     b.loft([.9,1.25].map(y=>[face(d*.455,y,.003),face(d*.467,y,.003)]),0x5c1014,S.body,false)
     // White mirror shell on a curved yellow bracket.
     b.box(d*1.17,3.05,.98,.07,.2,.09,yellow,S.paint)
@@ -345,7 +349,7 @@ export function dualSide(b,glass,group,car,d,start,end,openings,sign,logos,pane,
   for(const z of [2.39,13.3]){
     // Side repeaters with a ribbed amber lens.
     box(1.316,2.17,near(z),.02,.2,.075,rubber,S.rubber)
-    for(const k of [-1,1])b.sphere(d*1.324,2.17+k*.045,near(z),.024,.042,.028,0xf07418,S.light,10)
+    for(const k of [-1,1])b.sphere(d*1.324,2.17+k*.045,near(z),.024,.042,.028,0xa3551c,S.paint,10)
   }
   decal(group,logos.serial,[d*1.309,.63,near(3.1)],.2,.09,d*Math.PI/2)
   if(logos.wordmark)decal(group,logos.wordmark,[d*1.316,1.32,near(4.45)],.5,.245,d*Math.PI/2)

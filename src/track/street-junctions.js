@@ -1,6 +1,7 @@
 import { platformCode } from '../network/platform-codes.js'
 import { europahalleTracks } from '../stations/tram/station-europahalle.js'
 import { fitWeinbrenner } from '../stations/tram/station-weinbrenner.js'
+import { fitCityTurns } from './city-turns.js'
 
 // The centre of a multi-track stop depends on the selected pair. Use
 // local chain u and its right normal v for all surveyed OSM rail axes.
@@ -196,6 +197,7 @@ function depotApproach(stop,ids,x,z,gap){
 }
 
 export function fitStreetJunctions(service,x,z,gap,bed){
+  fitCityTurns(x,z)
   for(const stop of service.stops){
     if(stop.id==='k603')fitWeinbrenner(stop,service.ids,x,z,gap)
     if(stop.id==='k7')depotApproach(stop,service.ids,x,z,gap)

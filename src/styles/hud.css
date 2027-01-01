@@ -256,3 +256,13 @@ header button{pointer-events:auto}
  #controls kbd{display:none}
  #controls button:is(.primary,.pressed){background:var(--accent);color:#131a1c;text-shadow:none}
 }
+
+/* Indicators share the row of driving controls. The arrows flash with the lamps.
+   Phones leave them out, the row has no space to spare. */
+#indicators{display:flex;gap:clamp(8px,.7vw,14px)}
+#controls #indicators button{flex-direction:row;gap:6px}
+#indicators svg{width:20px;height:20px;stroke-width:2.6}
+#controls #indicators button.lit{color:#ffa51f}
+@media(max-width:740px),(max-height:530px) and (pointer:coarse){
+ #indicators{display:none}
+}

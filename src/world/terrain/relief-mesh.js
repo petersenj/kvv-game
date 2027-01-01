@@ -3,7 +3,9 @@ import { tunnels } from '../tunnels/line-tunnels-path.js'
 import { tunnelGrade } from '../tunnels/line-tunnels-grade.js'
 import { shapeRoadBed } from '../roads/road-bed.js'
 import { roadTunnelCut } from '../roads/road-tunnels-cut.js'
+import { cutStairwells } from '../roads/underpass-stairs-layout.js'
 import { reliefTile } from './relief.js'
+import { carveCutting,coverDeck,hasCutting } from '../tunnels/walled-cuttings.js'
 import { elevationNear,weinwegUnderpass } from '../../track/gradients.js'
 
 // A long triangle in the OSM map can span an entire valley. Rasterise
@@ -11,7 +13,43 @@ import { elevationNear,weinwegUnderpass } from '../../track/gradients.js'
 // This keeps arbitrary polygon holes, river islands and rendering order
 // without subdividing every multi-kilometre cadastral edge.
 const edge=384,scale=edge/192
-function covers(batch){
+// The mapped width of a river can exceed the opening of a bridge. Water does
+// not climb the walls beside it: paint them like the bank, where the shader
+// shows stone on a steep slope. The limit is a rise of 55 cm per metre.
+const WATER=25,bank=[0x6a/255,0x76/255,0x4f/255],steep=(.55*40)**2
+function dryWalls(pixels,grid,n){
+  const walls=[]
+  const dry=i=>{
+    for(let c=0;c<3;c++)pixels[4*i+c]=Math.round(255*bank[c])
+    pixels[4*i+3]=0
+  }
+  for(let z=0;z<edge;z++)for(let x=0;x<edge;x++){
+    const k=4*(z*edge+x)
+    if(pixels[k+3]!==WATER)continue
+    const u=(x+.5)/4,v=(z+.5)/4,j=Math.floor(u),l=Math.floor(v),i=l*n+j,upper=u-j+v-l>1
+    const dx=upper?grid[i+n+1]-grid[i+n]:grid[i+1]-grid[i]
+    const dz=upper?grid[i+n+1]-grid[i+1]:grid[i+n]-grid[i]
+    if(dx*dx+dz*dz<=steep)continue
+    walls.push(k/4)
+  }
+  walls.forEach(dry)
+  // A ledge above a wall keeps a puddle of up to 100 m² that the river cannot reach.
+  const seen=new Uint8Array(walls.length?edge*edge:0)
+  const next=i=>[i%edge?i-1:-1,i%edge<edge-1?i+1:-1,i-edge,i+edge]
+  for(const wall of walls)for(const start of next(wall)){
+    if(start<0||start>=edge*edge||seen[start]||pixels[4*start+3]!==WATER)continue
+    const pool=[start]
+    let open=false
+    seen[start]=1
+    for(const i of pool){
+      const x=i%edge,z=Math.floor(i/edge)
+      if(!x||!z||x===edge-1||z===edge-1)open=true
+      for(const j of next(i))if(j>=0&&j<edge*edge&&!seen[j]&&pixels[4*j+3]===WATER){seen[j]=1;pool.push(j)}
+    }
+    if(!open&&pool.length<=100*scale*scale)pool.forEach(dry)
+  }
+}
+function covers(batch,grid){
   const pixels=new Uint8Array(edge*edge*4),values=new Uint32Array(pixels.buffer)
   const {p,idx,attr}=batch
   const paint=new Uint8Array(4),packed=new Uint32Array(paint.buffer)
@@ -44,6 +82,7 @@ function covers(batch){
       if(end>start)values.fill(color,r*edge+start,r*edge+end)
     }
   }
+  dryWalls(pixels,grid,97)
   const map=new T.DataTexture(pixels,edge,edge,T.RGBAFormat)
   map.name='Flussufer und Uferwege'
   map.needsUpdate=true
@@ -71,6 +110,10 @@ for(const tube of tunnels)for(let i=1;i<tube.frames.length;i++){
 // Carve the open approaches without changing the independent road survey.
 const approachTiles=new WeakMap()
 function approachGrid(grid,ix,iz){
+  if(grid&&hasCutting(ix,iz)){
+    if(!approachTiles.has(grid))approachTiles.set(grid,carveCutting(grid,ix,iz))
+    return approachTiles.get(grid)
+  }
   if(!grid||ix<13||ix>16||iz< -2||iz> -1)return grid
   if(approachTiles.has(grid))return approachTiles.get(grid)
   const result=grid.slice(),{x:ox,z:oz,dx,dz,length,approach}=weinwegUnderpass
@@ -121,15 +164,52 @@ function boreCut(grid,origin,n){
   return cut
 }
 
+// The land cover writes no depth. Seen from outside a deep cutting, its
+// floor would therefore show through the land in front of it. Lay down the
+// depth of the nearby ground first, before the far terrain fades in.
+const depthOnly=new WeakMap()
+function nearDepth(geometry,mat){
+  if(!depthOnly.has(mat)){
+    const {uHead,uGroundRange}=mat.uniforms
+    depthOnly.set(mat,new T.ShaderMaterial({
+      uniforms:{uHead,uGroundRange},side:T.DoubleSide,transparent:true,colorWrite:false,forceSinglePass:true,
+      vertexShader:`
+        varying vec2 vPlace;
+        void main(){
+          vec4 p=modelMatrix*vec4(position.x,position.y-.06,position.z,1.);
+          vPlace=p.xz;
+          gl_Position=projectionMatrix*viewMatrix*p;
+        }`,
+      fragmentShader:`
+        varying vec2 vPlace;
+        uniform vec3 uHead;
+        uniform vec2 uGroundRange;
+        void main(){
+          if(length(vPlace-uHead.xz)>.39*uGroundRange.y-14.)discard;
+          gl_FragColor=vec4(1.);
+        }`
+    }))
+  }
+  // Share the buffers, but not the geometry: tiles dispose of every mesh.
+  const shared=new T.BufferGeometry()
+  shared.setAttribute('position',geometry.attributes.position)
+  shared.setIndex(geometry.index)
+  const mesh=new T.Mesh(shared,depthOnly.get(mat))
+  mesh.name='Cutting depth'
+  mesh.renderOrder=-3
+  return mesh
+}
+
 export function drape(batch,grid,mat,root){
-  const tex=covers(batch)
   const n=97,indices=[],vertices=new Float32Array(n*n*3)
   // Share the slope on both sides of each 192 m border. A central
   // difference covers 4 m horizontally, one grid unit equals 5 cm.
   const ix=root.position.x/192,iz=root.position.z/192
   grid=approachGrid(grid,ix,iz)
+  const tex=covers(batch,grid)
   const west=approachGrid(reliefTile(ix-1,iz),ix-1,iz),east=approachGrid(reliefTile(ix+1,iz),ix+1,iz)
   const north=approachGrid(reliefTile(ix,iz-1),ix,iz-1),south=approachGrid(reliefTile(ix,iz+1),ix,iz+1)
+  coverDeck(tex.image.data,edge,ix,iz)
   const normals=new Int8Array(vertices.length)
   const cut=roadTunnelCut(grid,root.position,n,boreCut(grid,root.position,n))
   for(let z=0,i=0;z<n;z++)for(let x=0;x<n;x++,i++){
@@ -148,12 +228,14 @@ export function drape(batch,grid,mat,root){
     }
   }
   const geometry=new T.BufferGeometry()
-  geometry.setAttribute('position',new T.BufferAttribute(vertices,3))
-  geometry.setAttribute('normal',new T.BufferAttribute(normals,3,true))
-  geometry.setIndex(indices)
+  const ground=cutStairwells(ix,iz,vertices,normals,indices,batch.bed)
+  geometry.setAttribute('position',new T.BufferAttribute(ground.vertices,3))
+  geometry.setAttribute('normal',new T.BufferAttribute(ground.normals,3,true))
+  geometry.setIndex(ground.indices)
   shapeRoadBed(geometry,mat,root.position,batch.bed)
   const mesh=new T.Mesh(geometry,mat)
   root.add(mesh)
+  if(hasCutting(ix,iz)||(ix=== -9||ix=== -8)&&iz>=-22&&iz<=-10)root.add(nearDepth(geometry,mat))
   geometry.addEventListener('dispose',()=>{
     if(mat.uniforms.uCover.value===tex)mat.uniforms.uCover.value=null
     tex.dispose()

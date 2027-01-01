@@ -2,6 +2,10 @@ import { inflateBytes } from '../shared/packed-data.js'
 import packed from '../data/gradients-data.json' with {type:'json'}
 import {getRailGraph} from '../network/sidetracks-graph.js'
 import {railSegments} from '../network/rail-segments.js'
+import {streetNear,streetDrop} from '../network/street-rails.js'
+import {trackCrossings} from '../network/track-crossings.js'
+import {junctionAdjustment,junctionHeight,junctionShare,railShare} from './junction-level.js'
+import {smooth as ease} from '../shared/math.js'
 
 // Metres relative to the city tramway. A segment's endpoints share node
 // height with its continuation. At a crossing only the tangent distinguishes
@@ -29,6 +33,17 @@ function weinwegAdjustment(edge,s){
   return -5.8*fade*fade*(3-2*fade)
 }
 
+// Rails in a street lie level with it.
+function streetAdjustment(edge,s){
+  if(!(edge.flags&1))return 0
+  const {points,chain}=edge
+  let i=1
+  while(i<chain.length-1&&chain[i]<s)i++
+  const a=points[i-1],b=points[i]
+  if(!streetNear(...a)&&!streetNear(...b))return 0
+  const t=Math.max(0,Math.min(1,(s-chain[i-1])/(chain[i]-chain[i-1])))
+  return streetDrop(a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]))
+}
 
 function prepare(){
   const {edges}=getRailGraph()
@@ -50,13 +65,76 @@ function prepare(){
   if(k!==count)throw Error('Unvollständiges Gleisprofil')
 }
 
+// Two tracks that cross share one height there. Their surveys can differ by
+// a few centimetres, which would hide one rail below the paving of the other.
+let shared
+function crossingAdjustment(edge,s){
+  const reach=30
+  if(!shared){
+    shared=new Map()
+    for(const q of trackCrossings()){
+      const height=edges=>{
+        for(const e of edges){
+          const i=e.points.findIndex(p=>Math.hypot(p[0]-q.x,p[1]-q.z)<.05)
+          if(i>=0)return surveyed(e,e.chain[i])
+        }
+      }
+      const a=height(q.a),b=height(q.b)
+      if(a===undefined||b===undefined)continue
+      for(const [edges,shift] of [[q.a,(b-a)/2],[q.b,(a-b)/2]])
+        for(const e of edges)shared.set(e.id,{q,shift})
+    }
+  }
+  const at=shared.get(edge.id)
+  if(!at)return 0
+  const {points,chain}=edge
+  let i=1
+  while(i<chain.length-1&&chain[i]<s)i++
+  const a=points[i-1],b=points[i],t=Math.max(0,Math.min(1,(s-chain[i-1])/(chain[i]-chain[i-1])))
+  const d=Math.hypot(a[0]+t*(b[0]-a[0])-at.q.x,a[1]+t*(b[1]-a[1])-at.q.z)/reach
+  return d<1?at.shift*(1-d*d*(3-2*d)):0
+}
+
 export function railElevation(edge,s){
+  const h=surveyed(edge,s)+crossingAdjustment(edge,s)
+  return h+junctionAdjustment(edge,s,h,surveyed)
+}
+
+// Paving beside the rails is 4.1 cm above their datum of 11.5 m, the road
+// 3.4 cm above 11.3 m. Keep the road a centimetre lower to avoid flicker.
+const flush=11.5+.041-.01-(11.3+.034)
+// Full width of the street that is level with the rails, and its margin.
+const level=4.5,margin=7
+// The height roads, paths and terrain take on beside rails in a street, as
+// a drop below 11.3 m, and how closely they follow it from 0 to 1.
+export function streetGround(x,z){
+  const street=streetNear(x,z)
+  if(!street)return
+  const junction=junctionShare(x,z)
+  const share=Math.max(junction,ease((level+margin-street.distance)/margin))
+  if(!share)return
+  let h=junction<1?elevationNear(x,z,0,0,level+margin+4,NaN):0
+  if(junction){
+    const shared=junctionHeight(x,z,surveyed)
+    h=Number.isFinite(h)?h+(shared-h)*junction:shared
+  }
+  if(Number.isFinite(h))return {share,drop:-flush-h}
+}
+// How far the ground at (u,v) beside a rail at (x,z) is above that rail. A
+// track laid level across a sloping junction would cover its neighbours.
+export function junctionTilt(x,z,u,v){
+  const share=railShare(x,z)
+  if(!share)return 0
+  const tilt=junctionHeight(u,v,surveyed)-junctionHeight(x,z,surveyed)
+  return Number.isFinite(tilt)?tilt*share:0
+}
+function surveyed(edge,s){
   if(!values)prepare()
   const n=sizes[edge.id]
   if(!n)return 0
   const p=Math.min(n,Math.max(0,n*s/edge.length)),j=Math.min(n-1,Math.floor(p))
   const k=starts[edge.id]+j
-  return (values[k]+(values[k+1]-values[k])*(p-j))*.01+weinwegAdjustment(edge,s)
+  return (values[k]+(values[k+1]-values[k])*(p-j))*.01+weinwegAdjustment(edge,s)-streetAdjustment(edge,s)
 }
 
 // dx and dz are unit vectors in the running direction. Either sign is OK.

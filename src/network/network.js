@@ -10,6 +10,7 @@ import {islands} from '../track/island-stops.js'
 import {terminalAt,loopOptions,returnPath,shortTurn} from './terminal-rails.js'
 import {albtalPair} from '../track/albtal.js'
 import {hasRegionalPlatforms} from '../stations/regional/regional-platforms-data.js'
+import {bidirectionalVehicle} from '../vehicles/vehicle-layout.js'
 import {routeEdges, distance, bends, rampFor} from '../track/alignment.js'
 export {distance}
 import data from '../data/network-data.json' with {type:'json'}
@@ -111,6 +112,7 @@ export function viaLine(from,to,preferred){
 }
 export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[],vehicle=lineName(key)?.vehicle||key.split(' ')[0]){
   if(ids.length<2 || first<0 || first>=ids.length-1)throw Error('Strecke ohne Folgehalt')
+  const bidirectional=bidirectionalVehicle({vehicle})
   const legs=routeEdges(ids,key,selected,patterns)
   const platforms=routePlatforms(ids,key,legs,selected,patterns)
   // The track grid extends 600 m behind s=0. Keep 180 m of that
@@ -156,7 +158,9 @@ export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[
     if(id==='k314')stop.platformSide=ids[index-1]==='k313'?-1:1
     if(id==='k308')stop.platformSide=ids[index+1]==='k307'?-1:1
     if(id==='py'&&(ids[index-1]==='et'||ids[index+1]==='et')){
-      stop.bay=(!index||index===ids.length-1)&&(selected[index]==='5'||stop.platformCode==='5')
+      // Trains from the south that terminate here use the bay track if they can
+      // reverse there. Others arrive on track 4 and start again from track 3.
+      stop.bay=bidirectional&&(!index||index===ids.length-1)
       if(stop.bay){
         stop.railRef=stop.platformCode='5'
         stop.platformSide=index?-1:1
@@ -203,7 +207,7 @@ export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[
     if(turn&&turn.pos>stops[stop.index-1].pos+10)branches.push(turn)
     if(stop.loopTracks&&stop.index)branches.push(platformJunction(stop,stop.loopTracks))
     if(stop.streetTracks&&stop.index)branches.push(platformJunction(stop,stop.streetTracks))
-    if(stop.id==='py'&&ids[stop.index-1]==='et'&&(stop.bay||stop.index<ids.length-1))
+    if(bidirectional&&stop.id==='py'&&ids[stop.index-1]==='et'&&(stop.bay||stop.index<ids.length-1))
       branches.push(bayJunction(stop))
   }
   branches.sort((a,b)=>a.pos-b.pos)

@@ -1,9 +1,9 @@
-import { hasRegionalPlatforms,doorRelease } from '../stations/regional/regional-platforms-data.js'
+import { alignedSurvey,hasRegionalPlatforms,doorRelease,platformSide,sections } from '../stations/regional/regional-platforms-data.js'
 import { coupledVehicle,regionalVehicle,shortVehicle,vehicleLength } from '../vehicles/vehicle-layout.js'
 import { stationProfiles } from '../stations/tram/station-profile.js'
 import { toPlan } from '../stations/hbf/plaza-survey.js'
 import { plazaSections } from '../stations/hbf/plaza-platforms.js'
-import { bayBounds } from '../stations/tunnel/station-tunnel-plan.js'
+import { bayBounds,bayCoupledOffset } from '../stations/tunnel/station-tunnel-plan.js'
 import signalData from '../data/rail-signals-data.json' with {type:'json'}
 import { surfaceStopPositions,tramGroundBoard,tramStopBoards,tunnelStopPositions } from '../data/tram-stop-boards.js'
 
@@ -17,9 +17,11 @@ const s1Boards=new Set(['k1103','k1104','k1105','k1106','k1110','k1111','k1114',
   '08215:1124','08215:1120','08215:1122','08215:1123','08215:1131','08215:1132',
   '08215:1133','08215:1151','08215:1152','08215:1153','08215:1154','08215:1155',
   '08215:1156','08215:1157'])
+// Regional platforms of the Alb valley line from Dammerstock to Ettlingen Stadt.
+const albBoards=['k1206','k1207','k1208','k1209','k1210','08215:1220','08215:1221','08215:1223','08215:1231']
 const reviewedBoards=new Set([
   'go','k3','du','kr','ka','py','et','ko','eu','mu','k13',
-  'k7003','k5','k8','k12','k7009','k40','k602',
+  'k7003','k5','k8','k12','k7009','k40','k602','k89','k91','k98','k1201','au',
   '08121:31002','08121:31001','08121:31003','08121:31004','08121:31501',
   'k231','k3102','k233','k3301','k3013','08215:1902','08215:1903',
   '08215:32030','08215:32031','08215:1906','08215:32033','08215:32704','08215:32743',
@@ -27,7 +29,10 @@ const reviewedBoards=new Set([
   'k203','k204','k205','k206','k209','08215:210','08215:212','08215:213',
   '08215:214','08215:215','08215:217','08215:218','08215:219','08215:220',
   '08215:1500','08215:1501',
-  'k41','k1101','k521','k522','k523','k524','k525','k237','k238','k239','k240','k7','k7n',...s1Boards])
+  'k37','k37w','k61','k61e','k62','k62w','k63',
+  'k80','k83','k84','k85','k71','k621','k622','k623','k624',
+  'k41','k1101','k521','k522','k523','k524','k525','k237','k238','k239','k240','k7','k7n',
+  'k9','k10','k11','k16','k17','k18','k19',...s1Boards,...albBoards])
 
 // Each pair is a reviewed approach; null means that length needs an estimate.
 // For byVehicle pairs, single and coupled represent NF and 2S respectively.
@@ -35,6 +40,15 @@ const reviewedBoards=new Set([
 // of one long platform; the platform of the service decides, not the vehicle.
 // The IDs are mapped OSM nodes, not inferred positions.
 const surveyedBoards={
+  'au':[{single:12529534380,coupled:7683568908,byVehicle:true},
+    {single:12529534379,coupled:7683568910,byVehicle:true}],
+  'k98':[{single:1633042846,coupled:1633042846},{single:1633042885,coupled:1633042885}],
+  'k89':[{single:655291808,coupled:655291808},{single:655291807,coupled:655291807},
+    {single:11256026271,coupled:11256026271},{single:3506003053,coupled:3506003053}],
+  'k91':[{single:25033878,coupled:25033878,marks:[3016662818]},
+    {single:660327501,coupled:660327501,marks:[14521796401]}],
+  'k1201':[{single:3476862570,coupled:3476862567},{single:13026610780,coupled:13026610780},
+    {single:4573739629,coupled:13026610778},{single:13026610779,coupled:13026610779}],
   'go':[{single:3547526591,coupled:3547526694,byVehicle:true},
     {single:4109319608,coupled:13263987748,byVehicle:true}],
   'k3':[{single:13263981899,coupled:13263981899},
@@ -63,12 +77,50 @@ const surveyedBoards={
   'k7':[{single:11255774184,coupled:1135823845,byVehicle:true,bySection:true},
     {single:4210719696,coupled:11255778574,byVehicle:true,bySection:true}],
   'k7n':[{single:3665155931,coupled:3665155931},{single:11255774183,coupled:11255774183}],
+  'k9':[{single:1744171523,coupled:7611727396,byVehicle:true},
+    {single:21596341,coupled:7611727395,byVehicle:true}],
+  'k10':[{single:6635610378,coupled:11755390224,byVehicle:true},
+    {single:6635610379,coupled:6635610382,byVehicle:true}],
+  'k11':[{single:11286263457,coupled:11286263457},{single:2992282219,coupled:null}],
+  'k16':[{single:13723285687,coupled:13723285686},{single:1717702175,coupled:1717702175}],
+  'k17':[{single:1447726312,coupled:1447726312},{single:1447726306,coupled:1447726306}],
+  'k18':[{single:11255988870,coupled:11255988870},{single:11255988871,coupled:11255988871}],
+  'k19':[{single:31100886,coupled:31100886}],
   'k7003':[{single:12971882177,coupled:12971882177},
     {single:12971882179,coupled:12971882178,shortPairUsesSingle:true}],
   'k5':[{single:12972087002,coupled:12972087002},{single:12972087003,coupled:12972087003}],
   'k8':[{single:12972087004,coupled:12972087004},{single:12972087005,coupled:12972087006}],
   'k12':[{single:12972087007,coupled:12972087007},{single:12972087008,coupled:12972087008}],
   'k7009':[{single:12972087009,coupled:12972087009},{single:12972087010,coupled:12972087010}],
+  'k63':[{single:3526802128,coupled:3526802128},{single:1600680321,coupled:1600680321}],
+  'k62':[{single:1587601553,coupled:1587601553},{single:1587601550,coupled:4109294629}],
+  'k62w':[{single:1585160306,coupled:6070492285},{single:1585160200,coupled:1585160200}],
+  'k61':[{single:2552588542,coupled:2552588542},{single:2702674060,coupled:2702674060}],
+  'k61e':[{single:9332286108,coupled:12529534375,byVehicle:true},
+    {single:9332286107,coupled:9332286107,byVehicle:true}],
+  'k37':[{single:1787493456,coupled:1787493456},{single:1124168178,coupled:1124168178}],
+  'k37w':[{single:3181300893,coupled:3181300893},{single:13456677352,coupled:13456677352}],
+  'k80':[{single:9335649093,coupled:9335649092},{single:9335649094,coupled:9335649094}],
+  'k83':[{single:1633043184,coupled:1633043184},{single:2023224149,coupled:2023224149}],
+  'k84':[{single:3625848415,coupled:3625848415},{single:3977833859,coupled:3977827952},
+    {single:14341958826,coupled:14341958826}],
+  'k85':[{single:2509332322,coupled:2509332322},{single:2509332326,coupled:2509332326},
+    {single:9332297059,coupled:12529534377,byVehicle:true},{single:6775697760,coupled:12529534378,byVehicle:true}],
+  'k71':[{single:11288510992,coupled:11288510995,byVehicle:true},
+    {single:11288510993,coupled:11288510994,byVehicle:true}],
+  'k622':[{single:13343024421,coupled:3506705355},{single:13343024433,coupled:13343024433}],
+  'k623':[{single:3656667193,coupled:3656667193},{single:13343024424,coupled:13343024426}],
+  'k621':[{single:6179799541,coupled:6179799551},{single:12695208457,coupled:12695208457}],
+  'k624':[{single:5211213680,coupled:5211213680},{single:13343024434,coupled:13343024434}],
+  'k1206':[{single:3991814961,coupled:null},{single:3089036894,coupled:3089036894}],
+  'k1207':[{single:1122039505,coupled:1122039505},{single:1835258108,coupled:12841617107}],
+  'k1208':[{single:1636970361,coupled:9740180115},{single:12837237494,coupled:12837237494}],
+  'k1209':[{single:3991814960,coupled:3991814959}],
+  'k1210':[{single:4538450454,coupled:1636969600},{single:5198651863,coupled:5198651863}],
+  '08215:1220':[{single:12966318857,coupled:12966318858},{single:12966318856,coupled:12966318856}],
+  '08215:1221':[{single:null,coupled:12989515199}],
+  '08215:1223':[{single:3991762768,coupled:3991762768},{single:3991762775,coupled:3991762778}],
+  '08215:1231':[{single:12971445753,coupled:3991760538},{single:12971453142,coupled:12971453142}],
   'k41':[{single:30030050,coupled:12529534387,byVehicle:true},
     {single:1637997552,coupled:12529534386,byVehicle:true},
     {single:1637997565,coupled:1637997565}],
@@ -116,7 +168,7 @@ const surveyedBoards={
 // The mapped tracks here lie up to 2 m from the smoothed tram tracks.
 const wideMatch=new Set(['go','mu','k7','k7n'])
 const surveyedIds=new Set(Object.values(surveyedBoards).flatMap(groups=>
-  groups.flatMap(({single,coupled,extra=[]})=>[single,coupled,...extra])).filter(Boolean))
+  groups.flatMap(({single,coupled,extra=[],marks=[]})=>[single,coupled,...extra,...marks])).filter(Boolean))
 const surveyedSites=new Map([...signalData.items,...tramStopBoards,...tunnelStopPositions,...surfaceStopPositions]
   .filter(row=>surveyedIds.has(row[0])).map(row=>[row[0],row]))
 const sourceCache=new WeakMap()
@@ -127,7 +179,7 @@ export function platformSignalZ(profile){
   return profile.signOnly?null:profile.signalZ??profile.minZ+1.18
 }
 
-function sourcePosition(track,stop,id,opposing=false,bothDirections=false){
+function sourcePosition(track,stop,id,opposing=false,bothDirections=false,reach=0){
   if(!id)return null
   const row=surveyedSites.get(id)
   if(!row)throw Error('Missing reviewed stop-board source '+id)
@@ -141,7 +193,7 @@ function sourcePosition(track,stop,id,opposing=false,bothDirections=false){
     const distance=Math.hypot(f.x-x/100,f.z-z/100)
     if(distance<best){best=distance;at=d}
   }
-  if(best>(opposing?5:wideMatch.has(stop.id)?2.3:1.5))return null
+  if(best>(reach||(opposing?5:wideMatch.has(stop.id)?2.3:1.5)))return null
   const f=track.frame(stop.pos+at)
   at+=(x/100-f.x)*f.b-(z/100-f.z)*f.c
   return {id,kind,ref:row[7]||'',flags:row[8]||0,offset:at-(kind==='position'?0:stopBoardLead)}
@@ -151,7 +203,7 @@ function sourcePosition(track,stop,id,opposing=false,bothDirections=false){
 // the running rail with its own lateral offset, including a third track.
 function groundPositions(track,stop,groups){
   const marks=[]
-  for(const {single,coupled,byVehicle} of groups)for(const id of new Set([single,coupled])){
+  for(const {single,coupled,byVehicle,marks:other=[]} of groups)for(const id of new Set([single,coupled,...other])){
     const row=surveyedSites.get(id)
     if(row?.[6]!=='position')continue
     const [,x,z,angle]=row,c=Math.cos(angle/10000),b=Math.sin(angle/10000)
@@ -172,7 +224,7 @@ function groundPositions(track,stop,groups){
     const rail=[0,-2*f.offset].filter(d=>Math.abs(d-lateral)<reach)
       .sort((a,b)=>Math.abs(a-lateral)-Math.abs(b-lateral))[0]
     marks.push({id,offset:at,lateral:rail??lateral,yaw:f.c*c+f.b*b<0?Math.PI:0,
-      text:byVehicle?id===single?'NF':'2S':single===coupled?'H':'H 1'})
+      text:row[7]||(byVehicle?id===single?'NF':'2S':single===coupled?'H':'H 1')})
   }
   return marks
 }
@@ -207,16 +259,48 @@ export function stopBoardSources(track,stop){
   return result
 }
 
+// Where the boarding edge ends ahead of the train, relative to the stop.
+function platformEnd(track,stop){
+  const station=alignedSurvey(track,stop),side=platformSide(track,stop)
+  for(let d=90;d>-20;d-=.25){
+    if(sections(track.frame(stop.pos+d),station).some(q=>q.side===side&&q.edge>=1.15&&q.edge<2.6))return d
+  }
+  return null
+}
+
 export function estimatedBoardOffset(track,stop,profile){
   const active=profile||stationProfiles(track,stop,regionalVehicle(track.route)).active
+  if(stop.id==='08215:1231'){
+    // Boards are only mapped at track 1 of Ettlingen Stadt. They probably apply
+    // to track 2 as well. On tracks 3 and 4 trains of any length stop at the far
+    // end of the platform. None of this is verified on site, so these tracks
+    // keep the design of an estimated board.
+    if(stop.railRef==='2')for(const {single,coupled} of surveyedBoards[stop.id]){
+      const level=sourcePosition(track,stop,coupledVehicle(track.route)?coupled:single,false,false,10)
+      if(level)return level.offset
+    }
+    const end=platformEnd(track,stop)
+    if(end!=null)return end-stopBoardLead
+  }
   if(hasRegionalPlatforms(stop))return -active.minZ-2
   const signal=platformSignalZ(active)
   return signal===null?-active.minZ-2:-signal-stopBoardLead
 }
 
 export function stopBoardOffset(track,stop,profile){
-  if(!reviewedBoards.has(stop.id)||track.route.rail&&s1Boards.has(stop.id)||stop.technical||stop.virtual)return null
+  if(!reviewedBoards.has(stop.id)||track.route.rail&&(s1Boards.has(stop.id)||albBoards.includes(stop.id))||stop.technical||stop.virtual)return null
   const sources=stopBoardSources(track,stop)
+  if(stop.bay){
+    // The bay has one mapped position, used by low-floor trams as well. Its
+    // offset depends on the vehicle length, which changes on the same Track
+    // when switching to the Sprint, so it stays out of the caches below.
+    const offset=sources?.coupled?.offset
+    if(offset==null)return null
+    const length=vehicleLength(track.route),leaving=stop.index===0
+    // A coupled train needs the whole bay platform. It draws up to the buffer
+    // instead of the mapped position, with its rear at the entrance board.
+    return coupledVehicle(track.route)?bayCoupledOffset(leaving,length):offset+(leaving?length:0)
+  }
   const coupled=sources?.bySection?/b$/i.test(stop.platformCode):
     sources?.byVehicle?!track.route.sprint&&regionalVehicle(track.route):
     coupledVehicle(track.route)&&!(sources?.shortPairUsesSingle&&shortVehicle(track.route))
@@ -224,10 +308,8 @@ export function stopBoardOffset(track,stop,profile){
   let cache=boardCache.get(track)
   if(!cache)boardCache.set(track,cache=new Map())
   if(!cache.has(stop)){
-    const source=coupled?sources?.coupled:sources?.single
-    const offset=source?.offset
-    cache.set(stop,offset==null?(stop.bay?null:estimatedBoardOffset(track,stop,profile)):
-      offset+(stop.bay&&stop.index===0?vehicleLength(track.route):0))
+    const offset=(coupled?sources?.coupled:sources?.single)?.offset
+    cache.set(stop,offset??estimatedBoardOffset(track,stop,profile))
   }
   return cache.get(stop)
 }
@@ -255,8 +337,9 @@ export function releaseAt(track,stop,pos,centers,side){
       return u>=rows[0][0]&&u<=rows.at(-1)[0]
     }
   }else{
-    const {minZ,maxZ}=stop.bay?bayBounds(stop.index>0?1:-1):stationProfiles(track,stop,regionalVehicle(track.route)).active
-    onPlatform=z=>z+stop.pos-pos>=minZ&&z+stop.pos-pos<=maxZ
+    const {minZ,maxZ,signOnly}=stop.bay?bayBounds(stop.index>0?1:-1):stationProfiles(track,stop,regionalVehicle(track.route)).active
+    // The pavement goes on past both ends of a kerbside stop.
+    onPlatform=z=>signOnly||z+stop.pos-pos>=minZ&&z+stop.pos-pos<=maxZ
   }
   let mask=0
   for(const [i,d] of centers.entries())if(onPlatform(d-.62)&&onPlatform(d+.62))mask|=1<<i

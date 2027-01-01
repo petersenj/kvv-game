@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { createShadows } from './lens-shadows.js'
 import { createLamps } from './lens-lamps.js'
+import { renderClipped,warmClipped } from './clipping.js'
 import { lineTunnelMouth } from '../world/tunnels/line-tunnels-path.js'
 import { tunnelEnvelope } from '../world/tunnels/line-tunnels-grade.js'
 
@@ -103,29 +104,38 @@ float linearDepth(vec2 uv) {
 float blocked(float dz,float radius){
   return clamp(dz/radius,-1.,1.)*(1.-smoothstep(.9,4.1,abs(dz)/radius));
 }
-float horizon(vec2 delta,float z,float radius) {
-  float a=linearDepth(vUV+delta);
-  float b=linearDepth(vUV-delta);
+// This pass has half the resolution, so vUV lies on the border between depth
+// texels. Start from a texel centre and move by whole texels. Otherwise
+// opposite samples round unevenly and draw lines and dots on open slopes.
+vec2 centre(){return (floor(vUV/texel+.25)+.5)*texel;}
+float horizon(vec2 uv,vec2 delta,float z,float radius) {
+  delta=floor(delta/texel+.5)*texel;
+  float a=linearDepth(uv+delta);
+  float b=linearDepth(uv-delta);
   // Opposite samples cancel on a plane, even if viewed at a grazing angle.
-  return max(0.,blocked(z-a,radius)+blocked(z-b,radius)-.033);
+  // Allow for the steps of the 24-bit depth buffer, about 5 mm at 60 m.
+  // They would otherwise draw lines and dots across open ground.
+  float grain=3.*z*z/(nearPlane*16777216.);
+  return max(0.,blocked(z-a,radius)+blocked(z-b,radius)-.033-grain/radius);
 }
-float occlusion(float z) {
+float occlusion(vec2 uv,float z) {
   float noise=fract(52.982*.999*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   float r=clamp(.145*scale/z,1.7,14.)*(.72+.57*noise);
   vec2 rot=vec2(cos(noise*6.283),sin(noise*6.283));
   mat2 circle=mat2(rot,vec2(-rot.y,rot.x));
   float radius=r*z/scale;
   vec2 axis=texel*r;
-  float a=horizon(axis*(circle*vec2(.34,.08)),z,radius*.32)
-         +horizon(axis*(circle*vec2(-.084,.483)),z,radius*.46)
-         +horizon(axis*(circle*vec2(.471,.621)),z,radius*.74)
-         +horizon(axis*(circle*vec2(-.81,.591)),z,radius)
-         +horizon(axis*(circle*vec2(.22,-1.423)),z,radius*1.43);
+  float a=horizon(uv,axis*(circle*vec2(.34,.08)),z,radius*.32)
+         +horizon(uv,axis*(circle*vec2(-.084,.483)),z,radius*.46)
+         +horizon(uv,axis*(circle*vec2(.471,.621)),z,radius*.74)
+         +horizon(uv,axis*(circle*vec2(-.81,.591)),z,radius)
+         +horizon(uv,axis*(circle*vec2(.22,-1.423)),z,radius*1.43);
   return 1.-min(.47,a*.083);
 }
 void main() {
-  float z=linearDepth(vUV);
-  float occluded=z<75.?occlusion(z):1.;
+  vec2 uv=centre();
+  float z=linearDepth(uv);
+  float occluded=z<75.?occlusion(uv,z):1.;
   gl_FragColor=vec4(occluded,0.,0.,1.);
 }`
 
@@ -259,6 +269,20 @@ function triangle(fragmentShader, uniforms, defines={}) {
   mesh.frustumCulled=false
   return mesh
 }
+const offset=new T.Vector3()
+// A crowd spread over a wide area provides the distance to its nearest member.
+// Other objects are measured from the centre of their bounds.
+export function beyondReflection(o,head){
+  const {reflectionRange,reflectionDistance}=o.userData
+  if(reflectionDistance)return reflectionDistance(o.worldToLocal(offset.copy(head)))>reflectionRange
+  const sphere=o.isInstancedMesh&&o.boundingSphere?o.boundingSphere:
+    o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere)
+  return offset.copy(sphere.center).applyMatrix4(o.matrixWorld).sub(head).setY(0).length()>reflectionRange
+}
+// The mirror image is stored in screen space. It still fits one frame later
+// unless the view turned by about a pixel or moved by a few millimetres.
+export const steady=(a,b)=>a.elements.every((v,i)=>Math.abs(v-b.elements[i])<(i<12?.001:.004))
+
 export function createLens(){
   const view=new T.Camera()
   const u={
@@ -308,7 +332,11 @@ export function createLens(){
   // still fits. Alternate between them unless the surroundings have changed.
   const captured=new T.Vector3(),eye=new T.Vector3()
   let capturedKey,nextSide=false
+  // The salon mirrors take turns as well while the passenger looks ahead.
+  const salonView=[null,null]
+  let salonCar,salonKey,salonSide=0
   function reflectScenery(renderer,scene,camera,uniforms){
+    salonCar=null
     eye.copy(uniforms.uHead.value).sub(scene.position)
     const key=[u.night.value,u.rain.value,uniforms.uPhoto.value,scene.children[0]?.id].join()
     const both=key!==capturedKey||captured.distanceToSquared(eye)>400
@@ -317,11 +345,7 @@ export function createLens(){
     const omitted=[]
     scene.updateMatrixWorld()
     scene.traverseVisible(o=>{
-      const range=o.userData.reflectionRange
-      if(!range)return
-      const sphere=o.isInstancedMesh&&o.boundingSphere?o.boundingSphere:
-        o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere)
-      if(target.copy(sphere.center).applyMatrix4(o.matrixWorld).sub(uniforms.uHead.value).setY(0).length()>range)omitted.push(o)
+      if(o.userData.reflectionRange&&beyondReflection(o,uniforms.uHead.value))omitted.push(o)
     })
     for(const o of omitted)o.visible=false
     const scale=ahead.projectionMatrix.elements[5]
@@ -390,11 +414,18 @@ export function createLens(){
       mirrorCamera.updateMatrixWorld()
       uniforms.uSalonClip.value=side
       renderer.setRenderTarget(map)
-      renderer.render(car.parent,mirrorCamera)
+      renderClipped(renderer,car.parent,mirrorCamera)
     }
+    const key=[u.night.value,u.rain.value,camera.zoom,camera.aspect,camera.fov].join()
+    const fresh=car===salonCar&&key===salonKey
+    salonCar=car;salonKey=key
+    salonSide=1-salonSide
     try {
-      capture(1,aheadMap)
-      capture(-1,sideMap)
+      for(const [i,side,map] of [[0,1,aheadMap],[1,-1,sideMap]]){
+        if(fresh&&i!==salonSide&&steady(salonView[i],cameraToCar))continue
+        salonView[i]=cameraToCar.clone()
+        capture(side,map)
+      }
     } finally {
       renderer.setRenderTarget(null)
       uniforms.uSalonClip.value=0
@@ -412,11 +443,12 @@ export function createLens(){
   const sceneTarget=(plan,uniforms)=>
     isProcessed(plan,uniforms,uniforms.uRain.value*uniforms.uSun.value>.002)?probe:null
   // Weather, daylight and shadows need these passes later in the trip.
-  function warm(renderer,camera){
+  function warm(renderer,camera,scene,mat){
     const before=renderer.getRenderTarget()
     renderer.setRenderTarget(probe)
     for(const pass of [sky,simpleSky,ambient,scatter])renderer.compile(pass,camera)
-    shadows.warm(renderer,camera)
+    shadows.warm(renderer,camera,scene)
+    if(mat)warmClipped(renderer,camera,[mat.main,mat.tunnel,mat.tunnelMotion,mat.glazing])
     renderer.setRenderTarget(null)
     for(const pass of [simpleSky,compose,rainOnly])renderer.compile(pass,camera)
     renderer.setRenderTarget(before)

@@ -4,7 +4,25 @@
 export const tramMainSignal=1024
 export const tramGroundBoard=2048
 export const tramGroundBoardPole=4096
+export const tramWallBoard=8192
+// Boards bolted to the wall behind the platform at Ostendorfplatz (southbound) and Friedrichschule (towards Turmberg):
+// distance from the mapped track centre to the face of the wall in centimetres.
+// See src/world/roads/track-walls.js.
+export const wallBoards=new Map([[1636970361,374],[9740180115,325],[13723285687,426],[13723285686,469]])
+// Length of the bracket between the wall and the centre of the board.
+export const wallBracket=32
 export const tramStopBoards=[
+  // Hauptbahnhof (Vorplatz), tracks 23 and 24.
+  [11256026271,4540,100879,-18068,225,0,'sh7',''],
+  [3506003053,4369,100458,-19569,278,0,'sh7','Bahn'],
+  // Albtalbahnhof. Dwarf boards on the left, between the two rails of a pair.
+  // 1 and 2 are the mapped refs (the caption 2 exists on track 1 only).
+  [3476862570,-18668,108514,-29954,-206,0,'sh7','1',1],
+  [3476862567,-19118,111818,-29912,-170,0,'sh7','2',1],
+  [4573739629,-17615,109400,-30217,-152,0,'sh7','1',1],
+  [13026610778,-17578,112603,29614,-154,0,'sh7','2',1],
+  [13026610780,-17680,104955,2924,-190,0,'sh7','',1],
+  [13026610779,-16739,105086,-3,-189,0,'sh7','',1],
   [3547526591,192256,-45481,-12773,480,0,'sh7','NF'],
   [3547526694,190600,-45968,-12757,480,0,'sh7','2S'],
   [4109319608,197056,-43744,18600,278,0,'sh7','NF'],
@@ -74,7 +92,61 @@ export const tramStopBoards=[
   [4210719696,249275,-29030,18454,278,0,'sh7','2T'],
   [11255778574,256861,-26733,18763,278,0,'sh7',''],
   [3665155931,242777,-42550,2001,365,0,'sh7','ST'],
-  [11255774183,240937,-35876,-29088,278,0,'sh7','']
+  [11255774183,240937,-35876,-29088,278,0,'sh7',''],
+  // Karlstraße and Europaplatz.
+  [3526802128,-34004,61483,807,278,0,'sh7','1T'],
+  [4109294629,-30937,19730,-30237,278,0,'sh7','2T'],
+  [6070492285,-41753,6311,-13613,278,0,'sh7','2T'],
+  [13456677352,-27564,-74558,16411,278,0,'sh7',''],
+  // Kronenplatz (street level) and Tivoli. The board of track 3 at Tivoli is
+  // on the left of the track.
+  // The 1T board is mapped at 856.46, -589.23. Moved 2.8 m ahead for the last
+  // door of a 40 m tram.
+  [9335649093,85627,-58643,-30703,278,0,'sh7','1T'],
+  [9335649092,85375,-55029,-30736,278,0,'sh7','2T'],
+  [9335649094,86290,-62864,2150,278,0,'sh7',''],
+  [3977833859,87506,74583,-26792,278,0,'sh7','1T'],
+  [3977827952,85669,78291,-26632,278,0,'sh7','2T'],
+  [14341958826,89485,71313,4138,278,0,'sh7',''],
+  [3625848415,88655,74011,-19962,-278,0,'sh7',''],
+  // Ettlinger Tor (street level), Ostendstraße and Wolfartsweierer Straße.
+  [11288510992,33650,-23390,15811,278,0,'sh7',''],
+  [11288510995,35190,-23360,15843,278,0,'sh7',''],
+  [11288510993,28140,-23750,-15648,278,0,'sh7',''],
+  [11288510994,26660,-23760,-15649,278,0,'sh7',''],
+  [13343024421,133000,-17180,19038,278,0,'sh7','1T'],
+  [3506705355,136570,-15940,19044,278,0,'sh7','2T'],
+  [13343024433,129330,-18770,-12391,278,0,'sh7',''],
+  [3656667193,184140,540,19003,278,0,'sh7',''],
+  [13343024424,180510,-1030,-12377,278,0,'sh7','1T'],
+  [13343024426,176880,-2280,-12370,278,0,'sh7','2T'],
+  // Philipp-Reis-Straße and Schloss Gottesaue.
+  [6179799541,96100,-11910,15480,278,0,'sh7','1T'],
+  [6179799551,99620,-11990,15477,278,0,'sh7','2T'],
+  [12695208457,92160,-12150,-16013,278,0,'sh7',''],
+  [5211213680,215810,-1680,15577,278,0,'sh7','ST'],
+  [13343024434,208440,-1920,-15577,278,0,'sh7','ST'],
+  // Schloss Rüppurr: on the exit signal and below a speed sign.
+  [1122039505,37819,250311,29373,278,0,'ne5',''],
+  [1835258108,37657,245993,-472,278,45,'ne5','1'],
+  // Ettlingen Neuwiesenreben, Wasen and Erbprinz. Boards mapped on the left
+  // stand on the platform here, there is no room for a mast between the tracks.
+  [12966318856,12866,557782,7816,278,45,'ne5',''],
+  [12966318857,9975,560216,-23595,278,45,'ne5','1'],
+  [12966318858,7308,562885,-23638,278,45,'ne5','2'],
+  [12989515199,-3007,642086,-849,278,45,'sh7','2'],
+  [3991762768,39081,696024,23477,278,45,'ne5',''],
+  [3991762775,35811,692756,-8744,278,45,'ne5','1'],
+  // Untermühlstraße to Turmberg. Unchanged OSM nodes of 30 December 2026.
+  [6635610378,419706,18908,18193,278,0,'sh7',''],
+  [11755390224,421228,19310,18146,278,0,'sh7','2S'],
+  [6635610379,414001,17107,-13189,278,0,'sh7',''],
+  [6635610382,412430,16689,-13118,278,0,'sh7','2S'],
+  [11286263457,473636,34787,-12591,278,0,'sh7',''],
+  [13723285687,517303,49084,16296,278,0,'sh7','1T'],
+  [13723285686,518502,49206,16722,278,0,'sh7','2T'],
+  [11255988870,586275,43084,21497,278,0,'sh7',''],
+  [11255988871,586501,42740,21381,278,0,'sh7','']
 ]
 
 // These are stop positions, not surveyed locations of physical signs.
@@ -113,6 +185,34 @@ export const tunnelStopPositions=[
 // Generic tram and light-rail stop positions at surface platforms without a
 // mapped sign. The game shows them as white markings flat on the track.
 export const surfaceStopPositions=[
+  // Augartenstraße: trams at the 34 cm platforms, light rail at the raised ends.
+  [12529534380,38562,54230,28817,0,0,'position'],
+  [7683568908,38894,55482,28824,0,0,'position'],
+  [12529534379,37479,48951,-2578,0,0,'position'],
+  [7683568910,37168,47782,-2578,0,0,'position'],
+  // Poststraße, platforms 1 and 2.
+  [1633042846,33070,92539,-19397,0,0,'position'],
+  [1633042885,40647,89980,12243,0,0,'position'],
+  // Hauptbahnhof (Vorplatz), tracks 21 and 22.
+  [655291808,11718,99296,12102,0,0,'position'],
+  [655291807,11765,98642,12099,0,0,'position'],
+  // Ebertstraße: trams stop well before the western end and before the
+  // crossing in the east. Buses use platforms A and B beyond it; the node on
+  // the axis of the bus lane is moved onto the westbound track.
+  [25033878,-28726,96862,-14576,0,0,'position'],
+  [660327501,-24955,97602,16840,0,0,'position'],
+  [3016662818,-23699,97400,-14576,0,0,'position','Bus'],
+  [14521796401,-21991,97961,16840,0,0,'position','Bus'],
+  // Weinweg to Karl-Weysser-Straße. Unchanged OSM nodes of 30 December 2026.
+  [1744171523,312700,-10550,-12921,0,0,'position'],
+  [7611727396,310842,-11090,-12880,0,0,'position'],
+  [21596341,317612,-8808,18544,0,0,'position'],
+  [7611727395,319127,-8380,18461,0,0,'position'],
+  [2992282219,478014,36521,18818,0,0,'position'],
+  [1717702175,512700,48243,-14592,0,0,'position'],
+  [1447726312,555426,50541,13896,0,0,'position'],
+  [1447726306,548936,50900,-15976,0,0,'position'],
+  [31100886,572256,55724,-8362,0,0,'position'],
   // Yorckstraße platforms 1 and 2: low-floor at the start of the ramp to the
   // raised section as mapped. The high-floor nodes are mapped 2.3 and 4.8 m past
   // the platform; by local observation that stop is at the platform edge.
@@ -134,5 +234,29 @@ export const surfaceStopPositions=[
   [8176988999,-367374,-335720,-24253,0,0,'position'],
   [8174262322,-349183,-365287,-7034,0,0,'position'],
   [8174262321,-347583,-362875,24324,0,0,'position'],
-  [7600180592,-366968,-385732,24433,0,0,'position']
+  [7600180592,-366968,-385732,24433,0,0,'position'],
+  // Kolpingplatz, Mathystraße, Karlstor and Europaplatz.
+  [1600680321,-34706,65487,-30689,0,0,'position'],
+  [1587601553,-29922,13456,788,0,0,'position'],
+  [1587601550,-30494,16180,-30335,0,0,'position'],
+  // Mapped at -358.51, 75.55. Moved 3.6 m ahead for the last door.
+  [1585160306,-36203,7479,-13589,0,0,'position'],
+  [1585160200,-33725,8330,17736,0,0,'position'],
+  [2552588542,-27397,-20504,728,0,0,'position'],
+  [2702674060,-28235,-13179,-30677,0,0,'position'],
+  [9332286108,-20859,-24279,-15736,0,0,'position'],
+  [12529534375,-22537,-24278,-15712,0,0,'position'],
+  [9332286107,-16547,-23944,15663,0,0,'position'],
+  [1787493456,-24285,-70382,813,0,0,'position'],
+  [1124168178,-24897,-66315,-30712,0,0,'position'],
+  [3181300893,-32951,-75218,-14921,0,0,'position'],
+  // Rüppurrer Tor and Werderstraße.
+  [2509332322,87716,-15851,31193,0,0,'position'],
+  [2509332326,87983,-21020,-206,0,0,'position'],
+  [9332297059,76791,-27381,-17344,0,0,'position'],
+  [12529534377,75324,-27137,-17356,0,0,'position'],
+  [6775697760,81600,-27855,14087,0,0,'position'],
+  [12529534378,82980,-28075,14121,0,0,'position'],
+  [1633043184,89055,35712,31116,0,0,'position'],
+  [2023224149,89266,29429,-305,0,0,'position']
 ]

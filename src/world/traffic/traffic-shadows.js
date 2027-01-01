@@ -1,5 +1,6 @@
 import {PlaneGeometry,InstancedBufferAttribute} from 'three'
 import {roadPoint} from './traffic-roads.js'
+import {rueppurrerLift} from '../roads/rueppurrer-strasse.js'
 
 // Each fore/aft sample is a multiple of the half length plus a fixed
 // offset, and an extension for headlights or wet pavement. The extra rows
@@ -52,8 +53,9 @@ export function pavementPatch(count){
         h=chassis.slope*u
         bank=chassis.bank
         if(!car.lane?.shared&&(dist<95||lit&&dist<206)){
-          roadPoint(x-u*dx,z-u*dz,dx,dz,point)
-          const delta=point.height-chassis.height
+          const px=x-u*dx,pz=z-u*dz
+          roadPoint(px,pz,dx,dz,point)
+          const delta=point.height+rueppurrerLift(px,pz)-chassis.height
           if(Math.abs(delta-h)<.36+.2*Math.abs(u)){
             h=delta
             if(point.mapped&&Math.abs(point.bank)<.16)bank=point.bank

@@ -79,12 +79,18 @@ function pathFor(g,n,ref,heading){
   if(!back.length||!forward.length)return
   if((forward[0][0]-n.x)*dx+(forward[0][1]-n.z)*dz<0)[back,forward]=[forward,back]
   const points=[...back.reverse(),[n.x,n.z],...forward]
+  const {at,length,zero}=railLine(points,back.length)
+  return {at,lo:5-zero,hi:length-zero-5}
+}
+
+// A polyline of rail points with the coordinate system of Track.at(s).
+export function railLine(points,origin=0){
   const chain=[0]
   for(let j=1;j<points.length;j++){
     const [x,z]=points[j],p=points[j-1]
     chain.push(chain[j-1]+Math.hypot(x-p[0],z-p[1]))
   }
-  const zero=chain[back.length]
+  const zero=chain[origin]
   function at(s,x=0,y=0){
     const t=zero+s
     let i=1,j=points.length-1
@@ -97,7 +103,7 @@ function pathFor(g,n,ref,heading){
     const u=(q[0]-p[0])/len,v=(q[1]-p[1])/len,d=t-chain[i-1]
     return [p[0]+u*d-v*x,11.5+y+elevationNear(p[0]+u*d,p[1]+v*d,u,v),p[1]+v*d+u*x]
   }
-  return {at,lo:5-zero,hi:chain.at(-1)-zero-5}
+  return {at,zero,length:chain.at(-1)}
 }
 
 function margins(station){

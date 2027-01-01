@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Batch,S,canvas } from '../../rendering/geometry.js'
-import { tramMainSignal } from '../../data/tram-stop-boards.js'
+import { tramMainSignal,tramWallBoard,wallBracket } from '../../data/tram-stop-boards.js'
 
 // Geometry is procedural. The object IDs, side, heading, captions and
 // types come from OSM. Mast construction, heights and fittings are visual
@@ -278,7 +278,7 @@ export function signalModels(sites,align,ox,oz,detail,mat){
         ctx.label(.36,y,.24,.18,.18,'1')
       }
     }
-    if(state.singleBoard&&kind==='ne5'&&(!site.ref||/^GT\s*8$/i.test(site.ref)))
+    if(state.singleBoard&&(kind==='ne5'||kind==='sh7')&&(!site.ref||/^GT\s*8$/i.test(site.ref)))
       squareSign(ctx,site.ref?1.38:1.75,.28,.22,'1')
     for(let i=first;i<b.p.length;i+=3){
       const u=b.p[i],v=b.p[i+2]
@@ -301,18 +301,31 @@ function squareSign(ctx,y,w,h,caption){
   label(0,y,.093,w-.041,h-.041,caption)
 }
 
+// Two arms carry the board, bolted to a plate on the wall to its right.
+function wallMount(b,head,detail){
+  const wall=wallBracket/100
+  b.box(wall-.012,head,.01,.024,.6,.2,zinc,S.steel)
+  for(const d of dirs){
+    b.bar([-.16,head+d*.2,.01],[wall,head+d*.2,.01],.022,edge,S.steel)
+    if(detail)for(const e of dirs)b.box(wall-.03,head+d*.26,.01+e*.07,.02,.03,.03,0x545851,S.steel)
+  }
+}
+
 function fixedSign(ctx){
   const {b,detail,site,label}=ctx
   const {kind,flags,ref}=site,low=!!(flags&LOW)
   const head=low?.455:site.base?2.185:2.41
-  post(b,site,flags&tramMainSignal?3.5:head+.092,false,detail)
+  if(flags&tramWallBoard)wallMount(b,head,detail)
+  else post(b,site,flags&tramMainSignal?3.5:head+.092,false,detail)
   if(kind==='ne5'||kind==='sh7'){
-    const y=low&&ref?head+.201:head,w=low?.42:.479,h=low?.575:.671
+    const y=low&&ref?head+.201:head,h=low?.575:.671
+    // Keep a dwarf board between two tracks clear of the cars on both.
+    const w=low?Math.max(.24,Math.min(.42,2*Math.abs(site.offset)-2.72)):.479
     b.box(0,y,.061,w,h,.053,dark,S.rubber)
     b.box(0,y,.093,w-.041,h-.044,.018,white,S.paint)
     b.box(0,y,.106,.61*w,.104*h,.012,dark,S.rubber)
     for(const d of dirs)b.box(d*.276*w,y,.106,.137*w,h*.813,.012,dark,S.rubber)
-    if(ref)squareSign(ctx,y-h*.5-.143,Math.min(.763,.427+ref.length*.029),.231,ref)
+    if(ref)squareSign(ctx,y-h*.5-.143,Math.min(low?w:.763,.427+ref.length*.029),.231,ref)
     if(flags&tramMainSignal){
       b.box(0,3.04,.1,.38,.68,.17,dark,S.rubber)
       b.box(0,3.04,.195,.055,.29,.016,white,S.light)
@@ -336,6 +349,7 @@ function fixedSign(ctx){
     plate(b,corners(1),.072,.043,dark)
     plate(b,corners(.904),.079,.007,white,iron,S.paint)
   }else if(kind==='bü4')squareSign(ctx,head,.437,.627,'P')
+  else if(kind==='bü')squareSign(ctx,head,.68,.34,('Bü '+ref).trim())
   else if(kind==='lf7')squareSign(ctx,head,.589,.647,ref)
   else{
     // Lf 6, Zs 3 and Zs 3v. Only unambiguous single numeric values on

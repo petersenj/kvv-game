@@ -5,6 +5,7 @@ import groundSurvey from '../../data/ground-data.json' with {type:'json'}
 import { getRailGraph,railTileSize } from '../../network/sidetracks-graph.js'
 import { railElevation,elevationNear } from '../../track/gradients.js'
 import { reliefDrop } from '../terrain/relief.js'
+import { lowBridgeAt } from '../tunnels/walled-cuttings.js'
 import { applyStreetGrade } from '../../track/street-grades.js'
 
 const tile=192
@@ -237,7 +238,7 @@ export function deckSite(ctx,points,left,right){
           continue
         }
         const wire=(q.edge.flags&8)!==0
-        limit=Math.min(limit,space-(wire?6.14:5.27))
+        limit=Math.min(limit,space-(lowBridgeAt(u,v)?4.9:wire?6.14:5.27))
       }
     }
     return {limit,left,right}

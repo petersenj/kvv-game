@@ -1,14 +1,19 @@
 import { alignment,rampFor,sample } from '../alignment.js'
 import { railTileSize as size } from '../../network/sidetracks-graph.js'
 import { tramPlatformSpans } from '../../stations/tram/station-profile.js'
-import { fromPlan } from '../../stations/hbf/plaza-survey.js'
+import { fromPlan,toPlan } from '../../stations/hbf/plaza-survey.js'
 import { turnoutLookup } from './sidetracks-turnouts.js'
-import { secondPlatform } from '../../network/terminal-rails.js'
+import { besideRamp } from '../ramp-tracks.js'
+import { counterpart } from '../counterpart.js'
+import { crossingZones } from '../rail-crossings.js'
 import { hausBethlehemLoop } from '../../network/haus-bethlehem-loop.js'
 
 // Keep the *near edge of the rail* outside the requested 3.8 m corridor.
 // The extra room covers rail gauge, the web and the offset on a bend.
 const pairRadius=4.95,singleRadius=1.52
+// Two ramps lie between the two surface tracks. Hide only their own
+// rails, up to the points where all four tracks meet.
+const rampRadius=site=>besideRamp(site)?2.4:7.65
 const key=(x,z)=>x*65536+z
 const tile=x=>Math.floor(x/size)
 const loopBounds={
@@ -31,21 +36,28 @@ function fixedMasks(){
   // the station also removes the mainline rails beneath the western roofs.
   const masks=[capsule(...fromPlan([-108,-31]),...fromPlan([97,-27]),24),
     capsule(...fromPlan([-129,-50]),...fromPlan([-106,-40]),5.1),
-    capsule(...fromPlan([89,-13]),...fromPlan([113,-9]),4.5)]
+    capsule(...fromPlan([89,-13]),...fromPlan([106.9,-10]),4.5)]
   for(const [a,b] of [['du','go'],['eu','mu'],['ko','au']]){
     const edge=alignment(a,b)
     if(!edge)continue
     const r=rampFor({id:a,pos:0,surface:false},{id:b,pos:edge.metres,surface:true},edge)
     let p=sample(edge,r.mouth-2)
-    for(let s=r.mouth+2;s<r.street+6;s+=4){
-      const q=sample(edge,Math.min(s,r.street+2))
-      masks.push(capsule(...p,...q,7.65))
+    const last=besideRamp(r.site)?r.outer:r.street+2
+    for(let s=r.mouth+2;s<last+4;s+=4){
+      const q=sample(edge,Math.min(s,last))
+      masks.push(capsule(...p,...q,rampRadius(r.site)))
       p=q
     }
   }
   return masks
 }
 const fixed=fixedMasks()
+// Tracks 21 and 22 join east of the square, between or beside the two
+// rails of the selected line. Hide only the rails that are drawn anew.
+function plazaThroat(x,z){
+  const [u,v]=toPlan([x,z])
+  return u>108&&u<138&&Math.abs(v)<16
+}
 
 // Return the interval cut from an OSM span by a capsule. Work in the
 // span's own reference frame, where its centreline is the horizontal
@@ -101,14 +113,14 @@ function tileMask(parts,turnout,loopParts){
     if(nearest)nearest.distance=Math.sqrt(distance)
     return nearest
   }
-  function visible(a,b,blade,emit,loop=false){
+  function visible(a,b,blade,emit,loop=false,edge){
     const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)
     if(length<.001)return
     const minX=Math.min(a.x,b.x),minZ=Math.min(a.z,b.z)
     const maxX=Math.max(a.x,b.x),maxZ=Math.max(a.z,b.z)
     let intervals
     for(const c of loop?loopParts:parts){
-      if((blade&&c.elevation!=null)||maxX<c.minX||minX>c.maxX||maxZ<c.minZ||minZ>c.maxZ)continue
+      if(c.except?.includes(edge)||c.only&&!c.only.includes(edge)||(blade&&c.elevation!=null)||maxX<c.minX||minX>c.maxX||maxZ<c.minZ||minZ>c.maxZ)continue
       const cut=intersection(a,dx/length,dz/length,length,c)
       if(!cut)continue
       // The active line hides its underlying OSM rails. Keep the second
@@ -137,7 +149,8 @@ function tileMask(parts,turnout,loopParts){
 // tile. An extra 16 m on each side covers the index's maximum overhang.
 export function buildRailMask(track){
   const bins=new Map(),stride=16
-  const single=s=>track.singleAt?.(s)??track.singleRail??false
+  const crossings=track.route&&track.frame?crossingZones(track):[]
+  const single=s=>crossings.some(q=>s>=q.from&&s<q.to)||(track.singleAt?.(s)??track.singleRail??false)
   const hideHausBethlehemLoop=track.route.stops?.some(stop=>stop.id==='k1106'&&stop.loop)
   const begin=track.begin??-352,finish=track.finish??track.route.end+352
   // Capsules have round end caps. Keep them inside the railway drawn by
@@ -147,15 +160,15 @@ export function buildRailMask(track){
   const platforms=[]
   for(const stop of track.route.stops||[]){
     if(stop.technical||stop.index<track.low||stop.index>track.high)continue
-    const spans=tramPlatformSpans(track,stop)
-    const other=secondPlatform(stop)
-    if(other)spans.push(...tramPlatformSpans(track,other))
+    const spans=tramPlatformSpans(track,stop).map(span=>({...span,track}))
+    const other=counterpart(track,stop)
+    if(other)spans.push(...tramPlatformSpans(other.track,other.stop).map(span=>({...span,track:other.track})))
     for(const span of spans){
       if(span.world){platforms.push(capsule(...span.world,span.radius));continue}
       for(let d=span.start;d<span.end;d+=6){
         const next=Math.min(span.end,d+6)
-        const [x,,z]=track.at(d,span.offset(d))
-        const [u,,v]=track.at(next,span.offset(next))
+        const [x,,z]=span.track.at(d,span.offset(d))
+        const [u,,v]=span.track.at(next,span.offset(next))
         platforms.push(capsule(x,z,u,v,span.radius))
       }
     }
@@ -177,15 +190,56 @@ export function buildRailMask(track){
     const loopParts=loopNear?parts.slice():parts
     for(const start of bins.get(key(ix,iz))||[]){
       for(let s=start;s<Math.min(last,start+stride);s+=2){
-        const one=single(s+1),off=one?0:-(track.railOffset?.(s+1)??1.875)
+        const one=single(s+1)
+        // Where the service hands over the second track, a wide capsule
+        // would cut the first metres out of it. Hide each rail on its own.
+        if(!one&&(track.soloAt?.(s+7)||track.soloAt?.(s-5))){
+          const apart=-2*track.railOffset(s+1)
+          for(const side of [0,apart]){
+            if(side&&(track.soloAt(s+2+singleRadius)||track.soloAt(s-singleRadius)))continue
+            const [a,y,b]=track.at(s,side),[u,h,v]=track.at(Math.min(s+2,last),side)
+            const rail=capsule(a,b,u,v,singleRadius,true)
+            rail.elevation=.5*(y+h)-11.5
+            parts.push(rail)
+          }
+          continue
+        }
+        const off=one?0:-(track.railOffset?.(s+1)??1.875)
         const [a,y,b]=track.at(s,off),[u,h,v]=track.at(Math.min(s+2,last),off)
         // A tunnel below the street must not erase a crossing surface railway.
         const level=track.level?.(s+1)??Math.max(y,h)
         if(level<4.60)continue
-        const ramp=level<11.46
-        const cut=capsule(a,b,u,v,ramp?7.65:one?singleRadius:pairRadius,one&&!ramp)
+        const section=track.route.ramps?.find(r=>{
+          const tail=besideRamp(r.site)?.tail||0
+          return s+2>r.start-tail&&s<r.end+tail
+        })
+        const ramp=level<11.46||!!besideRamp(section?.site)
+        if(!one&&!ramp&&plazaThroat(a,b)){
+          for(const offset of [0,2*off]){
+            const [lx,ly,lz]=track.at(s,offset),[ux,uy,uz]=track.at(Math.min(s+2,last),offset)
+            const rail=capsule(lx,lz,ux,uz,singleRadius,true)
+            rail.elevation=.5*(ly+uy)-11.5
+            parts.push(rail)
+          }
+          continue
+        }
+        const cut=capsule(a,b,u,v,ramp?rampRadius(section?.site):one?singleRadius:pairRadius,one&&!ramp)
         if(!ramp)cut.elevation=.5*(y+h)-11.5
         parts.push(cut)
+        // The other track of a crossing is shown right up to the pair. The
+        // wide round mask there would leave a gap of several metres.
+        const zone=crossings.find(q=>s+2>q.from-8&&s<q.to+8)
+        if(zone){
+          cut.except=zone.other
+          const from=Math.max(s,s>=zone.to?zone.to+1:s),to=Math.min(s+2,s<zone.from?zone.from-1:s+2)
+          if(!one&&to>from){
+            const [px,py,pz]=track.at(from,2*off),[qx,qy,qz]=track.at(to,2*off)
+            const rail=capsule(px,pz,qx,qz,1)
+            rail.elevation=.5*(py+qy)-11.5
+            rail.only=zone.other
+            parts.push(rail)
+          }
+        }
         if(loopNear){
           for(const offset of one?[0]:[0,-2*(track.railOffset?.(s+1)??1.875)]){
             const [lx,ly,lz]=track.at(s,offset),[ux,uy,uz]=track.at(Math.min(s+2,last),offset)

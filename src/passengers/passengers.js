@@ -6,6 +6,7 @@ import { passengerFace } from './passenger-face.js'
 import { coatMesh,device,sleeves } from './passenger-clothes.js'
 import { Batch, S, tint, random } from '../rendering/geometry.js'
 import { clamp, smooth } from '../shared/math.js'
+import { complete } from '../shared/steps.js'
 import { doorDuration, dwell } from '../simulation/boarding.js'
 
 // People are modelled in metres facing local -X. The same geometry describes
@@ -290,7 +291,26 @@ export function plannedDoorPositions(track,stop,doorOffsets){
   return doorOffsets(track,target).map(door=>stop.pos-target+door.z)
 }
 
-export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
+// Metres anyone walks along the platform to a door if the tram halts away from
+// its board. Doors are 6 to 13 m apart, so one is nearly always within reach.
+const doorWalk=7.5
+
+// The path to the door as a list of [forward, metres walked], from the
+// waiting place at forward=1 to the interior at forward=0.
+function walkway(at){
+  const rows=[[1,0]]
+  let last=at(1)
+  for(let i=1;i<=40;i++){
+    const p=at(1-i/40)
+    rows.push([1-i/40,rows[i-1][1]+Math.hypot(p.x-last.x,p.z-last.z)])
+    last=p
+  }
+  return rows
+}
+
+export const crowd=(...args)=>complete(crowdSteps(...args))
+
+export function* crowdSteps(root,mat,stop,doorCenters,benchSpots,layout={}) {
   const street=!!layout.bounds
   const seed=street?[...stop.id].reduce((s,c)=>(s*37+c.charCodeAt(0))%1000003,379):(stop.index+43)*637
   const rand=random(seed),people=[]
@@ -329,15 +349,21 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     const at=x=>layout.at?layout.at(x,dir):dir===1?x:-3.75-x
     const forward=dir===1?0:Math.PI
     const bounds=layout.bounds?.(dir)
+    const steps=[0,.62,-.62,1.24,-1.24,1.86,-1.86]
+    const atDoor=z=>dir===1&&doorPositions.some(v=>Math.abs(v-z)<1.9)
     function stand(x,z,yaw,k,pose){
-      if(!bounds)return add(at(x),z,yaw,k,pose)
+      if(!bounds){
+        const delta=layout.keepDoorsClear?steps.find(d=>!atDoor(z+d)):0
+        if(delta!==undefined)add(at(x),z+delta,yaw,k,pose)
+        return
+      }
       const lateral=at(x)
       const depth=bounds.outer-(dir===1?lateral:bounds.at(lateral))
-      for(const delta of [0,.62,-.62,1.24,-1.24,1.86,-1.86]){
+      for(const delta of steps){
         const q=z+delta
         if(q<bounds.minZ+1.47||q>bounds.maxZ-1.47||!bounds.clear(q,.34))continue
         if(bounds.obstacles.some(([v,r,d])=>Math.abs(v-q)<r+.45&&depth<d+.31))continue
-        if(dir===1&&doorPositions.some(v=>Math.abs(v-q)<1.9))continue
+        if(atDoor(q))continue
         return add(lateral,q,yaw,k,pose)
       }
     }
@@ -352,6 +378,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
       if(dir===1&&(z>-16&&z<35))continue
       const turn=rand()-.5
       stand(2.63+rand()*.96,z,forward+turn*1.6,(j*5+stop.index+(dir+1)*2)%12,j%3===0?'phone':'idle')
+      yield
     }
     if(dir===1) {
       // A clear path for the outside camera on the front half of platform 1.
@@ -359,6 +386,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
         const shift=street?(rand()-.5)*2.78:0
         const turn=street?(rand()-.5)*.8:0
         stand(x,z+shift,yaw+turn,(stop.index+model)%12,pose)
+        yield
       }
     }
   }
@@ -367,12 +395,14 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     if(rand()>.51 && !(stop.surface && Math.abs(z)<10))continue
     const offset=street&&!stop.surface?.23:.55
     add(x,z+offset*(rand()>.5?1:-1),dir===1?0:Math.PI,Math.floor(rand()*12),'sitting')
+    yield
   }
   // Keep the doorway walking lane in front of bins, glazing and benches.
   // Re-evaluate the lateral room after the actual stop offset becomes known.
   const approachX=(x,z)=>{
     const p=layout.bounds?.(1)
     if(!p)return x
+    if(p.reach)x=Math.min(x,p.reach(z))
     for(const [v,r,d] of p.obstacles)if(Math.abs(z-v)<r+.42&&d<p.width){
       x=Math.min(x,Math.max(p.edge+.46,p.outer-d-.35))
     }
@@ -393,6 +423,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     const x=exiting?-.35:2.79+rand()*.53
     const z=distance+(exiting?0:1.04)
     add(exiting?x:approachX(layout.at?.(x,1)??x,z),z,exiting?Math.PI:-.46,(i*5+7+stop.index)%12,'walking',{distance,center,exiting,delay:rand()*.38,index:i})
+    yield
   }
   const geometry=new T.BufferGeometry()
   const index=new (vertices>65535?Uint32Array:Uint16Array)(indices+distant)
@@ -452,6 +483,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     writePose(person,geometry.attributes,x,z,yaw)
     if(person.action?.exiting)conceal(person)
     shadow(i,x,z)
+    if(i%4===3)yield
   }
   geometry.setIndex(new T.BufferAttribute(index,1))
   geometry.setDrawRange(0,indices)
@@ -488,43 +520,71 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     }
     const atStop=atPlatform(stop,sim.s,sim.free,sim.track)
     if(Math.abs(distance)>18&&!atStop)return
-    if(!started&&sim.dwell>0&&(sim.doorMode==='opening'||sim.doorMode==='open')&&atStop) {
+    if(!started&&sim.doors>0&&sim.dwell>0&&(sim.doorMode==='opening'||sim.doorMode==='open')&&atStop) {
       started=true;alignment=distance;elapsed=0
       // The centre of a rigid carriage is a chord of the curved track.
       // Capture the real sill positions once, after the train has stopped.
       const doors=layout.doorOffsets?.(sim.track,sim.s)
-      if(doors)for(const p of people)if(p.action)p.action.door=doors[p.action.index]
+      const open=j=>!doors?.[j]?.blocked&&(layout.filteredDoors||sim.doorMask==null||!!(sim.doorMask&(1<<j)))
+      for(const p of people)if(p.action){
+        const a=p.action,offset=j=>alignment+(doors?.[j]?.z??doorCenters[j])-a.distance
+        a.entry=a.index;a.walk=null
+        if(!a.exiting){
+          let best=doorWalk
+          a.entry=-1
+          for(const j of doorCenters.keys())if(open(j)&&Math.abs(offset(j))<best){best=Math.abs(offset(j));a.entry=j}
+        }
+        a.door=doors?.[a.entry]
+      }
     }
     if(!started||elapsed>=dwell+doorDuration)return
     elapsed=sim.doorMode==='opening'?sim.doors*doorDuration:doorDuration+(sim.doorMode==='open'?Math.max(0,dwell-sim.dwell):dwell)
     for(const [i,p] of people.entries()){
       if(!p.action)continue
-      const {distance:d,center,exiting,delay,door}=p.action
+      const {distance:d,exiting,delay,door,entry}=p.action,center=doorCenters[entry]
+      if(entry<0)continue
       // Regional platforms pass a filtered list with its own blocked bits.
-      if(door?.blocked||(!layout.filteredDoors&&sim.doorMask!=null&&!(sim.doorMask&(1<<p.action.index))))continue
+      if(door?.blocked||(!layout.filteredDoors&&sim.doorMask!=null&&!(sim.doorMask&(1<<entry))))continue
       const t=clamp((elapsed-doorDuration*.72-delay)/(dwell*.89),0,1)
       const u=t<.14?t*t/.2408:t>.86?1-(1-t)*(1-t)/.2408:(t-.07)/.86
-      const forward=exiting?u:1-u
       const end=exiting?approachX(layout.at?.(3.62,1)??3.62,alignment+(door?.z??d)-1.28):p.x
-      const tCurve=clamp((forward-.67)*3.2,0,1),approach=smooth(tCurve)
-      const x=-.29+forward*(end+.29)+(door?.x||0)*(1-approach)
       const delta=alignment+(door?.z??center)-d
       // Complete the longitudinal correction on the platform. At the sill
       // the passenger must already be centred on the actual curved door.
       const sill=1.285+(door?.x||0)
-      const shift=exiting?delta:delta*smooth((end-x)/Math.max(.01,end-sill))
-      const z=d+shift+(exiting?-1.28:1.04)*approach
+      const at=forward=>{
+        const approach=smooth(clamp((forward-.67)*3.2,0,1))
+        const x=-.29+forward*(end+.29)+(door?.x||0)*(1-approach)
+        const shift=exiting?delta:delta*smooth(clamp((end-x)/Math.max(.01,end-sill),0,1))
+        return {x,z:d+shift+(exiting?-1.28:1.04)*approach}
+      }
+      let forward=exiting?u:1-u,walked=null
+      if(!exiting&&Math.abs(delta)>.05){
+        // Walk to the door at an even pace instead of drifting sideways.
+        const rows=p.action.walk??=walkway(at)
+        walked=u*rows.at(-1)[1]
+        let i=1
+        while(i<rows.length-1&&rows[i][1]<walked)i++
+        const [a,from]=rows[i-1],[b,to]=rows[i]
+        forward=a+(b-a)*clamp((walked-from)/Math.max(1e-6,to-from),0,1)
+      }
+      const tCurve=clamp((forward-.67)*3.2,0,1),approach=smooth(tCurve)
+      const {x,z}=at(forward)
       const hide=(!exiting&&t>.986)||(exiting&&t<.015)
       // Face the tangent of the approach. At the sill the path runs
       // straight through the doorway. Parameterise each stride by metres
       // travelled, including the longer diagonal part beside the train.
       const derivative=19.2*tCurve*(1-tCurve)
       const lateral=end+.29,along=exiting?1.28:1.04
-      const angle=Math.atan2(along*derivative,lateral-(door?.x||0)*derivative)
+      let angle=Math.atan2(along*derivative,lateral-(door?.x||0)*derivative)
+      if(walked!==null){
+        const p=at(Math.max(0,forward-.01)),q=at(Math.min(1,forward+.01))
+        angle=Math.atan2(q.z-p.z,q.x-p.x)
+      }
       const yaw=exiting?Math.PI+angle:p.yaw-(p.yaw+angle)*smooth(u*8)
       const bend=lateral/3.2-(door?.x||0)
       const extra=Math.hypot(bend,along)-Math.abs(bend)
-      const distance=u*lateral+extra*(exiting?approach:1-approach)
+      const distance=walked??u*lateral+extra*(exiting?approach:1-approach)
       writePose(p,geometry.attributes,x,z,yaw,distance*Math.PI/(.568*p.scale),Math.min(1,t*12,(1-t)*12))
       if(hide)conceal(p)
       shadow(i,x,z)

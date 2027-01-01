@@ -32,6 +32,7 @@ function services(route,stop,other,ref){
     if(ref==='10')return [['3','Rintheim über Hbf']]
   }
   if(stop.id==='k51s'&&ref==='6')return []
+  if(stop.id==='k91'&&/^[AB]$/.test(ref))return []
   if(stop.id==='k7009'&&ref==='A')return [['70','Entenfang'],['71','Neureut Friedhof']]
   if(stop.id==='k7009'&&ref==='B')return [['71','Durlacher Tor']]
   if(ref&&['k41','k1201','k7','k7n','mu','k611','k3012','k37','k37w','k51','k51w','k51s',
@@ -98,6 +99,7 @@ export function polePlate(route,stop,other,ref,texture){
     const type=/^[AB]$/.test(ref)?'Steig ':'Gleis '
     text(ref?type+ref:'Karlsruher Verkehrsverbund',w*.5,stop.sub?278:261,19,505,'#263543',w-30)
     if(!lines.length)text(['k51s','k101','k105'].includes(stop.id)?'Ersatzhaltestelle':
+      stop.id==='k91'?'Bus':
       listed?'Nur Ausstieg':'Kein Linienverkehr',w*.5,333,26,670,'#263543',w-38)
     // Up to three lines have the full row height. A plate repainted for a
     // new direction keeps its size, so a longer list has to share the space.

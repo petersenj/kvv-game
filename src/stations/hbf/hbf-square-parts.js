@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, S, canvas, random } from '../../rendering/geometry.js'
+import { Batch, S, canvas, flush, random } from '../../rendering/geometry.js'
 import { Details } from '../../world/scenery-atlas.js'
 import { toPlan } from './plaza-survey.js'
 
@@ -86,7 +86,7 @@ class Artwork extends Batch {
     })
     this.panel(key,x,y,z,w,h,m,[1.61,1.51,1.34])
   }
-  finish(root,mat){
+  *finish(root,mat){
     const width=2048
     for(const key of this.refs)if(!this.tiles.has(key))throw new Error('Missing artwork for '+key)
     // Fit narrow vertical signs beside the wide strips of lettering. Each
@@ -105,15 +105,19 @@ class Artwork extends Batch {
       skyline.fill(row+t.height+8,start,start+span)
     }
     const height=T.MathUtils.ceilPowerOfTwo(Math.max(...skyline))
-    const map=canvas(width,height,p=>{
-      for(const t of sorted){
-        p.save()
-        p.translate(t.x,t.y)
-        p.beginPath();p.rect(0,0,t.width,t.height);p.clip()
-        t.paint(p,t.width,t.height)
-        p.restore()
+    const map=canvas(width,height,()=>{},true)
+    const p=map.image.getContext('2d')
+    for(const [i,t] of sorted.entries()){
+      p.save()
+      p.translate(t.x,t.y)
+      p.beginPath();p.rect(0,0,t.width,t.height);p.clip()
+      t.paint(p,t.width,t.height)
+      p.restore()
+      if(i%6===5||i===sorted.length-1){
+        flush(p)
+        yield
       }
-    })
+    }
     map.colorSpace=T.NoColorSpace
     const coords=[]
     for(const key of this.refs){

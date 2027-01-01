@@ -17,6 +17,8 @@
 // lateral displacement]. Lanes are stairs (s) or escalators (e). Separate
 // glass shafts are [centre, distance out from the running rail, door face,
 // optional OSM lift house ID for the cars that continue to street level].
+import { bayEnd } from '../../track/pyramid.js'
+
 export const pyramidWall=7.46
 const plans={
   du:{
@@ -79,11 +81,18 @@ const plans={
 
 export const hallStart=-65,hallEnd=41,axis=-1.875
 export const centre=-(hallStart+hallEnd)*.5,half=(hallEnd-hallStart)*.5
-export const bayStart=-38.2,bayNose=centre-18.5
+// The bay hall is shorter than the main one: its rear wall stands at the mapped
+// northern end of the platform, just behind the buffer.
+export const bayStart=-38.2,bayRear=-40.2,bayNose=centre-18.5
 export function bayBounds(forward){
-  const ends=[bayStart+1.6,half].map(d=>centre+forward*d-bayNose)
+  const ends=[bayStart+1.6,bayEnd].map(d=>centre+forward*d-bayNose)
   return {minZ:Math.min(...ends),maxZ:Math.max(...ends)}
 }
+// Trains leaving the bay stop with the cab at the board at its entrance. The
+// reference point of the stop lies 18.5 m beyond the hall centre either way.
+export const entranceStop=bayEnd-.8
+export const bayCoupledOffset=(leaving,length)=>
+  leaving?entranceStop-18.5:length-entranceStop-18.5
 export const floor=.375
 export const ceilingAt=(plan,d)=>plan.underpass&&Math.abs(d)<15.2?6.05:plan.height
 

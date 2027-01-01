@@ -1,4 +1,5 @@
-import { clampToStart as clamp } from '../../shared/math.js'
+import { clampToStart as clamp,smooth } from '../../shared/math.js'
+import { railInRoad,railRoadArea } from '../../network/street-rails.js'
 import { inflateBytes } from '../../shared/packed-data.js'
 import packed from '../../data/traffic-data.json' with {type:'json'}
 import { random } from '../../rendering/geometry.js'
@@ -7,7 +8,9 @@ import { roadPoint } from './traffic-roads.js'
 import { counterFits,vehicleLength } from '../../vehicles/vehicle-layout.js'
 import { counterOffset,counterRange,counterSpeed,maxCounterLength } from '../../simulation/counter-traffic.js'
 import { terminalAt } from '../../network/terminal-rails.js'
-import { projectLane,streetTrackLanes,tramBlocksEntry,tramOnLane,tramOverlaps,tramPace,tramRoom } from './street-tracks.js'
+import { projectLane,sharedLanes,waitingBuses,tramBlocksEntry,tramOnLane,tramOverlaps,tramPace,tramRoom } from './street-tracks.js'
+
+import { amber,roadArms } from '../crossings/level-crossings-state.js'
 
 // This file has no renderer state. Distances are in metres, time in simulated
 // seconds. Reversing the tram does not reverse or reset the road vehicles.
@@ -111,6 +114,7 @@ function roadNetwork(){
       gates.push(gate)
     }
     gates.push(...loopCrossings(lane,bounds))
+    ontoRails(lane,bounds)
     roads.push({lane,gates,bounds})
   }
   addStreetTracks(roads,register)
@@ -132,6 +136,7 @@ function roadNetwork(){
       }else block.rails.push(gate)
     }
   }
+  for(const {lane,bounds} of roads)addBarriers(lane,bounds)
   for(let i=0;i<lights;i++){
     posts.push({x:int()/16,z:int()/16,angle:byte()*Math.PI/128,id:uint(),phase:byte()})
   }
@@ -140,14 +145,52 @@ function roadNetwork(){
   return network
 }
 
+// Where the rails lie in the outer lane of a road, cars drive on them as
+// well and stay behind the tram. Distances along the lane are unchanged.
+function ontoRails(lane,{minX,maxX,minZ,maxZ}){
+  const area=railRoadArea
+  if(maxX<area.minX||minX>area.maxX||maxZ<area.minZ||minZ>area.maxZ)return
+  const reach=2.6,taper=20,path=[]
+  for(let s=0;;s+=4){
+    s=Math.min(s,lane.length)
+    const p=pointAt(lane,s),a=pointAt(lane,Math.max(0,s-1)),b=pointAt(lane,Math.min(lane.length,s+1))
+    const len=Math.hypot(b.x-a.x,b.z-a.z)||1,dx=(b.x-a.x)/len,dz=(b.z-a.z)/len
+    const found=railInRoad(p.x,p.z,dx,dz,reach,taper)
+    const d=found?found.side*smooth(1-found.past/taper):0
+    if(found)lane.follows=true
+    path.push(p.x-dz*d,p.z+dx*d,s)
+    if(s===lane.length)break
+  }
+  if(lane.follows)lane.points=new Float64Array(path)
+}
+
+// Cars wait in front of the arm of a level crossing. The stop line of the
+// railway zone moves out to it if the arm stands further from the tracks.
+function addBarriers(lane,bounds){
+  for(const arm of roadArms){
+    if(arm.x<bounds.minX-9||arm.x>bounds.maxX+9||arm.z<bounds.minZ-9||arm.z>bounds.maxZ+9)continue
+    const {s,distance:d,dx,dz}=projectLane(lane,arm.x,arm.z)
+    if(d>arm.length+.5||dx*arm.dx+dz*arm.dz<.7||s<=0)continue
+    let zone=lane.zones.find(q=>q.rails.length&&q.hi>s&&q.lo<s+16)
+    if(!zone){
+      // The survey has no railway zone where a lane ends on the crossing.
+      if(lane.length>s+25)continue
+      lane.zones.push(zone={lo:s,hi:lane.length,nodes:[],rails:[],signal:null})
+      lane.zones.sort((a,b)=>a.lo-b.lo)
+    }
+    zone.lo=Math.min(zone.lo,s+.6)
+    zone.barrier=arm.site
+  }
+}
+
 // Cars on a shared rail keep to their tram and take turns with the mapped
 // lanes that cross it. Junction ids of the survey count up from one.
 function addStreetTracks(roads,register){
   const mapped=roads.length
   let junction=65535
-  for(const {speed,width,rank,points:path} of streetTrackLanes){
+  for(const {speed,width,rank,slope,spread=1,points:path} of sharedLanes){
     const points=new Float64Array(path.length*3),gates=[]
-    const lane={id:roads.length+1,rank,passing:false,shared:true,width,points,
+    const lane={id:roads.length+1,rank,passing:false,shared:true,slope,spread,width,points,
       limits:[{s:0,v:speed/3.6}],zones:[],length:0}
     const xs=path.map(p=>p[0]),zs=path.map(p=>p[1])
     const bounds={minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
@@ -339,7 +382,7 @@ function streamRoads(previous,center,time,net){
     let stream=previous.get(lane)
     if(!stream){
       const r=random(lane.id*15401+89)
-      const spacing=[144,87,49,44,55,63][lane.rank]*(lane.passing?1.21:1)*(.88+.29*r())
+      const spacing=[144,87,49,44,55,63][lane.rank]*(lane.passing?1.21:1)*(lane.spread||1)*(.88+.29*r())
       stream={lane,cars:[],spacing,r,lo,hi,start:null,end:null,wait:r()*3.5}
       populate(stream,lo,hi,time)
     }else{
@@ -417,7 +460,9 @@ function limitCar(car,leader,busy,held,trains,sim,time,dt,terminal,tram){
     if(d>155)break
     if(car.s-half>q.hi||car.passes.has(q))continue
     const light=q.signal?signalState(q.signal.id,q.signal.phase,time):2
+    const lowered=q.barrier===undefined?0:sim.levelCrossings?.[q.barrier]||0
     const blocked=light!==2&&!(light===1&&v*v>7.5*d)
+      ||lowered>0&&!(lowered<amber&&v*v>7.5*d)
       ||q.nodes.some(node=>occupied(node,busy,held))
       ||q.rails.some(rail=>trains.some(p=>sq(p.x-rail.x)+sq(p.z-rail.z)<18*18&&sameLevel(rail,p)))
     const exit=q.hi+2*half+4
@@ -500,11 +545,20 @@ function pose(car,head,stream){
   return car.opacity>0
 }
 
+// A single standing vehicle, drawn with the others and otherwise passive.
+function parkedBus({front:[x,z],dx,dz,sign,onTrack=false,paint=0xffc329}){
+  const kind=vehicles.findIndex(v=>v.kind==='bus')
+  const spec={...vehicles[kind],sign},half=spec.length/2
+  return {lane:{id:0,shared:onTrack},s:0,v:0,spec,kind,paint,half,brake:false,turn:0,
+    x:x-half*dx,z:z-half*dz,dx,dz,angle:Math.atan2(-dx,-dz),opacity:1,dist:Infinity}
+}
+
 export class TrafficFlow {
   constructor(){
     this.streams=new Map()
     this.busy=new Uint16Array(65536)
     this.cars=[]
+    this.buses=waitingBuses.map(parkedBus)
     this.posts=[]
     this.time=null
     this.center=null
@@ -529,7 +583,7 @@ export class TrafficFlow {
       this.center=head
     }
     const trains=trainPaths(sim)
-    for(const stream of this.streams.values())if(stream.lane.shared){
+    for(const stream of this.streams.values())if(stream.lane.shared||stream.lane.follows){
       stream.tram=tramOnLane(stream.lane,sim)
       // A new drive can begin on top of a populated lane.
       if(stream.tram)stream.cars=stream.cars.filter(car=>!tramOverlaps(stream.tram,car))
@@ -539,6 +593,11 @@ export class TrafficFlow {
     }
     for(const stream of this.streams.values())for(const car of stream.cars){
       if(pose(car,head,stream))this.cars.push(car)
+    }
+    for(const bus of this.buses){
+      bus.dist=distance(bus,head)
+      bus.opacity=clamp((298-bus.dist)/55,0,1)
+      if(bus.opacity>0)this.cars.push(bus)
     }
     this.time=time
     return true

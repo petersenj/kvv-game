@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { urbanLighting } from './lens-light.js'
 import { canvas, random } from './geometry.js'
+import { cobbles } from './cobbles.js'
+import { clippable } from './clipping.js'
 
 const vertexShader = /* glsl */ `
 attribute vec4 tone;
@@ -16,10 +18,16 @@ attribute vec4 motion;
 uniform float uRainTime;
 varying float vTread;
 #endif
+#ifdef MURAL
+varying vec2 vMural;
+#endif
 varying vec4 vT;
 varying vec3 vP, vWorld, vN, vEye, vWorldNormal;
 void main(){
   vT=tone;
+  #ifdef MURAL
+  vMural=uv;
+  #endif
   vec3 vertex=position;
   #ifdef HALL_MOTION
   vTread=1.-step(2.,motion.w);
@@ -74,6 +82,10 @@ varying vec3 vP,vWorld,vN,vEye,vWorldNormal;
 #ifdef HALL_MOTION
 varying float vTread;
 #endif
+#ifdef MURAL
+uniform sampler2D uMural;
+varying vec2 vMural;
+#endif
 float sq(float x){return x*x;}
 float line(float v,float width){
   float w=max(.00001,fwidth(v));
@@ -87,6 +99,7 @@ float grain(vec2 q){
 float worn(vec2 q){
   return texture2D(uNoise,q*.0124).b*.62+texture2D(uNoise,q*.0026).x*.38-.5;
 }
+${cobbles}
 ${urbanLighting}
 #ifdef GLAZING
 // Window-local coordinates keep beads attached to the car as it travels.
@@ -170,18 +183,22 @@ vec3 environment(vec3 r,vec3 p,float rough){
 
 void main(){
   float m=floor(vT.a+.1);
+  bool boarded=m==30.;
+  if(boarded)m=12.;
   bool pavers=m==24.;
   bool slab=m==1. || m==11. || pavers;
   #ifdef HALL_SURFACES
   slab=slab||m==25.;
   #endif
+  #ifndef UNCLIPPED
   if(uSalonClip!=0. && uSalonClip*dot(uSalonPlane,vec4(vWorld,1.))>1.187)discard;
   if(uMirror>.5){
     // At a raised boarding strip the slab can be above the average mirror
     // plane. Clip the underside as well as the ground to avoid self-reflection.
-    bool paving=slab || m==12. || m==13.;
+    bool paving=slab || m==12. || m==13. || m==29.;
     if(vWorld.y<uLevel+(paving?.31:.017))discard;
   }
+  #endif
   vec3 p=vP;
   vec3 n=normalize(vN);
   vec3 eye=normalize(vEye);
@@ -189,6 +206,26 @@ void main(){
   vec3 ray=reflect(-eye,n);
   float fres=shine(1.-abs(dot(eye,n)),3.);
   vec3 base=vT.rgb;
+  #ifdef MURAL
+  // The sheet is stored premultiplied, so that its edges stay clean.
+  vec4 paint=texture2D(uMural,vMural);
+  if(paint.a<.012)discard;
+  base=1.32*paint.rgb/paint.a;
+  // Age the paint on the wall itself. Red holds the wear of the piece: it
+  // flakes off the grain, runs down with the rain, fades and gathers dirt.
+  float age=vT.r;
+  vec2 wall=vec2(abs(n.x)>.7?p.z:p.x,p.y);
+  float patches=texture2D(uNoise,wall*.0067).r*.6+texture2D(uNoise,wall*.017).g*.4;
+  float flakes=texture2D(uNoise,wall*.052).b*.5+texture2D(uNoise,wall*.16).r*.5;
+  float rain=texture2D(uNoise,vec2(wall.x*.031,wall.y*.0011)).g;
+  float hold=patches*.46+flakes*.34+rain*.2;
+  float loss=mix(.17,.5,age);
+  paint.a*=smoothstep(loss-.03,loss+.045+.09*age,hold)*(1.-.4*age*age);
+  if(paint.a<.012)discard;
+  float grey=dot(base,vec3(.3,.55,.15));
+  base=mix(base,vec3(grey*.75+.2),age*.5);
+  base*=1.-(.12+.22*age)*smoothstep(.45,.75,rain)-.1*age*(patches-.5);
+  #endif
   float distanceToEye=length(vEye);
   vec3 rel=vWorld-uHead;
   vec3 forward=normalize(uForward);
@@ -252,6 +289,9 @@ void main(){
   vec3 col=base*ambient*light;
   vec2 flatP=abs(n.x)>.7?p.zy:(abs(n.y)>.7?p.xz:p.xy);
   float alpha=1.;
+  #ifdef MURAL
+  alpha=paint.a;
+  #endif
   vec4 wetReflection=vec4(0.);
   if(slab){
     vec2 uv=p.xz;
@@ -419,7 +459,7 @@ void main(){
   } else if(m==8. || m==15.){
     col=base*(.77+.18*front+.09*up-.27*down);
     if(m==15.) col+=.037*fres;
-  } else if(m==9. || m==10. || m==12. || m==13. || m==18.){
+  } else if(m==9. || m==10. || m==12. || m==13. || m==18. || m==29.){
     vec2 uv=flatP;
     float noise=grain(uv);
     if(m==9.){
@@ -456,9 +496,23 @@ void main(){
         col*=clamp(vec3(1.)+(turf-vec3(.575,.514,.355))*vec3(1.13,1.32,1.04),.56,1.64);
       }
       col*=1.-.117*uRain;
+    } else if(m==29.) {
+      vec4 pave=cobbles((vWorld-uOrigin).xz);
+      col=base*pave.rgb*(.93+noise*.17);
+      col*=.44+.56*daylight+.61*beam;
+      col*=1.-uRain*up*(.17+.1*pave.a);
     } else {
       col*=.904+noise*.262+worn(uv)*.138;
-      if(m==12.) col*=1.-.29*max(line(uv.x/3.,.002),line(uv.y/1.5,.003));
+      if(boarded){
+        // Boards of half a metre in sections of two. Blend them into the
+        // sections before they become narrower than a pixel.
+        float near=1.-smoothstep(.25,1.,fwidth(uv.x)*2.);
+        float wide=textureLod(uNoise,vec2(floor(uv.x*.5)+.5,31.5)/256.,0.).r-.5;
+        float board=textureLod(uNoise,vec2(floor(uv.x*2.)+.5,87.5)/256.,0.).g-.5;
+        float streak=texture2D(uNoise,vec2(uv.x*.021,uv.y*.0011)).b-.5;
+        col*=1.+.17*wide+.15*board*near+.16*streak;
+        col*=1.-.1*line(uv.x*2.,.006)*near;
+      }else if(m==12.) col*=1.-.29*max(line(uv.x/3.,.002),line(uv.y/1.5,.003));
       col*=.44+.56*daylight+.61*beam;
       if(m==12.)col+=inside*up*vec3(.212,.182,.153)*(1.+noise*.58);
       if(m==13.)col*=1.-uRain*up*.223;
@@ -527,6 +581,7 @@ void main(){
         float puddle=smoothstep(-.21,.163,worn(flatP));
         float gloss=(.028+.23*fres+puddle*(.036+.22*fres))*uSun*uRain*up;
         if(m==4. || m==10. || m==12.)gloss*=.44;
+        if(m==29.)gloss*=.7;
         vec3 reflection=mix(vec3(.54,.617,.683),vec3(.078,.102,.136),uNight);
         if(m==13.){
           if(uNight>.01){
@@ -659,7 +714,15 @@ export function createMaterials() {
     }
     uniforms.uDoorCount.value=count
   }
-  const materials={main,tunnel,tunnelMotion,glazing,uniforms,flare,shadow,doorLight,passengerCar:null,
-    shared:new Set([main,tunnel,tunnelMotion,glazing,flare,shadow,noise,stone,emptyDepth])}
+  // Paint on a wall, lit like the concrete behind it.
+  function mural(map){
+    const material=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.DoubleSide,
+      uniforms:{...uniforms,uMural:{value:map}},defines:{MURAL:1},
+      transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
+    return material
+  }
+  const twins=[main,tunnel,tunnelMotion,glazing].map(material=>clippable(material).userData.clipped)
+  const materials={main,tunnel,tunnelMotion,glazing,uniforms,flare,shadow,mural,doorLight,passengerCar:null,
+    shared:new Set([main,tunnel,tunnelMotion,glazing,...twins,flare,shadow,noise,stone,emptyDepth])}
   return materials
 }

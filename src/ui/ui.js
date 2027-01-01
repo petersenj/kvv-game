@@ -1,8 +1,9 @@
-import {graceSeconds} from '../simulation/driver-plan.js'
+import {eventStatus} from '../simulation/driver-plan.js'
 import {linePaint} from '../network/line-colors.js'
 import { label } from '../network/network.js'
 import {modes} from '../world/world.js'
 import {canWalk} from '../simulation/walk.js'
+import {hazard} from '../simulation/turn-signals.js'
 import {timetableTime,preciseClock,countdown,punctuality} from '../simulation/timetable.js'
 const paths={
  info:'M22 12a10 10 0 11-20 0 10 10 0 0120 0ZM12 11v6M12 7v.25',
@@ -129,27 +130,22 @@ export function setupRoute(sim) {
   $('mode').setAttribute('aria-pressed',String(sim.free))
   write('driveMode',sim.service.rail?'Gleisfahrt':'Freie Fahrt')
   $('mode').title=sim.free?'Zur Linienfahrt wechseln (G)':'Freie Fahrt einschalten (G)'
-  write('lineId',sim.service.id);write('destination',sim.service.destination)
-  $('lineId').style.background=sim.service.color
-  const paint=linePaint(sim.service.id)
+  write('lineId',sim.lineId);write('destination',sim.service.destination)
+  const paint=linePaint(sim.lineId)
+  $('lineId').style.background=sim.service.rail?sim.service.color:paint.fill
   $('lineId').style.color=paint.ink
   document.documentElement.style.setProperty('--route',paint.highlight)
-  $('lineId').dataset.length=sim.service.id.length
+  $('lineId').dataset.length=sim.lineId.length
   document.body.classList.toggle('fast',!!sim.service.sprint)
 }
 function updatePlan(sim){
-  const button=$('driverPlan'),row=sim.scheduledEvent
-  button.hidden=!row
-  if(!row)return
-  const departing=row.stop===sim.here&&row.departure!=null
-  const target=departing?row.departure:row.arrival
-  const delta=(departing?null:row.actual)??Math.floor(sim.time)
-  const delay=delta-target
-  write('planStop',label(row.stop))
-  write('planTime',(departing?'Ab ':'An ')+preciseClock(target+sim.timetableOffset))
-  write('planDelta',!departing&&row.actual!=null?punctuality(delay):
-    delay>0?punctuality(delay):delay===0?'jetzt':'noch '+countdown(-delay))
-  button.classList.toggle('late',delay > graceSeconds)
+  const button=$('driverPlan'),event=eventStatus(sim)
+  button.hidden=!event
+  if(!event)return
+  write('planStop',label(event.stop))
+  write('planTime',(event.departing?'Ab ':'An ')+event.clock)
+  write('planDelta',event.text)
+  button.classList.toggle('late',event.late)
 }
 
 export function updateUI(sim,input,mode) {
@@ -215,6 +211,10 @@ export function updateUI(sim,input,mode) {
   doors.classList.toggle('primary',active)
   doors.querySelector('kbd').textContent=sim.missed?'R':'T'
   doors.lastElementChild.textContent=sim.missed?'Korrigieren':doorMode==='open'?(sim.dwell>0?'Einstieg · '+Math.ceil(sim.dwell)+' s':'Türen schließen'):doorMode==='closing'?'Schließen …':doorMode==='opening'?'Öffnen …':'Türen öffnen'
+  for(const [id,side] of [['blinkLeft',-1],['blinkRight',1]]){
+    $(id).classList.toggle('lit',sim.turnLit===side||sim.turnLit===hazard)
+    $(id).setAttribute('aria-pressed',String(sim.turnSignal===side||sim.turnSignal===hazard))
+  }
   $('power').classList.toggle('pressed',!!input.power)
   $('brake').classList.toggle('pressed',!!(input.brake||input.emergency))
   write('stop',label(next||sim.here))

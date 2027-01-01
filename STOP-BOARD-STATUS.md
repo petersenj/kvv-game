@@ -54,6 +54,8 @@ underground tracks. The export does not automatically alter the game.
 - **ST** is a shared stop for all vehicles.
 - **1T** and **2T** distinguish one and two units respectively. A
   **1T/2xGT6** caption also permits a coupled GT6 at the shorter stop.
+  A 1T board farther along the platform than any 2T board, or on its own at
+  the front, also applies to coupled units.
 
 Use the appropriate mapped position for each length. A missing caption in
 the source does not prove that the real board is unmarked. Where a separate
@@ -96,6 +98,18 @@ Both positions are shown as track-centre ground markings: NF for trams and
 2S for regional vehicles, inclined 45 degrees towards approaching trains.
 Their lettering follows the user's observation; the appearance is an estimate.
 
+## Augartenstraße
+
+Trams and light rail have separate stop positions in OpenStreetMap, checked
+against live data on 26 December 2026. Low-floor trams stop at the 34 cm
+platform, light rail at the 55 cm section beyond it. All doors open for trains
+of every length. The NF and 2S ground markings are illustrative.
+
+| Platform | Low-floor (NF) | Light rail (2S) |
+| --- | --- | --- |
+| 1, southbound | [12529534380](https://www.openstreetmap.org/node/12529534380) | [7683568908](https://www.openstreetmap.org/node/7683568908) |
+| 2, northbound | [12529534379](https://www.openstreetmap.org/node/12529534379) | [7683568910](https://www.openstreetmap.org/node/7683568910) |
+
 ## Other underground stations
 
 The Karlsruhe OSM extract dated 19 December 2026 provides separate low-floor
@@ -123,13 +137,23 @@ Kronenplatz their extent is estimated from the two stopping positions.
 At Europaplatz westbound, the regional front door is on the transition into
 the mapped raised section in the model.
 
-Marktplatz Pyramide's terminal track 5 has a regional stop-position node
+Bidirectional vehicles with doors on both sides that terminate at Marktplatz
+Pyramide from the south use track 5, and their return trips start there.
+Vehicles with doors on the right only (GT6-70D/N and GT8-70D/N) arrive on
+track 4 and start again from track 3. Track 5 has a regional stop-position node
 [9332104959](https://www.openstreetmap.org/node/9332104959); no separate
-low-floor position was found. The game places a 2S marking there. At this
-target the model does not fit every door of a coupled ET 2010 on the bay
-platform, so those doors remain disabled. The model's bay tracks also differ
-between travel directions, causing a visible shift at one end of a coupled
-train when it reverses.
+low-floor position was found. The game places a 2S marking there and uses it
+for single units, including low-floor trams. Coupled trains, including coupled
+low-floor NET 2012 units, do not use this position. They draw up to about two
+metres before the buffer, so that the whole train stands at the platform and
+stays there when it changes direction. An H board at the southern entrance marks where the leading
+cab of a departing train may stand at most. Its existence follows local
+observation; its exact position and appearance are estimated.
+
+The hall of track 5 ends at the mapped northern edge of the platform, just
+behind the buffer. The platform ends at its mapped southern edge, where the track
+begins its curve towards track 4. The curve follows the mapped rails; the
+portal around it is an estimate.
 
 ## Gottesauer Platz
 
@@ -161,6 +185,72 @@ covered. The decorative light is left out where it would hide a board.
 | 3, Tullastraße southbound | [Uncaptioned](https://www.openstreetmap.org/node/11255774183) |
 | 4, Tullastraße northbound | [ST](https://www.openstreetmap.org/node/3665155931) |
 
+## Karlstraße and Europaplatz (street level)
+
+OSM data retrieved on 26 December 2026. Captions name Sh 7 boards. A
+"Position" is a mapped stop position, shown as a flat white marking, as are
+NF and 2S at Karlstor. The appearance of these markings is an estimate.
+
+| Platform | Board or position |
+| --- | --- |
+| Kolpingplatz 1, northbound | [1T](https://www.openstreetmap.org/node/3526802128) |
+| Kolpingplatz 2, southbound | [Position](https://www.openstreetmap.org/node/1600680321) |
+| Mathystraße 3, northbound | [Position](https://www.openstreetmap.org/node/1587601553) |
+| Mathystraße 4, southbound | [Position](https://www.openstreetmap.org/node/1587601550), coupled trams [2T](https://www.openstreetmap.org/node/4109294629) |
+| Mathystraße 1, westbound | [Position](https://www.openstreetmap.org/node/1585160306), moved 3.6 m ahead, coupled trams [2T](https://www.openstreetmap.org/node/6070492285) |
+| Mathystraße 2, eastbound | [Position](https://www.openstreetmap.org/node/1585160200) |
+| Karlstor 3, northbound | [Position](https://www.openstreetmap.org/node/2552588542) |
+| Karlstor 4, southbound | [Position](https://www.openstreetmap.org/node/2702674060) |
+| Karlstor 1, westbound | [NF](https://www.openstreetmap.org/node/9332286108), [2S](https://www.openstreetmap.org/node/12529534375) |
+| Karlstor 2, eastbound | [NF](https://www.openstreetmap.org/node/9332286107) |
+| Europaplatz 3, northbound | [Position](https://www.openstreetmap.org/node/1787493456) |
+| Europaplatz 4, southbound | [Position](https://www.openstreetmap.org/node/1124168178) |
+| Europaplatz 5, westbound | [Position](https://www.openstreetmap.org/node/3181300893) |
+| Europaplatz 6, eastbound | [Uncaptioned board](https://www.openstreetmap.org/node/13456677352) |
+
+At the mapped position of Mathystraße 1 the last door of a single tram would
+be on the ramp, so the game's point is 3.6 m farther on. The 1T board at
+Kolpingplatz 1 is at the front of the platform and applies to coupled trams
+as well.
+Coupled trams run here on diversions only. They can be longer than the
+platform, and doors outside it stay closed. Four nodes at Kolpingplatz tagged
+only `railway:signal:stop=yes` (3781163467 to 3781163470) do not say what kind
+of sign they are and are left out.
+
+## Kronenplatz to Tivoli, Kriegsstraße (street level) and Philipp-Reis-Straße
+
+OSM data retrieved on 26 December 2026, with the same terms as above.
+
+| Platform | Board or position |
+| --- | --- |
+| Kronenplatz 3, southbound | [1T](https://www.openstreetmap.org/node/9335649093), moved 2.8 m ahead, coupled trams [2T](https://www.openstreetmap.org/node/9335649092) |
+| Kronenplatz 4, northbound | [Uncaptioned board](https://www.openstreetmap.org/node/9335649094) |
+| Rüppurrer Tor, Rüppurrer Straße southbound | [Position](https://www.openstreetmap.org/node/2509332322) |
+| Rüppurrer Tor, Rüppurrer Straße northbound | [Position](https://www.openstreetmap.org/node/2509332326) |
+| Rüppurrer Tor, Kriegsstraße westbound | [NF](https://www.openstreetmap.org/node/9332297059), [2S](https://www.openstreetmap.org/node/12529534377) |
+| Rüppurrer Tor, Kriegsstraße eastbound | [NF](https://www.openstreetmap.org/node/6775697760), [2S](https://www.openstreetmap.org/node/12529534378) |
+| Werderstraße, southbound | [Position](https://www.openstreetmap.org/node/1633043184) |
+| Werderstraße, northbound | [Position](https://www.openstreetmap.org/node/2023224149) |
+| Tivoli, line 6 (track 3) | [Uncaptioned board](https://www.openstreetmap.org/node/3625848415), left of the track |
+| Tivoli, southbound | [1T](https://www.openstreetmap.org/node/3977833859), coupled trams [2T](https://www.openstreetmap.org/node/3977827952) |
+| Tivoli, northbound | [Uncaptioned board](https://www.openstreetmap.org/node/14341958826) |
+| Ettlinger Tor, eastbound | low-floor [uncaptioned board](https://www.openstreetmap.org/node/11288510992), 55 cm [uncaptioned board](https://www.openstreetmap.org/node/11288510995) |
+| Ettlinger Tor, westbound | low-floor [uncaptioned board](https://www.openstreetmap.org/node/11288510993), 55 cm [uncaptioned board](https://www.openstreetmap.org/node/11288510994) |
+| Ostendstraße, eastbound | [1T](https://www.openstreetmap.org/node/13343024421), coupled trams [2T](https://www.openstreetmap.org/node/3506705355) |
+| Ostendstraße, westbound | [Uncaptioned board](https://www.openstreetmap.org/node/13343024433) |
+| Wolfartsweierer Straße, eastbound | [Uncaptioned board](https://www.openstreetmap.org/node/3656667193) |
+| Wolfartsweierer Straße, westbound | [1T](https://www.openstreetmap.org/node/13343024424), coupled trams [2T](https://www.openstreetmap.org/node/13343024426) |
+| Philipp-Reis-Straße, eastbound | [1T](https://www.openstreetmap.org/node/6179799541), coupled trams [2T](https://www.openstreetmap.org/node/6179799551) |
+| Philipp-Reis-Straße, westbound | [Uncaptioned board](https://www.openstreetmap.org/node/12695208457) |
+| Schloss Gottesaue, eastbound | [ST](https://www.openstreetmap.org/node/5211213680) |
+| Schloss Gottesaue, westbound | [ST](https://www.openstreetmap.org/node/13343024434) |
+
+The two boards per direction at Ettlinger Tor are assigned by the mapped stop
+positions beside them, which name the platform height.
+
+At the mapped 1T board of Kronenplatz 3 the last door of a 40 m tram would be
+behind the platform, so the game's board is 2.8 m farther on.
+
 ## Mühlburger Tor (Kaiserallee)
 
 No Sh 7 or Ne 5 board is mapped on the east-west platforms, only stop
@@ -176,6 +266,67 @@ section, shown as a flat white marking. The captions are illustrative.
 
 At the mapped 2b position the last door of a coupled regional train would be
 about 2 m behind the raised platform, so the game's point is 2.2 m farther on.
+
+## Poststraße–Hauptbahnhof (Vorplatz)–Ebertstraße/Albtalbahnhof
+
+All platforms were checked against live OpenStreetMap data retrieved on
+25 December 2026. No Ne 5 board was found on this stretch. Uncaptioned Sh 7
+boards are shared by all units.
+
+| Station | Platform | Position |
+| --- | --- | --- |
+| Poststraße | 1, westbound | [Stop position](https://www.openstreetmap.org/node/1633042846) |
+| Poststraße | 2, eastbound | [Stop position](https://www.openstreetmap.org/node/1633042885) |
+| Hauptbahnhof (Vorplatz) | 21, eastbound | [Stop position](https://www.openstreetmap.org/node/655291808) |
+| Hauptbahnhof (Vorplatz) | 22, eastbound | [Stop position](https://www.openstreetmap.org/node/655291807) |
+| Hauptbahnhof (Vorplatz) | 23, westbound | [Uncaptioned](https://www.openstreetmap.org/node/11256026271) |
+| Hauptbahnhof (Vorplatz) | 24, westbound | [Bahn](https://www.openstreetmap.org/node/3506003053) |
+| Ebertstraße | 1, westbound | [Stop position](https://www.openstreetmap.org/node/25033878) |
+| Ebertstraße | 2, eastbound | [Stop position](https://www.openstreetmap.org/node/660327501) |
+| Albtalbahnhof | 1, southbound | [1](https://www.openstreetmap.org/node/3476862570), [2](https://www.openstreetmap.org/node/3476862567) |
+| Albtalbahnhof | 2, northbound | [Uncaptioned](https://www.openstreetmap.org/node/13026610780) |
+| Albtalbahnhof | 3, southbound | [1](https://www.openstreetmap.org/node/4573739629), [2](https://www.openstreetmap.org/node/13026610778) |
+| Albtalbahnhof | 4, northbound | [Uncaptioned](https://www.openstreetmap.org/node/13026610779) |
+
+The two stop positions at Poststraße are confirmed by local observation and
+apply to trams and light rail alike; their category was corrected in
+OpenStreetMap on 25 December 2026. Trains of any length stop with the nose
+there, shown as a flat white H marking whose appearance is illustrative. The
+westbound position lies a few metres beyond the end of platform 1, but all
+doors still open at the platform.
+
+The stop positions at Ebertstraße were corrected in OpenStreetMap on
+25 December 2026 to match the ground markings. Westbound trams stop about 45 m
+before the far end of platform 1, eastbound trams about 7 m before the
+pedestrian crossing. Buses have their own markings at platforms
+[A](https://www.openstreetmap.org/node/3016662818) and
+[B](https://www.openstreetmap.org/node/14521796401), east of the crossing. The
+markings are shown flat on the track; their lettering is illustrative. The same
+position is used for trains of any length. The bus platforms are shown 18 cm
+high, which is an estimate, as no height is mapped.
+
+Platform 2 at Poststraße is full width only along its fence. Its western part
+is a kerb level with the adjoining street. It still counts as part of the
+platform, so coupled trains open all their doors there.
+
+No board is mapped on tracks 21 and 22 of the Vorplatz. Trains of any length
+stop with the nose at the stop position, shown as a flat white H marking. Its
+appearance is illustrative. On tracks 23 and 24, the corresponding stop
+positions lie within five metres of the mapped boards. The raised sections on
+tracks 22 and 23 are placed at the first two doors of a NET 2012 at these
+targets; their exact real location is still unknown.
+
+The boards at Albtalbahnhof are dwarf signs to the left of the track, between
+the two rails of each pair. Only the board for two units on track 1 has a
+mapped caption. The other numbers come from the `ref` tags of the boards and
+their appearance is inferred. The southbound boards mapped on tracks 2 and 4
+are not used, as no service runs south there.
+
+The northern end of platform 1 follows its mapped outline. Its ramp is
+shortened to about two metres, so all doors of a single regional unit open at
+board 1. At board 2, the last door of a coupled ET 2010 is still beyond the
+level part of the platform and stays closed. Doors at all other stopping
+targets on this stretch open completely.
 
 ## Line 1: Mühlburger Tor (Grashofstraße)–Neureut-Heide
 
@@ -423,6 +574,67 @@ outside the platform remain disabled.
 | Mörsch Am Hang | Reworked (estimated) | Reworked (estimated) |
 | Mörsch Bach-West | Reworked (estimated) | Reworked (estimated) |
 
+## S1/S11/S12: Dammerstock–Ettlingen Stadt
+
+OSM data retrieved on 26 December 2026. Without a prefix, the boards are
+Ne 5. "Coupled" covers the 75 m trains of S1 and S11. These targets apply to
+scheduled services, not to free driving on the rail network.
+
+| Platform | Single unit | Coupled |
+| --- | --- | --- |
+| Dammerstock, southbound | [1](https://www.openstreetmap.org/node/3991814961) | Estimated at the platform end |
+| Dammerstock, northbound | [Board](https://www.openstreetmap.org/node/3089036894) | Same board |
+| Schloss Rüppurr, southbound | [Board](https://www.openstreetmap.org/node/1122039505) | Same board |
+| Schloss Rüppurr, northbound | [1](https://www.openstreetmap.org/node/1835258108) | [2; GT 8+8](https://www.openstreetmap.org/node/12841617107) |
+| Ostendorfplatz, southbound | [1](https://www.openstreetmap.org/node/1636970361) | [2](https://www.openstreetmap.org/node/9740180115) |
+| Ostendorfplatz, northbound | [Board](https://www.openstreetmap.org/node/12837237494) | Same board |
+| Tulpenstraße, southbound | [1](https://www.openstreetmap.org/node/3991814960) | [2 GT8+8](https://www.openstreetmap.org/node/3991814959) |
+| Tulpenstraße, northbound | Estimated at the platform end | Estimated at the platform end |
+| Battstraße, southbound | [1](https://www.openstreetmap.org/node/4538450454) | [2](https://www.openstreetmap.org/node/1636969600) |
+| Battstraße, northbound | [Board](https://www.openstreetmap.org/node/5198651863) | Same board |
+| Ettlingen Neuwiesenreben, southbound | [1](https://www.openstreetmap.org/node/12966318857) | [2](https://www.openstreetmap.org/node/12966318858) |
+| Ettlingen Neuwiesenreben, northbound | [Board](https://www.openstreetmap.org/node/12966318856) | Same board |
+| Ettlingen Wasen, southbound | Estimated at the platform end | Estimated at the platform end |
+| Ettlingen Wasen, northbound | Estimated at the platform end | Sh 7 [2](https://www.openstreetmap.org/node/12989515199) |
+| Ettlingen Erbprinz, southbound | [Board](https://www.openstreetmap.org/node/3991762768) | Same board |
+| Ettlingen Erbprinz, northbound | [1](https://www.openstreetmap.org/node/3991762775) | [2 GT8+8](https://www.openstreetmap.org/node/3991762778) |
+| Ettlingen Stadt 1, southbound | [Board](https://www.openstreetmap.org/node/12971453142) | Same board |
+| Ettlingen Stadt 1, northbound | [1](https://www.openstreetmap.org/node/12971445753) | [2 GT8+8](https://www.openstreetmap.org/node/3991760538) |
+| Ettlingen Stadt 2, both directions | Estimated, level with the board of track 1 | Estimated, level with the board of track 1 |
+| Ettlingen Stadt 3 and 4, both directions | Estimated at the far platform end | Same position |
+
+Where a separate board for coupled trains is known, a single-unit board
+without a caption shows an inferred 1.
+
+Northbound at Tulpenstraße there is no stop board or ground marking on site,
+as confirmed by the project owner on 26 December 2026. The estimated board at
+the platform end stays.
+
+The platform at Schloss Rüppurr, southbound, and the position of the 2 board
+at Battstraße, southbound, follow the OSM edits of 26 December 2026.
+
+The boards at Neuwiesenreben and the southbound board at Erbprinz are mapped
+to the left of the track. The game places them on the platform.
+A level crossing sign on the same OSM node hangs below the board on its mast.
+
+Both southbound boards at Ostendorfplatz are bolted to the wall behind the
+platform, as reported by the project owner on 27 December 2026. Their positions
+along the track still follow OSM.
+
+At Ettlingen Stadt the board at the level crossing (12971453142) is for
+southbound trains only. Trains can be shunted in both directions, so track 1
+has boards for both. The project owner assumes that the boards of track 1 also
+apply to track 2, and that all through trains on tracks 3 and 4 stop at the
+far end without a separate H 1. Neither is verified on site, so tracks 2 to 4
+keep the design of an estimated board. At track 4 the
+last two doors of a coupled train stay closed at that position.
+
+Some doors stay closed at the mapped position. Southbound at Ettlingen Wasen
+the platform is shorter than a coupled train, so two doors stay closed. Northbound at Tulpenstraße the
+platform outline has a short gap. Southbound at Battstraße the last door of a
+coupled train stands behind the start of the platform. These are model
+results, not verified platform dimensions.
+
 ## Karlsruhe and Heilbronn forum reports
 
 The following stops were checked in both directions. The bundled signal data
@@ -435,3 +647,15 @@ positions are estimates.
   Hans-Rießer-Straße and Kaufland.
 
 The two split-height Harmonie platforms are outside this review.
+
+## Weinweg to Durlach Turmberg
+
+All positions are unchanged OSM nodes of 30 December 2026. At Untermühlstraße both directions have separate markers for low-floor trams
+and dual-system trains. At Friedrichschule the markers distinguish one and
+two units towards Turmberg (1T 13723285687, 2T 13723285686).
+Trams stop at the `stop_position` node where no Sh 7 board is mapped: Weinweg,
+Auer Straße towards Turmberg, Friedrichschule towards the city, Schlossplatz
+and Karl-Weysser-Straße. Friedrichschule is a kerbside stop. All doors of a
+coupled unit open there. Its two boards towards Turmberg are bolted to the house
+wall, as reported by the project owner on 30 December 2026. Their positions
+along the track still follow OSM.

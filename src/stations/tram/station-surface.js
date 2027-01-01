@@ -7,9 +7,12 @@ import { streetDetails } from './station-street-details.js'
 import { S } from '../../rendering/geometry.js'
 import { clamp } from '../../shared/math.js'
 import { bench, tactile, wasteBin, ticketMachine, platformClock } from '../station-furniture.js'
+import { fencePanel,fencePitch,fencePost } from '../platform-fence.js'
 import { polePlate,streetPole } from '../station-pole.js'
 import { islandPlatform } from './station-island.js'
 import { durlachCanopy } from './station-durlach.js'
+import { ebertstrasseCrossing } from './station-ebertstrasse.js'
+import { narrowKerb } from './station-poststrasse.js'
 import { yorckCrossing } from './station-yorck.js'
 import { drawStreetRails } from './station-street-links.js'
 import { drawCrossovers } from './station-crossovers.js'
@@ -39,6 +42,11 @@ function deck(b,glass,profile) {
   if(profile.signOnly)return
   const paving=flags&128?0x73797b:flags&64?0x9b9f9e:0x999fa1
   const surface=flags&128?S.asphalt:S.pavers
+  // The paving runs up to a wall behind the platform.
+  const start=b.idx.length
+  for(const {a,c,first:u,last:v}of profile.wall?.strips(minZ-frontRamp,maxZ+backRamp)||[])
+    b.quad([at(outer),.375,a],[at(outer+u),.375,a],[at(outer+v),.375,c],[at(outer),.375,c],paving,surface)
+  if(profile.active&&b.idx.length>start)(b.deckRanges??=[]).push([start,b.idx.length])
   const depth=foundation(profile)
   for(const [a,c] of [[minZ-frontRamp,minZ],[minZ,maxZ],[maxZ,maxZ+backRamp]]){
     const len=c-a,z=(a+c)/2
@@ -51,7 +59,7 @@ function deck(b,glass,profile) {
     if(profile.active)(b.deckRanges??=[]).push([first,b.idx.length])
     b.box(at(edge+.079),.369,z,.166,.024,len,0xc0c1ba,S.concrete)
     if(!profile.point)b.box(at(edge+.008),.227,z,.026,.234,len,0xa8aaa3,S.concrete)
-    b.box(at(outer-.068),.379,z,.134,.021,len,0xb6b8b2,S.concrete)
+    if(!profile.wall)b.box(at(outer-.068),.379,z,.134,.021,len,0xb6b8b2,S.concrete)
     if(a!==minZ&&!profile.low){
       // Low end rails mark the sloping entrance at both ends.
       for(const x of [edge+.12,outer-.121]){
@@ -59,6 +67,14 @@ function deck(b,glass,profile) {
         b.box(at(x),.817,z,.035,.041,len,slate,S.steel)
         for(let i=0;i<4;i++)b.box(at(x),.855,a+len*i/3,.052,.995,.064,slate,S.steel)
       }
+    }
+  }
+  if(profile.squareAt){
+    const count=Math.ceil(length/4),far=outer+3
+    const y=z=>.375+profile.squareAt(at(far),z)-profile.height(z)
+    for(let i=0;i<count;i++){
+      const a=minZ+i*length/count,c=minZ+(i+1)*length/count
+      b.quad([at(outer),.375,a],[at(far),y(a),a],[at(far),y(c),c],[at(outer),.375,c],paving,surface)
     }
   }
   // The newer boulevards have a single ribbed line. Other platforms have a
@@ -91,23 +107,24 @@ function deck(b,glass,profile) {
     profile.shield||!profile.surveyed&&!profile.low&&!profile.modern?[[minZ,maxZ]]:[]
   const x=at(outer-.075)
   for(const [a,c] of spans){
-    const count=Math.ceil((c-a)/1.53),span=(c-a)/count
+    const count=Math.ceil((c-a)/fencePitch),span=(c-a)/count
+    const point=(s,h,u)=>[x-dir*u,.375+h,s]
     let start=true
     for(let i=0;i<count;i++){
       const z=a+span*(i+.5)
-      if(access.some(q=>Math.abs(q-z)<1.08+span*.5)||profile.columns.some(q=>Math.abs(q-z)<span*.5+.15)){
+      if(profile.walled(z)||access.some(q=>Math.abs(q-z)<1.08+span*.5)||profile.columns.some(q=>Math.abs(q-z)<span*.5+.15)){
         start=true
         continue
       }
-      if(start)b.box(x,.898,z-span*.5,.055,1.046,.065,slate,S.steel)
-      b.box(x,.898,z+span*.5,.055,1.046,.065,slate,S.steel)
+      if(start)fencePost(b,point,z-span*.5)
+      fencePost(b,point,z+span*.5)
       start=false
-      b.box(x,1.415,z,.069,.061,span+.024,steel,S.steel)
       if(panels){
-        b.box(x,.504,z,.053,.047,span,steel,S.steel)
-        b.box(x,.951,z,.018,.843,span-.061,i%4===0?0x686b6b:0x646767,S.steel)
-        b.box(x-dir*.015,1.321,z,.013,.018,span-.07,0x85898a,S.steel)
-      }else if(!profile.rail){
+        fencePanel(b,point,z-span*.5,z+span*.5,i)
+        continue
+      }
+      b.box(x,1.415,z,.069,.061,span+.024,steel,S.steel)
+      if(!profile.rail){
         b.box(x,.492,z,.053,.052,span,steel,S.steel)
         const u=z-span*.5+.02,v=z+span*.5-.02
         glass.quad([x,.513,u],[x,1.393,u],[x,1.393,v],[x,.513,v],0x7d939a,S.window)
@@ -394,7 +411,13 @@ export function surfacePlatform(b,glass,signs,p,art,benchSpots,shadow) {
   if(p.island)return islandPlatform(b,glass,signs,p,art,benchSpots,shadow)
   if(p.crossing)yorckCrossing(b,p.crossing)
   const {at,dir,minZ,maxZ,outer,width,roofs,flags}=p
-  deck(b,glass,p.deck?{...p,minZ:p.deck[0],maxZ:p.deck[1],frontRamp:0,backRamp:0}:p)
+  deck(b,glass,p.deck?{...p,minZ:p.deck[0],maxZ:p.deck[1],frontRamp:0,backRamp:0}:p.wide?{...p,...p.wide}:p)
+  if(p.narrow)narrowKerb(b,p)
+  if(p.bus){
+    ebertstrasseCrossing(b,p)
+    const {route,stop}=p.bus.site,pole=polePlate(route,stop,false,p.bus.ref)
+    surfacePlatform(b,glass,signs,p.bus,{...art,pole,screen:null},benchSpots,shadow)
+  }
   if(p.siding){
     // Both reserve stops are open, lit platforms. There is no scheduled
     // passenger service, so their signs carry no departures or line maps.
@@ -425,6 +448,8 @@ export function surfacePlatform(b,glass,signs,p,art,benchSpots,shadow) {
       const z=clamp(target,minZ+radius+.62,maxZ-radius-.62)+(i%2===0?1:-1)*Math.ceil(i*.5)*.414
       if(z<minZ+radius+.56||z>maxZ-radius-.56)continue
       if(!p.clear(z,radius))continue
+      // A long sign would bend around the corners of a recessed wall.
+      if(radius>1.5&&p.wall&&!p.wall.level(z,radius+2))continue
       if(reserved.some(([p,r])=>Math.abs(z-p)<r+radius))continue
       reserved.push([z,radius,depth])
       return z
@@ -457,6 +482,11 @@ export function surfacePlatform(b,glass,signs,p,art,benchSpots,shadow) {
   }
   if(p.signOnly){
     if(front!==undefined&&flags&2)wasteBin(b,at(p.poleX-.127),front+.477,dir)
+    // A pavement stop has no deck or default shelter. Retain surveyed
+    // furniture behind the boarding area, clear of the running rail.
+    const back=Math.max(3.45,p.poleX+.4)
+    for(const z of p.machines)ticketMachine(b,signs,art.machine,x=>at(x+back-6.794),z,dir)
+    for(const z of p.benches)seat(b,{...p,outer:back+.5},z,benchSpots,shadow)
     return
   }
   const screens=p.displays.length?p.displays:art.screen?[art.section?p.centre-21:end+inward*7.5]:[]
@@ -539,7 +569,7 @@ export function surfacePlatform(b,glass,signs,p,art,benchSpots,shadow) {
   const secondSign=!p.low&&(!p.surveyed||!roofs.length||maxZ-minZ>73)
   const names=p.bridgeStop?[minZ+9.4,maxZ-9.4]:secondSign?[p.active?maxZ-3.1:minZ+3.1]:[]
   for(const z of names){
-    const second=free(z,1.62,.28,9.5)
+    const second=free(z,1.62,.28,p.wall?30:9.5)
     if(second===undefined)continue
     const x=at(outer-.212)
     for(const d of [-1,1])b.box(x,1.54,second+d*1.176,.063,2.332,.079,steel,S.steel)

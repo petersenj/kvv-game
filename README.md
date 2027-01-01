@@ -23,7 +23,7 @@ Beide Fahrzeuge haben nur rechts Türen; an einem linken Bahnsteig bleiben sie g
 
 Auf den Linien 6, S31 und S32 fährt der ältere GT8-100C/2S (Wagen 801 bis 836). Er ist 37,61 m lang (über Kupplung), hat drei Wagenteile, vier Türen je Seite und einen 1 m hohen Fahrgastraum mit Stufen im Einstieg. Hauptmaße, Türen, Fenster und die 100 Sitzplätze folgen einer [Zeichnung mit Seitenansicht und Grundriss](https://www.transportfever.net/wsc/attachment/62602-0501-jpg/); Front, Kupplung und Dachaufbauten sind nach Fotos der Wagen [819](https://commons.wikimedia.org/wiki/File:Karlsruhe_-_Düwag_GT8-100C-2S_-_AVG_819_-_2019-05-19_11-31-29.jpg) und [813](https://commons.wikimedia.org/wiki/File:Gaggenau-2.JPG) geschätzt.
 
-In der Linienfahrt öffnest du mit **I** oder einem Klick auf den Fahrplan alle Halte. Die Zeit pausiert, solange die Übersicht offen ist. Der Spielplan berücksichtigt Streckenlänge, Tempolimits und Haltezeiten. Die angezeigten Zeiten sind keine Auskunft für echte KVV-Fahrten.
+In der Linienfahrt öffnest du mit **I** oder einem Klick auf den Fahrplan alle Halte. Die Zeit pausiert, solange die Übersicht offen ist. Der Spielplan berücksichtigt Streckenlänge, Tempolimits und Haltezeiten. Im Führerstand zeigt das rechte Display den Countdown bis zur nächsten Abfahrt oder Ankunft und die Sollzeiten der nächsten Halte. Vor einer Weiche ersetzt der Fahrweg die Halteliste. Die angezeigten Zeiten sind keine Auskunft für echte KVV-Fahrten.
 
 An Fahrgasthalten zählt die Türfreigabe als Ankunft. Bis zu einem Meter Abweichung von der Halteposition und bis zu vier Sekunden Verspätung bleiben ohne Abzug. Früh ankommen kostet keine Punkte. Die Sollzeiten bleiben fest, also kannst du Verspätung aufholen. Der Autopilot wartet bei offenen Türen bis kurz vor der geplanten Abfahrt. Du selbst darfst nach dem Fahrgastwechsel früher losfahren.
 
@@ -33,8 +33,9 @@ Beim Umschalten auf Nacht springt die Fahrplanuhr auf 02:00 Uhr der nächsten Na
 | --- | --- |
 | **T** | Türen schließen oder öffnen. In der freien Fahrt geht das im Stand bis zu 15 m vor dem Haltepunkt. Nur Türen am Bahnsteig öffnen sich. |
 | **W** / **S** | Beschleunigen oder bremsen |
+| **,** / **.** | Links oder rechts blinken, noch einmal drücken zum Ausschalten. Der Autopilot blinkt beim Abbiegen selbst. |
 | **I** | Fahrplan mit Soll- und Ist-Zeiten öffnen oder schließen |
-| **G** | Zwischen Linienfahrt und freier Fahrt wechseln |
+| **G** | Zwischen Linienfahrt und freier Fahrt wechseln. In der freien Fahrt fährst du als Linie E mit unverändertem Ziel. |
 | **Q** / **E** | In der freien Fahrt die nächste Weiche stellen |
 | **L** / **O** | Netzplan oder Gleiswahl öffnen |
 | **C** | Kamera wechseln |
@@ -48,13 +49,13 @@ Wähle in der freien Fahrt vor dem Halt mit **Q** oder **E** die **Wendeschleife
 Für Haus Bethlehem wähle die Schleife spätestens rund 50 m vor dem Halt Richtung Hochstetten. Der Entscheidungspunkt liegt im Spiel etwa 75 m vor der abzweigenden Weiche.
 Die separate Gleisfahrt ist in Haus Bethlehem und Hochstetten derzeit nicht verfügbar; dort funktioniert die Schleife in der Linienfahrt beziehungsweise freien Fahrt.
 
-Zusätzliche Schleifen gibt es in Blankenloch Nord, am Reitschulschlag, am Dornröschenweg, in Ettlingen Albgaubad, an der Haltestelle Haus Bethlehem, in Neureut Kirchfeld, Leopoldshafen Frankfurter Straße, am Waidweg, am Hirtenweg und am Jägerhaus. An der Battstraße zeigt das Spiel die im Kartenbestand als stillgelegt markierten Gleise nur in der Umgebung.
+Zusätzliche Schleifen gibt es in Blankenloch Nord, am Reitschulschlag, am Dornröschenweg, in Ettlingen Albgaubad, an der Haltestelle Haus Bethlehem, in Neureut Kirchfeld, Leopoldshafen Frankfurter Straße, am Waidweg, am Hirtenweg und am Jägerhaus. Bahnen aus dem Westen wenden ab Mühlburger Tor über das Gleisoval am Kaiserplatz, ohne an der Wende Europaplatz zu halten. An der Battstraße zeigt das Spiel die im Kartenbestand als stillgelegt markierten Gleise nur in der Umgebung.
 
 ## Fahren am Pult
 
 Klicke oder tippe im Führerstand auf die Tasten. Der rote Taster links neben dem grünen schließt die Türen. Der grüne gibt die Türen am Bahnsteig frei. Ziehe den schwarzen Hebel links nach oben zum Fahren oder nach unten zum Bremsen. Je weiter du ziehst, desto stärker reagiert der Zug. Beim Loslassen kehrt der Hebel in die Nullstellung zurück.
 
-Der große rote Knopf rechts oben löst die Notbremsung aus. Der blaue links oben betätigt die Glocke. Der Wischer hat die Stellungen Automatik, Ein und Aus. Mit einem Klick auf den Rundtacho wechselst du die Ansicht. Ziehe am Fenster, um dich umzusehen.
+Der große rote Knopf rechts oben löst die Notbremsung aus. Der blaue links oben betätigt die Glocke. Die beiden gelben Tasten rechts oben schalten die Blinker, die rote dazwischen den Warnblinker. Der Wischer hat die Stellungen Automatik, Ein und Aus. Mit einem Klick auf den Rundtacho wechselst du die Ansicht. Ziehe am Fenster, um dich umzusehen.
 
 Die Anordnung folgt den Fotos des NET 2012 in der [VBK-Broschüre, Seiten 16 und 17](https://www.vbk.info/fileadmin/user_upload/vbk/Dateien/Service/VBK_Broschuere_Citylink.pdf#page=14). Alle Fahrzeuge nutzen dieses Pult. Maße sind geschätzt. Die Anzeigen und die Belegung der Tasten sind auf das Spiel abgestimmt.
 
@@ -106,7 +107,7 @@ Für mitgelieferte Daten, Texturen, Bibliotheken und Schriften gelten die jeweil
 | --- | --- |
 | Gleise, Straßen, Gebäudegrundrisse und Streckenlimits | © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), Auszüge von [Geofabrik](https://download.geofabrik.de/europe/germany.html), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Sollfahrplan und Haltestellen | [KVV GTFS](https://www.kvv.de/fahrplan/fahrplaene/open-data.html), CC0 |
-| Zusätzliche Baumstandorte in der Nordstadt, ausgewählt und gerundet | [Stadt Karlsruhe, Fachpläne – Baumkataster](https://transparenz.karlsruhe.de/dataset/fachplane-baumkataster), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
+| Zusätzliche Baumstandorte in der Nordstadt, der Innenstadt, an der Albtalbahn und an der Durlacher Allee in Durlach, ausgewählt und gerundet | [Stadt Karlsruhe, Fachpläne – Baumkataster](https://transparenz.karlsruhe.de/dataset/fachplane-baumkataster), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
 | 3D-Gebäudemodell Karlsruhe | [Stadt Karlsruhe](https://transparenz.karlsruhe.de/dataset/3d-gebaudemodell-der-stadt-karlsruhe), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Gebäudemodelle, Luftbilder und Höhen | [LGL Baden-Württemberg](https://opengeodata.lgl-bw.de/) und © [GeoBasis-DE / LVermGeoRP](https://geoshop.rlp.de/opendata-geb3dlo.html) 2026, bearbeitet, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
 | Bahnsteigangaben | [NVBW / MobiData BW](https://www.nvbw.de/fileadmin/user_upload/service/open_data/haltestellen/SPNV/BFRK_Haltesteig.csv), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0). Für ergänzende Angaben von AVG und DB InfraGO siehe [Quellen im Spiel](src/ui/menus.js). |

@@ -1,15 +1,20 @@
 import { S } from '../../rendering/geometry.js'
-import { railElevation,elevationNear } from '../gradients.js'
+import { railElevation,elevationNear,junctionTilt } from '../gradients.js'
+import { railShare } from '../junction-level.js'
 import { catenaryAtIttersbach,catenaryCovered } from './catenary-data.js'
 import { RailBuffer } from './sidetracks-buffer.js'
 import { railTileSize as size } from '../../network/sidetracks-graph.js'
+import { SETT,STREET } from '../../network/street-rails.js'
+import { streetAsphalt } from '../../world/roads/road-colors.js'
+import { sett } from '../../rendering/cobbles.js'
+import { evenRail,surfaceAt,surfaceCuts } from '../../network/city-street-rails.js'
 
 // Flags shared with scripts/build-sidetracks.py.
 const TRAM=1,SERVICE=4,WIRE=8,EMBEDDED=16,BRIDGE=32,BUFFER_A=64,BUFFER_B=128
 const SWITCH_A=256,SWITCH_B=512,HIGH_VOLTAGE=1024,ELEVATED=2048,GRASS=4096,PAVED=8192,COVERED=16384
 const gauge=.755
 const mix=(x,y,t)=>x+(y-x)*t
-const at=(p,w,h,d=0)=>[p.x+w*p.nx+d*p.nz,h+(p.y||0),p.z+w*p.nz-d*p.nx]
+const at=(p,w,h,d=0)=>[p.x+w*p.nx+d*p.nz,h+(p.y||0)+w*(p.tilt||0),p.z+w*p.nz-d*p.nx]
 const lerp=(p,q,t)=>({x:mix(p.x,q.x,t),z:mix(p.z,q.z,t),s:mix(p.s,q.s,t),
   nx:mix(p.nx,q.nx,t),nz:mix(p.nz,q.nz,t),y:mix(p.y||0,q.y||0,t),
   left:mix(p.left,q.left,t),right:mix(p.right,q.right,t)})
@@ -84,7 +89,8 @@ function endpoint(g,edge,start,mask,parallel){
 }
 
 function frame(g,mask,edge,i,start,end){
-  const points=edge.points,p=points[i],a=points[i-1]||start.neighbor,b=points[i+1]||end.neighbor
+  const points=edge.points
+  const [p,a,b]=[points[i],points[i-1]||start.neighbor,points[i+1]||end.neighbor].map(evenRail)
   const left=a?tangent(a,p):tangent(p,b),right=b?tangent(p,b):left
   const k=1/Math.max(1.65,1+left[0]*right[0]+left[1]*right[1])
   const s=edge.chain[i]
@@ -142,6 +148,21 @@ function bend(a,b,put){
   put(prev,b)
 }
 
+// Rails crossing in a street junction must keep to its shared height between
+// the surveyed vertices as well, and across the track.
+// The heights at (a,p) are interpolated between the vertices (u,v).
+function level(a,p,u,v,f){
+  if(!(f&TRAM)||!railShare(a.x,a.z)&&!railShare(p.x,p.z))return [a,p]
+  const n=Math.max(1,Math.ceil((p.s-a.s)/2)),points=[]
+  for(let i=0;i<=n;i++){
+    const q=lerp(a,p,i/n),t=(q.s-u.s)/(v.s-u.s||1)
+    q.y-=(1-t)*junctionTilt(q.x,q.z,u.x,u.z)+t*junctionTilt(q.x,q.z,v.x,v.z)
+    q.tilt=(junctionTilt(q.x,q.z,q.x+q.nx,q.z+q.nz)-junctionTilt(q.x,q.z,q.x-q.nx,q.z-q.nz))*.5
+    points.push(q)
+  }
+  return points
+}
+
 function strip(b,a,p,left,right,h,c,m,h2=h){
   b.quad(at(a,left,h),at(a,right,h2),at(p,right,h2),at(p,left,h),c,m)
 }
@@ -154,14 +175,18 @@ function crossbar(b,p,x,h,width,depth,c,m){
 function bed(b,a,p,f,detail){
   const paved=f&(PAVED|EMBEDDED),grass=f&GRASS
   const height=paved?.241:grass?.207:.068
-  const material=paved?S.asphalt:grass?S.lawn:S.ballast
-  const color=paved?(f&EMBEDDED?0x858280:0x9a9993):grass?0x86955b:f&SERVICE?0x544e45:0x575958
+  const material=paved?(f&SETT?S.sett:S.asphalt):grass?S.lawn:S.ballast
+  const color=paved?(f&SETT?sett:f&STREET?streetAsphalt:f&EMBEDDED?0x858280:0x9a9993):grass?0x86955b:f&SERVICE?0x544e45:0x575958
   const width=f&TRAM?1.39:1.55
   strip(b,a,p,-width,width,height,color,material)
   for(const sign of [-1,1]){
     const w=sign*width
     const outer=sign*(width+(paved?.59:.31))
-    strip(b,a,p,w,outer,height,color,material,.028)
+    if(f&STREET){
+      // The road lies a centimetre lower. Run out into it without a kerb.
+      strip(b,a,p,w,outer,height,color,material,height-.013)
+      strip(b,a,p,outer,outer+sign*.1,height-.013,color,material,.028)
+    }else strip(b,a,p,w,outer,height,color,material,.028)
     const wa=sign<0?a.left:a.right,wp=sign<0?p.left:p.right
     if((wa>shoulder||wp>shoulder)&&Math.hypot(a.x-85,a.z-995)>148&&Math.hypot(p.x-85,p.z-995)>148){
       // Below every street, footpath and platform, above railway land.
@@ -189,8 +214,7 @@ function bed(b,a,p,f,detail){
   }
 }
 
-function sleepers(b,a,p,edge,detail){
-  const f=edge.flags
+function sleepers(b,a,p,edge,f,detail){
   if(f&(GRASS|EMBEDDED))return
   // Even spacing up to the end of each run keeps both halves of a tile
   // boundary in phase, independent of which one is streamed first.
@@ -269,35 +293,6 @@ function bufferStop(b,p,sign){
   }
 }
 
-// Two transverse spans clear both branches of the loop. The short bars
-// suspend each contact wire independently of the track chosen for driving.
-function turmbergSpan(b,west,running,mask){
-  const at=(d,h)=>west?[5764.6,h,d]:[d,h,453]
-  const [a,c]=west?[365.5,376.36]:[5874.91,5884.6]
-  const steel=0x46525b
-  for(const d of [a,c]){
-    const [x,,z]=at(d,0)
-    b.box(x,3.012,z,.153,6.192,.156,steel,S.steel)
-    b.box(x,.205,z,.401,.478,.406,0x899092,S.concrete)
-    b.bar(at(d,5.161),at(d+(d===a?1.18:-1.18),5.804),.043,steel,S.steel,4)
-  }
-  b.bar(at(a,5.814),at(c,5.814),.056,steel,S.steel,4)
-  const rails=west?[372.08,368.58]:[5879.14,5881.65]
-  for(const [i,d] of rails.entries()){
-    let position=d
-    if(Number(running)===i+1){
-      for(let j=0;j<3;j++){
-        const [x,,z]=at(position,0)
-        const p=mask.closest(x,z,true)
-        position=west?p.z:p.x
-      }
-    }
-    const [x,,z]=at(position,0)
-    b.bar(at(position,5.807),at(position,5.283),.021,steel,S.steel,4)
-    for(let n=0;n<3;n++)b.box(x,5.654-n*.069,z,.148,.037,.148,0x5d493f,S.steel)
-  }
-}
-
 export function railMesh(g,ranges,mask,ix,iz,detail,material,parent){
   const x=ix*size,z=iz*size,b=new RailBuffer(x,z)
   // The Turmberg loop has two one-way tracks. Identify the selected one
@@ -308,7 +303,6 @@ export function railMesh(g,ranges,mask,ix,iz,detail,material,parent){
   if(x<=5882&&x+size>=5745&&z<=471&&z+size>=368){
     if(mask.closest(5776.84,376.62,true)?.distance<1.12)running='1'
     else if(mask.closest(5779.37,373.08,true)?.distance<1.12)running='2'
-    if(running&&x<=5764.6&&x+size>5764.6)turmbergSpan(b,z<384,running,mask)
   }
   let metres=0
   for(const {edge,first,last} of ranges){
@@ -319,6 +313,7 @@ export function railMesh(g,ranges,mask,ix,iz,detail,material,parent){
     if(parallel&&edge.ref===running)continue
     const start=endpoint(g,edge,true,mask,parallel),end=endpoint(g,edge,false,mask,parallel)
     const pitch=edge.length/Math.max(1,Math.round(edge.length/(f&HIGH_VOLTAGE?48:32)))
+    let surveyed
     const span=(a,p)=>{
       const blade=parallel||(start.blade&&a.s<start.blade.run)||(end.blade&&edge.length-p.s<end.blade.run)
       mask.visible(a,p,blade,(lo,hi)=>{
@@ -326,8 +321,14 @@ export function railMesh(g,ranges,mask,ix,iz,detail,material,parent){
         metres+=v.s-u.s
         // The second rail shares the embedded forecourt at Turmberg.
         const turmberg=parallel?u.x>5777.5:Math.abs(u.x-5822)<73&&Math.hypot(u.x-5822,u.z-405)<70
-        bed(b,u,v,turmberg?f|EMBEDDED:f,detail)
-        if(detail&&!turmberg)sleepers(b,u,v,edge,detail)
+        const cuts=surfaceCuts(u,v,f)
+        for(let i=1;i<cuts.length;i++){
+          const c=cuts[i-1]?lerp(u,v,cuts[i-1]):u,d=cuts[i]<1?lerp(u,v,cuts[i]):v
+          const surface=surfaceAt((c.x+d.x)/2,(c.z+d.z)/2,f)
+          const points=level(c,d,...surveyed,f)
+          for(let j=1;j<points.length;j++)bed(b,points[j-1],points[j],turmberg?surface|EMBEDDED:surface,detail)
+          if(detail&&!turmberg)sleepers(b,c,d,edge,surface,detail)
+        }
         if(f&WIRE||catenaryAtIttersbach(edge)){
           wire(b,u,v,f,detail)
           if(!parallel&&!(f&(BRIDGE|PAVED|EMBEDDED|COVERED|BORE))&&edge.length>20){
@@ -338,11 +339,12 @@ export function railMesh(g,ranges,mask,ix,iz,detail,material,parent){
         }
         if(u.s===0&&f&BUFFER_A)bufferStop(b,u,1)
         if(v.s===edge.length&&f&BUFFER_B)bufferStop(b,v,-1)
-      },edge.hausBethlehemLoop)
+      },edge.hausBethlehemLoop,edge)
     }
     let a=frame(g,mask,edge,first,start,end)
     for(let i=first+1;i<=last;i++){
       const p=frame(g,mask,edge,i,start,end)
+      surveyed=[a,p]
       bend(a,p,span)
       a=p
     }

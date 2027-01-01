@@ -11,7 +11,7 @@ const routes={
   '08215:1133':['08215:1132',185,[490,-10849],[463,-10821],
     [-717,714,715,716,720,721,722,723,724,725,-727,728,-713,-712,-711,717]],
   '08215:1235':['08215:1231',185,[1182,7403],[1156,7393],
-    [4054,-4046,-4045,-4044,4047,-1247,1248,1249,1250,1251,1252,1253,-6915,6916,6917,6918,-3963,3960,3961,3962,4048]],
+    [4054,-4046,-4045,-4044,4047,-1247,1248,1249,1250,1251,1252,1253,-6915,6916,6917,6918,-3963,3964,3965,3966]],
   '08215:32033':['08215:1906',185,[5121,-7739],[5160,-7737],
     [-1712,-1711,-1710,1721,1722,1723,1724,1725,1726,1727,13419,-2525,2522,2523,2524,6673,-13418,-6682,-6681,-6680,-6679,-6678,-6677,-6676,6683,6684,6685]],
   k1115:['k1114',185,[-662,-5508],[-688,-5491],
@@ -27,9 +27,19 @@ const routes={
   k409:['k408',185,[3630,-3711],[3586,-3712],
     [-10267,-10266,-10265,10270,10271,10272,-10218,-10217,-10216,-10208,-10207,-10206,-268,-267,-266,-265,-264]]
 }
+// Mühlburger Tor has low platforms (1a, 2a) and high ones (1b, 2b) on the
+// same rails. Both start their turn on the ring at Kaiserplatz.
+const ring=[9717,9718,9719,-12056,12057,-9703,9704,-11439,-11438,-5511,-5510,-5509,-5508,-5507,5512,-12605,-12604,-12603,
+  -12602,-12601,-9694,9693,9699,12606,12607,12608,12609,12610,-5524,5519,5520,5521,5522,5523,11444,11445,11446,-12635,
+  12636,-12058,12059,-9724,-9723,-9722]
+routes.mu=['k41',135,[-1079.5,-811.4],[-1120.2,-817.8],ring]
+routes['mu/high']=['k41',135,[-1162.3,-817.6],[-1201.9,-824.2],ring]
+// The platforms in Kaiserallee lie west of the common station centre.
+const centres={mu:[-1100.32,-814.84]}
 const g=getRailGraph(),result={}
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
-for(const [id,[previous,join,arrival,departure,steps]] of Object.entries(routes)){
+for(const [key,[previous,join,arrival,departure,steps]] of Object.entries(routes)){
+  const [id,variant]=key.split('/')
   const path=[]
   for(const [i,n] of steps.entries()){
     if(i){
@@ -46,7 +56,8 @@ for(const [id,[previous,join,arrival,departure,steps]] of Object.entries(routes)
     assert(hit.distance<12,id+' offset '+hit.distance)
     return hit.s
   }
-  const at=sample(alignment(id,previous),join)
+  const line=alignment(id,previous)
+  const at=sample(line,join+(centres[id]?g.project(line,...centres[id]).s:0))
   const start=project(at,0,g.edges[Math.abs(steps[0])].points.length-1)
   const end=project(at,path.length-g.edges[Math.abs(steps.at(-1))].points.length)
   const mid=chain.findIndex(s=>s>=(start+end)/2)
@@ -57,7 +68,11 @@ for(const [id,[previous,join,arrival,departure,steps]] of Object.entries(routes)
       sample({points:path,chain},to)].map(p=>p.map(x=>+x.toFixed(2)))
   }
   const link=section(a,b)
-  result[id]={previous,next:previous,join,arrive:section(start,a).reverse(),leave:section(b,end),link,length:+(b-a).toFixed(3)}
-  console.log(id,result[id].length)
+  const turn={previous,next:previous,join,arrive:section(start,a).reverse(),leave:section(b,end),link,length:+(b-a).toFixed(3)}
+  if(variant)result[id][variant]=turn
+  else result[id]=turn
+  console.log(key,turn.length)
 }
+// Lines 3 and 4 reach the same loop from Schillerstraße.
+result.mu.also=['k40']
 await writeFile(new URL('../src/data/short-loops.json',import.meta.url),JSON.stringify(result)+'\n')

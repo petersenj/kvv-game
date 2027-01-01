@@ -1,15 +1,21 @@
 import {refinePaths} from '../network/junctions.js'
 import {grashofPlatform,platformCode} from '../network/platform-codes.js'
 import {terminalAt,terminalPaths} from '../network/terminal-rails.js'
+import {surfaceAt} from '../network/city-street-rails.js'
 import {tunnelPaths,straightenHall} from './tunnel-alignment.js'
 import {designRamp} from './tunnel-grade.js'
 import {fitMarket} from '../stations/tunnel/market-layout.js'
 import {fitYorckPoint} from './yorck.js'
+import {fitRampTracks} from './ramp-tracks.js'
+import {fitMuehlburgerTor} from './muehlburger-tor.js'
+import {fitHbfApproach} from './hbf-approach.js'
 import {tramAnchor,tramContinuation} from '../stations/tram/station-anchors.js'
 import {fitForecourt} from '../stations/hbf/plaza-survey.js'
 import {padEnd} from './track-end.js'
 import {lineProfiles,projectTramTail} from './tram-rails.js'
 import {fitStreetJunctions} from './street-junctions.js'
+import {fitCrossings} from './rail-crossings.js'
+import {fitJunctionTurns,fitSingleTurns,fitStreetSwitches} from './junction-turns.js'
 import raw from '../data/rail-data.json' with {type:'json'}
 
 // Units are metres in ETRS89 / UTM 32N. The small local origin is also
@@ -66,7 +72,7 @@ export function routeEdges(ids,key,selected={},patterns=[]) {
     // The two street platforms have adjoining high and low boarding
     // sections. Follow the actual platform suffix of the service here.
     // Grashofstraße uses a separate pair on the north branch.
-    if(id==='mu'){
+    if(id==='mu'&&!terminalAt(ids,i,patterns[i]||key,selected[i])){
       const pattern=patterns[i]||key,high=platformCode(id,a,b,pattern)?.endsWith('b')
       const north=grashofPlatform(a,b,pattern)
       const toward=b||(north?(a==='k7003'?'eu':'k7003'):a==='k40'||a==='k41'?'eu':'k41')
@@ -279,7 +285,7 @@ export function corridor(service,old,from,active=service.first){
   }
   // Two cabs occupy opposite ends of a train at a reversing station.
   // Never smooth a 180° change or interpolate between those two cabs.
-  const {gap,bed}=lineProfiles(service,x,z)
+  const {gap,bed,solo}=lineProfiles(service,x,z)
   if(high.pos<end){
     const last=legs[high.index-1].points.at(-1)
     x[high.pos+600]=last[0];z[high.pos+600]=last[1]
@@ -301,6 +307,10 @@ export function corridor(service,old,from,active=service.first){
   for(const stop of stops)if(!stop.surface)straightenHall(x,z,stop)
   x=smoothSamples(x,5);z=smoothSamples(z,5)
   fitForecourt(service,x,z,spacing)
+  fitCrossings(service,x,z,spacing,begin,finish)
+  fitJunctionTurns(x,z,spacing)
+  fitStreetSwitches(x,z,spacing)
+  fitSingleTurns(x,z,spacing)
   // Corrections ahead of a newly set switch must not move any track under
   // the train. Preserve the approach, including its original tangents.
   if(old&&Number.isFinite(from)){
@@ -310,15 +320,32 @@ export function corridor(service,old,from,active=service.first){
       x[i]=old.east[i]*(1-t)+x[i]*t
       z[i]=old.north[i]*(1-t)+z[i]*t
       spacing[i]=old.spacing[i]*(1-t)+spacing[i]*t
-      if(t<.5)bed[i]=old.bed[i]
+      if(t<.5){bed[i]=old.bed[i];solo[i]=old.solo?.[i]??0}
     }
   }
   fitMarket(service,x,z)
   fitYorckPoint(service,x,z,spacing,from)
+  fitMuehlburgerTor(service,x,z,spacing,from)
+  const {headings,oneWay}=fitRampTracks(service,x,z,spacing,bed,from)
+  fitHbfApproach(service,x,z,spacing,bed,from)
   const yaw=new Float64Array(n)
   for(let i=0;i<n;i++){
     const l=Math.max(0,i-2),r=Math.min(n-1,i+2)
     yaw[i]=Math.atan2(x[r]-x[l],z[l]-z[r])
   }
-  return {east:x,north:z,yaw,spacing,bed,low:low.index,high:high.index,begin,finish}
+  for(const [i,a,w] of headings)yaw[i]+=Math.atan2(Math.sin(a-yaw[i]),Math.cos(a-yaw[i]))*w
+  if(Number.isFinite(from)&&old?.oneWay?.some(([a,b])=>from>a-60&&from<b+60)){
+    // Those headings belong to the rail under the train. Keep them as well.
+    const max=Math.min(n,old.yaw.length,Math.floor(from)+643)
+    for(let i=0;i<max;i++){
+      const d=yaw[i]-old.yaw[i],t=cubic(clip((i-from-602)/40))
+      yaw[i]=old.yaw[i]+Math.atan2(Math.sin(d),Math.cos(d))*t
+    }
+  }
+  // Classify the actual running rail after the last alignment correction.
+  for(let k=0;k<n;k++){
+    const offset=.5*spacing[k]
+    bed[k]=surfaceAt(x[k]+offset*Math.cos(yaw[k]),z[k]+offset*Math.sin(yaw[k]),bed[k])
+  }
+  return {east:x,north:z,yaw,spacing,bed,solo,oneWay,low:low.index,high:high.index,begin,finish}
 }

@@ -1,8 +1,11 @@
 import { inflateBytes } from '../../shared/packed-data.js'
+import { riverBeds } from './river-beds.js'
 import { wildbadGround } from './wildbad-ground.js'
 import { durlachGround } from '../roads/durlach-underpass.js'
+import { poststrasseGround } from '../roads/poststrasse.js'
 import survey from '../../data/ground-data.json' with {type:'json'}
 import forbach from '../../data/forbach-ground-data.json' with {type:'json'}
+import { streetGround } from '../../track/gradients.js'
 
 // Signed elevations in the DGM use Karlsruhe's local datum. Each 192 m
 // tile has one extra sample along its east and south edges so that both
@@ -48,6 +51,25 @@ function decodeSurface(bytes){
   return grid
 }
 
+// The terrain below rails in a street lies level with them. Roads and paths
+// would otherwise hover above it or sink into it by several centimetres.
+// The 5 cm steps of the survey are too coarse for that.
+function levelStreets(grid,ix,iz){
+  let result=grid
+  for(let z=0;z<n;z++)for(let x=0;x<n;x++){
+    const street=streetGround(ix*size+2*x,iz*size+2*z)
+    if(!street)continue
+    if(result===grid)result=Float32Array.from(grid)
+    const i=z*n+x
+    // The third field holds bridges above the street.
+    for(let k=i;k<Math.min(grid.length,2*plane);k+=plane){
+      const change=street.drop-grid[k]*.05
+      if(Math.abs(change)<.6)result[k]+=change/.05*street.share
+    }
+  }
+  return result
+}
+
 export function reliefTile(ix,iz){
   const key=ix*65536+iz,surveyed=catalogue.get(key),raw=surveyed||forbach.tiles[ix+','+iz]
   if(!raw)return null
@@ -60,10 +82,12 @@ export function reliefTile(ix,iz){
       const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
       grid=Int16Array.from({length:plane},(_,i)=>view.getInt16(i*2,true))
     }
+    riverBeds(grid,ix,iz)
     if(ix===56&&iz>=145&&iz<=147)wildbadGround(grid,ix,iz,n)
     durlachGround(grid,ix,iz,n)
+    poststrasseGround(grid,ix,iz,n)
     if(cache.size>=100)cache.delete(cache.keys().next().value)
-    cache.set(key,grid)
+    cache.set(key,grid=levelStreets(grid,ix,iz))
   }
   return grid
 }

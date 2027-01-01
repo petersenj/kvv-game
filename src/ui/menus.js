@@ -76,7 +76,7 @@ export function menus(api){
     $('apply').onclick=api.resume
   }
   function help(){
-    const keys=[['W / S','Beschleunigen / bremsen'],['Leertaste','Notbremse'],['T','Türen am Bahnsteig bedienen'],['C / 1–6','Kamera wechseln · 6 für den Überblick'],['7','Bei offenen Türen aussteigen oder zum Zug zurückkehren'],['W A S D','Am Bahnsteig gehen, mit Umschalt schneller gehen'],['Maus','Ziehen zum Umsehen, Scrollen zum Zoomen, Doppelklick zum Zentrieren'],['G','Freie Fahrt ein- oder ausschalten'],['Q / E','Nächste Weiche umstellen'],['X','Im Stand wenden'],['Z','Im Stand zum Sprint 320 oder zurück wechseln'],['V','In freier Fahrt dauerhaft beschleunigen'],['A','Autopilot ein- oder ausschalten'],['R','Verpassten Halt korrigieren'],['B / M','Klingel / Ton umschalten'],['L / O','Netzplan / Station ansehen'],['I','Fahrplan der Linienfahrt'],['P','Pause'],['F / H','Vollbild / Anzeigen ausblenden'],['+ / −','Zeitfaktor ändern'],['N / J','Nacht / Regen umschalten']]
+    const keys=[['W / S','Beschleunigen / bremsen'],['Leertaste','Notbremse'],[', / .','Blinker links / rechts'],['T','Türen am Bahnsteig bedienen'],['C / 1–6','Kamera wechseln · 6 für den Überblick'],['7','Bei offenen Türen aussteigen oder zum Zug zurückkehren'],['W A S D','Am Bahnsteig gehen, mit Umschalt schneller gehen'],['Maus','Ziehen zum Umsehen, Scrollen zum Zoomen, Doppelklick zum Zentrieren'],['G','Freie Fahrt ein- oder ausschalten'],['Q / E','Nächste Weiche umstellen'],['X','Im Stand wenden'],['Z','Im Stand zum Sprint 320 oder zurück wechseln'],['V','In freier Fahrt dauerhaft beschleunigen'],['A','Autopilot ein- oder ausschalten'],['R','Verpassten Halt korrigieren'],['B / M','Klingel / Ton umschalten'],['L / O','Netzplan / Station ansehen'],['I','Fahrplan der Linienfahrt'],['P','Pause'],['F / H','Vollbild / Anzeigen ausblenden'],['+ / −','Zeitfaktor ändern'],['N / J','Nacht / Regen umschalten']]
     show('Steuerung',`<p>Schließe mit T die Türen. Halte W zum Fahren. Halte bis zu 7 m vor oder hinter dem Haltepunkt und öffne mit T die Türen.</p>
      <p>Mit I öffnest du den Fahrplan. Die Uhr läuft auch am Bahnsteig. Bei jedem Fahrgasthalt zählt der Moment, in dem du die Türen freigibst. Früher ankommen kostet keine Punkte. Ab ${graceSeconds + 1} Sekunden Verspätung gibt es Abzug. Du kannst Zeit bis zum nächsten Halt wieder aufholen.</p>
      <p>Mit 2 sitzt du im Führerstand. D wechselt zur Nahansicht. Ziehe den linken Hebel zum Fahren nach oben und zum Bremsen nach unten. Beim Loslassen rollt die Bahn. Klicke oder tippe auf die Tasten am Pult. Der grüne Taster öffnet die Türen, der rote daneben schließt sie.</p>
@@ -99,7 +99,7 @@ export function menus(api){
     <p>Bodentexturen von <a href="https://polyhaven.com/en/license" target="_blank" rel="noopener">Poly Haven (CC0)</a> · Gravel Floor 02, Leafy Grass, Concrete Floor 01, Asphalt 02, Rock Face 04 und Old Stone Wall 02.</p>
     <p>Geodaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>, ODbL. Auszüge von <a href="https://download.geofabrik.de/europe/germany.html" target="_blank" rel="noopener">Geofabrik</a>. Für das Spiel gefiltert und vereinfacht.</p>
     <p>Die Streckenlimits stammen aus den Gleisdaten von OpenStreetMap vom 11.12.2026. Wie bei <a href="https://wiki.openstreetmap.org/wiki/DE:OpenRailwayMap/Tagging" target="_blank" rel="noopener">OpenRailwayMap</a> zählt die Fahrtrichtung. Bei Datenlücken schätzt das Spiel das Limit anhand benachbarter Werte, Kurven und Rampen. Signalabhängige und zeitweise Beschränkungen sind im Modell nicht enthalten.</p>
-    <p>Stadt Karlsruhe, <a href="https://transparenz.karlsruhe.de/dataset/fachplane-baumkataster" target="_blank" rel="noopener">Fachpläne – Baumkataster</a>, <a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener">dl-de/by-2-0</a>. Für die Nordstadt wurden Standorte entlang der Gleise ausgewählt und auf Dezimeter gerundet. Die Baumgrößen sind geschätzt.</p>
+    <p>Stadt Karlsruhe, <a href="https://transparenz.karlsruhe.de/dataset/fachplane-baumkataster" target="_blank" rel="noopener">Fachpläne – Baumkataster</a>, <a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener">dl-de/by-2-0</a>. Für die Nordstadt, die Innenstadt, die Albtalbahn und die Durlacher Allee in Durlach wurden Standorte entlang der Gleise ausgewählt und auf Dezimeter gerundet. Die Baumgrößen sind geschätzt.</p>
     <p>Datensatz „<a href="https://transparenz.karlsruhe.de/dataset/3d-gebaudemodell-der-stadt-karlsruhe" target="_blank" rel="noopener">3D Gebäudemodell der Stadt Karlsruhe</a>“, <a href="https://transparenz.karlsruhe.de/organization/47f81b28-f494-4bca-a36c-b636924ad0c3" target="_blank" rel="noopener">Stadt Karlsruhe</a>. Veröffentlicht unter <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Für die Darstellung entlang der Strecke ausgewählt, vereinfacht und mit simulierten Fassaden versehen.</p>
     <p><a href="https://opengeodata.lgl-bw.de/" target="_blank" rel="noopener">Datenquelle: LGL, www.lgl-bw.de, dl-de/by-2-0</a><br>
     <a href="https://geoshop.rlp.de/opendata-geb3dlo.html" target="_blank" rel="noopener">©GeoBasis-DE / LVermGeoRP 2026, dl-de/by-2-0, http://www.lvermgeo.rlp.de [Daten bearbeitet]</a><br>
@@ -152,7 +152,7 @@ export function menus(api){
     const {sim}=api
     show('Fahrt pausiert',`<div class="trainLegend">${vehicleDrawing(api.world.train.model)}
       <span>${coupledVehicle(sim.service)?'2 × ':''}${api.world.train.model}</span><span>${sim.here.name}</span></div>
-      <div class="pauseSummary"><strong class="badge" style="${paintStyle(sim.service.id)}">${sim.service.id}</strong>
+      <div class="pauseSummary"><strong class="badge" style="${paintStyle(sim.lineId)}">${sim.lineId}</strong>
       <div><b>${sim.service.destination}</b><br><span>${sim.service.rail?'Gleisfahrt':sim.free?'Freie Fahrt':'Linienfahrt'} · ${meters(sim.travel)} · ${duration(sim.time)}</span></div></div>
       <button class="confirm" id="resume">${icon('play')} Weiterfahren</button>
       ${sim.scheduledEvent?`<button id="planPause">${icon('schedule')} Fahrplan</button>`:''}
@@ -188,7 +188,7 @@ export function menus(api){
       <button class="confirm" id="return">${icon('swap')} ${sim.here.loop?.length?'Rückfahrt über Wendeschleife':'Rückfahrt'}</button><button id="choose">Andere Strecke</button>`)
     $('return').onclick=()=>api.start(sim.service.custom?
       plannedService(shortestPath(sim.here.id,sim.service.ids[sim.service.first])):
-      makeService(returnPath(sim.service.ids,sim.service.key),sim.service.key,0,!sim.service.reverse),sim.free,0,undefined,sim.here.loop)
+      makeService(returnPath(sim.service.ids,sim.service.key),sim.service.key,0,!sim.service.reverse,{},[],sim.service.vehicle),sim.free,0,undefined,sim.here.loop)
     $('choose').onclick=()=>routes()
     $('dismiss').hidden=true
   }

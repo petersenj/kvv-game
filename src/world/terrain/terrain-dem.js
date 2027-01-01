@@ -58,32 +58,6 @@ export function groundElevation(x,z){
   return surface+(h-datum)*t*t*(3-2*t)
 }
 
-// A surface model also sees the hill above a rail tunnel. For the moving
-// reference only, reject these humps from both directions, then average the
-// samples along the actual line. The slope limit is a visual approximation.
-function referenceProfile(track){
-  const end=track.route?.end
-  if(!end)return (_,x,z)=>groundElevation(x,z)
-  const n=Math.ceil(end/32),spacing=end/n,limit=spacing*.065
-  const heights=new Float64Array(n+1)
-  for(let i=0;i<=n;i++){
-    const {x,z}=track.frame(i*spacing)
-    const h=groundElevation(x,z)
-    heights[i]=i?Math.min(h,heights[i-1]+limit):h
-  }
-  for(let i=n-1;i>=0;i--)heights[i]=Math.min(heights[i],heights[i+1]+limit)
-  const smooth=heights.map((_,i)=>{
-    let sum=0
-    for(let k=-3;k<=3;k++)sum+=heights[Math.max(0,Math.min(n,i+k))]*(4-Math.abs(k))
-    return sum/16
-  })
-  return (s,x,z)=>{
-    if(Math.hypot(x,z)<=cityRadius)return surface
-    const u=Math.max(0,Math.min(n,s/spacing)),i=Math.min(n-1,Math.floor(u))
-    return T.MathUtils.lerp(smooth[i],smooth[i+1],u-i)
-  }
-}
-
 const half=T.DataUtils.toHalfFloat
 const heightBits=Uint16Array.from({length:2048},(_,i)=>half(i))
 const forestBits=Uint16Array.from([0,.25,.5,.75,1],half)
@@ -110,17 +84,9 @@ export function elevationMaps(){
   const uniforms={
     uRegional:{value:regional},uDetail:{value:local},
     uRegionalOrigin:{value:new T.Vector2(x0,z0)},uDetailOrigin:{value:new T.Vector2()},
-    uStep:{value:step},uDatum:{value:datum},uCity:{value:new T.Vector2(cityRadius,blendWidth)},
-    uSurface:{value:surface},uReference:{value:surface}
+    uStep:{value:step},uDatum:{value:datum},uCity:{value:new T.Vector2(cityRadius,blendWidth)}
   }
-  let track,reference
-  function update(x,z,sim){
-    if(track!==sim.track){
-      track=sim.track
-      reference=referenceProfile(track)
-    }
-    uniforms.uReference.value=reference(sim.s,x,z)
-    uniforms.uSurface.value=surface+sim.track.height(sim.s)-sim.track.level(sim.s)
+  function update(x,z){
     if(Math.max(Math.abs(x-center.x),Math.abs(z-center.y))<step*7)return
     if(!Number.isFinite(center.x)){
       horizon??=decode(data.horizon)

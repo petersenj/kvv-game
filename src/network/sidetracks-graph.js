@@ -1,5 +1,6 @@
 import data from '../data/sidetracks-data.json' with {type:'json'}
 import { hausBethlehemLoop } from './haus-bethlehem-loop.js'
+import { cityStreetRail } from './city-street-rails.js'
 
 // Coordinates are in the same local metres as alignment.js. Edges are
 // undirected. An oriented traversal is {id, reverse}, with s measured from
@@ -26,9 +27,10 @@ function friedrichstalRail(path,ref){
 }
 
 // Moltkestraße runs on asphalt through the Kußmaulstraße platforms. OSM tags
-// embedded rails on the road sections at both ends, but not in between.
+// embedded rails on the road sections at both ends, but not in between. The
+// same applies to Poststraße, from the square to Ettlinger Straße.
 function streetRail(path){
-  const inside=(x,z)=>x>-2153.5&&x<-2072&&z>-1546&&z<-1493.5
+  const inside=(x,z)=>x>-2153.5&&x<-2072&&z>-1546&&z<-1493.5||x>277&&x<424.5&&z>887&&z<951
   const scale=data.scale
   let x=path[1],z=path[2]
   if(!(path[0]&1)||!inside(x/scale,z/scale))return path
@@ -76,7 +78,7 @@ export function getRailGraph(){
   function indexRail(path,link,inactive=false){
     const id=inactive?-1:edges.length
     const [from,to,ref='']=link
-    path=streetRail(friedrichstalRail(path,ref))
+    path=cityStreetRail(streetRail(friedrichstalRail(path,ref)),data.scale)
     let x=path[1],z=path[2],range
     const points=[[x/data.scale,z/data.scale]],chain=[0]
     const edge={id,from,to,flags:path[0],ref,points,chain,length:0}

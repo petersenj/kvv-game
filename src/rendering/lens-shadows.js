@@ -36,13 +36,17 @@ export function createShadows(){
     sunCam.updateMatrixWorld()
     transform.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse)
     origin.copy(scene.position)
-    const hidden=[]
+    const hidden=[],cutouts=[]
     scene.traverseVisible(obj=>{
       if(obj.isSprite || obj.material?.transparent || obj.renderOrder>=980 ||
           obj.userData.wiperPhase!==undefined ||
           (staticOnly && obj.parent===scene && obj.userData.x===undefined && !obj.userData.marker)){
         hidden.push(obj)
         obj.visible=false
+      }else if(obj.material?.userData.shadow){
+        // Leaves bring a depth material of their own to keep their outline.
+        cutouts.push([obj,obj.material])
+        obj.material=obj.material.userData.shadow
       }
     })
     const old=scene.overrideMaterial
@@ -54,6 +58,7 @@ export function createShadows(){
       renderer.setRenderTarget(null)
       scene.overrideMaterial=old
       for(const obj of hidden)obj.visible=true
+      for(const [obj,material] of cutouts)obj.material=material
     }
   }
   function shadows(renderer,scene,camera,uniforms,size){
@@ -81,10 +86,13 @@ export function createShadows(){
     uniforms.uShadowMap.value=near.map.depthTexture
     uniforms.uShadows.value=high?2:1
   }
-  shadows.warm=(renderer,camera)=>{
+  shadows.warm=(renderer,camera,scene)=>{
     const geometry=new T.BufferGeometry()
     renderer.compile(new T.Mesh(geometry,depthMaterial),camera)
     renderer.compile(new T.InstancedMesh(geometry,depthMaterial,1),camera)
+    const cutouts=new Set()
+    scene?.traverse(obj=>{if(obj.material?.userData?.shadow)cutouts.add(obj.material.userData.shadow)})
+    for(const material of cutouts)renderer.compile(new T.Mesh(geometry,material),camera)
   }
   return shadows
 }

@@ -72,7 +72,8 @@ export function stationFrame(track,stop,height=()=>0,recess=null,separation=0,fi
     if(along)z=along(x,z)
     sample(z)
     const width=lateral(fit?fit(x,z):x)
-    return {x:u+width*c,z:v+width*s,y:level+height(x,nominal,y),rise:level,pitch,yaw:rotation-yaw}
+    return {x:u+width*c,z:v+width*s,y:level+height(x,nominal,y),rise:level,pitch,
+      yaw:rotation-yaw+(Math.abs(Math.sin(rotation))>.5?fit?.turn?.(x,z)??0:0)}
   }
   // Surveyed objects outside the main deck already have world X/Z. Project
   // them onto the same smoothed centreline without moving them sideways.
@@ -158,14 +159,15 @@ export class StationBatch extends Batch {
       p=s;q=r
     }
   }
-  mesh(material,parent) {
+  *meshSteps(material,parent) {
     this.frame.bend(this.p)
+    yield
     if(this.fixed){
       const base=this.p.length/3
       for(const value of this.fixed.p)this.p.push(value)
       for(const value of this.fixed.attr)this.attr.push(value)
       for(const index of this.fixed.idx)this.idx.push(index+base)
     }
-    return super.mesh(material,parent)
+    return yield* super.meshSteps(material,parent)
   }
 }

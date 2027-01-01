@@ -1,5 +1,5 @@
 import { platformSide,exitSide,boardingEdge } from '../stations/regional/regional-platforms-data.js'
-import { doorCentersFor,vehicleLength,vehicleMaxSpeed,rightSideOnly } from '../vehicles/vehicle-layout.js'
+import { coupledVehicle,doorCentersFor,vehicleLength,vehicleMaxSpeed,rightSideOnly } from '../vehicles/vehicle-layout.js'
 import { atPlatform,releaseAt,stopTarget,stopZone,doorDuration,dwell } from './boarding.js'
 import { returnPath } from '../network/terminal-rails.js'
 import { switchRail,reverseRail,growRail } from '../network/rail-drive.js'
@@ -8,6 +8,7 @@ import { insideKarlsruhe } from '../world/karlsruhe-boundary.js'
 import { nextNightTime } from './timetable.js'
 import { clamp } from '../shared/math.js'
 import { Track } from '../track/track.js'
+import { autopilotSignal, flashing, hazard } from './turn-signals.js'
 import { makePlan, planStart, arrivalResult } from './driver-plan.js'
 
 // Public entry point for headless simulations and survey tools.
@@ -36,6 +37,7 @@ export class Simulation {
     this.finished = false; this.results = []; this.events = []
     this.legTime = 0; this.penalty = 0; this.autoWait = 1.5
     this.cue = ''; this.entered = false
+    this.indicator=0; this.turnSignal=0; this.signalSince=0; this.slowing=false
     this.resetPlan()
     if(wrongSide&&!this.here.technical&&!this.boardingLoop)this.emit('hint','Dieses Fahrzeug hat Türen nur rechts')
   }
@@ -111,12 +113,19 @@ export class Simulation {
   // a service held by the timetable or station preview.
   selectSprint(enabled){
     if((enabled&&!this.free)||this.v>0||!['closed','open'].includes(this.doorMode))return false
+    const atStub=this.here.bay&&this.here.index===0
+    const offset=atStub?this.s-stopTarget(this.track,this.here):0
     this.service={...this.service,sprint:!!enabled}
     this.track.route=this.service
+    // At the buffer keep the rear fixed when changing train length.
+    if(atStub)this.s=stopTarget(this.track,this.here)+Math.max(0,offset)
     this.lastDoorTrack=null
     this.cruise=this.auto=false
     return true
   }
+  // Free driving runs as a special service. The underlying line stays with
+  // the route, so vehicle and scheduled operation are unaffected.
+  get lineId(){return this.free&&!this.service.rail?'E':this.service.id}
   get maxSpeed(){
     if(this.free)return this.service.sprint?320:160
     return vehicleMaxSpeed(this.service)
@@ -136,7 +145,28 @@ export class Simulation {
     this.emit('points',this.service.branches.find(n=>n.stationIndex===b.stationIndex&&n.kind===b.kind))
   }
 
+  // The driver's switch: -1 left, 1 right or both with `hazard`. The same
+  // position again cancels it.
+  indicate(side){
+    this.indicator=this.indicator===side?0:side
+    this.updateSignal()
+  }
+  updateSignal(){
+    const side=this.indicator||(this.auto?autopilotSignal(this):0)
+    if(side===this.turnSignal)return
+    this.turnSignal=side
+    this.signalSince=this.time
+  }
+  // The side whose lamps are lit at this moment of the flashing cycle.
+  get turnLit(){
+    return this.turnSignal&&!this.finished&&flashing(this.time,this.signalSince)?this.turnSignal:0
+  }
+  // A standing train is held by its brakes.
+  get braking(){return !this.v||this.slowing}
+
   setRoute(service,from){
+    // Left and right change places in the other cab. Hazard lights stay on.
+    if(from===-Infinity&&this.indicator!==hazard)this.indicator=0
     const changed=this.service!==service
     if(this.service.sprint)service={...service,sprint:true}
     this.service=service
@@ -165,17 +195,33 @@ export class Simulation {
       this.emit('hint','Führerstand gewechselt · '+back.destination)
       return
     }
-    const ids=near?.index===service.stops.length-1?returnPath(service.ids,service.key):service.ids.slice().reverse()
+    // The way back can differ, as at the Turmberg loop, where only departures
+    // serve Karl-Weysser-Straße. A train standing on the one-way part itself
+    // has no other rail and returns along the same stops.
+    const terminal=near?.index===service.stops.length-1
+    let ids=returnPath(service.ids,service.key)
+    // A diversion may visit a stop twice. Match the same occurrence
+    // on the reversed trip, including the surrounding calls if it differs.
+    const match=index=>{
+      const expected=ids.length-1-index,id=service.ids[index]
+      if(ids[expected]===id)return expected
+      const exact=ids.findIndex((q,i)=>q===id&&ids[i+1]===service.ids[index-1]&&ids[i-1]===service.ids[index+1])
+      return exact>=0?exact:ids.indexOf(id)
+    }
+    let first=terminal?0:match(near?.index??this.next.index)
+    if(!near&&ids[first+1]!==this.here.id)first=ids.findIndex((id,i)=>id===this.next.id&&ids[i+1]===this.here.id)
+    if(!terminal&&(first<0||first>=ids.length-1)){
+      ids=service.ids.slice().reverse()
+      first=near?ids.length-1-near.index:ids.length-2-this.current
+    }
     if(near?.index===0)return this.emit('hint','Streckenanfang · Anderes Ziel im Netzplan wählen')
-    const first=near?near.index===service.stops.length-1?0:ids.length-1-near.index:ids.length-2-this.current
     if(!roll&&!turnaround)this.setFree(true)
     const selected={}
     for(const stop of service.stops){
       if(stop.railRef&&stop.id!=='k89'&&(near===stop||service.selected[stop.index])&&stop.index!==near?.index+1){
         // A one-way loop may serve an extra stop in the reverse itinerary.
         // Keep the ref on the same station, never on that extra stop.
-        const i=ids.length-1-stop.index
-        const target=ids[i]===stop.id?i:ids.indexOf(stop.id)
+        const target=match(stop.index)
         if(target>=0)selected[target]=stop.railRef
       }
     }
@@ -325,6 +371,7 @@ export class Simulation {
     if (this.finished) return
     this.time += dt
     if (input.brake || input.power || input.emergency) this.auto = false
+    this.updateSignal()
     if (this.doorMode !== 'closed') {
       this.acc = 0
       if (this.doorMode === 'opening') {
@@ -402,6 +449,9 @@ export class Simulation {
     }
     if (input.emergency) this.activateEmergency()
     if (this.emergency || input.emergency || this.missed) demand = this.free?-4.6:-2.35
+    // Rolling resistance and gradients alone do not light the brake lamps. The
+    // two thresholds keep them steady while the autopilot holds its speed.
+    this.slowing=input.brake>0||this.emergency||demand< -drag-(this.slowing?.05:.2)
     const jerk = (this.emergency || this.missed ? 8 : 2.6) * dt
     this.acc = clamp(this.acc + clamp(demand - this.acc, -jerk, jerk), this.free?-4.6:-2.35, sprint?3.22:this.free?2.45:1.45)
     const v0 = this.v
@@ -425,8 +475,10 @@ export class Simulation {
       this.cue='Gleisende · X zum Wenden'
       return
     }
-    if(this.next?.bay&&this.remaining < -16){
-      this.s=stopTarget(this.track,this.next)+16;this.v=0;this.acc=0
+    // A coupled train already stands two metres before the buffer.
+    const spare=this.next?.bay&&coupledVehicle(this.service)?1.5:16
+    if(this.next?.bay&&this.remaining < -spare){
+      this.s=stopTarget(this.track,this.next)+spare;this.v=0;this.acc=0
     }
     if(this.free && this.remaining < -stopZone){this.pass();return}
     if (ds > 0 || this.legTime > 0) this.legTime += dt
