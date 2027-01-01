@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Track,lines,route} from '../src/simulation/simulation.js'
 import {TrafficFlow,pointAt} from '../src/world/traffic/traffic-motion.js'
-import {projectLane,streetTrackLanes,waitingBus} from '../src/world/traffic/street-tracks.js'
+import {laneSurface,projectLane,streetTrackLanes,waitingBus} from '../src/world/traffic/street-tracks.js'
 import {body,vehicles} from '../src/world/traffic/traffic-vehicles.js'
 import {Batch} from '../src/rendering/geometry.js'
 import {Details} from '../src/world/scenery-atlas.js'
@@ -65,7 +65,7 @@ test('cars keep flowing on both tracks and never overlap the tram',()=>{
 test('the bus waits at Europaplatz (Sparkasse) clear of trams, cars and trees',()=>{
   const {track,stop}=approach(false),flow=new TrafficFlow()
   flow.update({track,s:stop.pos,v:0,time:0,travel:0})
-  const buses=flow.cars.filter(c=>c===flow.bus)
+  const buses=flow.cars.filter(c=>flow.buses.includes(c))
   assert.equal(buses.length,1)
   assert.equal(buses[0].spec.sign.join(' '),'73 NEUREUT- KIRCHFELD')
   // The lettering must fit the model's glyphs, and no other bus may carry it.
@@ -84,7 +84,7 @@ test('the bus waits at Europaplatz (Sparkasse) clear of trams, cars and trees',(
   for(const [x,z] of kaiserstrasseTrees)assert.ok(!inside(x,z,.35),`tree ${x} ${z}`)
   // Far away it is not drawn.
   flow.update({track,s:stop.pos+1500,v:0,time:1,travel:1500})
-  assert.ok(!flow.cars.includes(flow.bus))
+  assert.ok(!flow.cars.some(c=>flow.buses.includes(c)))
 })
 
 test('parked cars leave the carriageway free and the street meets the roads at its ends',()=>{
@@ -209,4 +209,18 @@ test('a young tree in the asphalt keeps its pit',()=>{
   b.bar=function(a,c,r,...rest){if(r===.75)pits.push([a[0],a[2]]);return bar.call(this,a,c,r,...rest)}
   parkTrees({ix,iz,d:new Details(),b,r:()=>0})
   assert.deepEqual(pits,points.filter(p=>p[2]&4).map(([x,z])=>[x/10,z/10]))
+})
+
+test('cars climb to the rails of Rüppurrer Straße only where the paving begins and ends',()=>{
+  const flow=new TrafficFlow(),service=route(lines.findIndex(l=>l.id==='3')),track=new Track(service)
+  flow.update({track,s:service.stops.find(s=>s.id==='k85').pos+110,v:0,time:0,travel:0})
+  const road=11.334,rails=11.541
+  for(const [index,low,high] of [[3,[0,4,-54,-30,-5],[16,60,300,-62]],[4,[0,20,45,-4],[68,100,400,-13,-30]]]){
+    const [x,z]=streetTrackLanes[index].points[0]
+    const lane=[...flow.streams.values()].map(s=>s.lane).find(l=>l.shared&&Math.hypot(l.points[0]-x,l.points[1]-z)<1)
+    assert.ok(lane)
+    const height=d=>{const s=d<0?lane.length+d:d,p=pointAt(lane,s);return laneSurface(lane,p.x,p.z,p.dx,p.dz,road)}
+    for(const d of low)assert.ok(Math.abs(height(d)-road)<.005,`${index} floats at ${d}: ${height(d)}`)
+    for(const d of high)assert.ok(Math.abs(height(d)-rails)<.005,`${index} sinks at ${d}: ${height(d)}`)
+  }
 })

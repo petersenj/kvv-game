@@ -30,6 +30,9 @@ function railway(b,from,to,fork,single,outdoor,flags) {
     }
   }else b.box(center,-.252,z,single?3.5:7.56,.24,len,0x535350,S.ballast)
   for(const x of single?[0]:[0,-3.75]){
+    // The same slab joints as on the mapped track beside a regional line.
+    if(paved&&single&&!(flags&16))for(let i=Math.ceil(from/1.25)*1.25;i<to;i+=1.25)
+      b.box(x,.0415,-i,2.77,.004,.028,0x5a5751,S.rubber)
     if(!paved&&!grass)for (let i=from;i<to;i+=.6666667) {
       b.box(x,-.097,-i,2.526,.118,.24,0x62615f,S.concrete)
       for(const d of [-1,1]) {
@@ -154,17 +157,25 @@ export function buildSection(track,start,mat) {
     const stop=near.find(q=>q.pos+hallStart<=s+step*.5 && q.pos+hallEnd>=s+step*.5)
     const altitude=track.level(s+step*.5)
     const oneWay=!!track.oneWayAt?.((s+to)*.5)
-    const single=oneWay||track.railOffset((s+to)*.5)<.055
+    const narrow=track.railOffset((s+to)*.5)<.055
+    const single=oneWay||track.soloAt?.(from)||narrow
     const d=py?projection(py.pos,north?1:-1,(s+to)/2):0
     const approach=d>=53&&d<204
-    const first=b.p.length
-    railway(b,from,to,approach&&d>150||stop&&!stop.surface,single,altitude>11.38,track.bed[s+600])
-    // A paired span can end on a single rail. Its end vertices still
-    // need the lateral shift, even when the gap there has reached zero.
-    // Keep poles and other single-track scenery out of this correction.
-    if(!single&&(track.railOffset(from)<=.055||track.railOffset(to)<=.055))
-      merging.push([first,b.p.length])
-    parts.push([first,oneWay])
+    // Road and path crossings can be narrower than a section, and the second
+    // track can be handed over to the surroundings within one.
+    for(let a=from;a<to;){
+      const first=b.p.length,solo=track.soloAt?.(a)
+      let c=a+1
+      while(c<to&&track.bed[c+600]===track.bed[a+600]&&track.soloAt?.(c)===solo)c++
+      railway(b,a,c,approach&&d>150||stop&&!stop.surface,oneWay||solo||narrow,altitude>11.38,track.bed[a+600])
+      // A paired span can end on a single rail. Its end vertices still
+      // need the lateral shift, even when the gap there has reached zero.
+      // Keep poles and other single-track scenery out of this correction.
+      if(!oneWay&&!solo&&!narrow&&(track.railOffset(from)<=.055||track.railOffset(to)<=.055))
+        merging.push([first,b.p.length])
+      parts.push([first,oneWay])
+      a=c
+    }
     if(approach){
       pyramidApproach(b,from,to,py,north)
       continue

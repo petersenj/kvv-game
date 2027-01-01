@@ -188,7 +188,21 @@ export function buildRailMask(track){
     const loopParts=loopNear?parts.slice():parts
     for(const start of bins.get(key(ix,iz))||[]){
       for(let s=start;s<Math.min(last,start+stride);s+=2){
-        const one=single(s+1),off=one?0:-(track.railOffset?.(s+1)??1.875)
+        const one=single(s+1)
+        // Where the service hands over the second track, a wide capsule
+        // would cut the first metres out of it. Hide each rail on its own.
+        if(!one&&(track.soloAt?.(s+7)||track.soloAt?.(s-5))){
+          const apart=-2*track.railOffset(s+1)
+          for(const side of [0,apart]){
+            if(side&&(track.soloAt(s+2+singleRadius)||track.soloAt(s-singleRadius)))continue
+            const [a,y,b]=track.at(s,side),[u,h,v]=track.at(Math.min(s+2,last),side)
+            const rail=capsule(a,b,u,v,singleRadius,true)
+            rail.elevation=.5*(y+h)-11.5
+            parts.push(rail)
+          }
+          continue
+        }
+        const off=one?0:-(track.railOffset?.(s+1)??1.875)
         const [a,y,b]=track.at(s,off),[u,h,v]=track.at(Math.min(s+2,last),off)
         // A tunnel below the street must not erase a crossing surface railway.
         const level=track.level?.(s+1)??Math.max(y,h)

@@ -1,7 +1,7 @@
 import data from '../../data/rail-signals-data.json' with {type:'json'}
 import { hasRegionalPlatforms } from '../../stations/regional/regional-platforms-data.js'
 import { stopBoardSources,stopTarget } from '../../simulation/boarding.js'
-import { tramGroundBoard,tramGroundBoardPole,tramStopBoards } from '../../data/tram-stop-boards.js'
+import { tramGroundBoard,tramGroundBoardPole,tramStopBoards,tramWallBoard,wallBoards,wallBracket } from '../../data/tram-stop-boards.js'
 
 // One tile index shared by all sessions. The OSM node is on the centreline.
 // Preserve it separately from the pole, whose inferred offset is signed in
@@ -9,6 +9,9 @@ import { tramGroundBoard,tramGroundBoardPole,tramStopBoards } from '../../data/t
 export const signalTileSize=128
 export const tileKey=(x,z)=>x*65536+z
 const grid=x=>Math.floor(x/signalTileSize)
+// A level crossing sign can be mapped on the same node as a stop board. It then
+// hangs below the board on the same mast.
+const boardMasts=new Map(tramStopBoards.map(row=>[row[0],row]))
 let tiles
 
 export function signalTiles(){
@@ -17,11 +20,13 @@ export function signalTiles(){
   for(const [id,x,z,a,offset,base,kind,ref='',flags=0] of [...data.items,...tramStopBoards]){
     if((flags&tramGroundBoard)&&!(flags&tramGroundBoardPole))continue
     const c=Math.cos(a/10000),b=Math.sin(a/10000)
-    const u=(x+c*offset)/100,v=(z+b*offset)/100
+    const mast=kind==='bü'&&boardMasts.get(id),face=wallBoards.get(id)
+    const side=mast?mast[4]:face?face-wallBracket:offset,height=mast?mast[5]-55:base
+    const u=(x+c*side)/100,v=(z+b*side)/100
     const key=tileKey(grid(u),grid(v))
     let sites=tiles.get(key)
     if(!sites)tiles.set(key,sites=[])
-    sites.push({id,x:u,z:v,c,b,offset:offset/100,base:base/100,kind,ref,flags,
+    sites.push({id,x:u,z:v,c,b,offset:side/100,base:height/100,kind,ref,flags:face?flags|tramWallBoard:flags,
       axisX:x/100,axisZ:z/100})
   }
   return tiles
@@ -106,7 +111,7 @@ export function signalAlignment(track){
         const sources=stopBoardSources(track,stop)
         if(sources?.sites.some(source=>source.id===site.id)){
           return {active,trackGap:Math.sqrt(trackGap),at,
-            stopBoard:kind!=='ne5'&&kind!=='sh7',
+            stopBoard:!['ne5','sh7','bü'].includes(kind),
             singleBoard:!sources.byVehicle&&sources.single?.id===site.id&&sources.coupled?.id!==site.id}
         }
       }

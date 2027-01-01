@@ -66,6 +66,34 @@ curl -fLsS 'https://geoportal.karlsruhe.de/ags04/rest/services/Hosted/Baumkatast
 node scripts/build-inner-city-trees.mjs raw-data/inner-city.json
 ```
 
+### Bahnsteige der Albtalbahn
+
+Dammerstock, Schloss Rüppurr, Ostendorfplatz, Tulpenstraße und Battstraße stehen in `src/data/regional-platforms-data.json` auf dem OSM-Stand vom 26.12.2026, die übrigen Stationen auf einem älteren. Von Hand ist dort nichts geändert. Mit `--stations` erneuern beide Skripte nur einzelne Stationen. Dafür genügen OSM-Auszüge der Umgebung:
+
+```sh
+python scripts/build-platforms.py raw-data --stations k1206 k1207
+python scripts/build-rail-furniture.py raw-data --stations k1206 k1207
+```
+
+Das zweite Skript muss immer folgen, weil `rail-furniture.json` die Ausstattung über ihre Position in der Liste anspricht. Steht eine Wartehalle in einer Aussparung hinter dem Bahnsteig, zieht `build-platforms.py` die Fläche unter ihr durch. Was in OSM fehlt oder dort anders gemeint ist, steht als Konstante am Anfang des Skripts (`FENCED`, `UNMAPPED_FENCES`, `BRIDGE_STAIRS`, `WALL_BOARDS`).
+
+Die weiße Ziegelmauer in `src/world/roads/track-walls.js` fehlt in OSM. Sie beginnt am nördlichen Ende des Bahnsteigs stadtauswärts am Ostendorfplatz, folgt dessen Rückkante und dann dem Gleis bis zur Tulpenstraße. Ihre Höhe ist geschätzt. Gleiche Mauern stehen hinter dem Bahnsteig stadteinwärts am Erbprinz und hinter dem Bahnsteig stadtauswärts am Albgaubad, dort mit einer Lücke für den Fußweg. Das Feld `fences` enthält die Zäune an der Rückseite der Bahnsteige. Ostendorfplatz (Richtung Innenstadt) und Tulpenstraße (stadtauswärts) folgen OSM. An der Battstraße (Richtung Innenstadt) fehlt der Zaun in OSM und steht über die ganze Länge.
+
+Am Schloss Rüppurr führt auf beiden Seiten eine Treppe zur Fußgängerbrücke. `BRIDGE_STAIRS` in `build-platforms.py` verhindert, dass sie als Abgang im Bahnsteig gilt. Läufe, Podeste und Stufenzahl in `src/world/bridges/rueppurr-stairs.js` stammen aus OSM, Breiten und Stahlbau sind geschätzt.
+
+### Hecken an der Albtalbahn
+
+Zwischen dem Bahnübergang Hermann-Löns-Weg und dem Erbprinz in Ettlingen stehen beidseits der Strecke Hecken. Sie fehlen in OSM; Lage, Breite und Höhe sind geschätzt. `node scripts/build-albtal-hedges.mjs` legt sie neben das Gleis und spart Bahnsteige, Bahnübergänge, Straßen, Wege, Gebäude und Signale aus. Zwischen Erbprinz und Ettlingen Stadt steht die Hecke nur am Gleis Richtung Karlsruhe; neben dem Gleis Richtung Bad Herrenalb setzt das Skript einzelne Bäume mit geschätzten Standorten. Das Ergebnis steht in Dezimetern in `src/data/albtal-hedges.json`. Die Bäume (`trees`) haben das Format von `tiles` in `albtal-trees.json`.
+
+### Baumstandorte an der Albtalbahn
+
+Die Bäume zwischen Albtalbahnhof und Battstraße stammen aus demselben Baumkataster, abgerufen am 26.12.2026. Der Import übernimmt Standorte mit Baum bis 60 m neben der Strecke, die von der Bahn aus zu sehen sind, und lässt vorhandene Bäume aus. Er prüft Abstände zu Gleisen, Bahnsteigen, Straßen, Gebäuden, Gewässern und zur Unterführung Schwarzwaldstraße. Das Format von `src/data/albtal-trees.json` entspricht `tiles` und `moved` in der Innenstadt. 8 steht hier für die schmalen Säulenahorne direkt am Gleis nördlich der Battstraße. Sie rücken um höchstens 0,65 m vom Gleis ab. Die Größen sind geschätzt.
+
+```sh
+curl -fLsS 'https://geoportal.karlsruhe.de/ags04/rest/services/Hosted/Baumkataster/FeatureServer/2/query?where=1%3D1&geometry=455650%2C5423600%2C456750%2C5427100&geometryType=esriGeometryEnvelope&inSR=25832&spatialRel=esriSpatialRelIntersects&outFields=genutzt%2Cbaumart_allgemein%2Cartdeut&outSR=25832&returnGeometry=true&f=json' -o raw-data/albtal.json
+node scripts/build-albtal-trees.mjs raw-data/albtal.json
+```
+
 ### Beispiel für eine Aktualisierung der Gebäudedaten
 
 Die regionalen Werkzeuge erwarten fünf [Geofabrik-Auszüge](https://download.geofabrik.de/europe/germany.html) desselben Stands mit den Namen `karlsruhe.osm.pbf`, `stuttgart.osm.pbf`, `freiburg.osm.pbf`, `tuebingen.osm.pbf` und `rheinland-pfalz.osm.pbf`. Für die Abgrenzung des Stadtmodells brauchst du zusätzlich `cityjson.zip`. Die folgenden Befehle schreiben neue Spieldaten. Nutze sie nur bei einem beabsichtigten Import.

@@ -4,6 +4,7 @@ import {elevationNear} from './gradients.js'
 import {durlachRoadDrop} from '../world/roads/durlach-underpass.js'
 import {fitHirschstrasse} from '../world/bridges/hirschbruecke.js'
 import {fitPoststrasse} from '../world/roads/poststrasse.js'
+import {fitBridgeStairs} from '../world/bridges/rueppurr-stairs.js'
 import survey from '../data/street-grades.json' with {type:'json'}
 
 // Match the surveyed road by tile-relative endpoints, layer and length.
@@ -63,6 +64,7 @@ export function applyStreetGrade(ctx,points,kind,elevated){
   }
   fitHirschstrasse(ctx,points,kind)
   if(!elevated)fitPoststrasse(ctx,points,kind)
+  if(elevated&&kind===36)fitBridgeStairs(ctx,points)
   if(!elevated&&ctx.ix>=19&&ctx.ix<=20&&ctx.iz>=-1&&ctx.iz<=0){
     for(const p of points)p.drop+=durlachRoadDrop(ctx.ix*192+p.x,ctx.iz*192+p.y,11.334-p.drop)
   }

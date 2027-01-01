@@ -5,6 +5,8 @@ import {fitAlbtal} from './albtal.js'
 import {runningSpan} from '../network/terminal-rails.js'
 import {fitYorck} from './yorck.js'
 import {surfaceAt} from '../network/city-street-rails.js'
+import {pavedCrossings,regionalSurface} from './regional-surface.js'
+import {albtalRunning,soloFrom,soloEnd} from './albtal-line.js'
 
 // GTFS connects stop areas. An OSM way can be either one of two running
 // tracks or the only rail on a street. Intersect the actual rails with a
@@ -79,11 +81,12 @@ const localPairs={
   'k624/k623':[215,2.21,5.16],
   'k237/k238':[420,2.05,5.16]
 }
-function crossSection(x,z,c,b,limits){
+function crossSection(x,z,c,b,limits,accept){
   const graph=getRailGraph(),hits=[]
   const max=limits?.[2]??5.16,wide=max>6
   for(let i=cell(x-23);i<=cell(x+23);i++)for(let j=cell(z-23);j<=cell(z+23);j++){
     for(const {edge,first,last} of graph.ranges(i,j)||[]){
+      if(accept&&!accept(edge.flags))continue
       const {points,chain}=edge
       for(let k=first;k<last;k++){
         const a=points[k],d=points[k+1]
@@ -100,7 +103,7 @@ function crossSection(x,z,c,b,limits){
   if(!first||Math.abs(first.side)>(wide?max*.5:2.7))return
   let best
   for(const other of hits.slice(1)){
-    if((other.edge.flags&1)!==(first.edge.flags&1))continue
+    if(!accept&&(other.edge.flags&1)!==(first.edge.flags&1))continue
     const measured=Math.abs(other.side-first.side)
     if(measured<(limits?.[1]??2.61)||measured>max)continue
     const gap=limits?Math.max(2.94,measured):measured
@@ -110,7 +113,7 @@ function crossSection(x,z,c,b,limits){
   }
   return {center:best?.center??first.side,gap:best?.gap||0,flags:first.edge.flags}
 }
-function inspect(edge,x,z,start,from,to){
+function inspect(edge,x,z,start,from,to,accept){
   if(cache.has(edge))return cache.get(edge)
   const n=Math.ceil(edge.metres/4),stations=[]
   const near=localPairs[from+'/'+to]||localPairs[from]
@@ -121,7 +124,7 @@ function inspect(edge,x,z,start,from,to){
     const angle=Math.atan2(x[right]-x[left],z[left]-z[right])
     const c=Math.cos(angle),b=Math.sin(angle)
     const limits=near&&d<near[0]?near:far&&edge.metres-d<far[0]?far:null
-    const hit=crossSection(x[start+d],z[start+d],c,b,limits)
+    const hit=crossSection(x[start+d],z[start+d],c,b,limits,accept)
     stations.push({d,c,b,hit})
   }
   // At switches the other rail may briefly leave the section. Bridge short
@@ -178,6 +181,31 @@ function projectPair(x,z,gap,bed,start,leg,from,to,depart,arrive,last){
   }
 }
 
+// Albtalbahnhof to Dammerstock is double track throughout. Both tracks are
+// drawn up to the crossovers ahead of Dammerstock, where the regional layout
+// takes over: from there only the running rail belongs to the service and the
+// other one is part of the surroundings. The running rail is always the one
+// on the right, also where the timetable path follows the opposite track.
+function projectAlbtal(x,z,gap,bed,solo,start,leg,from,to){
+  const {stations}=inspect(leg,x,z,start,from,to,albtalRunning)
+  const south=to==='k1206',ease=t=>t*t*(3-2*t)
+  for(let j=1;j<stations.length;j++){
+    const left=stations[j-1],right=stations[j]
+    for(let d=left.d;d<right.d+Number(j===stations.length-1);d++){
+      const t=(d-left.d)/(right.d-left.d),u=1-t,k=start+d
+      const g=u*left.hit.gap+t*right.hit.gap
+      const way=south?d:leg.metres-d,w=ease(clip((way-soloFrom)/(soloEnd-soloFrom)))
+      // The stop itself keeps its surveyed position on the rail.
+      const near=ease(clip((leg.metres-way)/20)),side=g*w*.5
+      x[k]+=near*(u*(left.hit.center+side)*left.c+t*(right.hit.center+side)*right.c)
+      z[k]+=near*(u*(left.hit.center+side)*left.b+t*(right.hit.center+side)*right.b)
+      gap[k]=g*(1-w)
+      bed[k]=(t<.5?left:right).hit.flags
+      solo[k]=Number(way>=soloFrom)
+    }
+  }
+}
+
 // The surveyed continuation has no scheduled stop and ends outside the
 // visible berth. Apply the same track spacing used on regular services.
 export function projectTramTail(x,z,gap,bed,stop,other,dir,metres){
@@ -190,6 +218,7 @@ export function projectTramTail(x,z,gap,bed,stop,other,dir,metres){
 export function lineProfiles(service,x,z){
   const {stops,legs}=service
   const gap=new Float32Array(x.length),bed=new Uint16Array(x.length)
+  const solo=new Uint8Array(x.length)
   for(let l=0;l<legs.length;l++){
     const a=stops[l],b=stops[l+1],start=a.pos+600
     if(a.id.startsWith('special:')||b.id.startsWith('special:'))continue
@@ -202,7 +231,13 @@ export function lineProfiles(service,x,z){
       projectPair(x,z,gap,bed,start,legs[l],a.id,b.id,a.single?regional:0,b.single?regional:0,false)
       continue
     }
+    if(a.id==='k1201'&&b.id==='k1206'||a.id==='k1206'&&b.id==='k1201'){
+      projectAlbtal(x,z,gap,bed,solo,start,legs[l],a.id,b.id)
+      pavedCrossings(x,z,bed,start,b.pos+600)
+      continue
+    }
     if(!urban){
+      regionalSurface(x,z,bed,start,b.pos+600)
       // Linkenheim runs down one track from Rathaus to the points at
       // Friedrichstraße. The regional layer draws the passing loop there.
       if(a.id==='08215:1153'&&b.id==='08215:1152'||b.id==='08215:1153'&&a.id==='08215:1152')continue
@@ -239,5 +274,5 @@ export function lineProfiles(service,x,z){
   }
   fitYorck(service,x,z,gap,bed)
   for(let k=0;k<x.length;k++)bed[k]=surfaceAt(x[k],z[k],bed[k])
-  return {gap,bed}
+  return {gap,bed,solo}
 }

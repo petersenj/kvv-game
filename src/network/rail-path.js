@@ -20,8 +20,8 @@ function stopIndex(){
     for(const [label,p] of berths){
       const shape=measure(p)
       if(shape.metres<17)continue
-      // The west platform at Schloss Rüppurr has a gap near its centre.
-      // Anchor both travel directions on the longer continuous section.
+      // The west berth at Schloss Rüppurr was surveyed in two sections.
+      // Anchor both travel directions on the longer one.
       const shift=id==='k1207'&&p[0][0]>377?18.5:0
       const center=sample(shape,shape.metres*.5+shift)
       const candidates=[]

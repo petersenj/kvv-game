@@ -4,6 +4,13 @@
 export const tramMainSignal=1024
 export const tramGroundBoard=2048
 export const tramGroundBoardPole=4096
+export const tramWallBoard=8192
+// Boards bolted to the wall behind the platform at Ostendorfplatz, southbound:
+// distance from the mapped track centre to the face of the wall in centimetres.
+// See src/world/roads/track-walls.js.
+export const wallBoards=new Map([[1636970361,374],[9740180115,325]])
+// Length of the bracket between the wall and the centre of the board.
+export const wallBracket=32
 export const tramStopBoards=[
   // Hauptbahnhof (Vorplatz), tracks 23 and 24.
   [11256026271,4540,100879,-18068,225,0,'sh7',''],
@@ -118,7 +125,18 @@ export const tramStopBoards=[
   [6179799551,99620,-11990,15477,278,0,'sh7','2T'],
   [12695208457,92160,-12150,-16013,278,0,'sh7',''],
   [5211213680,215810,-1680,15577,278,0,'sh7','ST'],
-  [13343024434,208440,-1920,-15577,278,0,'sh7','ST']
+  [13343024434,208440,-1920,-15577,278,0,'sh7','ST'],
+  // Schloss Rüppurr: on the exit signal and below a speed sign.
+  [1122039505,37819,250311,29373,278,0,'ne5',''],
+  [1835258108,37657,245993,-472,278,45,'ne5','1'],
+  // Ettlingen Neuwiesenreben, Wasen and Erbprinz. Boards mapped on the left
+  // stand on the platform here, there is no room for a mast between the tracks.
+  [12966318856,12866,557782,7816,278,45,'ne5',''],
+  [12966318857,9975,560216,-23595,278,45,'ne5','1'],
+  [12966318858,7308,562885,-23638,278,45,'ne5','2'],
+  [12989515199,-3007,642086,-849,278,45,'sh7','2'],
+  [3991762768,39081,696024,23477,278,45,'ne5',''],
+  [3991762775,35811,692756,-8744,278,45,'ne5','1']
 ]
 
 // These are stop positions, not surveyed locations of physical signs.

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Batch,S,canvas } from '../../rendering/geometry.js'
-import { tramMainSignal } from '../../data/tram-stop-boards.js'
+import { tramMainSignal,tramWallBoard,wallBracket } from '../../data/tram-stop-boards.js'
 
 // Geometry is procedural. The object IDs, side, heading, captions and
 // types come from OSM. Mast construction, heights and fittings are visual
@@ -278,7 +278,7 @@ export function signalModels(sites,align,ox,oz,detail,mat){
         ctx.label(.36,y,.24,.18,.18,'1')
       }
     }
-    if(state.singleBoard&&kind==='ne5'&&(!site.ref||/^GT\s*8$/i.test(site.ref)))
+    if(state.singleBoard&&(kind==='ne5'||kind==='sh7')&&(!site.ref||/^GT\s*8$/i.test(site.ref)))
       squareSign(ctx,site.ref?1.38:1.75,.28,.22,'1')
     for(let i=first;i<b.p.length;i+=3){
       const u=b.p[i],v=b.p[i+2]
@@ -301,11 +301,22 @@ function squareSign(ctx,y,w,h,caption){
   label(0,y,.093,w-.041,h-.041,caption)
 }
 
+// Two arms carry the board, bolted to a plate on the wall to its right.
+function wallMount(b,head,detail){
+  const wall=wallBracket/100
+  b.box(wall-.012,head,.01,.024,.6,.2,zinc,S.steel)
+  for(const d of dirs){
+    b.bar([-.16,head+d*.2,.01],[wall,head+d*.2,.01],.022,edge,S.steel)
+    if(detail)for(const e of dirs)b.box(wall-.03,head+d*.26,.01+e*.07,.02,.03,.03,0x545851,S.steel)
+  }
+}
+
 function fixedSign(ctx){
   const {b,detail,site,label}=ctx
   const {kind,flags,ref}=site,low=!!(flags&LOW)
   const head=low?.455:site.base?2.185:2.41
-  post(b,site,flags&tramMainSignal?3.5:head+.092,false,detail)
+  if(flags&tramWallBoard)wallMount(b,head,detail)
+  else post(b,site,flags&tramMainSignal?3.5:head+.092,false,detail)
   if(kind==='ne5'||kind==='sh7'){
     const y=low&&ref?head+.201:head,h=low?.575:.671
     // Keep a dwarf board between two tracks clear of the cars on both.
