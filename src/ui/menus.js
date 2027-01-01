@@ -152,7 +152,7 @@ export function menus(api){
     const {sim}=api
     show('Fahrt pausiert',`<div class="trainLegend">${vehicleDrawing(api.world.train.model)}
       <span>${coupledVehicle(sim.service)?'2 × ':''}${api.world.train.model}</span><span>${sim.here.name}</span></div>
-      <div class="pauseSummary"><strong class="badge" style="${paintStyle(sim.service.id)}">${sim.service.id}</strong>
+      <div class="pauseSummary"><strong class="badge" style="${paintStyle(sim.lineId)}">${sim.lineId}</strong>
       <div><b>${sim.service.destination}</b><br><span>${sim.service.rail?'Gleisfahrt':sim.free?'Freie Fahrt':'Linienfahrt'} · ${meters(sim.travel)} · ${duration(sim.time)}</span></div></div>
       <button class="confirm" id="resume">${icon('play')} Weiterfahren</button>
       ${sim.scheduledEvent?`<button id="planPause">${icon('schedule')} Fahrplan</button>`:''}

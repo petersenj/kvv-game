@@ -119,6 +119,9 @@ export class Simulation {
     this.cruise=this.auto=false
     return true
   }
+  // Free driving runs as a special service. The underlying line stays with
+  // the route, so vehicle and scheduled operation are unaffected.
+  get lineId(){return this.free&&!this.service.rail?'E':this.service.id}
   get maxSpeed(){
     if(this.free)return this.service.sprint?320:160
     return vehicleMaxSpeed(this.service)
