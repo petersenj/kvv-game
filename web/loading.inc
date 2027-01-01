@@ -14,7 +14,7 @@
     <noscript>Bitte aktiviere JavaScript, um zu fahren.</noscript>
     <button id="rail-retry" type="button" hidden>Erneut versuchen</button>
     <div id="rail-foot">
-      <a href="/info" target="_blank" rel="noopener">Info &amp; Kontakt ↗</a>
+      <a href="/info" target="_blank" rel="noopener">Info und Kontakt</a>
       <span>Unabhängiges Fanprojekt</span>
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap-Mitwirkende</a>
     </div>

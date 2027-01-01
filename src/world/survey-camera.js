@@ -109,14 +109,14 @@ export function surveyCamera(api){
     if(world.survey){world.setMode(5);redraw();return}
     const f=api.sim.track.frame(api.sim.s)
     enter(f.x,f.z)
-    notify('Draufsicht · Ziehen verschiebt, Umschalt + Ziehen dreht, Mausrad zoomt, Klick zeigt Koordinaten',6000)
+    notify('Draufsicht','Ziehen verschiebt, Umschalt + Ziehen dreht, Mausrad zoomt, Klick zeigt Koordinaten',6000)
   }
   function tell(e){
     const p=ground(e)
     if(!p)return
     const [lat,lon]=toLatLon(...p).map(v=>v.toFixed(6))
     const [x,z]=p.map(v=>v.toFixed(1))
-    notify(`x ${x} · z ${z} · ${lat}, ${lon}`,12000)
+    notify(`x ${x}, z ${z}`,`${lat}, ${lon}`,12000)
     console.log(`x ${x}, z ${z}\nhttps://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=20/${lat}/${lon}`)
   }
   const on=(target,type,run)=>target.addEventListener(type,e=>{

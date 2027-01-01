@@ -97,7 +97,7 @@ async function generate(out) {
   for (const start of starts) {
     const cover = await screenshot(start.wide, start.image)
     if (start.path === 'hbf') {
-      const css = (await read('web/info.css')).replace('inter.woff2', fonts.inter.url)
+      const css = (await read('web/info.css')).replace('inter.woff2', fonts.inter.url).replace('barlow.woff2', fonts.barlow.url)
       const style = await asset('info', 'css', css)
       await write('info.html', infoPage({cover, alt: start.alt, style: style.url}))
     }

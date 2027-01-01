@@ -39,7 +39,7 @@ export class Simulation {
     this.cue = ''; this.entered = false
     this.indicator=0; this.turnSignal=0; this.signalSince=0; this.slowing=false
     this.resetPlan()
-    if(wrongSide&&!this.here.technical&&!this.boardingLoop)this.emit('hint','Dieses Fahrzeug hat Türen nur rechts')
+    if(wrongSide&&!this.here.technical&&!this.boardingLoop)this.hint('Dieses Fahrzeug hat Türen nur rechts')
   }
   resetPlan(){
     this.plan=null
@@ -136,8 +136,8 @@ export class Simulation {
   switch(turn) {
     if(this.finished)return
     const b=this.switchInfo
-    if(!b)return this.emit('hint','Keine weitere Weiche · X zum Wenden im Stand')
-    if(!this.free)return this.emit('hint','Zum Stellen der Weiche Freie Fahrt mit G aktivieren')
+    if(!b)return this.hint('Keine weitere Weiche','Im Stand mit X wenden')
+    if(!this.free)return this.hint('Zum Stellen der Weiche Freie Fahrt mit G aktivieren')
     if(this.service.rail){
       this.setRoute(switchRail(this.service,b,turn),b.pos)
       this.emit('points',this.service.branches.find(n=>n.run===b.run))
@@ -184,9 +184,9 @@ export class Simulation {
     const near=this.service.stops.find(s=>atPlatform(s,this.s,this.free,this.track))||
       (!this.next&&this.here?.bay&&Math.abs(this.s-this.here.pos)<40?this.here:null)
     const turnaround=this.service.turnaround&&near?.index===this.service.stops.length-1
-    if(!this.free&&!turnaround)return this.emit('hint','Zum Wenden Freie Fahrt mit G aktivieren')
-    if(this.v && !roll)return this.emit('hint','Zum Führerstandswechsel anhalten')
-    if(this.doorMode==='closing'||this.doorMode==='opening')return this.emit('hint','Türvorgang abwarten')
+    if(!this.free&&!turnaround)return this.hint('Zum Wenden Freie Fahrt mit G aktivieren')
+    if(this.v && !roll)return this.hint('Zum Führerstandswechsel anhalten')
+    if(this.doorMode==='closing'||this.doorMode==='opening')return this.hint('Türvorgang abwarten')
     const service=this.service
     if(service.rail){
       const back=reverseRail(service,this.s,near)
@@ -194,7 +194,7 @@ export class Simulation {
       this.cruise=this.auto=false
       this.legTime=0;this.penalty=0;this.cue=''
       this.setRoute(back,-Infinity)
-      this.emit('hint','Führerstand gewechselt · '+back.destination)
+      this.hint('Führerstand gewechselt',back.destination)
       return
     }
     // The way back can differ, as at the Turmberg loop, where only departures
@@ -216,7 +216,7 @@ export class Simulation {
       ids=service.ids.slice().reverse()
       first=near?ids.length-1-near.index:ids.length-2-this.current
     }
-    if(near?.index===0)return this.emit('hint','Streckenanfang · Anderes Ziel im Netzplan wählen')
+    if(near?.index===0)return this.hint('Streckenanfang','Anderes Ziel im Netzplan wählen')
     if(!roll&&!turnaround)this.setFree(true)
     const selected={}
     for(const stop of service.stops){
@@ -248,14 +248,14 @@ export class Simulation {
     this.legTime=0;this.penalty=0
     this.setRoute(back,-Infinity)
     if(near&&!loop&&!turnaround&&!near.bay&&!near.turnback&&!roll)this.s=this.stopTarget(this.here)
-    this.emit('hint',(loop?'Wendeschleife':'Richtungswechsel')+' · '+this.service.destination)
+    this.hint(loop?'Wendeschleife':'Richtungswechsel',this.service.destination)
   }
 
   changeEnds(){
     if(!this.here.turnback || !this.next || this.track.low===this.current)return
     this.s=this.here.pos
     this.setRoute(this.service,-Infinity)
-    this.emit('hint',this.here.name+' · Führerstand gewechselt')
+    this.hint(this.here.name,'Führerstand gewechselt')
   }
 
   pass() {
@@ -298,6 +298,7 @@ export class Simulation {
   get missed() { return !this.free && !!this.next && this.remaining < -stopZone }
   get done() { return this.free?this.current-this.service.first:this.results.length }
   get average() { return Math.round(this.results.reduce((n,r) => n + r.score,0) / Math.max(1,this.results.length)) }
+  hint(message,hint='') { this.emit('hint',message,{hint}) }
   emit(type, detail, extra) { this.events.push({ type,detail,...extra }) }
 
   arrive(error = Math.abs(this.remaining)) {
@@ -323,30 +324,30 @@ export class Simulation {
   toggleDoors() {
     if (this.finished) return
     if (this.doorMode === 'open') {
-      if (this.dwell > 0) return this.emit('hint','Fahrgastwechsel läuft')
+      if (this.dwell > 0) return this.hint('Fahrgastwechsel läuft')
       if (!this.next) { this.finish(); return }
       this.doorMode = 'closing'; this.emit('close')
     } else if (this.doorMode === 'closed') {
-      if (this.v > 0) return this.emit('hint','Zum Öffnen anhalten')
+      if (this.v > 0) return this.hint('Zum Öffnen anhalten')
       if (this.inZone) {
         if (this.next.technical) return this.arrive()
         if(rightSideOnly(this.service)&&this.platformSide<0){
           this.auto=false
-          return this.emit('hint','Dieses Fahrzeug hat Türen nur rechts')
+          return this.hint('Dieses Fahrzeug hat Türen nur rechts')
         }
         const error = Math.abs(this.remaining)
         if(!releaseAt(this.track,this.next,this.s,doorCentersFor(this.service),this.platformSide)){
-          if(this.free)return this.emit('hint','Keine Tür am Bahnsteig · Näher ans H-Schild fahren')
+          if(this.free)return this.hint('Keine Tür am Bahnsteig','Näher ans H-Schild fahren')
           this.s=stopTarget(this.track,this.next)
-          this.emit('hint','Halteposition am kurzen Bahnsteig ausgerichtet')
+          this.hint('Halteposition am kurzen Bahnsteig ausgerichtet')
         }
         this.arrive(error)
       } else if (!atPlatform(this.here,this.s,this.free,this.track)) {
-        return this.emit('hint', this.missed ? 'Haltepunkt verpasst · R zum Korrigieren' : 'Türen nur am Bahnsteig öffnen')
-      } else if (this.here.technical) return this.emit('hint','Betriebshalt · Türen bleiben geschlossen')
-      else if(rightSideOnly(this.service)&&this.platformSide<0)return this.emit('hint','Dieses Fahrzeug hat Türen nur rechts')
+        return this.hint(this.missed ? 'Haltepunkt verpasst' : 'Türen nur am Bahnsteig öffnen', this.missed ? 'Mit R korrigieren' : '')
+      } else if (this.here.technical) return this.hint('Betriebshalt','Türen bleiben geschlossen')
+      else if(rightSideOnly(this.service)&&this.platformSide<0)return this.hint('Dieses Fahrzeug hat Türen nur rechts')
       else if(this.free&&!releaseAt(this.track,this.here,this.s,doorCentersFor(this.service),this.platformSide))
-        return this.emit('hint','Keine Tür am Bahnsteig')
+        return this.hint('Keine Tür am Bahnsteig')
       this.doorMode = 'opening'; this.emit('open')
     }
   }
@@ -355,7 +356,7 @@ export class Simulation {
     if (!this.missed || this.finished) return
     this.s = stopTarget(this.track,this.next); this.v = 0; this.acc = 0
     this.emergency = false; this.penalty += 35
-    this.emit('hint',this.next.technical?'Betriebshalt erreicht':'Haltepunkt korrigiert · Türen öffnen')
+    this.hint(this.next.technical?'Betriebshalt erreicht':'Haltepunkt korrigiert',this.next.technical?'':'Türen öffnen')
   }
 
   finish() {
@@ -403,7 +404,7 @@ export class Simulation {
     if(this.here.technical&&this.dwell>0){
       this.dwell=this.free||this.v ? 0 : Math.max(0,this.dwell-dt)
       if(this.dwell){
-        this.cue='Betriebshalt · '+Math.ceil(this.dwell)+' s'
+        this.cue='Betriebshalt '+Math.ceil(this.dwell)+' s'
         return
       }
     }
@@ -450,7 +451,7 @@ export class Simulation {
     if(railEnd<this.v*this.v/3.5+this.v*1.6+3){
       const target=Math.sqrt(3.2*Math.max(0,railEnd-.22))
       demand=Math.min(demand,(target-this.v)*2.7)
-      this.cue=railEnd<.6?'Gleisende · X zum Wenden':'Gleisende'
+      this.cue=railEnd<.6?'Gleisende, mit X wenden':'Gleisende'
     }
     if (input.emergency) this.activateEmergency()
     if (this.emergency || input.emergency || this.missed) demand = this.free?-4.6:-2.35
@@ -477,7 +478,7 @@ export class Simulation {
       this.s=this.service.end
       this.v=this.acc=0
       this.auto=this.cruise=this.emergency=false
-      this.cue='Gleisende · X zum Wenden'
+      this.cue='Gleisende, mit X wenden'
       return
     }
     // A coupled train already stands two metres before the buffer.

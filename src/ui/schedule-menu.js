@@ -2,7 +2,7 @@ import {graceSeconds} from '../simulation/driver-plan.js'
 import {preciseClock,punctuality} from '../simulation/timetable.js'
 import {label} from '../network/network.js'
 import {paintStyle} from '../network/line-colors.js'
-import {$,icon} from './ui.js'
+import {$} from './ui.js'
 
 export function openSchedule(api, show, close) {
   const menu=$('menu')
@@ -19,13 +19,13 @@ export function openSchedule(api, show, close) {
   }).join('')
   show('Fahrplan',`<div class="pauseSummary">
     <strong class="badge" style="${paintStyle(sim.service.id)}">${sim.service.id}</strong>
-    <div><b>${sim.service.destination}</b><span>Spielzeit ${clock(sim.time)} · pausiert</span></div></div>
+    <b>${sim.service.destination}</b><span class="planClock">Spielzeit <time>${clock(sim.time)}</time></span></div>
     <div class="planScroll" tabindex="0">
       <table aria-label="Fahrplan der Linienfahrt"><thead><tr><th>Halt</th><th>Ankunft</th><th>Abfahrt</th><th>Ist-Ankunft</th></tr></thead>
       <tbody>${rows}</tbody></table>
     </div>
     <p>Die Zeiten gelten im Spiel. Für die Ankunft zählt die Türfreigabe. Früh ankommen ist okay. Ab ${graceSeconds + 1} Sekunden Verspätung verlierst du Punkte.</p>
-    <button class="confirm" id="planResume">${icon('play')} Weiterfahren</button>`)
+    <button class="confirm" id="planResume">Weiterfahren</button>`)
   menu.classList.add('schedule')
   const scroll=menu.querySelector('.planScroll'),current=scroll.querySelector('[aria-current]')
   scroll.scrollTop=current.offsetTop-(scroll.clientHeight-current.offsetHeight)/2

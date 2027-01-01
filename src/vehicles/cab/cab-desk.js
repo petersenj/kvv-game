@@ -5,27 +5,27 @@ import {Parts,mount,ink,seal,trim,alloy,steel,rubber,enamel,powder,doors,ready,a
 // Dimensions are estimated from the photographs. Functions are game bindings.
 const white=0xe6e1d3,red=0xe33023,green=0x16b78a,blue=0x1767b5,yellow=0xffc21b
 const keys=[
-  [-4,1,'bell','Glocke','Klingel · B',blue],
-  [-3,1,'mute','Ton','Ton umschalten · M',red],
-  [1,1,'blinkLeft','Blinker L','Blinker links · Komma',yellow,leftLamp],
+  [-4,1,'bell','Glocke','Klingel (B)',blue],
+  [-3,1,'mute','Ton','Ton umschalten (M)',red],
+  [1,1,'blinkLeft','Blinker L','Blinker links (Komma)',yellow,leftLamp],
   [2,1,'hazard','Warnblinker','Warnblinker',red,hazardLamp],
-  [3,1,'blinkRight','Blinker R','Blinker rechts · Punkt',yellow,rightLamp],
-  [4,1,'emergency','Notbremse','Notbremse · Leertaste',red],
-  [-4,0,'auto','Automatik','Autopilot · A',yellow,automatic],
+  [3,1,'blinkRight','Blinker R','Blinker rechts (Punkt)',yellow,rightLamp],
+  [4,1,'emergency','Notbremse','Notbremse (Leertaste)',red],
+  [-4,0,'auto','Automatik','Autopilot (A)',yellow,automatic],
   [-3,0,'assist','Bremsassist.','Bremsassistent im Linienbetrieb',white],
   [1,0,'close','Schließen','Türen schließen',red,ready],
   [2,0,'open','Freigabe','Türen am Bahnsteig öffnen',green,doors],
-  [3,0,'recover','Halt','Verpassten Halt korrigieren · R',yellow],
-  [4,0,'wiper','Wischer','Scheibenwischer · Automatik, Ein, Aus',ink,rain],
-  [-4,-1,'reverse','Wenden','Führerstand wechseln · X',red],
+  [3,0,'recover','Halt','Verpassten Halt korrigieren (R)',yellow],
+  [4,0,'wiper','Wischer','Scheibenwischer: Automatik, Ein, Aus',ink,rain],
+  [-4,-1,'reverse','Wenden','Führerstand wechseln (X)',red],
   [-3,-1,'high','Fernlicht','Fernlicht',blue],
   [-2,-1,'lamp','Pultlicht','Pultbeleuchtung',yellow],
-  [-1,-1,'map','Fahrplan','Netzplan und Linienwahl · L',yellow],
-  [0,-1,'cruise','Dauerfahrt','Dauerfahrt in freier Fahrt · V',white],
-  [1,-1,'free','Freie Fahrt','Freie Fahrt · G',white],
-  [2,-1,'walk','Ausstieg','Bahnsteig erkunden · 7',white],
-  [3,-1,'light','Tageszeit','Tag oder Nacht · N',ink],
-  [4,-1,'rain','Wetter','Regen umschalten · J',ink]
+  [-1,-1,'map','Fahrplan','Netzplan und Linienwahl (L)',yellow],
+  [0,-1,'cruise','Dauerfahrt','Dauerfahrt in freier Fahrt (V)',white],
+  [1,-1,'free','Freie Fahrt','Freie Fahrt (G)',white],
+  [2,-1,'walk','Ausstieg','Bahnsteig erkunden (7)',white],
+  [3,-1,'light','Tageszeit','Tag oder Nacht (N)',ink],
+  [4,-1,'rain','Wetter','Regen umschalten (J)',ink]
 ]
 const knob=id=>['light','rain','wiper'].includes(id)
 const faces=keys.map(([col,row,id,label,title,color,mode])=>({
@@ -127,8 +127,8 @@ function controller(root,material,add){
   handle.turn(0,0,.09,[[0,.027],[.002,.025]],0x373a40,powder,36)
   handle.mesh(material,grip)
   lever.mesh(material,stick)
-  add(stick,'lever','Fahrhebel ziehen · ↑ Fahren   ↓ Bremsen',0,.12,0,.135,.17)
-  add(base,'lever','Fahrhebel ziehen · ↑ Fahren   ↓ Bremsen',0,0,.01,.217,.3)
+  add(stick,'lever','Fahrhebel ziehen: hoch zum Fahren, runter zum Bremsen',0,.12,0,.135,.17)
+  add(base,'lever','Fahrhebel ziehen: hoch zum Fahren, runter zum Bremsen',0,0,.01,.217,.3)
   return sim=>{
     const power=sim.emergency?-1:sim.cabEffort??Math.max(-1,Math.min(1,sim.acc/1.32))
     stick.rotation.x=-power*.54
@@ -151,7 +151,7 @@ export function buildDesk(root,material,add){
     b.stud(d*.36,-.206,-.061,.005)
   }
   // Three line keys below the route screen, beside the driver's handrest.
-  for(const [i,id,title] of [[-1,'left','Vorherige Weichenstellung · Q'],[0,'points','Fahrweg wählen'],[1,'right','Nächste Weichenstellung · E']]){
+  for(const [i,id,title] of [[-1,'left','Vorherige Weichenstellung (Q)'],[0,'points','Fahrweg wählen'],[1,'right','Nächste Weichenstellung (E)']]){
     const x=.437+i*.061
     b.turn(x,-.103,-.012,[[0,.025],[.01,.024],[.014,.022]],alloy,steel,28)
     b.turn(x,-.103,.002,[[0,.018],[.006,.017],[.007,.014]],0xe9e9d8,enamel,28)

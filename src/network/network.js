@@ -41,7 +41,7 @@ function split(s) {
 
 export function stopName(id) {
   const stop=stations[id]
-  return stop.name+(['py','ka'].includes(id)||data.stops[id][0].includes(' / ')?' · '+stop.sub:'')
+  return stop.name+(['py','ka'].includes(id)||data.stops[id][0].includes(' / ')?' ('+stop.sub+')':'')
 }
 export const label = stop => stop.virtual ? stop.name : stopName(stop.id)
 
@@ -80,7 +80,7 @@ export function choices(prev,id){
       else if(to==='py')yaw=id==='ka'?Math.PI/2:-Math.PI/2
       else yaw=0
     }
-    const display=market.includes(to) ? (to==='py'?'Marktplatz · Pyramide':to==='ka'?'Marktplatz · Kaiserstraße':stopName(to)) : stopName(to)
+    const display=market.includes(to) ? (to==='py'?'Marktplatz (Pyramide)':to==='ka'?'Marktplatz (Kaiserstraße)':stopName(to)) : stopName(to)
     choices.push({id:to,name:display,yaw,services})
   }
   return choices.sort((a,b)=>a.yaw-b.yaw)

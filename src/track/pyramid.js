@@ -24,8 +24,8 @@ export const projection=(station,sign,s)=>sign*(station-12-s)
 export function bayJunction(stop){
   return {kind:'bay',pos:stop.pos-118,stationIndex:stop.index,title:'Marktplatz',
     index:stop.bay?1:0,target:stop.bay?'Gleis 5':'Gleis 4',
-    options:[{id:'4',name:'Gleis 4 · Durchfahrt',yaw:0,services:['Kaiserstraße oder Kronenplatz']},
-      {id:'5',name:'Gleis 5 · Endhalt',yaw:.65,services:['Marktplatz (Pyramide)']}]}
+    options:[{id:'4',name:'Gleis 4, Durchfahrt',yaw:0,services:['Kaiserstraße oder Kronenplatz']},
+      {id:'5',name:'Gleis 5, Endhalt',yaw:.65,services:['Marktplatz (Pyramide)']}]}
 }
 
 export function assignBay(track,stop){

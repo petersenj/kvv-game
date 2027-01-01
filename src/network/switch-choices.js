@@ -19,7 +19,7 @@ export function previewSwitch(sim,b,i){
     const height=dimensions?.height
     const details=['Ausstieg '+side]
     if(Number.isFinite(height))details.push((dimensions.heights||[height]).join(' / ')+' cm')
-    return {name,side,height,description:details.join(' · ')}
+    return {name,side,height,description:details.join(', ')}
   }
   if(b.kind==='bay')return {name,description:b.options[i].services[0]}
   if(b.kind==='rail'){

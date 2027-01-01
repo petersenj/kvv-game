@@ -9,7 +9,7 @@ test('S4 report follows the nearest stop and keeps its track after departure', (
   const sim = new Simulation(route(i, false, lines[i].stops.indexOf('08215:1551')))
   const report = () => tripReport(sim, 'Führerstand', 'ET 2010')
   sim.s += 15
-  assert.match(report(), /Bretten Bahnhof · Gleis 2\nZug 15 m nach Haltepunkt/)
+  assert.match(report(), /Bretten Bahnhof, Gleis 2\nZug 15 m nach Haltepunkt/)
   sim.s = sim.next.pos - 83
   assert.match(report(), /Bretten Stadtmitte.*\nZug 83 m vor Haltepunkt/)
   sim.s += 90
@@ -26,7 +26,7 @@ test('Free driving runs as E and returns to the line of the selected route', () 
   sim.setFree(true)
   assert.equal(sim.lineId, 'E')
   assert.equal(sim.service, service)
-  assert.ok(report().startsWith(`E Richtung ${destination} · Freie Fahrt`))
+  assert.ok(report().startsWith(`E Richtung ${destination}, Freie Fahrt`))
   assert.equal(own().line, 'E')
   assert.equal(own().target, destination)
   sim.switch(1)

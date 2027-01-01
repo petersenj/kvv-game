@@ -126,7 +126,7 @@ export function setupRoute(sim) {
   gauge(gaugeUnits(sim))
   $('sprint').hidden=!sim.free
   $('sprint').setAttribute('aria-pressed',String(!!sim.service.sprint))
-  $('sprint').title=sim.service.sprint?'Zum Linienfahrzeug wechseln (Z)':'Sprint 320 · 20 m · 320 km/h (Z)'
+  $('sprint').title=sim.service.sprint?'Zum Linienfahrzeug wechseln (Z)':'Zum Sprint 320 wechseln, 20 m lang, 320 km/h (Z)'
   $('mode').setAttribute('aria-pressed',String(sim.free))
   write('driveMode',sim.service.rail?'Gleisfahrt':'Freie Fahrt')
   $('mode').title=sim.free?'Zur Linienfahrt wechseln (G)':'Freie Fahrt einschalten (G)'
@@ -143,7 +143,7 @@ function updatePlan(sim){
   button.hidden=!event
   if(!event)return
   write('planStop',label(event.stop))
-  write('planTime',(event.departing?'Ab ':'An ')+event.clock)
+  write('planTime',(event.departing?'Abfahrt ':'Ankunft ')+event.clock)
   write('planDelta',event.text)
   button.classList.toggle('late',event.late)
 }
@@ -171,7 +171,7 @@ export function updateUI(sim,input,mode) {
     write('limit',limit)
     sign.classList.toggle('estimated',estimated)
     sign.classList.toggle('threeDigits',limit>=100)
-    sign.title=(estimated?'Geschätztes Streckenlimit':'Streckenlimit laut OpenStreetMap')+' · '+limit+' km/h'
+    sign.title=(estimated?'Geschätztes Streckenlimit':'Streckenlimit laut OpenStreetMap')+': '+limit+' km/h'
     sign.setAttribute('aria-label',sign.title)
   }
   const change=sim.nextLimit
@@ -191,9 +191,9 @@ export function updateUI(sim,input,mode) {
     write('pointsDistance',meters(junction.distance))
     const platform=junction.kind==='platform'||junction.kind==='bay'
     $('pointsInfo').querySelector('small').textContent=platform?'Gleiswahl':'Weiche'
-    write('pointsTarget',platform?junction.title.replace(' Bahnhof','')+' · '+junction.target:junction.target)
+    write('pointsTarget',platform?junction.title.replace(' Bahnhof','')+', '+junction.target:junction.target)
     $('junction').classList.toggle('imminent',junction.distance<180)
-    $('pointsInfo').title='Weiche '+junction.title+' · '+junction.options.map(o=>o.name).join(' / ')
+    $('pointsInfo').title='Weiche '+junction.title+': '+junction.options.map(o=>o.name).join(' / ')
   }
   let state=sim.auto?'Autopilot':input.brake?'Bremsen':input.power?'Beschleunigen':speed>.1?'Rollen':'Fahrbereit'
   if(sim.cruise)state='Dauerfahrt'
@@ -210,7 +210,7 @@ export function updateUI(sim,input,mode) {
   const active=doorMode==='open'||sim.inZone||sim.missed
   doors.classList.toggle('primary',active)
   doors.querySelector('kbd').textContent=sim.missed?'R':'T'
-  doors.lastElementChild.textContent=sim.missed?'Korrigieren':doorMode==='open'?(sim.dwell>0?'Einstieg · '+Math.ceil(sim.dwell)+' s':'Türen schließen'):doorMode==='closing'?'Schließen …':doorMode==='opening'?'Öffnen …':'Türen öffnen'
+  doors.lastElementChild.textContent=sim.missed?'Korrigieren':doorMode==='open'?(sim.dwell>0?'Einstieg '+Math.ceil(sim.dwell)+' s':'Türen schließen'):doorMode==='closing'?'Schließen …':doorMode==='opening'?'Öffnen …':'Türen öffnen'
   for(const [id,side] of [['blinkLeft',-1],['blinkRight',1]]){
     $(id).classList.toggle('lit',sim.turnLit===side||sim.turnLit===hazard)
     $(id).setAttribute('aria-pressed',String(sim.turnSignal===side||sim.turnSignal===hazard))

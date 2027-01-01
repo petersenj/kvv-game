@@ -267,8 +267,8 @@ export function instruments(root,material,desk,add,model){
   const driver=canvas(720,288,()=>{}),route=canvas(472,270,()=>{})
   display(desk,material,-.445,0,.226,.121,driver)
   display(desk,material,.443,.026,.222,.133,route)
-  add(desk,'focus','Pultansicht wechseln · D',-.445,0,.02,.225,.124)
-  add(desk,'map','Fahrplan und Netz · L',.443,.026,.02,.223,.134)
+  add(desk,'focus','Pultansicht wechseln (D)',-.445,0,.02,.225,.124)
+  add(desk,'map','Fahrplan und Netz (L)',.443,.026,.02,.223,.134)
   const plate=canvas(560,70,p=>{
     p.fillStyle='#24282c';p.fillRect(0,0,560,70)
     text(p,model,18,36,39,white,239)
@@ -285,7 +285,7 @@ export function instruments(root,material,desk,add,model){
   display(side,material,0,0,.344,.224,aux)
   add(side,'settings','Einstellungen',0,0,.02,.345,.224)
   const gauge=speedometer(desk,material)
-  add(desk,'focus','Pultansicht wechseln · D',-.065,.032,.025,.146,.146)
+  add(desk,'focus','Pultansicht wechseln (D)',-.065,.032,.025,.146,.146)
   // The needle moves in every frame. The displays follow at their own rate.
   const screens=[[driver,drawDriver],[route,drawRoute],[aux,(p,view)=>drawStatus(p,view,model)]]
   const refresh=createRefresh(displayIntervals)

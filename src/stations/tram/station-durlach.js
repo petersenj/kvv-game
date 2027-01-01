@@ -13,7 +13,7 @@ function underpassBoard(){
     for(let i=0;i<4;i++){g.lineTo(26+i*30,102+i*14);g.lineTo(56+i*30,102+i*14)}
     g.stroke()
     g.textBaseline='middle'
-    g.fillStyle='#f7f8f6';g.font='650 70px Inter';g.fillText('Bahnhof · Busse',213,57,w-238)
+    g.fillStyle='#f7f8f6';g.font='650 70px Inter';g.fillText('Bahnhof, Busse',213,57,w-238)
     g.fillStyle='#d5e0e9';g.font='525 45px Inter';g.fillText('Gleise 1, 2, 5, 6 und 9',216,133,w-244)
   })
 }
