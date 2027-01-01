@@ -9,6 +9,7 @@ import { buildCatenary } from '../track/infrastructure/catenary.js'
 import { buildLineTunnels,lineTunnelDepth,lineTunnel } from './tunnels/line-tunnels.js'
 import { buildRiverBridges,riverBridgeDepth } from './bridges/river-bridges.js'
 import { buildOverpasses } from './bridges/overpasses.js'
+import { buildLevelCrossings } from './crossings/level-crossings.js'
 import * as T from 'three'
 import { clamp, smooth } from '../shared/math.js'
 import { dispose } from '../rendering/geometry.js'
@@ -122,6 +123,8 @@ export class World {
     this.riverBridges=buildRiverBridges(this.mat)
     this.overpasses=buildOverpasses(this.mat)
     this.scene.add(this.overpasses)
+    this.levelCrossings=buildLevelCrossings(this.mat)
+    this.scene.add(this.levelCrossings)
     this.scene.add(this.terrain,this.traffic,this.adjacent,this.yardTrains,this.parkedTrams,this.railSignals,this.catenary,this.lineTunnels,this.riverBridges)
     this.train=sim.service.sprint?createSprint(this.mat,sim.service):makeTrain(this.mat,sim.service)
     this.cab=createCab(this.mat,this.train.model)
@@ -162,6 +165,8 @@ export class World {
     const {track,scene,mat}=this
     this.terrain.userData.update(sim)
     streamLandscape(this,sim)
+    // Closed crossings hold the road traffic of the same frame.
+    this.levelCrossings.userData.update(sim)
     this.traffic.userData.update(sim)
     this.adjacent.userData.update(sim)
     this.yardTrains.userData.update(sim)
@@ -363,7 +368,7 @@ export class World {
     u.uRainTime.value=sim.time
     u.uTimetableTime.value=timetableTime(sim)
     // Containers stream their own children, so look one level into them.
-    const containers=[this.traffic,this.adjacent,this.yardTrains,this.parkedTrams,this.railSignals,this.catenary,this.lineTunnels,this.riverBridges,this.overpasses]
+    const containers=[this.traffic,this.adjacent,this.yardTrains,this.parkedTrams,this.railSignals,this.catenary,this.lineTunnels,this.riverBridges,this.overpasses,this.levelCrossings]
     this.warmup.update([...scene.children,...containers.flatMap(group=>group.children)],scene,cam,this.lens.sceneTarget(this.plan,u),this.initial)
     if(this.initial&&!this.warmed){this.warmed=true;this.lens.warm(renderer,cam)}
     this.initial=false
