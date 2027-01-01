@@ -4,7 +4,7 @@ import {inflateBytes} from '../shared/packed-data.js'
 import {measure,sample} from '../track/alignment.js'
 import {stationProfiles} from '../stations/tram/station-profile.js'
 import {regionalVehicle,vehicleLength,vehicleMaxSpeed} from '../vehicles/vehicle-layout.js'
-import {scheduledDepartures,counterDwell as dwell} from './timetable.js'
+import {scheduledDepartures,counterDwell as dwell,platformMatch} from './timetable.js'
 import rails from '../data/counter-rails.json' with {type:'json'}
 
 // Departure times and headsigns come from the same visits as the platform
@@ -91,7 +91,7 @@ function runs(section,time){
   if(section.window===window)return section.runs
   section.window=window
   const {a,b,services}=section
-  const rows=scheduledDepartures(b.id,{next:a.id,time:window-1800,horizon:36,limit:Infinity,legs:true})
+  const rows=scheduledDepartures(b.id,{next:a.id,time:window-1800,horizon:section.shared?90:36,limit:Infinity,legs:true})
   const result=[]
   for(const row of rows){
     if(row.end<=row.start+dwell||row.end+(row.dwell??dwell)<window)continue
@@ -102,9 +102,33 @@ function runs(section,time){
     // The mainline supplement contains arrival times. KVV stores only
     // departures, so allow a dwell before those instead.
     const arrival=row.regional?row.end:row.end-dwell
-    result.push({...row,arrival,service:{...service,destination:row.target}})
+    // A real train can use a different loop track from the modelled rail.
+    // It still occupies the block but must not be drawn at the wrong sign.
+    const matches=(code,rail)=>!code||!rail||platformMatch(rail,code)
+    const visible=matches(row.ref,section.fromRef)&&matches(row.nextRef,section.toRef)
+    result.push({...row,arrival,visible,service:{...service,destination:row.target}})
   }
   return section.runs=result
+}
+
+// Follow each opposing trip back to the last passing place. Waiting at
+// an intermediate single-platform stop still occupies the same block.
+function blockOccupancy(track,first,time){
+  const window=Math.floor(time/300)
+  if(first.blockWindow===window)return first.occupancy
+  const intervals=runs(first,time).map(run=>({run:run.run,start:run.start,until:run.arrival+3}))
+  let section=first
+  while(intervals.length&&clearance(track,section.path,section.b.pos)<3){
+    section=segment(track,section.b.index)
+    if(!section?.shared||clearance(track,section.path,section.a.pos)>=3)break
+    const approaching=runs(section,time)
+    for(const interval of intervals){
+      const previous=approaching.find(row=>row.run===interval.run&&row.end===interval.start)
+      if(previous)interval.start=previous.start
+    }
+  }
+  first.blockWindow=window
+  return first.occupancy=intervals
 }
 
 // A train already on the single line has priority. Grant the block only
@@ -114,8 +138,8 @@ export function singleTrackWait(sim){
   const section=segment(sim.track,sim.current)
   if(!section?.shared||clearance(sim.track,section.path,section.a.pos)<3)return 0
   const time=sim.timetableTime
-  for(const run of runs(section,time)){
-    if(run.start<=time&&time<run.arrival+3)return Math.ceil(run.arrival+3-time)
+  for(const {start,until} of blockOccupancy(sim.track,section,time)){
+    if(start<=time&&time<until)return Math.ceil(until-time)
   }
   return 0
 }
@@ -170,7 +194,7 @@ export function scheduledTraffic(sim,range){
     const section=segment(track,i)
     if(!section)continue
     for(const run of runs(section,time)){
-      if(time<run.start-(run.through?0:dwell)||time>=run.arrival+(run.dwell??dwell))continue
+      if(!run.visible||time<run.start-(run.through?0:dwell)||time>=run.arrival+(run.dwell??dwell))continue
       const {service}=run
       run.from??=nose(track,section.b,service,section.regional)
       run.to??=nose(track,section.a,service,section.regional)

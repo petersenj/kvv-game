@@ -94,7 +94,7 @@ function unpack(){
   return index
 }
 
-function platformMatch(ref,code){
+export function platformMatch(ref,code){
   if(!ref||!code)return false
   const b=String(code).toLowerCase()
   return String(ref).toLowerCase().split(/\s*[/,;]\s*/).some(a=>a===b ||
@@ -163,6 +163,7 @@ export function scheduledDepartures(id,{time=0,ref='',next,prev,limit=3,horizon=
         const wait=minute-now
         const when=wait===0?'jetzt':wait<60?wait+' min':clock(minute)
         const row={line,target,ref:code,prev:from,next:to,minute,wait,when}
+        if(legs)row.nextRef=displayTrack(to,index.refs[path[after+1]])
         if(regional)row.regional=true
         if(legs&&regional){
           // NVBW supplies the arrival at the next platform separately
@@ -213,7 +214,11 @@ export function departureRows(route,other,stop,ref='',sim={},limit=3){
   const playerTrack=i>=0&&!other&&correct&&!stop.background&&(sim.free||!current.nonstop)
   const left=hasDeparted(sim,current)
   const time=timetableTime(sim)
-  const plan=board||next||prev?scheduledDepartures(stop.id,{ref:board,next,prev,time,limit:limit+1}):[]
+  // A numbered railway platform can serve trains in either direction.
+  // Do not filter its departures by the train at a different platform.
+  const foreign=board&&active&&!correct&&!other
+  const plan=board||next||prev?scheduledDepartures(stop.id,{ref:board,
+    next:foreign?undefined:next,prev:foreign?undefined:prev,time,limit:limit+1}):[]
   // Keep the same-minute duplicate hidden after the train has left the
   // platform as well. legTime starts with the first movement out of a stop.
   const sameMinute=(!sim.here||sim.here.id===stop.id)&&(sim.legTime||0)<=(time%60+60)%60

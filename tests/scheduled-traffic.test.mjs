@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {Simulation,lines,route} from '../src/simulation/simulation.js'
 import {departureRows,scheduledDepartures,timetableClock} from '../src/simulation/timetable.js'
 import {vehicleMaxSpeed} from '../src/vehicles/vehicle-layout.js'
-import {singleTrackWait} from '../src/simulation/scheduled-traffic.js'
+import {counterTracksAt,singleTrackWait} from '../src/simulation/scheduled-traffic.js'
+import {closest,stationTracks} from '../src/network/berths.js'
 import {createCounterTraffic,counterOffset} from '../src/simulation/counter-traffic.js'
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
 
@@ -141,4 +142,46 @@ test('RB44 keeps its full minute of dwell between linked NVBW legs',()=>{
     if(elapsed<60)assert.equal(sim.counterVelocity,0)
     else assert.ok(sim.counterDistance<0&&sim.counterVelocity>0)
   }
+})
+
+test('Ubstadt Ort holds S31 through the intermediate single-track halt at Uhlandstraße',()=>{
+  const sim=at('S31','08215:31002'),train=createCounterTraffic(),initial=sim.s
+  assert.equal(sim.next.id,'08215:32603')
+  assert.equal(sim.call(2).id,'08215:31004')
+  sim.setClock('08:34')
+  sim.auto=true
+  assert.ok(singleTrackWait(sim)>300)
+  // The trip from Stettfeld is still beyond Uhlandstraße when we are
+  // ready to leave. Its intermediate dwell must not open the block.
+  for(const time of [11,115,121,300,350]){
+    while(sim.time<time)sim.step(.1)
+    assert.equal(sim.s,initial)
+    assert.ok(singleTrackWait(sim)>0)
+    assert.match(sim.cue,/Gegenverkehr/)
+  }
+  assert.equal(train(sim).destination,'Karlsruhe Hauptbahnhof')
+  while(sim.time<355)sim.step(.1)
+  assert.ok(sim.s>initial)
+  assert.equal(singleTrackWait(sim),0)
+})
+
+test('Ubstadt Ort never puts the 08:20 train to Bruchsal at the Odenheim platform',()=>{
+  const sim=at('S31','08215:31002'),train=createCounterTraffic()
+  assert.equal(sim.here.railRef,'1')
+  assert.deepEqual(counterTracksAt(sim.track,sim.here),new Set(['2']))
+  sim.setClock('08:20')
+  const [opposing]=scheduledDepartures(sim.here.id,{next:sim.service.ids[sim.current-1],time:sim.timetableTime})
+  assert.deepEqual([opposing.line,opposing.target,opposing.ref],['S31','Bruchsal','1'])
+  const board=()=>departureRows(sim.service,false,sim.here,'2',sim)[0]
+  assert.equal(board().target,'Odenheim')
+  for(const offset of [-10,0,10]){
+    sim.time=offset
+    assert.equal(train(sim),null)
+  }
+  sim.time=0
+  sim.setClock('08:40')
+  const service=train(sim)
+  assert.deepEqual([service.id,service.destination],[board().line,board().target])
+  const [x,,z]=sim.counterPath.at(sim.s+sim.counterDistance)
+  assert.ok(stationTracks(sim.here.id).some(t=>t.ref===board().ref&&closest(t.forward,[x,z]).d<.1))
 })
