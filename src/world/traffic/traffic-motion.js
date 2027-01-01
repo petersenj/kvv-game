@@ -414,6 +414,16 @@ function trainPaths(sim){
   const length=vehicleLength(service)
   const opposing=sim.counterLength||maxCounterLength
   for(let t=s-length-5;t<=Math.min(end,s+29+Math.max(0,sim.v)*9);t+=8)add(t,0)
+  if(sim.counterPath){
+    // The railway may run on a separately surveyed track. Reserve the
+    // actual consist and its approach, including a stationary train.
+    const front=s+sim.counterDistance
+    for(let d=-Math.max(35,sim.counterVelocity*9);d<=opposing+7;d+=8){
+      const [x,y,z]=sim.counterPath.at(front+d)
+      if((track.level?.(front+d)??y)>8)paths.push({x,y,z})
+    }
+    return paths
+  }
   let counter=counterOffset(sim)
   // At mainline speeds the next randomized pass matters before it starts.
   if(counter< -230)counter=counterOffset(sim,true)

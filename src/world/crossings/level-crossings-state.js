@@ -78,7 +78,7 @@ function counterNeeds(sim,{from,to}){
   const distance=sim.counterDistance
   if(!sim.counterLength||!Number.isFinite(distance))return false
   const front=sim.s+distance,tail=front+sim.counterLength
-  return tail>from&&front-to<counterSpeed*lead
+  return tail>from&&front-to<Math.max(counterSpeed,sim.counterVelocity||0)*lead
 }
 
 // One clock per crossing: 0 is open, warning+lowering is closed.
@@ -97,7 +97,7 @@ export function createCrossingControl(){
       if(!counter&&!trainNeeds(sim,span))continue
       // The other train comes into view at 212 m, too late for a far crossing.
       const closed=warning+lowering
-      const counterTime=counter?(sim.s+sim.counterDistance-span.to)/counterSpeed:Infinity
+      const counterTime=counter?(sim.s+sim.counterDistance-span.to)/Math.max(counterSpeed,sim.counterVelocity||0):Infinity
       const ownTime=sim.s<=span.to&&sim.v>0?(span.from-sim.s)/sim.v:Infinity
       // Catch up only by the missing warning time if a train appears late.
       const minimum=clamp(closed-Math.min(counterTime,ownTime),0,closed)

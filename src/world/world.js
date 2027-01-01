@@ -2,6 +2,7 @@ import { regionalPlatformSteps,hasRegionalPlatforms } from '../stations/regional
 import { platformLevel } from '../stations/regional/regional-platforms-data.js'
 import { buildTraffic } from './traffic/traffic.js'
 import { buildSidetracks } from '../track/infrastructure/sidetracks.js'
+import { makeRegionalCounter } from '../vehicles/regional-counter.js'
 import { buildYardTrains } from '../vehicles/yard-trains.js'
 import { buildParkedTrams } from '../vehicles/parked-trams.js'
 import { buildRailSignals } from '../track/infrastructure/rail-signals.js'
@@ -63,7 +64,7 @@ function* hallSteps(track,stop,additional,mat){
       update(sim)
       const f=sim.track.frame(sim.s)
       const s=place.track===track?sim.s:place.stop.pos-Math.hypot(f.x-p.x,f.z-p.z)
-      other.userData.update({s,time:sim.time,timetableTime:timetableTime(sim),service:sim.service,lineId:sim.lineId,track:place.track,
+      other.userData.update({s,time:sim.time,timetableTime:timetableTime(sim),service:sim.service,lineId:sim.lineId,destination:sim.destination,track:place.track,
         dwell:0,doors:0,doorMode:'closed'})
     }
   }
@@ -171,7 +172,7 @@ export class World {
     const key=kind+(coupledVehicle(service)?2:1)
     let train=this.counterTrains.get(key)
     if(!train){
-      train=makeTrain(this.mat,{...service,sprint:false},true)
+      train=kind==='DBRegio'?makeRegionalCounter(this.mat,service):makeTrain(this.mat,{...service,sprint:false},true)
       this.scene.add(train.group)
       this.counterTrains.set(key,train)
     }else train.setDestination(service.id,service.destination)
@@ -373,7 +374,7 @@ export class World {
     scene.background.set(0x0c1522).lerp(new T.Color(sim.night?0x4b5870:sim.rain?0xc3cbd3:0x9bc8e3),sun)
     train.move(track,s,sim.doors,0,false,sim.platformSide,sim.doorMask)
     // Switching between line service and free driving also changes the sign.
-    train.setDestination(sim.lineId,sim.service.destination)
+    train.setDestination(sim.lineId,sim.destination)
     train.updateDisplays?.(sim)
     train.signal(sim.braking,sim.turnLit)
     if(this.counter)this.counter.group.visible=false
@@ -381,7 +382,7 @@ export class World {
     if(service){
       this.counter=this.counterFor(service)
       this.counter.group.visible=true
-      this.counter.move(track.opposite,s+sim.counterDistance,0,0,true)
+      this.counter.move(sim.counterPath||track.opposite,s+sim.counterDistance,0,0,true)
       this.counter.signal(false,counterLit)
     }
     this.camera(sim,inStation,nearest)
