@@ -10,9 +10,9 @@ import {tramDimensions} from '../../stations/tram/station-dimensions.js'
 import {counterpart} from '../../track/counterpart.js'
 import {fromPlan,localZ,plazaSurvey,toPlan} from '../../stations/hbf/plaza-survey.js'
 import {plazaSections,plazaOutline,plazaRaised,plazaHalfPlate,plazaRamp} from '../../stations/hbf/plaza-platforms.js'
-import {tunnelPlan,half} from '../../stations/tunnel/station-tunnel-plan.js'
+import {tunnelPlan,half,bayRear} from '../../stations/tunnel/station-tunnel-plan.js'
 import {marketRoutes,armPoint,gateDistance} from '../../stations/tunnel/market-layout.js'
-import {baySide,turnout,crossing} from '../../track/pyramid.js'
+import {baySide,bayEnd,joint,turnout,crossing} from '../../track/pyramid.js'
 import {regionalVehicle,vehicleLength} from '../../vehicles/vehicle-layout.js'
 import {stopTarget} from '../../simulation/boarding.js'
 import {getRailGraph,railTileSize} from '../../network/sidetracks-graph.js'
@@ -103,7 +103,8 @@ function surface(plan,track,stop){
     const start=p.signOnly?minZ:minZ-p.frontRamp
     const at=(z,r)=>{
       const f=track.frame(stop.pos-z)
-      let x=p.at(r)
+      // A platform can taper to its kerb before the last doors.
+      let x=p.at(p.depth&&r>edge?Math.min(r,edge+p.depth(z)):r)
       if(p.fit)x=p.fit(x,z)
       if(profiles.separation && x<-profiles.separation*.5)x+=profiles.separation-2*f.offset
       return point(f,x)
@@ -147,8 +148,10 @@ function tunnel(plan,track,stop,primary=true){
     const through=s.bay?'4':stop.id==='py'?'3':s.profile.ref
     const end=s.bay?s.bayEdge:s.wall
     const edges=[section(through,[at(-half,s.edge),at(half,s.edge)])]
-    if(s.bay)edges.push(section('5',[at(-38.2,end),at(half,end)]))
-    const ring=[at(-half,s.edge),at(half,s.edge),at(half,end),at(-half,end)]
+    if(s.bay)edges.push(section('5',[at(-38.2,end),at(bayEnd,end)]))
+    const south=s.bay?[at(half,s.wall),at(bayEnd,s.wall),at(bayEnd,end)]:[at(half,end)]
+    const north=s.bay?[at(bayRear,end),at(bayRear,s.wall),at(-half,s.wall)]:[at(-half,end)]
+    const ring=[at(-half,s.edge),at(half,s.edge),...south,...north]
     deck(plan,ring,edges,primary&&edges.some(e=>e.ref===plan.selected))
     if(primary)plan.fit.push(...ring)
     for(const {d,rise,lanes,inside,run,drift} of s.flights){
@@ -164,10 +167,10 @@ function tunnel(plan,track,stop,primary=true){
     const path=[at(-half),at(half)]
     rail(plan,path,through)
     if(s.bay){
-      const bay=span(-38.2,102,d=>at(d,turnout(d)*baySide),1)
+      const bay=span(-38.2,joint,d=>at(d,turnout(d)*baySide),1)
       plan.rails.push(bay)
       if(primary)plan.fit.push(bay.at(-1))
-      plan.tracks.push(section('5',[bay[0],at(half,baySide)]))
+      plan.tracks.push(section('5',[bay[0],at(bayEnd,baySide)]))
       plan.buffers.push(bay.slice(0,2))
       const cross=span(158,198,d=>at(d,-crossing(d)*3.75),1)
       plan.rails.push(cross)

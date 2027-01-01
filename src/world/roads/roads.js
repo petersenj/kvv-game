@@ -9,6 +9,8 @@ import { cutRoadBed } from './road-bed.js'
 import { LandCover } from './roads-cover.js'
 import { fitRoadProfile } from './roads-portals.js'
 import { applyStreetGrade } from '../../track/street-grades.js'
+import { fitEbertRoad,flatEbertStairs } from './ebert-stairs.js'
+import { poststrasseEdge } from './poststrasse.js'
 import { addRoadDeck } from './road-decks.js'
 import { isHirschBridge,addHirschBridge,addHirschApproach } from '../bridges/hirschbruecke.js'
 import { deckStreets } from './road-decks-layout.js'
@@ -233,7 +235,9 @@ function embankmentRoad(ctx,points,r){
 }
 
 function road(ctx,kind,width,flags,points) {
-  if(points.length<2)return
+  if(points.length<2||flatEbertStairs(ctx,kind,points))return
+  const ebert=fitEbertRoad(ctx,kind,width,points)
+  if(ebert)width=ebert.width
   const elevated=kind>=48&&kind<=54
   if(elevated)kind-=16
   const {b,d}=ctx,r=width*.5
@@ -252,6 +256,7 @@ function road(ctx,kind,width,flags,points) {
     fitRoadProfile(ctx,path,kind,width,flags,elevated)
     points=path
   }
+  if(ebert)ebert.shift(points)
   if(kind===ARROW)return turnArrow(b,points,flags)
   if(ctx.ground&&kind<=DIRT){
     // Leave the road, its kerbs and footpaths clear of verge plants.
@@ -270,7 +275,13 @@ function road(ctx,kind,width,flags,points) {
   for(const p of points){
     p.cross=0
     if(ctx.drop&&!p.fixedDrop&&!elevated&&kind<=DIRT){
-      const sample=u=>ctx.drop(p.x+p.nx*u,p.y+p.nz*u,kind<=ACCESS)
+      const sample=u=>{
+        const x=p.x+p.nx*u,z=p.y+p.nz*u,drop=ctx.drop(x,z,kind<=ACCESS)
+        if(kind>ACCESS||Math.abs(drop-p.drop)<.8)return drop
+        // The floor of a passage below the kerb must not tilt the street.
+        const cover=ctx.drop(x,z)
+        return Math.abs(cover-p.drop)<Math.abs(drop-p.drop)?cover:drop
+      }
       const grade=(sample(-r)-sample(r))/width
       const max=kind<=ACCESS?.057:.145
       p.cross=Math.max(-max,Math.min(max,grade))
@@ -317,6 +328,7 @@ function road(ctx,kind,width,flags,points) {
   }
   const first=b.idx.length
   strip(b,points,-r,r,y,color,m)
+  if(points.some(p=>p.poststrasse))poststrasseEdge(ctx,points,r,at,y,color,m)
   if(kind===36||kind===PAVERS)(b.footways??=[]).push([first,b.idx.length])
   if(car || kind===PAVERS || kind===CYCLE){
     cap(b,points[0],r,y,color,m)

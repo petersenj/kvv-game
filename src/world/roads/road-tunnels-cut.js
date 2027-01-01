@@ -1,4 +1,5 @@
 import { tileCuttings,crossingProfile } from './road-tunnels-profile.js'
+import { ebertStairsCut } from './ebert-stairs.js'
 import { elevationNear } from '../../track/gradients.js'
 
 // Cut only the DGM triangles that intersect the open volume of a passage.
@@ -6,6 +7,7 @@ import { elevationNear } from '../../track/gradients.js'
 // Work in the road's own frame so a diagonal portal need not clear an
 // entire grid square beyond either end of the opening.
 export function roadTunnelCut(grid,origin,n,cut){
+  cut=ebertStairsCut(origin,n,cut)
   const crossings=tileCuttings(origin.x/192,origin.z/192)
   if(!crossings)return cut
   function section(a,b,left,right,clearance,begin=0){

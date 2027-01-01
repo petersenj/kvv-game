@@ -325,6 +325,13 @@ function approach(link,level,stair,row){
   return rows
 }
 
+// The footpath below Ebertstraße. The two stairs from the bus stops have 24
+// and 25 steps, the northern exit has 16: the passage lies lower in the
+// middle than at its portals. A straight floor between them would leave its
+// roof standing above both carriageways.
+// © OpenStreetMap contributors, 2026-12-25, ODbL 1.0 (step counts).
+const sunken=[{x:-201.15,z:1002.04,floor:7.72,slope:.112,roof:10.95}]
+
 function profile(row){
   const {points,stairs,kind,motor}=row
   const ends=[0,1].map(end=>connectingStreet(row,end))
@@ -416,6 +423,10 @@ function profile(row){
   const ease=(a,b)=>{b.y=Math.min(b.y,a.y+Math.abs(a.s-b.s)*.115)}
   for(let i=1;i<rows.length;i++)ease(rows[i-1],rows[i])
   for(let i=rows.length-2;i>=0;i--)ease(rows[i+1],rows[i])
+  const dip=sunken.find(q=>Math.hypot(q.x-points[0][0],q.z-points[0][1])<.1)
+  if(dip)for(const p of rows){
+    p.y=Math.min(p.y,Math.max(dip.floor,Math.max(rows[0].y-p.s*dip.slope,rows.at(-1).y-(length-p.s)*dip.slope)))
+  }
   for(const end of [0,1]){
     const delta=rows.at(-end).y-levels[end]
     const outer=approaches[end]
@@ -423,6 +434,8 @@ function profile(row){
       for(const p of outer)p.y+=delta*(1-p.s/outer.at(-1).s)
   }
   for(const p of rows)height=Math.min(height,p.limit-p.y)
+  // Keep the slab of a sunken passage below the street above it.
+  if(dip)for(const p of rows)p.spandrel=Math.max(height+.26,dip.roof-p.y)
   return {rows,ends,approaches,length,height,enclosed}
 }
 export function crossingProfile(row){

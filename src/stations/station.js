@@ -36,8 +36,9 @@ export function trackStopMarkers(root,frame,markings){
 }
 
 // Painted on the surface between the rails, without the tunnel plates' tilt.
-export function flatStopMarkers(root,track,stop,marks){
-  if(!marks.length)return
+// Above paved track at .041 m, but below the rail heads at .063 m.
+export function flatStopMarkers(root,track,stop,marks,lift=.05){
+  if(!marks?.length)return
   const frame=stationFrame(track,stop)
   for(const {id,text,offset,lateral,yaw} of marks){
     const map=canvas(512,256,g=>{
@@ -46,8 +47,7 @@ export function flatStopMarkers(root,track,stop,marks){
       g.font='bold 190px Arial';g.fillText(text,256,136)
     })
     const p=frame.project(lateral,-offset,yaw)
-    // Above paved track at .041 m, but below the rail heads at .063 m.
-    const marker=decal(root,map,[p.x,p.y+.05,p.z],1,.5,p.yaw,-Math.PI/2+(yaw?-p.pitch:p.pitch),false)
+    const marker=decal(root,map,[p.x,p.y+lift,p.z],1,.5,p.yaw,-Math.PI/2+(yaw?-p.pitch:p.pitch),false)
     marker.material.side=T.FrontSide
     marker.name=text
     marker.userData.sourceId=id
@@ -167,7 +167,8 @@ export function buildStation(track,stop,mat,trainTrack=track) {
   const hidesBoard=['go','k7','k7n'].includes(stop.id)&&sources?.sites.some(site=>
     Math.abs(signalZ+site.offset+stopBoardLead-3)<5)
   if(!bay?.arrival&&!active.signOnly&&!hidesBoard&&!(sources?.single?.flags&tramMainSignal)){
-    b.box(signalX,1.62,signalZ,.115,2.65,.115,steel,S.steel)
+    // Down to the rails: the post may stand on or beyond a platform ramp.
+    b.box(signalX,1.47,signalZ,.115,2.95,.115,steel,S.steel)
     b.box(signalX,2.91,signalZ,.433,.72,.272,0x141b1f)
     b.bar([signalX,2.768,signalZ+.15],[signalX,2.768,signalZ+.17],.121,0x50ffab,S.light,16)
     b.bar([signalX,3.033,signalZ+.15],[signalX,3.033,signalZ+.17],.121,0x361921,S.rubber,16)
@@ -221,6 +222,7 @@ export function buildStation(track,stop,mat,trainTrack=track) {
     passengers(sim)
     boarding?.(sim)
     if(tunnel)root.userData.cameraX=tunnel.cameraX(stop.pos-sim.s)
+    if(tunnel?.cameraReach)root.userData.cameraReach=tunnel.cameraReach(stop.pos-sim.s)
     const tick=Math.floor(timetableTime(sim))
     if(clock&&tick!==second&&Math.abs(sim.s-stop.pos)<120){
       stationClock(tick,clock)

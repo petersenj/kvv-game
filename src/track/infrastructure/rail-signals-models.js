@@ -307,12 +307,14 @@ function fixedSign(ctx){
   const head=low?.455:site.base?2.185:2.41
   post(b,site,flags&tramMainSignal?3.5:head+.092,false,detail)
   if(kind==='ne5'||kind==='sh7'){
-    const y=low&&ref?head+.201:head,w=low?.42:.479,h=low?.575:.671
+    const y=low&&ref?head+.201:head,h=low?.575:.671
+    // Keep a dwarf board between two tracks clear of the cars on both.
+    const w=low?Math.max(.24,Math.min(.42,2*Math.abs(site.offset)-2.72)):.479
     b.box(0,y,.061,w,h,.053,dark,S.rubber)
     b.box(0,y,.093,w-.041,h-.044,.018,white,S.paint)
     b.box(0,y,.106,.61*w,.104*h,.012,dark,S.rubber)
     for(const d of dirs)b.box(d*.276*w,y,.106,.137*w,h*.813,.012,dark,S.rubber)
-    if(ref)squareSign(ctx,y-h*.5-.143,Math.min(.763,.427+ref.length*.029),.231,ref)
+    if(ref)squareSign(ctx,y-h*.5-.143,Math.min(low?w:.763,.427+ref.length*.029),.231,ref)
     if(flags&tramMainSignal){
       b.box(0,3.04,.1,.38,.68,.17,dark,S.rubber)
       b.box(0,3.04,.195,.055,.29,.016,white,S.light)

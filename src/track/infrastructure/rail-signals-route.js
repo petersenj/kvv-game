@@ -29,7 +29,8 @@ export function signalTiles(){
 
 const envelope={vr:2.08,lf6:2.06,zs3:2.06,zs3v:2.06,ne1:2.06,hp:2.04,ks:2.01,
   vks:2.01,sh:1.93,rep:1.92,manual:1.91,motor:1.91,drive:1.91}
-const minGap=k=>envelope[k]||1.94
+// A dwarf stopping board fits between the two tracks of a pair.
+const minGap=({kind,flags})=>kind==='sh7'&&flags&1?1.48:envelope[kind]||1.94
 
 function segment(a,b,from,opposing=false){
   const x=a.x-(opposing?2*a.offset*a.c:0),z=a.z-(opposing?2*a.offset*a.b:0)
@@ -84,7 +85,7 @@ export function signalAlignment(track){
       if((x-range.x)**2+(z-range.z)**2>21*21)continue
       for(const q of refine(range)){
         trackGap=Math.min(trackGap,gap2(q,x,z))
-        if(trackGap<minGap(kind)**2)return null
+        if(trackGap<minGap(site)**2)return null
         if(kind==='sh7'&&q.opposing)continue
         const t=project(q,axisX,axisZ),d=gap2(q,axisX,axisZ,t)
         if(d>=best)continue

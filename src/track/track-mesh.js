@@ -213,7 +213,10 @@ export function buildSection(track,start,mat) {
   b.mesh(mat.main,root)
   root.position.set(base.x,base.y,base.z)
   for(const branch of junctions) {
-    const at=branch.pos-9
+    let at=branch.pos-9
+    // At Ebertstraße this spot is the top of the stairs to the underpass.
+    const spot=track.frame(at)
+    if(spot.x>-217&&spot.x<-203&&spot.z>978&&spot.z<983)at-=9
     if(at<track.begin||at>track.finish)continue
     if(at<start||at>=start+48)continue
     const arrow=branch.options[branch.index].yaw

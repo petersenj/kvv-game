@@ -1,7 +1,7 @@
 import { alignment,rampFor,sample } from '../alignment.js'
 import { railTileSize as size } from '../../network/sidetracks-graph.js'
 import { tramPlatformSpans } from '../../stations/tram/station-profile.js'
-import { fromPlan } from '../../stations/hbf/plaza-survey.js'
+import { fromPlan,toPlan } from '../../stations/hbf/plaza-survey.js'
 import { turnoutLookup } from './sidetracks-turnouts.js'
 import { besideRamp } from '../ramp-tracks.js'
 import { counterpart } from '../counterpart.js'
@@ -35,7 +35,7 @@ function fixedMasks(){
   // the station also removes the mainline rails beneath the western roofs.
   const masks=[capsule(...fromPlan([-108,-31]),...fromPlan([97,-27]),24),
     capsule(...fromPlan([-129,-50]),...fromPlan([-106,-40]),5.1),
-    capsule(...fromPlan([89,-13]),...fromPlan([113,-9]),4.5)]
+    capsule(...fromPlan([89,-13]),...fromPlan([106.9,-10]),4.5)]
   for(const [a,b] of [['du','go'],['eu','mu'],['ko','au']]){
     const edge=alignment(a,b)
     if(!edge)continue
@@ -51,6 +51,12 @@ function fixedMasks(){
   return masks
 }
 const fixed=fixedMasks()
+// Tracks 21 and 22 join east of the square, between or beside the two
+// rails of the selected line. Hide only the rails that are drawn anew.
+function plazaThroat(x,z){
+  const [u,v]=toPlan([x,z])
+  return u>108&&u<138&&Math.abs(v)<16
+}
 
 // Return the interval cut from an OSM span by a capsule. Work in the
 // span's own reference frame, where its centreline is the horizontal
@@ -192,6 +198,15 @@ export function buildRailMask(track){
           return s+2>r.start-tail&&s<r.end+tail
         })
         const ramp=level<11.46||!!besideRamp(section?.site)
+        if(!one&&!ramp&&plazaThroat(a,b)){
+          for(const offset of [0,2*off]){
+            const [lx,ly,lz]=track.at(s,offset),[ux,uy,uz]=track.at(Math.min(s+2,last),offset)
+            const rail=capsule(lx,lz,ux,uz,singleRadius,true)
+            rail.elevation=.5*(ly+uy)-11.5
+            parts.push(rail)
+          }
+          continue
+        }
         const cut=capsule(a,b,u,v,ramp?rampRadius(section?.site):one?singleRadius:pairRadius,one&&!ramp)
         if(!ramp)cut.elevation=.5*(y+h)-11.5
         parts.push(cut)

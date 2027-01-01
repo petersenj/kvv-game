@@ -329,15 +329,21 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     const at=x=>layout.at?layout.at(x,dir):dir===1?x:-3.75-x
     const forward=dir===1?0:Math.PI
     const bounds=layout.bounds?.(dir)
+    const steps=[0,.62,-.62,1.24,-1.24,1.86,-1.86]
+    const atDoor=z=>dir===1&&doorPositions.some(v=>Math.abs(v-z)<1.9)
     function stand(x,z,yaw,k,pose){
-      if(!bounds)return add(at(x),z,yaw,k,pose)
+      if(!bounds){
+        const delta=layout.keepDoorsClear?steps.find(d=>!atDoor(z+d)):0
+        if(delta!==undefined)add(at(x),z+delta,yaw,k,pose)
+        return
+      }
       const lateral=at(x)
       const depth=bounds.outer-(dir===1?lateral:bounds.at(lateral))
-      for(const delta of [0,.62,-.62,1.24,-1.24,1.86,-1.86]){
+      for(const delta of steps){
         const q=z+delta
         if(q<bounds.minZ+1.47||q>bounds.maxZ-1.47||!bounds.clear(q,.34))continue
         if(bounds.obstacles.some(([v,r,d])=>Math.abs(v-q)<r+.45&&depth<d+.31))continue
-        if(dir===1&&doorPositions.some(v=>Math.abs(v-q)<1.9))continue
+        if(atDoor(q))continue
         return add(lateral,q,yaw,k,pose)
       }
     }
@@ -373,6 +379,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
   const approachX=(x,z)=>{
     const p=layout.bounds?.(1)
     if(!p)return x
+    if(p.reach)x=Math.min(x,p.reach(z))
     for(const [v,r,d] of p.obstacles)if(Math.abs(z-v)<r+.42&&d<p.width){
       x=Math.min(x,Math.max(p.edge+.46,p.outer-d-.35))
     }

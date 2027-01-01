@@ -1,5 +1,5 @@
 import { platformSide,exitSide,boardingEdge } from '../stations/regional/regional-platforms-data.js'
-import { doorCentersFor,vehicleLength,vehicleMaxSpeed,rightSideOnly } from '../vehicles/vehicle-layout.js'
+import { coupledVehicle,doorCentersFor,vehicleLength,vehicleMaxSpeed,rightSideOnly } from '../vehicles/vehicle-layout.js'
 import { atPlatform,releaseAt,stopTarget,stopZone,doorDuration,dwell } from './boarding.js'
 import { returnPath } from '../network/terminal-rails.js'
 import { switchRail,reverseRail,growRail } from '../network/rail-drive.js'
@@ -425,8 +425,10 @@ export class Simulation {
       this.cue='Gleisende · X zum Wenden'
       return
     }
-    if(this.next?.bay&&this.remaining < -16){
-      this.s=stopTarget(this.track,this.next)+16;this.v=0;this.acc=0
+    // A coupled train already stands two metres before the buffer.
+    const spare=this.next?.bay&&coupledVehicle(this.service)?1.5:16
+    if(this.next?.bay&&this.remaining < -spare){
+      this.s=stopTarget(this.track,this.next)+spare;this.v=0;this.acc=0
     }
     if(this.free && this.remaining < -stopZone){this.pass();return}
     if (ds > 0 || this.legTime > 0) this.legTime += dt

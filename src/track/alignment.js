@@ -7,6 +7,7 @@ import {fitMarket} from '../stations/tunnel/market-layout.js'
 import {fitYorckPoint} from './yorck.js'
 import {fitRampTracks} from './ramp-tracks.js'
 import {fitMuehlburgerTor} from './muehlburger-tor.js'
+import {fitHbfApproach} from './hbf-approach.js'
 import {tramAnchor,tramContinuation} from '../stations/tram/station-anchors.js'
 import {fitForecourt} from '../stations/hbf/plaza-survey.js'
 import {padEnd} from './track-end.js'
@@ -319,6 +320,7 @@ export function corridor(service,old,from,active=service.first){
   fitYorckPoint(service,x,z,spacing,from)
   fitMuehlburgerTor(service,x,z,spacing,from)
   const {headings,oneWay}=fitRampTracks(service,x,z,spacing,bed,from)
+  fitHbfApproach(service,x,z,spacing,bed,from)
   const yaw=new Float64Array(n)
   for(let i=0;i<n;i++){
     const l=Math.max(0,i-2),r=Math.min(n-1,i+2)
