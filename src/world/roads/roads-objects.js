@@ -4,6 +4,8 @@ import { entenfangFoliage } from '../terrain/entenfang-woods.js'
 import nordstadt from '../../data/nordstadt-trees.json' with {type:'json'}
 import { alleeTrees,alleeTreeNear } from './waldstadt-trees.js'
 import innerCity from '../../data/inner-city-trees.json' with {type:'json'}
+import albtal from '../../data/albtal-trees.json' with {type:'json'}
+import ettlingen from '../../data/albtal-hedges.json' with {type:'json'}
 import { onRueppurrer,addRueppurrer } from './rueppurrer-strasse.js'
 import { onBoulevard } from './boulevard.js'
 import { S, tint, random, Batch } from '../../rendering/geometry.js'
@@ -188,7 +190,7 @@ function groveTree(ctx,x,z,height,width){
   roundCrown(d,start,x,z,y+height*.6,width,height*.76)
 }
 export function parkTrees(ctx){
-  const key=ctx.ix+','+ctx.iz,planted=nordstadt[key]??innerCity.tiles[key]
+  const key=ctx.ix+','+ctx.iz,planted=nordstadt[key]??innerCity.tiles[key]??albtal.tiles[key]??ettlingen.trees[key]
   if(planted){
     // Use the existing low-detail tree batches. A separate seed leaves
     // parked cars and roadside vegetation unchanged after each import.
@@ -200,7 +202,8 @@ export function parkTrees(ctx){
         ctx.b.bar([x/10,.03-drop,z/10],[x/10,.055-drop,z/10],.75,0x776b50,S.lawn,8)
       }
       if(form&8){
-        // Young trees with a slim crown, as planted in the boulevard.
+        // Slim crowns: the young trees in the boulevard and the columnar
+        // maples beside the Alb valley line.
         const height=5+extra.r()*1.2,drop=ctx.drop?.(x/10,z/10)??0
         ctx.b.bar([x/10,-drop,z/10],[x/10,height*.62-drop,z/10],.075,0x786855,0,5,.04)
         tree(extra,x/10,z/10,height,1.9+extra.r()*.5,false,false)
@@ -251,6 +254,15 @@ for(const bridge of riverBridges){
     }
   }
 }
+// The woodland survey knows water areas, but not the narrower rivers and streams.
+function inStream(streams,x,z,margin){
+  return !!streams?.some(({points,r})=>points.some((b,i)=>{
+    if(!i)return false
+    const a=points[i-1],u=b.x-a.x,v=b.y-a.y
+    const t=Math.max(0,Math.min(1,((x-a.x)*u+(z-a.y)*v)/(u*u+v*v||1)))
+    return Math.hypot(x-a.x-t*u,z-a.y-t*v)<r+margin
+  }))
+}
 export function woodland(ctx,ix,iz,read) {
   const {d,r}=ctx
   const steps=stepTiles.get(ix*65536+iz)
@@ -267,7 +279,7 @@ export function woodland(ctx,ix,iz,read) {
       const x=u*8+4+((hash&255)-127.5)*.019,z=v*8+4+(((hash>>>8)&255)-127.5)*.019
       if(steps?.some(path=>path.project(ix*192+x,iz*192+z).distance<1.94)||
         roadTunnelPortalAt(ix*192+x,iz*192+z,kind===3?1.77:2.41)||
-        alleeTreeNear(ix*192+x,iz*192+z))continue
+        inStream(ctx.streams,x,z,kind===3?.8:.4)||alleeTreeNear(ix*192+x,iz*192+z))continue
       if(kind===3){
         const color=pick(r,greens),a=r()*tau,height=1.38+r()*2.2
         const first=d.p.length,crowns=d.crowns?.length||0
@@ -418,7 +430,7 @@ function streetMark(b,q,kind,width) {
 
 // Some trees of the tile are a few metres off their registered position.
 function registered({ix,iz},x,z){
-  const row=innerCity.moved[ix+','+iz]?.find(([a,b])=>Math.abs(a/10-x)<.06&&Math.abs(b/10-z)<.06)
+  const key=ix+','+iz,row=(innerCity.moved[key]??albtal.moved[key])?.find(([a,b])=>Math.abs(a/10-x)<.06&&Math.abs(b/10-z)<.06)
   return row?[row[2]/10,row[3]/10]:[x,z]
 }
 

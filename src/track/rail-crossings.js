@@ -18,6 +18,13 @@ export function crossingZones(track){
   }))
   for(const q of trackCrossings()){
     for(let s=begin;s<=finish;s+=2){
+      // A metre sample of the centreline is enough to reject distant rails.
+      // Only a possible match needs a full frame and its terrain height.
+      const k=Math.round(s)+600
+      if(track.east&&k>=0&&k<track.east.length){
+        const margin=4+track.railOffset(s)
+        if(Math.abs(track.east[k]-q.x)>margin||Math.abs(track.north[k]-q.z)>margin)continue
+      }
       const f=track.frame(s)
       if(Math.hypot(f.x-q.x,f.z-q.z)>2.5||Math.abs((track.level?.(s)??11.5)-11.5)>.1)continue
       // The arms part on the far side, which tells whose track this is.
@@ -56,7 +63,7 @@ export function fitCrossings(service,x,z,spacing,begin,finish){
     const c=Math.cos(a),b=Math.sin(a)
     return {x:x[k]+.5*spacing[k]*c,z:z[k]+.5*spacing[k]*b,c,b}
   }
-  const plan={route:service,begin,finish,railOffset:s=>.5*spacing[Math.round(s)+600],frame:s=>driven(Math.round(s)+600)}
+  const plan={route:service,begin,finish,east:x,north:z,railOffset:s=>.5*spacing[Math.round(s)+600],frame:s=>driven(Math.round(s)+600)}
   const reach=36,blur=4
   for(const {from,to,own} of crossingZones(plan))for(let pass=0;pass<2;pass++){
     const first=Math.max(1,from+600-reach-blur),last=Math.min(x.length-2,to+600+reach+blur),shift=[]

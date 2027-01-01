@@ -1,6 +1,7 @@
 import { label } from '../network/network.js'
 import { Track } from '../track/track.js'
-import { dwell, stopTarget, stopZone } from './boarding.js'
+import { dwell, pastPlatform, stopTarget, stopTolerance } from './boarding.js'
+import { countdown, preciseClock, punctuality } from './timetable.js'
 
 const passengerStopSeconds = 10
 export const graceSeconds = 4
@@ -16,8 +17,12 @@ function runningBudget(track, from, stop, speedCap, start = stopTarget(track, fr
 // Capture the original position and time even if the table is opened later.
 // Changing daylight shifts the displayed clock, never these deadlines.
 export function planStart(sim) {
-  if (sim.free || sim.boardingLoop) return null
-  const midway = sim.v > 0 || sim.s > stopTarget(sim.track, sim.here) + stopZone
+  if (sim.free) return null
+  if (sim.boardingLoop) {
+    const arrival = Math.ceil(sim.time) + runningBudget(sim.track, sim.here, sim.here, sim.maxSpeed, sim.s)
+    return {stop: sim.here, pos: sim.s, midway: false, arrival, time: arrival + passengerStopSeconds}
+  }
+  const midway = sim.v > 0 || pastPlatform(sim.track, sim.here, sim.s)
   const wait = midway || sim.here.technical ? 0 : passengerStopSeconds
   return {stop: sim.here, pos: sim.s, midway, time: Math.ceil(sim.time) + wait}
 }
@@ -35,7 +40,7 @@ export function makePlan(sim, start) {
   let track = sim.track
   let from = start.stop
   let departure = start.time
-  if (!start.midway) rows[from.index] = {stop: from, departure}
+  if (!start.midway) rows[from.index] = {stop: from, departure, arrival: start.arrival}
 
   for (const stop of service.stops.slice(from.index + 1)) {
     if (stop.nonstop) continue
@@ -49,6 +54,31 @@ export function makePlan(sim, start) {
   return rows
 }
 
+// Shared wording for the timetable button and the cab display.
+export function eventStatus(sim, wait = sim.counterWait) {
+  const row = sim.scheduledEvent
+  if (!row) return null
+  const departing = !sim.boardingLoop && row.stop === sim.here && row.departure != null
+  const target = departing ? row.departure : row.arrival
+  if (departing && wait > 0) {
+    // The plan advances only as the train actually waits. Show the earliest
+    // possible departure without moving any deadlines ahead of time.
+    const release = Math.floor(sim.timetableTime) + wait
+    return {
+      stop: row.stop, departing, late: false,
+      clock: preciseClock(Math.max(target + sim.timetableOffset, release)),
+      text: 'Warten ' + countdown(wait)
+    }
+  }
+  const actual = departing ? null : row.actual
+  const delay = (actual ?? Math.floor(sim.time)) - target
+  return {
+    stop: row.stop, departing, late: delay > graceSeconds,
+    clock: preciseClock(target + sim.timetableOffset),
+    text: actual != null || delay > 0 ? punctuality(delay) : delay === 0 ? 'jetzt' : 'noch ' + countdown(-delay)
+  }
+}
+
 export function arrivalResult(sim, error) {
   const row = sim.schedule?.[sim.next.index]
   if (row) row.actual = Math.floor(sim.time)
@@ -57,6 +87,9 @@ export function arrivalResult(sim, error) {
     ? row.actual - row.arrival
     : Math.round(sim.legTime - runningBudget(sim.track, sim.here, sim.next, sim.maxSpeed))
   const latePenalty = Math.max(0, delay - graceSeconds) * .8
-  const score = Math.max(0, Math.round(100 - Math.max(0, error - 1) * 6 - latePenalty - sim.penalty))
+  // Keep the first metre perfect and the original 36-point deduction at the edge.
+  const positionPenalty = error <= 1 ? 0
+    : 36 * (error - 1) / (stopTolerance(sim.track, sim.next, sim.s, sim.free) - 1)
+  const score = Math.max(0, Math.round(100 - positionPenalty - latePenalty - sim.penalty))
   return {name: label(sim.next), error, score, delay, planned: row?.arrival}
 }

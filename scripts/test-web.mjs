@@ -216,7 +216,7 @@ try{
       await page.click('#report')
       const report=await page.inputValue('#reportText')
       assert.match(report,/S4 Richtung/)
-      assert.match(report,/Bretten Bahnhof · Gleis 2/)
+      assert.match(report,/Bretten Bahnhof, Gleis 2/)
       assert.match(report,/Überblick/)
       await shot('bericht')
     }

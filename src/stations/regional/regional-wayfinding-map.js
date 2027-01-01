@@ -132,7 +132,7 @@ export function wayfindingMap(station,id,title){
     text('Standort',x+23,h-48,20);x+=146
     if(stairs.length){stair(x,h-50);text('Treppe',x+22,h-48,20);x+=122}
     if(lifts.length){lift(x,h-50);text('Aufzug',x+22,h-48,20)}
-    text('Schematisch · © OpenStreetMap-Mitwirkende',w-26,h-47,17,'right',424,'#495f77')
+    text('Schematisch, © OpenStreetMap-Mitwirkende',w-26,h-47,17,'right',424,'#495f77')
   }}
   return {art,tracks,position(x,z){
     const [u,v]=project([x,z])

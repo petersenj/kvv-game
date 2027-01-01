@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { lineTunnelAt } from '../tunnels/line-tunnels-path.js'
+import { trackBeside } from '../../track/regional-surface.js'
 import { riverBridgeAt } from '../bridges/river-bridges-data.js'
 
 // The physical 48 m track sections extend about 290 m in front of the cab.
@@ -16,7 +17,16 @@ function bed(flags){
   return flags&4096?3:0
 }
 function lane(frame,opposite){
-  return opposite?-2*frame.offset:0
+  return opposite?frame.beside??-2*frame.offset:0
+}
+// The second track of a regional line is not part of the route. Keep its
+// distance per track, since most samples return with every update.
+const neighbours=new WeakMap()
+function beside(track,f){
+  let known=neighbours.get(track)
+  if(!known)neighbours.set(track,known=new Map())
+  if(!known.has(f.s))known.set(f.s,trackBeside(f))
+  return known.get(f.s)
 }
 function write(pos,attributes,p,index,k,part){
   const first=p/3
@@ -72,6 +82,7 @@ export function railProfile(stride){
     let a
     for(let at=low;at<=high;at=Math.min(high,at+spacing)){
       const f={...track.frame(at),s:at}
+      if(f.offset<=.055)f.beside=beside(track,f)
       const d2=(f.x-cx)**2+(f.z-cz)**2
       if(d2<148**2||(f.level??f.y)<11.38||lineTunnelAt(f.x,f.z)){
         a=null
@@ -84,7 +95,8 @@ export function railProfile(stride){
           const row=Math.floor((radius-4)/stride)
           if(row>0&&row<=half){
             parts.push({start:a,end:f,d2,row,kind,opposite:false})
-            if(a.offset+f.offset>.11)parts.push({start:a,end:f,d2,row,kind,opposite:true})
+            // Never join a neighbour to the second track of the route.
+            if(a.beside==null?f.beside==null:a.beside&&f.beside!=null&&Math.abs(a.beside-f.beside)<.6)parts.push({start:a,end:f,d2,row,kind,opposite:true})
           }
         }
         a=f

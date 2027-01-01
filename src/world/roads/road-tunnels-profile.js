@@ -8,6 +8,7 @@ import { deckStreets, kerbs } from './road-decks-layout.js'
 import { crossingTags } from './road-tunnels-tags.js'
 import { boreAt,projection } from '../tunnels/line-tunnels-path.js'
 import { tunnelGrade } from '../tunnels/line-tunnels-grade.js'
+import { hall,hallAt,hallPart,hallPath,hallStation } from './schwarzwald-underpass.js'
 
 const tile=192,key=(ix,iz)=>ix*65536+iz
 const bin=x=>Math.floor(x/tile)
@@ -52,10 +53,7 @@ export const roadTunnels=ground.subways.map(([points,width,flags])=>{
       else right=Math.min(right,reach)
     }
   }
-  // The western cycleway at Karlsruhe Hbf runs next to the lower railway
-  // through the Schwarzwaldstraße underpass. Both share the retaining wall.
-  if(Math.abs(points[0][0]+125.63)<.06&&Math.abs(points[0][1]-1216.21)<.06)shared=1
-  const row={points,width,flags,left,right,motor,shared,field,parallel:0,...tags}
+  const row={points,width,flags,left,right,motor,shared,field,hall:hallPart(points),parallel:0,...tags}
   const radius=Math.max(-left,right)+29
   let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity
   for(const [x,z]of points){
@@ -145,6 +143,7 @@ for(const row of roadTunnels){
 // Keep inferred vegetation off the access ramp. A tree on the hill
 // above the tunnel, or on an unrelated street nearby, stays in place.
 export function roadTunnelPortalAt(x,z,pad){
+  if(hallAt(x,z,pad))return true
   const rows=tileCuttings(bin(x),bin(z))
   if(!rows)return false
   for(const row of rows)for(const end of [0,1]){
@@ -325,6 +324,13 @@ function approach(link,level,stair,row){
   return rows
 }
 
+// The footpath below Ebertstraße. The two stairs from the bus stops have 24
+// and 25 steps, the northern exit has 16: the passage lies lower in the
+// middle than at its portals. A straight floor between them would leave its
+// roof standing above both carriageways.
+// © OpenStreetMap contributors, 2026-12-25, ODbL 1.0 (step counts).
+const sunken=[{x:-201.15,z:1002.04,floor:7.72,slope:.112,roof:10.95}]
+
 function profile(row){
   const {points,stairs,kind,motor}=row
   const ends=[0,1].map(end=>connectingStreet(row,end))
@@ -345,11 +351,14 @@ function profile(row){
       const t=6/Math.hypot(u-x,v-z)
       return 11.3-reliefDrop(x+t*(u-x),z+t*(v-z))
     }
+    // Schwarzwaldstraße: the raster smears the embankment into the first
+    // cells. The western path lies level with the tracks beside it.
+    if(row.hall==='path')return hallPath(hallStation(...points.at(-end)).s)
     if(link.kind<=34||Math.abs(link.h-base)<.17)return link.h
     return base
   })
   const low=Math.min(...levels)
-  const headroom=row.limit?row.limit+.31:motor?4.47:kind==='track'?3.04:2.55
+  const headroom=row.limit?row.limit+.31:row.hall?4.88:motor?4.47:kind==='track'?3.04:2.55
   const cover=points.map(([x,z])=>11.3-reliefDrop(x,z))
   const peak=Math.max(...cover)
   // Very long access passages entirely beneath buildings may have neither
@@ -403,6 +412,8 @@ function profile(row){
       if(!Number.isFinite(rail)||rail<p.y+(row.field?1:-.4))continue
       p.limit=Math.min(p.limit,rail-.84)
     }
+    // The tracks beside the path are no obstacle above it.
+    if(row.hall)p.limit=hall.roof
     if(row.field){
       const q=projection(row.field,p.x,p.z)
       p.spandrel=11.5+tunnelGrade(row.field)(q.s)+row.field.height+.73-p.y
@@ -416,6 +427,10 @@ function profile(row){
   const ease=(a,b)=>{b.y=Math.min(b.y,a.y+Math.abs(a.s-b.s)*.115)}
   for(let i=1;i<rows.length;i++)ease(rows[i-1],rows[i])
   for(let i=rows.length-2;i>=0;i--)ease(rows[i+1],rows[i])
+  const dip=sunken.find(q=>Math.hypot(q.x-points[0][0],q.z-points[0][1])<.1)
+  if(dip)for(const p of rows){
+    p.y=Math.min(p.y,Math.max(dip.floor,Math.max(rows[0].y-p.s*dip.slope,rows.at(-1).y-(length-p.s)*dip.slope)))
+  }
   for(const end of [0,1]){
     const delta=rows.at(-end).y-levels[end]
     const outer=approaches[end]
@@ -423,6 +438,8 @@ function profile(row){
       for(const p of outer)p.y+=delta*(1-p.s/outer.at(-1).s)
   }
   for(const p of rows)height=Math.min(height,p.limit-p.y)
+  // Keep the slab of a sunken passage below the street above it.
+  if(dip)for(const p of rows)p.spandrel=Math.max(height+.26,dip.roof-p.y)
   return {rows,ends,approaches,length,height,enclosed}
 }
 export function crossingProfile(row){

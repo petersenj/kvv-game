@@ -64,7 +64,8 @@ test('Every underground entrance has one sign and its transfers point to other p
       }
     }
   }
-  assert(passages>=142&&transfers>=72)
+  // The stairs at Schloss Rüppurr lead up to a footbridge and do not count.
+  assert(passages>=141&&transfers>=72)
 })
 
 test('The boarding edge prevails when timetable and switch disagree',()=>{

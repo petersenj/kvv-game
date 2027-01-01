@@ -25,7 +25,7 @@ async function buildSurvey(asset) {
   for (const [id, parts] of groups) {
     districts[id] = await asset('bezirk', 'json', JSON.stringify(parts))
   }
-  for (const name of ['roads-data', 'surface-data', 'terrain-data', 'sidetracks-data', 'traffic-data']) {
+  for (const name of ['roads-data', 'surface-data', 'terrain-data', 'far-ground-data', 'sidetracks-data', 'traffic-data']) {
     core[name] = await asset(name, 'json', await readFile('src/data/' + name + '.json'))
   }
   return {core, districts}
@@ -39,6 +39,10 @@ function webSurvey(core,asset) {
       b.onLoad({filter: /\.jpg$/}, async ({path}) => {
         const name = 'boden-' + basename(path, '.jpg').replaceAll('_', '-')
         const {url} = await asset(name, 'jpg', await readFile(path))
+        return {loader: 'js', contents: 'export default ' + JSON.stringify(url)}
+      })
+      b.onLoad({filter: /announcements\.json$/}, async ({path}) => {
+        const {url} = await asset('ansagen', 'json', await readFile(path))
         return {loader: 'js', contents: 'export default ' + JSON.stringify(url)}
       })
       b.onLoad({filter: /\.json$/}, ({path}) => {
@@ -93,7 +97,7 @@ async function generate(out) {
   for (const start of starts) {
     const cover = await screenshot(start.wide, start.image)
     if (start.path === 'hbf') {
-      const css = (await read('web/info.css')).replace('inter.woff2', fonts.inter.url)
+      const css = (await read('web/info.css')).replace('inter.woff2', fonts.inter.url).replace('barlow.woff2', fonts.barlow.url)
       const style = await asset('info', 'css', css)
       await write('info.html', infoPage({cover, alt: start.alt, style: style.url}))
     }

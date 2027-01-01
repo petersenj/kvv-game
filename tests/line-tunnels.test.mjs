@@ -57,7 +57,7 @@ test('The Wörth paths clear the roof and the open cutting without moving their 
 test('Both mouths, approaches and the mapped underground tracks are aligned',()=>{
   assert.equal(tunnels.filter(t=>t.name).length,19)
   assert.equal(tunnels.filter(t=>t.ref==='4240').length,10)
-  assert.deepEqual(tunnels.filter(t=>t.underpass).map(label),['Ubstadt','Weinweg','Wörth'])
+  assert.deepEqual(tunnels.filter(t=>t.underpass).map(label),['Franz-Lust-Straße','Ubstadt','Weinweg','Wörth','Linkenheimer Landstraße'])
   const ways=tunnels.flatMap(t=>t.ways)
   assert.equal(new Set(ways).size,ways.length)
   for(const tube of tunnels){
@@ -234,10 +234,15 @@ test('Streamed linings, portals and vegetation release their local geometry on d
       const portal=root.getObjectByName('Portal '+end)
       assert(Math.abs(root.position.y+portal.position.y-11.5-grade(s))<.001,name)
     }
-    const lining=root.children.find(c=>c.geometry?.attributes.boreHeight)
+    const lining=root.getObjectByName('Lining')
     assert(lining,name)
-    const h=lining.geometry.attributes.boreHeight.array
-    assert(Math.max(...h)<tube.height+.02&&Math.min(...h)>-.35,name)
+    // Three underpasses continue the plain concrete of their ramp walls.
+    const plain=lining.material===main
+    assert.equal(plain,['Weinweg','Franz-Lust-Straße','Linkenheimer Landstraße'].includes(tube.underpass),name)
+    const h=plain?lining.geometry.attributes.position.array.filter((_,i)=>i%3===1):
+      lining.geometry.attributes.boreHeight.array
+    const rise=plain?tube.frames.flatMap(f=>[-tube.half,tube.half].map(x=>grade(f.s,x)-grade(0))):[0]
+    assert(Math.max(...h)<tube.height+Math.max(...rise)+.02&&Math.min(...h)>Math.min(...rise)-.35,name)
     group.userData.update(sim)
     assert.equal(group.getObjectByName(name),root)
     let active=0

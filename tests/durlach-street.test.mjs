@@ -211,7 +211,7 @@ test('every track in the junction at Durlacher Stachus lies in asphalt',()=>{
     for(let s=0;s<track.route.stops.at(-1).pos;s+=1){
       const f=track.frame(s)
       if(f.x<4815||f.x>5040||f.z<370||f.z>470)continue
-      assert.equal(streetSurface(f.x,f.z)&(16|SETT),16,`${f.x},${f.z}`)
+      assert.equal(track.bed[s+600]&(16|SETT),16,`${f.x},${f.z}`)
       checked++
     }
     assert.ok(checked>150,`${checked}`)

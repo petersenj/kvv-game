@@ -10,9 +10,10 @@ const low=.062,endRun=2.9
 
 // VBK, 15 Sep 2026: a 10 m precast section, 34 cm above rail, on 22 & 23.
 // Their exact chainages and ramp lengths are estimates. Centre them over
-// the first two NET 2012 doors at the existing stops (u = -21 and -63).
+// the first two NET 2012 doors at the stop position on 22 (u = -7.7) and
+// at the mapped stopping board on 23 (u = -81).
 // https://www.vbk.info/unternehmen/pressemitteilungen/meldungen/die-barrierefreiheit-am-karlsruher-bahnhofsvorplatz-wird-provisorisch-verbessert.html
-export const plazaRaised={22:-29.8,23:-54.2}
+export const plazaRaised={22:-16.5,23:-72.2}
 export const plazaHalfPlate=5,plazaRamp=3.4
 
 // Local (u, inward trim) pairs in metres. Only inset the surveyed polygon
@@ -20,6 +21,7 @@ export const plazaHalfPlate=5,plazaRamp=3.4
 // the rounded envelope of NET 2012 and ET 2010 at *kerb* height, including
 // the two passing vehicle models. In the western curve the inside of a car
 // on 21 also sweeps the back of 22. Leave all four rail centrelines intact.
+// The raised section on 23 lies in this curve and reaches up to the sills.
 const trims={
   21:{front:[[-93.05,0],[-92.64,.36],[-91.45,.41],[-89.3,.36],[-84.54,.1],[-81.65,.13],
     [-78.74,.092],[-76.7,.145],[-72.7,.17],[-70.45,.14],[-68.28,.04],[-66.4,.1],
@@ -28,7 +30,7 @@ const trims={
     [-62.55,.075],[-48,0],[-37,0],[-36.5,.021],[-32,0]],
     back:[[-84.55,0],[-83.9,.12],[-82.23,.32],[-79,.35],[-76.5,.43],[-74.2,.32],
       [-71.9,.245],[-68.95,.12],[-65.24,.095],[-64.25,0]]},
-  23:{front:[[-77.6,0],[-75.84,.1],[-72.7,.17],[-70.11,.27],[-65.85,.125],[-62.6,.083],
+  23:{front:[[-80.6,0],[-80,.045],[-77.6,.045],[-75.84,.145],[-72.7,.215],[-70.11,.315],[-65.85,.17],[-62.6,.083],
     [-60.8,.13],[-47.6,.125],[-46,.08],[-22.45,.056],[-8,.022],[-7,0]]},
   24:{front:[[-87.4,0],[-85.9,.192],[-85.63,.21],[-83.85,.104],[-81.6,0]]}
 }

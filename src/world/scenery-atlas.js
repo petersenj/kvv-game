@@ -400,21 +400,8 @@ bool sparseTree(float bias){
 }
 `
 
-// Reuse the scene's lighting, fog, rain and time of day. Adding the map before
-// lighting also keeps the distant leaf silhouettes the colour of the horizon.
-const materials=new WeakMap()
-function sheetMaterial(mat) {
-  if(materials.has(mat.main))return materials.get(mat.main)
-  const main=/void\s+main\s*\(\s*(?:void\s*)?\)\s*\{/
-  const material=new T.ShaderMaterial({
-    uniforms:{...mat.main.uniforms,uSheet:{value:null},uSheetDepth:{value:false},
-      uTreeRange:detailRange(mat)},
-    vertexShader:'varying vec2 vSheet;\n'+mat.main.vertexShader.replace(main,'$&\n  vSheet=uv;'),
-    defines:{LEAF_SHEET:1},
-    fragmentShader:'varying vec2 vSheet;\nuniform sampler2D uSheet;\nuniform bool uSheetDepth;\n'+mat.main.fragmentShader
-      .replaceAll('vT.rgb','(vT.rgb*sheet.rgb)')
-      .replace(main,foliageLighting+fadeTrees+`
-$&
+// Shared by the visible leaves and their shadows.
+const cutout=/* glsl */ `
   // The untextured street batch has the default UV (0,0). All stamps
   // have a two-pixel inset. Let trunks disappear just before the leaves.
   bool bare=vSheet.x==0.;
@@ -423,19 +410,52 @@ $&
   if(sheet.a<(vT.a==22. ? .369 : .44))discard;
   if(vT.a==22. && sparseTree(0.))discard;
   if(bare && vT.a==0. && sparseTree(19.))discard;
-  if(uSheetDepth){gl_FragColor=vec4(0.);return;}`),
+`
+
+// Reuse the scene's lighting, fog, rain and time of day. Adding the map before
+// lighting also keeps the distant leaf silhouettes the colour of the horizon.
+const materials=new WeakMap()
+function sheetMaterial(mat) {
+  if(materials.has(mat.main))return materials.get(mat.main)
+  const main=/void\s+main\s*\(\s*(?:void\s*)?\)\s*\{/
+  const material=new T.ShaderMaterial({
+    uniforms:{...mat.main.uniforms,uSheet:{value:null},uTreeRange:detailRange(mat)},
+    vertexShader:'varying vec2 vSheet;\n'+mat.main.vertexShader.replace(main,'$&\n  vSheet=uv;'),
+    defines:{LEAF_SHEET:1},
+    fragmentShader:'varying vec2 vSheet;\nuniform sampler2D uSheet;\n'+mat.main.fragmentShader
+      .replaceAll('vT.rgb','(vT.rgb*sheet.rgb)')
+      .replace(main,foliageLighting+fadeTrees+`
+$&${cutout}`),
     side:T.DoubleSide
   })
-  // Keep the alpha test in the lens's depth pass so branches cast leaf shadows.
-  material.allowOverride=false
-  material.onBeforeRender=(_,scene)=>{
-    const {uSheet,uSheetDepth}=material.uniforms
+  // Branches cast leaf shadows, so the depth passes need the same wind and
+  // cutout. Crowns overlap many times over seen from the sun. Spare those
+  // passes the lighting and all of its inputs. See lens-shadows.js.
+  const shadow=new T.ShaderMaterial({
+    uniforms:material.uniforms,vertexShader:material.vertexShader,defines:material.defines,
+    fragmentShader:`
+      varying vec2 vSheet;
+      varying vec4 vT;
+      varying vec3 vWorld;
+      uniform sampler2D uSheet,uNoise;
+      uniform vec3 uHead,uOrigin;
+      ${fadeTrees}
+      void main(){
+        ${cutout}
+        gl_FragColor=vec4(0.);
+      }`,
+    side:T.DoubleSide,colorWrite:false
+  })
+  shadow.allowOverride=false
+  material.userData.shadow=shadow
+  mat.shared.add(shadow)
+  material.onBeforeRender=shadow.onBeforeRender=()=>{
+    const {uSheet}=material.uniforms
     if(!uSheet.value){
       uSheet.value=makeSheet()
       uSheet.value.anisotropy=mat.filtering??4
       mat.shared.add(uSheet.value)
     }
-    uSheetDepth.value=!!scene.overrideMaterial?.isMeshDepthMaterial
   }
   materials.set(mat.main,material)
   mat.shared.add(material)

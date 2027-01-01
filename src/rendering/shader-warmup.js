@@ -75,5 +75,6 @@ export function createWarmup(renderer,shared,{maxWait=4000,now=()=>performance.n
     hidden=[]
   }
   function reset(){restore();pending.clear()}
-  return {update,restore,reset,get waiting(){return pending.size}}
+  const busy=unit=>!seen.has(unit)||pending.has(unit)
+  return {update,restore,reset,busy,get waiting(){return pending.size}}
 }

@@ -140,8 +140,11 @@ function pairOptions(leg,from,to){
   const key=[from,to,leg.metres,a,b].join('/')
   if(cached.has(key))return cached.get(key)
   const g=getRailGraph(),result=[]
-  const first=anchors(g,from,a,sample(leg,25),false)
-  const last=anchors(g,to,b,sample(leg,leg.metres-25),true)
+  // The GTFS point at Bad Friedrichshall lies across the platform fan
+  // from the western approach. Measure the bearing before that lateral offset.
+  const look=id=>id==='08125:519'?150:25
+  const first=anchors(g,from,a,sample(leg,look(from)),false)
+  const last=anchors(g,to,b,sample(leg,leg.metres-look(to)),true)
   for(const start of first)for(const end of last){
     const path=connected(g,start.rails,end.rails,leg)
     if(!path)continue

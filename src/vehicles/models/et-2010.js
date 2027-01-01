@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Batch, S, decal, glow } from '../../rendering/geometry.js'
 import { seat } from './salon-shared.js'
 import { driverFootwell } from '../train-driver.js'
-import { lampBulb } from './lamp-bulb.js'
+import { lampBulb,comboLamp } from './lamp-bulb.js'
 
 export const key='regional'
 export const model='ET 2010'
@@ -74,6 +74,15 @@ export function regionalWiper(parent,mat){
     p.needsUpdate=true
   }
 }
+
+// The topmost lamp combines tail light, brake light and indicator. Another brake
+// light sits behind the foot of the windscreen. Along the side there is an
+// indicator on the pillar behind each cab door. The middle section has two, after
+// its first and before its last window.
+const sideLamp={x:1.355,y:[2.06],size:[.014,.088,.032],housing:true}
+export const lamps={point:face,combo:[.897,1.376,.06],centre:[0,1.755,.197,.33,.026],side:{
+  end:[{...sideLamp,z:3.4675}],
+  middle:[{...sideLamp,z:1.514},{...sideLamp,z:9.086}]}}
 
 export function regionalFront(b,glass,parent,mat,sign,logos,tail,fitCab,traffic){
   const panel=(first,last,c,m=S.paint,buf=b,width=i=>contour[i][2])=>{
@@ -165,12 +174,17 @@ export function regionalFront(b,glass,parent,mat,sign,logos,tail,fitCab,traffic)
       oval(x,y,w,.073,.02,0x04080b,S.rubber)
     }
     for(const [j,[x,y,r]] of [[.694,1.08,.044],[.844,1.08,.05],[.867,1.222,.047],[.897,1.376,.051]].entries()){
-      const on=tail?j===3:j===1||j===2
-      const color=on?(tail?0xff3020:0xf7fbff):j===3?0x822020:0x1f2c36
+      if(j===3){
+        comboLamp(b,depth=>f(x,y,depth),lamps.combo[2],tail)
+        if(tail)glow(parent,mat.flare,f(x,y,.085),.9,.85,0xff3d1c,.4)
+        continue
+      }
+      const on=!tail&&j>0
+      const color=on?0xf7fbff:0x1f2c36
       lampBulb(b,depth=>f(x,y,depth),r,color,on?0xfffdf1:0x54636e)
-      if(tail?j===3:j===1){
-        glow(parent,mat.flare,f(x,y,.085),1.04,1.1,tail?0xff3d1c:0xe9f7ff,.94)
-        if(!traffic)glow(parent,mat.flare,f(x,y,.09),1.83,.112,tail?0xff3d1c:0xd9eaff,.65)
+      if(on&&j===1){
+        glow(parent,mat.flare,f(x,y,.085),1.04,1.1,0xe9f7ff,.94)
+        if(!traffic)glow(parent,mat.flare,f(x,y,.09),1.83,.112,0xd9eaff,.65)
       }
     }
     oval(.781,1.775,.114,.118,.008,0x151e24,S.rubber)
@@ -213,6 +227,8 @@ export function regionalFront(b,glass,parent,mat,sign,logos,tail,fitCab,traffic)
   b.bar([0,3.576,.794],[0,3.576,.755],.094,chrome,S.steel,16)
   b.bar([0,3.576,.755],[0,3.576,.748],.068,tail?0x343233:0xfffbed,S.light,16)
   if(!tail&&!traffic)glow(parent,mat.flare,[0,3.574,.73],.84,.87,0xfffbef,.68)
+  b.box(0,1.755,.212,.37,.05,.018,0x15191c,S.rubber)
+  b.box(0,1.755,.202,.33,.026,.006,0x5a1a18,S.paint)
   noseText(parent,sign,3.154,1.845,.291,.016)
   noseText(parent,logos.front,1.184,.476,.23,.012)
   noseText(parent,logos.whiteNumber,.711,.324,.142,.017)

@@ -47,7 +47,7 @@ export function trafficCab(b,tail){
   }
 }
 
-export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows=null,gt70=null){
+export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows=null,gt70=null,parked=false){
   const rightOnly=!!gt70
   const mid=(c+a)/2,len=c-a,h=regional?.2:0
   const sill=regional?1.445:1.168,rail=regional?2.894:2.603
@@ -139,6 +139,15 @@ export function trafficBody(group,b,glass,car,a,c,openings,regional,sign,windows
   }
   if(car!==(regional?1:0))return
   const k=roof+.246
+  if(parked){
+    // Folded flat on the roof.
+    for(const d of [-1,1]){
+      b.bar([d*.437,k,mid+.89],[d*.328,k+.09,mid-.725],.043,dark,S.steel,5)
+      b.bar([d*.328,k+.09,mid-.725],[d*.232,k+.17,mid+.716],.03,dark,S.steel,5)
+    }
+    b.box(0,k+.19,mid+.716,1.567,.041,.086,0x252c31,S.steel)
+    return
+  }
   for(const d of [-1,1]){
     b.bar([d*.437,k,mid+.89],[d*.328,4.118,mid-.725],.043,dark,S.steel,5)
     b.bar([d*.328,4.118,mid-.725],[d*.232,4.714,mid+.716],.03,dark,S.steel,5)

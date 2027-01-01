@@ -14,7 +14,8 @@ const largest=450,overlap=2
 
 const x0=Math.floor(Math.min(...junctionRails.map(s=>s.x))-40),x1=Math.ceil(Math.max(...junctionRails.map(s=>s.x))+40)
 const z0=Math.floor(Math.min(...junctionRails.map(s=>s.z))-40),z1=Math.ceil(Math.max(...junctionRails.map(s=>s.z))+40)
-const w=(x1-x0)/scale,h=(z1-z0)/scale,mask=new Uint8Array(w*h)
+const w=junctionRails.length?(x1-x0)/scale:0,h=junctionRails.length?(z1-z0)/scale:0
+const mask=new Uint8Array(w*h)
 function line(x,z,u,v,half){
   const len=Math.hypot(u-x,v-z)||1,dx=(u-x)/len,dz=(v-z)/len
   const col=q=>Math.max(0,Math.min(w-1,Math.floor((q-x0)/scale))),row=q=>Math.max(0,Math.min(h-1,Math.floor((q-z0)/scale)))

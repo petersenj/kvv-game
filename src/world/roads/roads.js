@@ -5,10 +5,15 @@ import { Batch, S, random } from '../../rendering/geometry.js'
 import { Details } from '../scenery-atlas.js'
 import { roadsideObject, streetCrossing, woodland, barrier, verge, parkTrees, kuehlerKrugTrees } from './roads-objects.js'
 import { retainingWalls } from '../tunnels/retaining-walls.js'
+import { addTrackWalls } from './track-walls.js'
+import { addTrackHedges } from './track-hedges.js'
+import { addBridgeStairs } from '../bridges/rueppurr-stairs.js'
 import { cutRoadBed } from './road-bed.js'
 import { LandCover } from './roads-cover.js'
 import { fitRoadProfile } from './roads-portals.js'
 import { applyStreetGrade } from '../../track/street-grades.js'
+import { fitEbertRoad,flatEbertStairs } from './ebert-stairs.js'
+import { poststrasseEdge } from './poststrasse.js'
 import { addRoadDeck } from './road-decks.js'
 import { isHirschBridge,addHirschBridge,addHirschApproach } from '../bridges/hirschbruecke.js'
 import { deckStreets } from './road-decks-layout.js'
@@ -279,8 +284,33 @@ function embankmentRoad(ctx,points,r){
   }
 }
 
+// The map cuts a river at the tile border. Two square ends leave a wedge of
+// grass across the water where it crosses the border at an angle.
+function stream(ctx,points,r){
+  const extend=(p,d)=>[{...p,x:p.x+d*r*.5*p.nz,y:p.y-d*r*.5*p.nx}]
+  points=[...extend(points[0],-1),...points,...extend(points.at(-1),1)]
+  ;(ctx.streams??=[]).push({points,r})
+  strip(ctx.cover.layer(.0118),points,-r-.48,r+.48,.0118,0x6a764f,S.lawn)
+  strip(ctx.cover.layer(land[WATER][0]),points,-r,r,...land[WATER])
+}
+// A river near the border also covers a part of the next tile.
+function neighbouringStreams(ctx){
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+    if(!i&&!j)continue
+    for(const street of new Set(deckStreets(ctx.ix+i,ctx.iz+j).filter(s=>s.street.kind===STREAM).map(s=>s.street))){
+      const r=street.width*.5,points=street.path.map(p=>new T.Vector2(p.x+i*size,p.y+j*size))
+      const x=points.map(p=>p.x),z=points.map(p=>p.y),near=2*r+1
+      if(points.length<2||Math.max(...x)<-near||Math.min(...x)>size+near||Math.max(...z)<-near||Math.min(...z)>size+near)continue
+      frames(points)
+      stream(ctx,points,r)
+    }
+  }
+}
+
 function road(ctx,kind,width,flags,points) {
-  if(points.length<2)return
+  if(points.length<2||flatEbertStairs(ctx,kind,points))return
+  const ebert=fitEbertRoad(ctx,kind,width,points)
+  if(ebert)width=ebert.width
   if(kind===ARROW&&insideJunction(ctx,(points[0].x+points[1].x)/2,(points[0].y+points[1].y)/2,3))return
   const elevated=kind>=48&&kind<=54
   if(elevated)kind-=16
@@ -298,10 +328,11 @@ function road(ctx,kind,width,flags,points) {
     if(kind<=ACCESS||elevated)applyStreetGrade(ctx,path,kind,elevated)
     else for(const a of path)a.drop=ctx.drop(a.x,a.y,kind===ARROW)
     fitRoadProfile(ctx,path,kind,width,flags,elevated)
-    if(!elevated&&kind<=DIRT)fitStreetRails(ctx,path)
+    if(!elevated&&kind<=DIRT)fitStreetRails(ctx,path,kind>ACCESS)
     if(!elevated&&kind<=PAVERS)widenForRails(ctx,path,r)
     points=path
   }
+  if(ebert)ebert.shift(points)
   if(kind===ARROW)return turnArrow(b,points,flags)
   if(ctx.ground&&kind<=DIRT){
     // Leave the road, its kerbs and footpaths clear of verge plants.
@@ -321,7 +352,13 @@ function road(ctx,kind,width,flags,points) {
   for(const p of points){
     p.cross=0
     if(ctx.drop&&!p.fixedDrop&&!elevated&&kind<=DIRT){
-      const sample=u=>ctx.drop(p.x+p.nx*u,p.y+p.nz*u,kind<=ACCESS)
+      const sample=u=>{
+        const x=p.x+p.nx*u,z=p.y+p.nz*u,drop=ctx.drop(x,z,kind<=ACCESS)
+        if(kind>ACCESS||Math.abs(drop-p.drop)<.8)return drop
+        // The floor of a passage below the kerb must not tilt the street.
+        const cover=ctx.drop(x,z)
+        return Math.abs(cover-p.drop)<Math.abs(drop-p.drop)?cover:drop
+      }
       const grade=(sample(-r)-sample(r))/width
       const max=kind<=ACCESS?.057:.145
       p.cross=Math.max(-max,Math.min(max,grade))*(1-(p.level||0))
@@ -344,8 +381,7 @@ function road(ctx,kind,width,flags,points) {
     return
   }
   if(kind===STREAM){
-    strip(ctx.cover.layer(.0118),points,-r-.48,r+.48,.0118,0x6a764f,S.lawn)
-    strip(ctx.cover.layer(land[WATER][0]),points,-r,r,...land[WATER])
+    stream(ctx,points,r)
     return
   }
   const car=kind<=ACCESS
@@ -384,6 +420,7 @@ function road(ctx,kind,width,flags,points) {
   const walk=(kind===36||kind===PAVERS)&&!stone?.rails
   const parts=walk?clear(points,-r,r):[points]
   for(const run of parts)strip(b,run,-r,r,y,color,m)
+  if(points.some(p=>p.poststrasse))poststrasseEdge(ctx,points,r,at,y,color,m)
   if(kind===36||kind===PAVERS)(b.footways??=[]).push([first,b.idx.length])
   if(car || kind===PAVERS || kind===CYCLE){
     // No round end where the strip was cut off at a road.
@@ -428,6 +465,7 @@ export function buildRoadTile(ix,iz,mat) {
     if(hasReliefTile(ix,iz)){
       const cover=new LandCover()
       cover.layer(0).quad([0,0,0],[0,0,size],[size,0,size],[size,0,0],land[0][1],S.lawn)
+      neighbouringStreams({ix,iz,cover})
       cover.finish(mat,root,ix,iz,hasRoadTile)
     }
     return root
@@ -441,6 +479,7 @@ export function buildRoadTile(ix,iz,mat) {
   rueppurrerStreet(ctx)
   // Portal squares have an explicit polygon with the ramp cut out of it.
   if(read.byte()!==255)cover.layer(0).quad([0,0,0],[0,0,size],[size,0,size],[size,0,0],land[0][1],S.lawn)
+  neighbouringStreams(ctx)
   while(read.more()){
     const kind=read.byte()
     if(kind<=PARKING||kind===RAILWAY)polygon(cover.layer(land[kind][0]),kind,read,ix,iz)
@@ -459,7 +498,10 @@ export function buildRoadTile(ix,iz,mat) {
   medianObjects(ctx)
   parkTrees(ctx)
   kuehlerKrugTrees(ctx)
+  addTrackHedges(ctx)
   addRoadTunnels(ctx)
+  addTrackWalls(ctx)
+  addBridgeStairs(ctx)
   addKaiserstrasse(ctx)
   const cells=cover.finish(mat,root,ix,iz,hasRoadTile)
   if(cells)verge(ctx,cells)

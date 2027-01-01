@@ -35,7 +35,9 @@ export function switchPanel(api,show){
       <span class="turnoutLegend">${icon('check')} Eingestellt</span></footer>
   </section>`)
   const menu=$('menu'),panel=$('turnoutTable'),group=$('turnoutOptions')
-  menu.querySelector('.dialogHead small').textContent=stop?'Gleis wählen':'Weiche stellen'
+  const task=document.createElement('small')
+  task.textContent=stop?'Gleis wählen':'Weiche stellen'
+  $('modalHeading').append(task)
   const distance=document.createElement('strong')
   distance.className='turnoutDistance'
   distance.textContent=meters(b.distance)
@@ -46,7 +48,7 @@ export function switchPanel(api,show){
     const button=document.createElement('button')
     button.type='button'
     button.dataset.branch=i
-    button.title=name+' · '+(code?code+' ':'')+description
+    button.title=name+': '+(code?code+' ':'')+description
     button.setAttribute('aria-pressed',String(i===b.index))
     button.innerHTML=`<span class="turnoutLabel"><span class="turnoutText"><b></b><small></small></span>
         ${i===b.index?icon('check'):''}</span>`

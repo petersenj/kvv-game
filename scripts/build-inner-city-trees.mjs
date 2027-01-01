@@ -144,6 +144,7 @@ function place(x,z){
     // Young trees are slim and stand close to the track. Where the road is
     // drawn too wide they move towards the rails, by 2.4 m at most.
     const e=graph.nearby(x,z,20).filter(e=>e.flags&1).map(e=>graph.project(e,x,z)).sort((a,b)=>a.distance-b.distance)[0]
+    if(!e||!e.distance)return null
     for(let d=0;d<=2.4;d+=.3)spots.push([[x+(e.x-x)*d/e.distance,z+(e.z-z)*d/e.distance],0])
   }
   else spots.push([beside(x,z).map(v=>v/10),0],[[x,z],4])

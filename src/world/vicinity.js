@@ -25,6 +25,9 @@ export function siteKey(ids,i,key=''){
   }
 }
 
+// Stations come into view at their radius. Preparing them starts earlier,
+// but still inside the distance at which a passed one is let go.
+export const siteLead=60
 const centres={
   'k605-loop':[-1568.04,371.91],
   'mu-n':[-1004.3,-875.2],'mu-w':[-1140.6,-818.2],
@@ -53,7 +56,7 @@ for(const line of lines)for(const ids of [line.stops,line.back]){
   }
 }
 for(const site of sites.values()){
-  const {x,z,radius}=site
+  const {x,z}=site,radius=site.radius+siteLead
   for(let i=cell(x-radius);i<=cell(x+radius);i++)for(let j=cell(z-radius);j<=cell(z+radius);j++){
     const k=tile(i,j)
     if(!index.has(k))index.set(k,[])

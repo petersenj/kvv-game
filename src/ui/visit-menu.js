@@ -36,7 +36,7 @@ export function visitMenu(api,getMap,restore,free,chooseMode){
   function signs(refs,selected){
     const sign=$('directionSign')
     const destination=document.createElement('span')
-    destination.textContent=rail?'Richtung '+trip.name:direction.selectedOptions[0].textContent.split(' · ').slice(1).join(' · ')
+    destination.textContent=rail?'Richtung '+trip.name:direction.selectedOptions[0].textContent.slice(trip.code.length+1)
     sign.replaceChildren()
     if(rail)sign.innerHTML=icon('switch')
     else sign.append(linePlate(trip.code))
@@ -74,18 +74,18 @@ export function visitMenu(api,getMap,restore,free,chooseMode){
     const station=stations[id]
     const next=!rail&&(free()?trip.ids[trip.first+1]:trip.next)
     const status=$('visitStatus'),hint=document.createElement('span')
-    hint.textContent=rail?'Q / E für die nächste Weiche · X zum Wenden im Stand':
-      (station.technical?'Betriebshalt · ':id==='k309'?'Sonderhalt · ':'')+'Nächster Halt '+stationName(next)
+    hint.textContent=rail?'Q und E stellen die nächste Weiche. X wendet im Stand.':
+      (station.technical?'Betriebshalt. ':id==='k309'?'Sonderhalt. ':'')+'Nächster Halt '+stationName(next)
     status.replaceChildren(hint)
     const data=updateMap()
     if(Number.isFinite(data?.height)){
       const plate=document.createElement('span'),db=data.operator==='DB'
-      const length=data.length?' · '+(db?'Nutzlänge ':'Länge ')+data.length.toLocaleString('de-DE')+' m':''
+      const length=data.length?', '+(db?'Nutzlänge ':'Länge ')+data.length.toLocaleString('de-DE')+' m':''
       const label=data.profile?'Höhe am Zug ':'Bahnsteighöhe '
       plate.textContent=label+(data.heights??[data.height]).join(' / ')+' cm'+length
-      plate.title=data.source?data.operator+' · '+data.source:data.profile?
-        'Höhe an der Einstiegskante · Laserscan des Landes und Stationsdaten':
-        db?'DB InfraGO · Stationsausstattung und Infrastrukturregister':'AVG · Ausstattungsmerkmale der Stationen'
+      plate.title=data.source?data.operator+', '+data.source:data.profile?
+        'Höhe an der Einstiegskante. Laserscan des Landes und Stationsdaten':
+        db?'DB InfraGO, Stationsausstattung und Infrastrukturregister':'AVG, Ausstattungsmerkmale der Stationen'
       status.append(plate)
       if(data.operator?.startsWith('NVP ')){
         const published=document.createElement('span')
@@ -109,7 +109,7 @@ export function visitMenu(api,getMap,restore,free,chooseMode){
     direction.replaceChildren(...trips.map(({code,end,next,name},i)=>{
       if(rail)return new Option('Richtung '+name,String(i))
       const duplicate=trips.some((d,j)=>j!==i&&d.code===code&&d.end===end)
-      return new Option(code+' · '+stationName(end)+(duplicate?' über '+stationName(next):''),String(i))
+      return new Option(code+' '+stationName(end)+(duplicate?' über '+stationName(next):''),String(i))
     }))
     refresh()
     $('depart').disabled=false
@@ -152,8 +152,8 @@ export function visitMenu(api,getMap,restore,free,chooseMode){
     active=true
     menu.classList.add('visiting')
     $('modalHeading').textContent='Station ansehen'
-    $('visits').innerHTML=icon('map')+'Netzplan'
-    $('depart').innerHTML='In 3D öffnen '+icon('arrow')
+    $('visits').innerHTML='Netzplan'
+    $('depart').innerHTML='In 3D öffnen'
     select(k)
     if(window.matchMedia('(pointer: fine)').matches)query.focus()
   }
@@ -164,8 +164,8 @@ export function visitMenu(api,getMap,restore,free,chooseMode){
     hide()
     menu.classList.remove('visiting')
     $('modalHeading').textContent='Netzplan'
-    $('visits').innerHTML=icon('camera')+'Station ansehen'
-    $('depart').innerHTML='Fahrt starten '+icon('arrow')
+    $('visits').innerHTML='Station ansehen'
+    $('depart').innerHTML='Fahrt starten'
     restore()
   }
   return {get active(){return active},show,close,select,setRail,launch:()=>api.start(choice.service,free(),choice.mode)}

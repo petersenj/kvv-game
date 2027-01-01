@@ -9,6 +9,7 @@ import { roadPoint } from '../src/world/traffic/traffic-roads.js'
 import { deckSite,deckStreets } from '../src/world/roads/road-decks-layout.js'
 import { fitUpperWalk } from '../src/world/roads/road-tunnels-walk.js'
 import { roadTunnelCut } from '../src/world/roads/road-tunnels-cut.js'
+import { ebertStairsCut } from '../src/world/roads/ebert-stairs.js'
 import { crossingTags } from '../src/world/roads/road-tunnels-tags.js'
 import { roadTunnels,crossingProfile,fitRoadEntrance,tileCrossings } from '../src/world/roads/road-tunnels-profile.js'
 import { addRoadTunnels } from '../src/world/roads/road-tunnels.js'
@@ -148,8 +149,11 @@ test('Excavated stair landings keep the railway embankment beside the staircase'
     if(!grid)continue
     const mask=roadTunnelCut(grid,origin,97,null)
     if(!mask)continue
+    // The stairs at Ebertstraße pave over the cells they remove beside the
+    // rails; ebertstrasse.test.mjs checks that no gap remains there.
+    const paved=ebertStairsCut(origin,97,null)
     for(let k=0;k<mask.length;k++){
-      if(!mask[k])continue
+      if(!mask[k]||paved?.[k])continue
       const i=k>>1,offset=(k&1?4:2)/3
       const x=origin.x+2*(i%97)+offset,z=origin.z+2*Math.floor(i/97)+offset
       const rail=11.50+elevationNear(x,z,0,0,1.52,Infinity)

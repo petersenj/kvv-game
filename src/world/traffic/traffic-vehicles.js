@@ -611,7 +611,7 @@ function cityBus(b,v,near) {
   if(near) {
     if(v.sign){
       const [line,...rows]=v.sign
-      lettering(b,front,line,-.68,2.531,.048,0xffb534,S.light,-.009)
+      lettering(b,front,line,-.68,2.531,line.length>2?.036:.048,0xffb534,S.light,-.009)
       rows.forEach((row,i)=>lettering(b,front,row,-.24,2.604-i*.146,.026,0xffb534,S.light,-.009))
     }else lettering(b,front,'E SONDERFAHRT',-.905,2.53,.036,0xffb534,S.light,-.009)
     for(let i=0;i<5;i++)rect(b,rear,0,.976+i*.053,1.504,.014,metal,S.steel,.009)

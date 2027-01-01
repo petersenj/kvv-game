@@ -64,8 +64,14 @@ const size=(name,pine)=>{
 
 const platforms=halts.flatMap(halt=>stationProfiles(track,halt,false).platforms.map(p=>{
   const rows=[]
-  for(let d=p.minZ-p.frontRamp-1;d<p.maxZ+p.backRamp+1;d++)rows.push(track.frame(halt.pos-d))
-  return {from:Math.min(p.edge,p.outer)-.5,to:Math.max(p.edge,p.outer)+.5,rows}
+  const separation=2*track.railOffset(halt.pos)
+  for(let d=p.minZ-p.frontRamp-1;d<p.maxZ+p.backRamp+1;d++){
+    const f=track.frame(halt.pos-d)
+    const offset=x=>(p.fit?.(p.at(x),d)??p.at(x))+(p.dir===1?0:separation-2*f.offset)
+    const a=offset(p.edge),b=offset(p.outer)
+    rows.push({...f,from:Math.min(a,b)-.5,to:Math.max(a,b)+.5})
+  }
+  return rows
 }))
 const graph=getRailGraph(),masts=catenaryInventory().posts.filter(p=>p.form!==5)
 const railAt=(x,z)=>Math.min(99,...graph.nearby(x,z,60).filter(e=>e.flags&1).map(e=>graph.project(e,x,z).distance))
@@ -89,9 +95,9 @@ function beside(x,z){
 function obstacle(x,z){
   if(railAt(x,z)<3.6)return 'track'
   if(streetsAt(x,z).some(s=>s.reach>2&&offRoad(s,x,z).inside>0))return 'road'
-  if(platforms.some(({from,to,rows})=>rows.some(f=>{
+  if(platforms.some(rows=>rows.some(f=>{
     const u=(x-f.x)*f.c+(z-f.z)*f.b
-    return u>from&&u<to&&Math.abs((x-f.x)*f.b-(z-f.z)*f.c)<1
+    return u>f.from&&u<f.to&&Math.abs((x-f.x)*f.b-(z-f.z)*f.c)<1
   })))return 'platform'
   if(roadTunnelPortalAt(x,z,.8)||stairwells.some(w=>{
     const s=(x-w.x)*w.dx+(z-w.z)*w.dz,a=(z-w.z)*w.dx-(x-w.x)*w.dz

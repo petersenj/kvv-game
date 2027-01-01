@@ -119,6 +119,9 @@ extra('S42 Lauffen',34)
 extra('S4 Weinsberg',108)
 extra('5 Europaplatz',0,k61='k61e',k37='k37 k37w')
 extra('5 Wende',9,k51='k51w k51')
+# From the west, passengers alight at Mühlburger Tor. The tram then turns on
+# the ring at Kaiserplatz, without a stop on the western link.
+if lines['5 Wende'][-1]=='k38':lines['5 Wende'].pop()
 extra('1 Auer Straße',8)
 extra('E',0)
 extra('E Betriebshof West',116)
@@ -244,7 +247,8 @@ stops.update({
 stops['k6017'][0]='Karlsruhe West'
 # The feed lists a dot in place of a name for this non-public depot point.
 stops['k9009'][0]='Betriebspunkt 9009'
-stops['k38'][0]='Europaplatz (Wende)'
+# The feed places the turning point in the road. Use the western link of the ring.
+stops['k38']=['Europaplatz (Wende)',49.010194,8.388335]
 stops['08121:24'][0]='Harmonie / Hafenmarktpassage'
 # KVV 20261211 lists Pfinztalstraße only as a last or no-pickup point.
 # It is distinct from the Pforzheimer Straße siding (de:k799:3:3).

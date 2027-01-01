@@ -161,7 +161,7 @@ test('A reversing train announces the side seen from the cab that opens the door
 })
 
 test('A technical stop with locked doors has no exit instruction',t=>{
-  const sim=from('5 Wende','mu')
+  const sim=from('5 Europaplatz','k37w')
   assert.ok(sim.next.technical)
   const ev=announcement(sim)
   assert.equal(ev.detail,'Europaplatz (Wende)')
@@ -218,4 +218,27 @@ test('Every scheduled announcement agrees with the doors after arrival in both d
       }
     }
   }
+})
+
+test('Missing German system voice plays local clips and cancels them on a route change',async t=>{
+  const previous=globalThis.window
+  t.after(()=>{if(previous===undefined)delete globalThis.window;else globalThis.window=previous})
+  globalThis.window={}
+  t.mock.timers.enable({apis:['setTimeout']})
+  const sound=new Sound(),starts=[],stops=[]
+  sound.ctx={currentTime:3,decodeAudioData:async bytes=>{
+    assert.ok(bytes.byteLength>500)
+    return {duration:1}
+  },createBufferSource:()=>({connect(){},start(at){starts.push(at)},stop(){stops.push(true)}})}
+  sound.announce('Synagoge','Ausstieg links')
+  t.mock.timers.tick(900)
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.deepEqual(starts,[3,4,5])
+  sound.stopSpeech()
+  assert.equal(stops.length,3)
+  sound.announce('Synagoge','')
+  t.mock.timers.tick(900)
+  sound.stopSpeech()
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(starts.length,3)
 })
