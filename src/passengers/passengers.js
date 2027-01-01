@@ -6,6 +6,7 @@ import { passengerFace } from './passenger-face.js'
 import { coatMesh,device,sleeves } from './passenger-clothes.js'
 import { Batch, S, tint, random } from '../rendering/geometry.js'
 import { clamp, smooth } from '../shared/math.js'
+import { complete } from '../shared/steps.js'
 import { doorDuration, dwell } from '../simulation/boarding.js'
 
 // People are modelled in metres facing local -X. The same geometry describes
@@ -307,7 +308,9 @@ function walkway(at){
   return rows
 }
 
-export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
+export const crowd=(...args)=>complete(crowdSteps(...args))
+
+export function* crowdSteps(root,mat,stop,doorCenters,benchSpots,layout={}) {
   const street=!!layout.bounds
   const seed=street?[...stop.id].reduce((s,c)=>(s*37+c.charCodeAt(0))%1000003,379):(stop.index+43)*637
   const rand=random(seed),people=[]
@@ -375,6 +378,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
       if(dir===1&&(z>-16&&z<35))continue
       const turn=rand()-.5
       stand(2.63+rand()*.96,z,forward+turn*1.6,(j*5+stop.index+(dir+1)*2)%12,j%3===0?'phone':'idle')
+      yield
     }
     if(dir===1) {
       // A clear path for the outside camera on the front half of platform 1.
@@ -382,6 +386,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
         const shift=street?(rand()-.5)*2.78:0
         const turn=street?(rand()-.5)*.8:0
         stand(x,z+shift,yaw+turn,(stop.index+model)%12,pose)
+        yield
       }
     }
   }
@@ -390,6 +395,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     if(rand()>.51 && !(stop.surface && Math.abs(z)<10))continue
     const offset=street&&!stop.surface?.23:.55
     add(x,z+offset*(rand()>.5?1:-1),dir===1?0:Math.PI,Math.floor(rand()*12),'sitting')
+    yield
   }
   // Keep the doorway walking lane in front of bins, glazing and benches.
   // Re-evaluate the lateral room after the actual stop offset becomes known.
@@ -417,6 +423,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     const x=exiting?-.35:2.79+rand()*.53
     const z=distance+(exiting?0:1.04)
     add(exiting?x:approachX(layout.at?.(x,1)??x,z),z,exiting?Math.PI:-.46,(i*5+7+stop.index)%12,'walking',{distance,center,exiting,delay:rand()*.38,index:i})
+    yield
   }
   const geometry=new T.BufferGeometry()
   const index=new (vertices>65535?Uint32Array:Uint16Array)(indices+distant)
@@ -476,6 +483,7 @@ export function crowd(root,mat,stop,doorCenters,benchSpots,layout={}) {
     writePose(person,geometry.attributes,x,z,yaw)
     if(person.action?.exiting)conceal(person)
     shadow(i,x,z)
+    if(i%4===3)yield
   }
   geometry.setIndex(new T.BufferAttribute(index,1))
   geometry.setDrawRange(0,indices)

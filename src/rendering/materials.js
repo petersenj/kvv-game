@@ -2,6 +2,7 @@ import * as T from 'three'
 import { urbanLighting } from './lens-light.js'
 import { canvas, random } from './geometry.js'
 import { cobbles } from './cobbles.js'
+import { clippable } from './clipping.js'
 
 const vertexShader = /* glsl */ `
 attribute vec4 tone;
@@ -189,6 +190,7 @@ void main(){
   #ifdef HALL_SURFACES
   slab=slab||m==25.;
   #endif
+  #ifndef UNCLIPPED
   if(uSalonClip!=0. && uSalonClip*dot(uSalonPlane,vec4(vWorld,1.))>1.187)discard;
   if(uMirror>.5){
     // At a raised boarding strip the slab can be above the average mirror
@@ -196,6 +198,7 @@ void main(){
     bool paving=slab || m==12. || m==13. || m==29.;
     if(vWorld.y<uLevel+(paving?.31:.017))discard;
   }
+  #endif
   vec3 p=vP;
   vec3 n=normalize(vN);
   vec3 eye=normalize(vEye);
@@ -718,7 +721,8 @@ export function createMaterials() {
       transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
     return material
   }
+  const twins=[main,tunnel,tunnelMotion,glazing].map(material=>clippable(material).userData.clipped)
   const materials={main,tunnel,tunnelMotion,glazing,uniforms,flare,shadow,mural,doorLight,passengerCar:null,
-    shared:new Set([main,tunnel,tunnelMotion,glazing,flare,shadow,noise,stone,emptyDepth])}
+    shared:new Set([main,tunnel,tunnelMotion,glazing,...twins,flare,shadow,noise,stone,emptyDepth])}
   return materials
 }

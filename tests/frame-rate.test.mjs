@@ -5,7 +5,8 @@ import {createPacer,renderPlan,presets,scales} from '../src/rendering/graphics.j
 import {createWarmup,programKey} from '../src/rendering/shader-warmup.js'
 import {dispose} from '../src/rendering/geometry.js'
 import {beyondReflection} from '../src/rendering/lens.js'
-import {buildPlazaPeople} from '../src/stations/hbf/plaza-people.js'
+import {complete} from '../src/shared/steps.js'
+import {plazaPeopleSteps} from '../src/stations/hbf/plaza-people.js'
 
 const gpu={edge:8192,samples:4,filtering:16,mobile:false}
 // Fixed work plus a part that scales with the number of pixels.
@@ -147,7 +148,7 @@ test('City blocks compile both materials and keep the current one',()=>{
 })
 
 test('Plaza people stay in reflections while anyone is near the train',()=>{
-  const root=buildPlazaPeople({shadow:null,main:new T.MeshBasicMaterial()})
+  const root=complete(plazaPeopleSteps({shadow:null,main:new T.MeshBasicMaterial()}))
   root.position.set(300,2,-150);root.rotation.y=.7
   root.updateMatrixWorld(true)
   const omitted=(x,z)=>root.children.map(o=>beyondReflection(o,root.localToWorld(new T.Vector3(x,1,z))))

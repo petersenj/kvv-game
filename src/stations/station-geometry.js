@@ -159,14 +159,15 @@ export class StationBatch extends Batch {
       p=s;q=r
     }
   }
-  mesh(material,parent) {
+  *meshSteps(material,parent) {
     this.frame.bend(this.p)
+    yield
     if(this.fixed){
       const base=this.p.length/3
       for(const value of this.fixed.p)this.p.push(value)
       for(const value of this.fixed.attr)this.attr.push(value)
       for(const index of this.fixed.idx)this.idx.push(index+base)
     }
-    return super.mesh(material,parent)
+    return yield* super.meshSteps(material,parent)
   }
 }
