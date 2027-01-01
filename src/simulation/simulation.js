@@ -218,7 +218,8 @@ export class Simulation {
     if(!roll&&!turnaround)this.setFree(true)
     const selected={}
     for(const stop of service.stops){
-      if(stop.railRef&&stop.id!=='k89'&&(near===stop||service.selected[stop.index])&&stop.index!==near?.index+1){
+      if(stop.railRef&&stop.id!=='k89'&&(service.selected[stop.index]||
+        near===stop&&(near.loop||near.bay||near.turnback||turnaround))){
         // A one-way loop may serve an extra stop in the reverse itinerary.
         // Keep the ref on the same station, never on that extra stop.
         const target=match(stop.index)
@@ -244,6 +245,7 @@ export class Simulation {
     }
     this.legTime=0;this.penalty=0
     this.setRoute(back,-Infinity)
+    if(near&&!loop&&!turnaround&&!near.bay&&!near.turnback&&!roll)this.s=this.stopTarget(this.here)
     this.emit('hint',(loop?'Wendeschleife':'Richtungswechsel')+' · '+this.service.destination)
   }
 
@@ -299,7 +301,8 @@ export class Simulation {
   arrive(error = Math.abs(this.remaining)) {
     if(this.boardingLoop){
       this.boardingLoop=false
-      this.resetPlan()
+      const origin=this.schedule?.[this.current]
+      if(origin)origin.actual=Math.floor(this.time)
       this.dwell=dwell;this.entered=false;this.legTime=0;this.penalty=0
       return
     }
@@ -460,7 +463,7 @@ export class Simulation {
     if (this.v < .035 && this.acc <= 0) this.v = 0
     if (this.v === 0) { this.acc = 0; this.emergency = false }
     const ds = (this.v + v0) * dt / 2
-    if(ds>0&&!v0&&this.planStart){
+    if(ds>0&&!v0&&this.planStart&&!this.boardingLoop){
       const row=this.schedule?.[this.current]
       if(row&&row.departed==null)row.departed=Math.floor(this.time)
     }

@@ -10,20 +10,22 @@ import {atPlatform,stopBoardOffset,stopTarget} from '../src/simulation/boarding.
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
 import {returnPath} from '../src/network/terminal-rails.js'
 import {hausBethlehemLoop} from '../src/network/haus-bethlehem-loop.js'
+import terminals from '../src/data/terminal-rails.json' with {type:'json'}
 import loops from '../src/data/short-loops.json' with {type:'json'}
 
 const allLoops={...loops,k1106:hausBethlehemLoop}
 
 test('Q/E can select and cancel a short turn before each active loop',()=>{
+  const selectable={...allLoops,k84:terminals.k84,k605:terminals.k605}
   const seen=new Set()
-  for(const key of ['3','4','S1','S11','S2'])for(const reverse of [false,true]){
+  for(const key of ['3','4','S1','S11','S2','S4'])for(const reverse of [false,true]){
     const service=route(lines.findIndex(l=>l.id===key),reverse)
     for(const branch of service.branches.filter(b=>b.kind==='loop')){
       const id=service.ids[branch.stationIndex]
       seen.add(id)
       const turn=chooseBranch(service,branch,1)
       assert.equal(turn.ids.at(-1),id)
-      assert.equal(turn.stops.at(-1).loop,turn.stops.at(-1).platformCode==='2b'?loops.mu.high:allLoops[id])
+      assert.equal(turn.stops.at(-1).loop,turn.stops.at(-1).platformCode==='2b'?loops.mu.high:selectable[id])
       const selected=turn.branches.find(b=>b.kind==='loop'&&b.stationIndex===branch.stationIndex)
       assert.equal(chooseBranch(turn,selected,-1),service)
       assert.equal(service.stops[branch.stationIndex].loop,undefined)
@@ -35,7 +37,7 @@ test('Q/E can select and cancel a short turn before each active loop',()=>{
       const old=sim.track
       sim.pass()
       assert.equal(sim.here.id,id)
-      assert.ok([allLoops[id].previous,...allLoops[id].also||[]].includes(sim.next.id))
+      assert.ok([selectable[id].previous,...selectable[id].also||[]].includes(sim.next.id))
       assert.equal(sim.next.id,service.ids[branch.stationIndex-1])
       for(const d of [0,5,16,24,37,74]){
         const a=old.frame(turn.end+7.13-d),b=sim.track.frame(sim.s-d)
@@ -44,7 +46,7 @@ test('Q/E can select and cancel a short turn before each active loop',()=>{
       }
     }
   }
-  assert.deepEqual(seen,new Set(['08215:1133','08215:1235','08215:32033','k1106','k1115','k206','k3013','k306','k403','k409','mu']))
+  assert.deepEqual(seen,new Set(['08215:1133','08215:1235','08215:32033','k1106','k1115','k206','k3013','k306','k403','k409','mu','k802','k84','k605']))
 })
 
 test('Return trips follow the entire loop and board before leaving the terminus',()=>{

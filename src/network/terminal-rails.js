@@ -132,7 +132,8 @@ export function returnPath(ids,key){
 // Offer the short turn before the alignment splits. It is only valid
 // when approaching from the side that feeds this one-way loop.
 export function shortTurn(ids,i,pos){
-  const loop=shortTurnAt(ids[i])
+  const id=ids[i]
+  const loop=id==='k84'||id==='k605'?terminals[id]:shortTurnAt(id)
   if(!loop||!feeds(loop,ids[i-1])||!ids[i+1])return
   // Trams to Grashofstraße leave Kaiserallee before the loop.
   if(ids[i]==='mu'&&(ids[i+1]==='k7003'||feeds(loop,ids[i+1])))return
