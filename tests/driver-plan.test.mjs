@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Simulation,lines,route} from '../src/simulation/simulation.js'
+import {eventStatus} from '../src/simulation/driver-plan.js'
 import {preciseClock,punctuality} from '../src/simulation/timetable.js'
 
 function release(sim,time,offset=0){
@@ -12,12 +13,38 @@ function release(sim,time,offset=0){
   return sim.results.at(-1)
 }
 
-test('Stop position allows one metre in either direction without removing other penalties',()=>{
-  for(const [offset,delay,penalty,score] of [[-1,0,0,100],[1,0,0,100],[2,0,0,94],[1,5,8,91]]){
-    const sim=new Simulation()
+test('Short platforms keep the six-point deduction per metre beyond the first',()=>{
+  const line=lines.findIndex(l=>l.id==='S4')
+  const first=lines[line].stops.indexOf('08125:1565')-1 // Wieslensdorf
+  for(const [offset,delay,penalty,score] of [[-1,0,0,100],[1,0,0,100],[2,0,0,94],[-7,0,0,64],[7,0,0,64],[1,5,8,91]]){
+    const sim=new Simulation(route(line,false,first))
     const stop=sim.schedule[sim.next.index]
     sim.penalty=penalty
     const result=release(sim,stop.arrival+delay,offset)
+    assert.ok(Math.abs(result.error-Math.abs(offset))<1e-9)
+    assert.equal(result.score,score)
+  }
+})
+
+test('Long platforms scale only the position deduction to the usable distance on each side',()=>{
+  // At Kronenplatz the last door fits up to 30.07 m early and the first up to 27.81 m late.
+  for(const [offset,score] of [[-1,100],[1,100],[-17,80],[17,79],[-30.07,64],[27.81,64]]){
+    const sim=new Simulation()
+    const result=release(sim,sim.schedule[sim.next.index].arrival,offset)
+    assert.ok(Math.abs(result.error-Math.abs(offset))<1e-9)
+    assert.equal(result.score,score)
+  }
+  const sim=new Simulation()
+  sim.penalty=8
+  assert.equal(release(sim,sim.schedule[sim.next.index].arrival+14,17).score,63)
+})
+
+test('Free driving scores the surveyed ends of Bretten Bahnhof without a timetable',()=>{
+  const line=lines.findIndex(l=>l.id==='S4')
+  const first=lines[line].stops.indexOf('08215:1551')-1
+  for(const [offset,score] of [[-35.58,64],[71.95,64],[-17,83],[17,92]]){
+    const sim=new Simulation(route(line,false,first),true)
+    const result=release(sim,0,offset)
     assert.ok(Math.abs(result.error-Math.abs(offset))<1e-9)
     assert.equal(result.score,score)
   }
@@ -44,6 +71,27 @@ test('Door release is measured against fixed deadlines with time to catch up',()
   assert.equal(punctuality(early.delay),'0:24 früh')
   assert.equal(punctuality(75),'1:15 spät')
   assert.equal(punctuality(0),'pünktlich')
+})
+
+test('The countdown switches from departure to the next arrival and reports delays',()=>{
+  const sim=new Simulation(),first=sim.schedule[sim.next.index]
+  assert.deepEqual(eventStatus(sim),{stop:sim.here,departing:true,late:false,clock:'08:12:10',text:'noch 0:10'})
+  sim.schedule[sim.current].departed=10
+  sim.time=first.arrival-65
+  const event=eventStatus(sim)
+  assert.equal(event.stop,sim.next)
+  assert.equal(event.departing,false)
+  assert.equal(event.clock,preciseClock(first.arrival))
+  assert.equal(event.text,'noch 1:05')
+  sim.time=first.arrival
+  assert.equal(eventStatus(sim).text,'jetzt')
+  sim.time=first.arrival+4
+  assert.equal(eventStatus(sim).late,false)
+  sim.time=first.arrival+5
+  assert.equal(eventStatus(sim).late,true)
+  assert.equal(eventStatus(sim).text,'0:05 spät')
+  sim.setFree(true)
+  assert.equal(eventStatus(sim),null)
 })
 
 test('Station time counts before opening the plan and day/night changes preserve deadlines',()=>{

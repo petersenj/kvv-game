@@ -9,6 +9,7 @@ import { counterFits,vehicleLength } from '../../vehicles/vehicle-layout.js'
 import { counterOffset,counterRange,counterSpeed,maxCounterLength } from '../../simulation/counter-traffic.js'
 import { terminalAt } from '../../network/terminal-rails.js'
 import { projectLane,sharedLanes,waitingBuses,tramBlocksEntry,tramOnLane,tramOverlaps,tramPace,tramRoom } from './street-tracks.js'
+
 import { amber,roadArms } from '../crossings/level-crossings-state.js'
 
 // This file has no renderer state. Distances are in metres, time in simulated
@@ -144,25 +145,6 @@ function roadNetwork(){
   return network
 }
 
-// Cars wait in front of the arm of a level crossing. The stop line of the
-// railway zone moves out to it if the arm stands further from the tracks.
-function addBarriers(lane,bounds){
-  for(const arm of roadArms){
-    if(arm.x<bounds.minX-9||arm.x>bounds.maxX+9||arm.z<bounds.minZ-9||arm.z>bounds.maxZ+9)continue
-    const {s,distance:d,dx,dz}=projectLane(lane,arm.x,arm.z)
-    if(d>arm.length+.5||dx*arm.dx+dz*arm.dz<.7||s<=0)continue
-    let zone=lane.zones.find(q=>q.rails.length&&q.hi>s&&q.lo<s+16)
-    if(!zone){
-      // The survey has no railway zone where a lane ends on the crossing.
-      if(lane.length>s+25)continue
-      lane.zones.push(zone={lo:s,hi:lane.length,nodes:[],rails:[],signal:null})
-      lane.zones.sort((a,b)=>a.lo-b.lo)
-    }
-    zone.lo=Math.min(zone.lo,s+.6)
-    zone.barrier=arm.site
-  }
-}
-
 // Where the rails lie in the outer lane of a road, cars drive on them as
 // well and stay behind the tram. Distances along the lane are unchanged.
 function ontoRails(lane,{minX,maxX,minZ,maxZ}){
@@ -180,6 +162,25 @@ function ontoRails(lane,{minX,maxX,minZ,maxZ}){
     if(s===lane.length)break
   }
   if(lane.follows)lane.points=new Float64Array(path)
+}
+
+// Cars wait in front of the arm of a level crossing. The stop line of the
+// railway zone moves out to it if the arm stands further from the tracks.
+function addBarriers(lane,bounds){
+  for(const arm of roadArms){
+    if(arm.x<bounds.minX-9||arm.x>bounds.maxX+9||arm.z<bounds.minZ-9||arm.z>bounds.maxZ+9)continue
+    const {s,distance:d,dx,dz}=projectLane(lane,arm.x,arm.z)
+    if(d>arm.length+.5||dx*arm.dx+dz*arm.dz<.7||s<=0)continue
+    let zone=lane.zones.find(q=>q.rails.length&&q.hi>s&&q.lo<s+16)
+    if(!zone){
+      // The survey has no railway zone where a lane ends on the crossing.
+      if(lane.length>s+25)continue
+      lane.zones.push(zone={lo:s,hi:lane.length,nodes:[],rails:[],signal:null})
+      lane.zones.sort((a,b)=>a.lo-b.lo)
+    }
+    zone.lo=Math.min(zone.lo,s+.6)
+    zone.barrier=arm.site
+  }
 }
 
 // Cars on a shared rail keep to their tram and take turns with the mapped
@@ -413,6 +414,16 @@ function trainPaths(sim){
   const length=vehicleLength(service)
   const opposing=sim.counterLength||maxCounterLength
   for(let t=s-length-5;t<=Math.min(end,s+29+Math.max(0,sim.v)*9);t+=8)add(t,0)
+  if(sim.counterPath){
+    // The railway may run on a separately surveyed track. Reserve the
+    // actual consist and its approach, including a stationary train.
+    const front=s+sim.counterDistance
+    for(let d=-Math.max(35,sim.counterVelocity*9);d<=opposing+7;d+=8){
+      const [x,y,z]=sim.counterPath.at(front+d)
+      if((track.level?.(front+d)??y)>8)paths.push({x,y,z})
+    }
+    return paths
+  }
   let counter=counterOffset(sim)
   // At mainline speeds the next randomized pass matters before it starts.
   if(counter< -230)counter=counterOffset(sim,true)

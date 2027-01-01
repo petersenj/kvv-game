@@ -15,6 +15,7 @@ import { catenaryCovered } from './infrastructure/catenary-data.js'
 import { lineTunnelDepth } from '../world/tunnels/line-tunnels-path.js'
 import { getRailGraph } from '../network/sidetracks-graph.js'
 import { riverBridgeAt } from '../world/bridges/river-bridges-data.js'
+import { besideRamp,rampWall } from './ramp-tracks.js'
 import { boxTunnel,boxTransition,retainingWalls,cityPortal } from '../world/tunnels/city-tunnel.js'
 
 function railway(b,from,to,fork,single,outdoor,flags) {
@@ -40,6 +41,9 @@ function railway(b,from,to,fork,single,outdoor,flags) {
     }
   }else b.box(center,-.252,z,single?3.5:7.56,.24,len,0x535350,S.ballast)
   for(const x of single?[0]:[0,-3.75]){
+    // The same slab joints as on the mapped track beside a regional line.
+    if(paved&&single&&!(flags&16))for(let i=Math.ceil(from/1.25)*1.25;i<to;i+=1.25)
+      b.box(x,.0415,-i,2.77,.004,.028,0x5a5751,S.rubber)
     if(!paved&&!grass)for (let i=from;i<to;i+=.6666667) {
       b.box(x,-.097,-i,2.526,.118,.24,0x62615f,S.concrete)
       for(const d of [-1,1]) {
@@ -150,7 +154,7 @@ export function buildSection(track,start,mat) {
     (a.id==='k58'||a.id==='k501'||a.id==='08121:1114'&&a.railRef==='3'))
   const junctions=route.branches.filter(a=>Math.abs(a.pos-start)<120)
   const plaza=route.stops.find(q=>q.id==='k89'&&Math.abs(q.pos-start)<245)
-  const merging=[]
+  const merging=[],parts=[]
   for(let s=start;s<start+48;s+=step){
     const from=s, to=s+step
     if(to<track.begin || from>track.finish)continue
@@ -163,16 +167,26 @@ export function buildSection(track,start,mat) {
     }
     const stop=near.find(q=>q.pos+hallStart<=s+step*.5 && q.pos+hallEnd>=s+step*.5)
     const altitude=track.level(s+step*.5)
-    const single=track.railOffset((s+to)*.5)<.055||!!crossingAt(track,(s+to)*.5)
+    const oneWay=!!track.oneWayAt?.((s+to)*.5)
+    const narrow=track.railOffset((s+to)*.5)<.055||!!crossingAt(track,(s+to)*.5)
+    const single=oneWay||track.soloAt?.(from)||narrow
     const d=py?projection(py.pos,north?1:-1,(s+to)/2):0
     const approach=d>=53&&d<204
-    const first=b.p.length
-    railway(b,from,to,approach&&d>150||stop&&!stop.surface,single,altitude>11.38,track.bed[s+600])
-    // A paired span can end on a single rail. Its end vertices still
-    // need the lateral shift, even when the gap there has reached zero.
-    // Keep poles and other single-track scenery out of this correction.
-    if(!single&&(track.railOffset(from)<=.055||track.railOffset(to)<=.055))
-      merging.push([first,b.p.length])
+    // Road and path crossings can be narrower than a section, and the second
+    // track can be handed over to the surroundings within one.
+    for(let a=from;a<to;){
+      const first=b.p.length,solo=track.soloAt?.(a)
+      let c=a+1
+      while(c<to&&track.bed[c+600]===track.bed[a+600]&&track.soloAt?.(c)===solo)c++
+      railway(b,a,c,approach&&d>150||stop&&!stop.surface,oneWay||solo||narrow,altitude>11.38,track.bed[a+600])
+      // A paired span can end on a single rail. Its end vertices still
+      // need the lateral shift, even when the gap there has reached zero.
+      // Keep poles and other single-track scenery out of this correction.
+      if(!oneWay&&!solo&&!narrow&&(track.railOffset(from)<=.055||track.railOffset(to)<=.055))
+        merging.push([first,b.p.length])
+      parts.push([first,oneWay])
+      a=c
+    }
     if(approach){
       pyramidApproach(b,from,to,py,north)
       continue
@@ -185,7 +199,7 @@ export function buildSection(track,start,mat) {
         boxTunnel(b,from,to,ramp)
       }else tunnel(b,from,to)
       if(!south&&ramp&&boxEnd>=from&&boxEnd<to)boxTransition(b,Math.round(boxEnd/step)*step)
-    }else if(altitude<11.38)retainingWalls(b,track,from,to)
+    }else if(altitude<11.38)retainingWalls(b,track,from,to,ramp)
     else {
       // The separate span at Yorckstraße covers the entire branching fan.
       // A regular mast on either arm would stand in the other track. In a
@@ -194,19 +208,27 @@ export function buildSection(track,start,mat) {
       const junction=x>=-1592&&x<=-1536&&z>=-863&&z<=-844||junctionDistance(x,z)<4
       const loop=single&&((x>=5742&&x<=5779&&z>=365&&z<=380)||
         (x>=5867&&x<=5884&&z>=446&&z<=472))
-      if(!junction&&!loop&&!specialSpans.some(q=>Math.abs(q.pos-from)<=115)&&!catenaryCovered(x,z)&&
+      // Between the head of such a ramp and the points there is no room
+      // for a mast beside the converging surface tracks.
+      const converging=route.ramps.some(r=>besideRamp(r.site)&&
+        to>r.start-besideRamp(r.site).tail&&from<r.end+besideRamp(r.site).tail)
+      if(!converging&&!junction&&!loop&&!specialSpans.some(q=>Math.abs(q.pos-from)<=115)&&!catenaryCovered(x,z)&&
         lineTunnelDepth(track,from)<-8&&!riverBridgeAt(x,z,2))
         outside(b,from,to,stop,single,f)
     }
   }
   const frames=new Map()
+  let part=0
   for(let j=0;j<b.p.length;j+=3) {
     let x=b.p[j]
     const s=-b.p[j+2]
     let f=frames.get(s)
     if(!f){f=track.frame(s); frames.set(s,f)}
-    if(x<-2.32&&(f.offset>.055||merging.some(([lo,hi])=>j>=lo&&j<hi)))x+=3.75-2*f.offset
-    else if(x===-1.875)x+=1.875-f.offset
+    while(part+1<parts.length&&parts[part+1][0]<=j)part++
+    // Nothing beside a one-way rail belongs to a second track.
+    const oneWay=parts[part]?.[1]
+    if(!oneWay&&x<-2.32&&(f.offset>.055||merging.some(([lo,hi])=>j>=lo&&j<hi)))x+=3.75-2*f.offset
+    else if(!oneWay&&x===-1.875)x+=1.875-f.offset
     b.p[j]=f.x-base.x+x*f.c
     b.p[j+1]+=f.y-base.y+junctionTilt(f.x,f.z,f.x+x*f.c,f.z+x*f.b)
     b.p[j+2]=f.z-base.z+x*f.b
@@ -214,7 +236,10 @@ export function buildSection(track,start,mat) {
   b.mesh(mat.main,root)
   root.position.set(base.x,base.y,base.z)
   for(const branch of junctions) {
-    const at=branch.pos-9
+    let at=branch.pos-9
+    // At Ebertstraße this spot is the top of the stairs to the underpass.
+    const spot=track.frame(at)
+    if(spot.x>-217&&spot.x<-203&&spot.z>978&&spot.z<983)at-=9
     if(at<track.begin||at>track.finish)continue
     if(at<start||at>=start+48)continue
     const arrow=branch.options[branch.index].yaw
@@ -240,7 +265,7 @@ export function buildSection(track,start,mat) {
     if(edge<start||edge>=start+48)continue
     const entry=place(new T.Group(),track,edge)
     const portal=new Batch()
-    cityPortal(portal,r)
+    cityPortal(portal,r,besideRamp(r.site)&&(side=>rampWall(track,edge,side,r.site)))
     portal.mesh(mat.main,entry)
     root.attach(entry)
   }

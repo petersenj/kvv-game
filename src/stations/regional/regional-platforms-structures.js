@@ -3,6 +3,8 @@ import { flight } from './regional-passages.js'
 import { S,canvas,decal,tint } from '../../rendering/geometry.js'
 import { gradePlatform,riseAt,slabHeight } from './regional-platform-grade.js'
 import { profileCuts } from './platform-profile.js'
+import { fencePanel,fencePitch,fencePost } from '../platform-fence.js'
+import { castColumn,castIron,downpipe,hallTrusses } from './regional-platforms-cast-iron.js'
 
 const sides=[-1,1]
 const steel=0x9ca7a9, charcoal=0x445159, trim=0x63767b
@@ -240,6 +242,29 @@ function parapet(b,p,path){
   }
 }
 
+// Fence with solid panels along the back of a platform, as at the city stops.
+// The mapped line follows the platform edge, so stand just inside it.
+function fence(b,p,path){
+  const n=p.outline.length
+  const mid=[0,1].map(k=>p.outline.reduce((s,q)=>s+q[k],0)/n)
+  let index=0
+  for(let i=1;i<path.length;i++){
+    const {at,length,across}=span(path[i-1],path[i])
+    if(length<.3)continue
+    const side=Math.sign(across(mid)),count=Math.ceil(length/fencePitch)
+    const point=(s,h,u)=>{
+      const q=at(side*(.09+u),0,s)
+      q[1]=.07+slabHeight(p,q[0],q[2])+h
+      return q
+    }
+    if(i===1)fencePost(b,point,0)
+    for(let j=1;j<=count;j++){
+      fencePost(b,point,length*j/count)
+      fencePanel(b,point,length*(j-1)/count,length*j/count,index++)
+    }
+  }
+}
+
 // Index pairs need not form a rectangle. Edges can taper around switches,
 // change direction or stop at a stairwell, including on an island platform.
 export function platformSlab(b,p,bretten){
@@ -299,6 +324,7 @@ export function platformSlab(b,p,bretten){
   gradePlatform(b,p,edgeStart,deckEnd)
   if(p.grade)foundation(b,p,sections,first,deckEnd)
   if(parapets[p.osm])parapet(b,p,parapets[p.osm])
+  for(const path of p.fences||[])fence(b,p,path)
   // Only the pavement is walkable. Vertical faces, ribs and tactile
   // markings remain in the same draw call but outside this index range.
   return [first,deckEnd]
@@ -507,8 +533,8 @@ export function roofProfile(roof,station){
   return {frame,ring,from,to,half,y,level,hip}
 }
 export function canopy(b,glass,roof,record,pillars=[]){
-  const {frame,ring,from,to,half,y,level,hip}=roofProfile(roof,record)
-  const {at,box}=frame
+  const profile=roofProfile(roof,record),{frame,ring,from,to,half,y,level,hip}=profile
+  const {at,box}=frame,cast=roof.castIron
   const glazed=roof.glass,top=glazed?glass:b
   const concrete=roof.material==='concrete',tiles=roof.material==='roof_tiles'
   const colour=glazed?0x9fc6bb:tiles?0x9e563f:concrete?0x9c9b8d:roof.colour==='white'?0xb5bdc0:0x858f95
@@ -529,21 +555,36 @@ export function canopy(b,glass,roof,record,pillars=[]){
     if(c-a<.0005)continue
     const l=crossSection(ring,a+.0001),r=crossSection(ring,c-.0001)
     for(let j=0;j+1<Math.min(l.length,r.length);j+=2){
-      const cuts=q=>[q[j],Math.max(q[j],Math.min(q[j+1],0)),q[j+1]]
+      const [near,far]=castIron.skylight
+      const breaks=cast?[-far,-near,0,near,far]:[0]
+      const cuts=q=>[q[j],...breaks.map(a=>Math.max(q[j],Math.min(q[j+1],a))),q[j+1]]
       const x=cuts(l),z=cuts(r)
-      for(let k=0;k<2;k++){
+      for(let k=0;k<=breaks.length;k++){
         if(x[k]===x[k+1]&&z[k]===z[k+1])continue
         const emit=(offset,tone,surface)=>top.quad(point(x[k],a,offset),point(x[k+1],a,offset),
           point(z[k+1],c,offset),point(z[k],c,offset),tone,surface)
+        if(cast&&(k===1||k===4)){
+          glass.quad(point(x[k],a),point(x[k+1],a),point(z[k+1],c),point(z[k],c),0xb4cdd2,S.window)
+          continue
+        }
         emit(0,colour,finish)
-        if(!glazed)emit(-thickness,concrete?0xc1bfb5:0xb4bbb7,S.matte)
+        if(!glazed)emit(-thickness,cast?castIron.soffit:concrete?0xc1bfb5:0xb4bbb7,S.matte)
       }
     }
   }
   for(let i=0;i<ring.length;i++){
     const [x,s]=ring[i],[u,t]=ring[(i+1)%ring.length]
-    b.quad(point(x,s,.04),point(x,s,-thickness),point(u,t,-thickness),point(u,t,.04),
-      concrete?0xadaea7:trim,concrete?S.concrete:S.steel)
+    // Split the gable verge at the ridge so its board follows both slopes.
+    const verge=cast&&x*u<0,depth=thickness+(verge?.2:0)
+    const corners=verge?[[x,s],[0,s-(t-s)*x/(u-x)],[u,t]]:[[x,s],[u,t]]
+    const border=cast?(verge?castIron.verge:castIron.eaves):concrete?0xadaea7:trim
+    for(let k=1;k<corners.length;k++){
+      const [p,q]=[corners[k-1],corners[k]]
+      b.quad(point(...p,.04),point(...p,-depth),point(...q,-depth),point(...q,.04),
+        border,concrete?S.concrete:S.steel)
+      if(verge)b.bar(point(...p,.034),point(...q,.034),.043,border,S.steel,4)
+    }
+    if(verge)continue
     if(Math.hypot(u-x,t-s)>.24){
       b.bar(point(x,s,.034),point(u,t,.034),.043,steel,S.steel,4)
       b.bar(point(x,s,-thickness),point(u,t,-thickness),.039,charcoal,S.steel,4)
@@ -578,7 +619,7 @@ export function canopy(b,glass,roof,record,pillars=[]){
     if(!glazed)for(const edge of xs.slice(0,2)){
       b.quad(point(mid,s-.024,.012),point(edge,s-.024,.012),point(edge,s+.024,.012),point(mid,s+.024,.012),
         tint(colour,.715),S.matte)
-      b.quad(point(mid,s,-thickness),point(edge,s,-thickness),point(edge,s,-thickness-.083),point(mid,s,-thickness-.083),trim,S.steel)
+      b.quad(point(mid,s,-thickness),point(edge,s,-thickness),point(edge,s,-thickness-.083),point(mid,s,-thickness-.083),cast?castIron.rib:trim,S.steel)
     }
     for(const x of xs.slice(0,2)){
       b.bar(point(mid,s,-.07),point(x,s,-.07),.054,trim,S.steel,4)
@@ -601,6 +642,7 @@ export function canopy(b,glass,roof,record,pillars=[]){
     pillars.push([px,pz,.235])
     const y=.07+slabHeight(platform,px,pz)
     const h=level(x,s)-y-thickness-.035
+    if(cast)return castColumn(b,frame,x,s,y,h)
     if(mapped||glazed)b.bar(at(x,y,s),at(x,y+h,s),.116,trim,S.steel,8)
     else {
       box(b,x,y+h/2,s,.179,h,.216,trim,S.steel)
@@ -621,17 +663,24 @@ export function canopy(b,glass,roof,record,pillars=[]){
   }
   const first=pillars.length
   if(roof.columns){
-    const {count,inset,platforms}=roof.columns
+    const {count,inset,platforms,margin=.2}=roof.columns
     for(let i=0;i<count;i++){
-      const s=from+.2+(to-from-.4)*i/(count-1),xs=crossSection(ring,s)
+      const s=from+margin+(to-from-2*margin)*i/(count-1),xs=crossSection(ring,s)
       const mid=(xs[0]+xs[1])/2
       for(const [side,osm] of platforms.entries()){
         const platform=record.platforms.find(p=>p.osm===osm)
         if(!platform)throw Error(`Missing canopy support platform ${osm}`)
         const x=side?xs[1]-inset:xs[0]+inset
         support(x,s,side?[mid,xs[1]]:[xs[0],mid],platform,true)
+        if(cast&&(i===1||i===count-2)){
+          const edge=xs[side]
+          const [px,,pz]=at(x,0,s)
+          downpipe(b,frame,x,s,.07+slabHeight(platform,px,pz),edge,level(edge,s)-thickness)
+        }
       }
     }
+    if(cast)hallTrusses(b,profile,Array.from({length:count},(_,i)=>
+      from+margin+(to-from-2*margin)*i/(count-1)),inset,thickness)
   }else{
     const mapped=[]
     for(const p of record.platforms)for(const [kind,u,v] of p.fixtures||[]){

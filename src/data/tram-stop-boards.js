@@ -5,12 +5,24 @@ export const tramMainSignal=1024
 export const tramGroundBoard=2048
 export const tramGroundBoardPole=4096
 export const tramWallBoard=8192
-// Boards bolted to the house wall at Friedrichschule, towards Turmberg:
+// Boards bolted to the wall behind the platform at Ostendorfplatz (southbound) and Friedrichschule (towards Turmberg):
 // distance from the mapped track centre to the face of the wall in centimetres.
-export const wallBoards=new Map([[13723285687,426],[13723285686,469]])
+// See src/world/roads/track-walls.js.
+export const wallBoards=new Map([[1636970361,374],[9740180115,325],[13723285687,426],[13723285686,469]])
 // Length of the bracket between the wall and the centre of the board.
 export const wallBracket=32
 export const tramStopBoards=[
+  // Hauptbahnhof (Vorplatz), tracks 23 and 24.
+  [11256026271,4540,100879,-18068,225,0,'sh7',''],
+  [3506003053,4369,100458,-19569,278,0,'sh7','Bahn'],
+  // Albtalbahnhof. Dwarf boards on the left, between the two rails of a pair.
+  // 1 and 2 are the mapped refs (the caption 2 exists on track 1 only).
+  [3476862570,-18668,108514,-29954,-206,0,'sh7','1',1],
+  [3476862567,-19118,111818,-29912,-170,0,'sh7','2',1],
+  [4573739629,-17615,109400,-30217,-152,0,'sh7','1',1],
+  [13026610778,-17578,112603,29614,-154,0,'sh7','2',1],
+  [13026610780,-17680,104955,2924,-190,0,'sh7','',1],
+  [13026610779,-16739,105086,-3,-189,0,'sh7','',1],
   [3547526591,192256,-45481,-12773,480,0,'sh7','NF'],
   [3547526694,190600,-45968,-12757,480,0,'sh7','2S'],
   [4109319608,197056,-43744,18600,278,0,'sh7','NF'],
@@ -114,6 +126,17 @@ export const tramStopBoards=[
   [12695208457,92160,-12150,-16013,278,0,'sh7',''],
   [5211213680,215810,-1680,15577,278,0,'sh7','ST'],
   [13343024434,208440,-1920,-15577,278,0,'sh7','ST'],
+  // Schloss Rüppurr: on the exit signal and below a speed sign.
+  [1122039505,37819,250311,29373,278,0,'ne5',''],
+  [1835258108,37657,245993,-472,278,45,'ne5','1'],
+  // Ettlingen Neuwiesenreben, Wasen and Erbprinz. Boards mapped on the left
+  // stand on the platform here, there is no room for a mast between the tracks.
+  [12966318856,12866,557782,7816,278,45,'ne5',''],
+  [12966318857,9975,560216,-23595,278,45,'ne5','1'],
+  [12966318858,7308,562885,-23638,278,45,'ne5','2'],
+  [12989515199,-3007,642086,-849,278,45,'sh7','2'],
+  [3991762768,39081,696024,23477,278,45,'ne5',''],
+  [3991762775,35811,692756,-8744,278,45,'ne5','1'],
   // Untermühlstraße to Turmberg. Unchanged OSM nodes of 30 December 2026.
   [6635610378,419706,18908,18193,278,0,'sh7',''],
   [11755390224,421228,19310,18146,278,0,'sh7','2S'],
@@ -163,6 +186,24 @@ export const tunnelStopPositions=[
 // Generic tram and light-rail stop positions at surface platforms without a
 // mapped sign. The game shows them as white markings flat on the track.
 export const surfaceStopPositions=[
+  // Augartenstraße: trams at the 34 cm platforms, light rail at the raised ends.
+  [12529534380,38562,54230,28817,0,0,'position'],
+  [7683568908,38894,55482,28824,0,0,'position'],
+  [12529534379,37479,48951,-2578,0,0,'position'],
+  [7683568910,37168,47782,-2578,0,0,'position'],
+  // Poststraße, platforms 1 and 2.
+  [1633042846,33070,92539,-19397,0,0,'position'],
+  [1633042885,40647,89980,12243,0,0,'position'],
+  // Hauptbahnhof (Vorplatz), tracks 21 and 22.
+  [655291808,11718,99296,12102,0,0,'position'],
+  [655291807,11765,98642,12099,0,0,'position'],
+  // Ebertstraße: trams stop well before the western end and before the
+  // crossing in the east. Buses use platforms A and B beyond it; the node on
+  // the axis of the bus lane is moved onto the westbound track.
+  [25033878,-28726,96862,-14576,0,0,'position'],
+  [660327501,-24955,97602,16840,0,0,'position'],
+  [3016662818,-23699,97400,-14576,0,0,'position','Bus'],
+  [14521796401,-21991,97961,16840,0,0,'position','Bus'],
   // Weinweg to Karl-Weysser-Straße. Unchanged OSM nodes of 30 December 2026.
   [1744171523,312700,-10550,-12921,0,0,'position'],
   [7611727396,310842,-11090,-12880,0,0,'position'],

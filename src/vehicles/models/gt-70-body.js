@@ -9,7 +9,7 @@ import { S } from '../../rendering/geometry.js'
 export const yellow=0xffae08,red=0xb9141f
 const black=0x080e15,rubber=0x0d1116,band=0x11171c
 export const fairing=0x434d55
-const side=1.285,cream=0xddd2ae,amber=0xff9200,steel=0x3a4247
+const side=1.285,cream=0xddd2ae,amber=0xa85f10,steel=0x3a4247
 // Top of the yellow cantrail. The anthracite roof fairing starts here.
 export const cantrail=3.06
 export const roofTop=len=>len<3.5?3.5:3.42
@@ -167,7 +167,7 @@ export function gt70Side(b,glass,signs,car,d,start,end,len,openings,windows,side
 function indicator(b,d,z){
   b.box(d*1.312,2.27,z,.018,.19,.07,rubber,S.rubber)
   for(const k of [-1,1]){
-    b.sphere(d*1.32,2.27+k*.043,z,.024,.04,.026,amber,S.light,10)
+    b.sphere(d*1.32,2.27+k*.043,z,.024,.04,.026,amber,S.paint,10)
     b.box(d*1.324,2.27+k*.088,z,.016,.008,.055,0x20262a,S.rubber)
   }
 }

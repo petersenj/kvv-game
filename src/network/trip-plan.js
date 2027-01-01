@@ -56,45 +56,65 @@ export function tripPlanner(lines){
   }
 
   let cache
-  function solve(origin,avoid){
+  // Keep the incoming edge at every intermediate destination. Two
+  // independently shortest paths can meet on incompatible tracks or make
+  // an impossible U-turn. Retain all legal arrivals for the next stage.
+  function solve(origin,avoid,via){
     const queue=[],best=new Map()
-    for(const leg of edges)leg.d=Infinity
-    for(const leg of departures(origin).values()){
-      if(leg.to===avoid)continue
-      leg.prev=null
-      leg.d=leg.len
-      queue.push(leg)
-    }
-    while(queue.length){
-      let pick=0
-      for(let j=1;j<queue.length;j++)if(queue[j].d<queue[pick].d)pick=j
-      const leg=queue[pick],last=queue.pop()
-      if(pick<queue.length)queue[pick]=last
-      if(!best.has(leg.to))best.set(leg.to,leg)
-      for(const {next,cost} of leg.choices){
-        const d=leg.d+cost
-        if(next.d<=d)continue
-        if(!Number.isFinite(next.d))queue.push(next)
-        next.d=d
-        next.prev=leg
+    function offer(leg,d,prev){
+      if(leg.state){
+        if(leg.state.d>d)Object.assign(leg.state,{d,prev})
+        return
       }
+      leg.state={leg,d,prev}
+      queue.push(leg.state)
     }
-    return {origin,avoid,best}
+    let arrivals=[]
+    for(const waypoint of [...via,null]){
+      for(const leg of edges)leg.state=null
+      if(!arrivals.length){
+        for(const leg of departures(origin).values())if(leg.to!==avoid)offer(leg,leg.len,null)
+      }else{
+        for(const state of arrivals)for(const {next,cost} of state.leg.choices)offer(next,state.d+cost,state)
+      }
+      arrivals=[]
+      while(queue.length){
+        let pick=0
+        for(let j=1;j<queue.length;j++)if(queue[j].d<queue[pick].d)pick=j
+        const state=queue[pick],last=queue.pop()
+        if(pick<queue.length)queue[pick]=last
+        const {leg,d}=state
+        if(leg.to===waypoint){
+          arrivals.push(state)
+          continue
+        }
+        if(!waypoint&&!best.has(leg.to))best.set(leg.to,state)
+        for(const {next,cost} of leg.choices)offer(next,d+cost,state)
+      }
+      if(!arrivals.length)break
+    }
+    return {origin,avoid,key:via.join('/'),best}
   }
-  function path(origin,target,avoid=null){
+  function path(origin,target,avoid=null,via=[]){
     if(!graph.has(origin)||!graph.has(target))return []
-    if(origin===target)return [origin]
-    if(cache?.origin!==origin||cache.avoid!==avoid)cache=solve(origin,avoid)
+    if(!via.length&&origin===target)return [origin]
+    if(via.some((id,i)=>!graph.has(id)||id===(i?via[i-1]:origin))||via.at(-1)===target)return []
+    if(cache?.origin!==origin||cache.avoid!==avoid||cache.key!==via.join('/'))cache=solve(origin,avoid,via)
     const last=cache.best.get(target)
     if(!last)return []
     const result=[]
-    for(let e=last;e;e=e.prev)result.push(e.to)
+    for(let e=last;e;e=e.prev)result.push(e.leg.to)
     result.push(origin)
     return result.reverse()
   }
   // Match the timetable on both sides of a stop, so the high or low
   // section of each platform follows the local service on a mixed route.
   function patterns(ids){
+    // A tram and a dual-voltage train may share the first few stops.
+    // Prefer a line covering this entire trip before fitting mixed legs.
+    const through=lines.find(line=>[line.stops,line.back].some(stops=>
+      stops.some((id,i)=>id===ids[0]&&ids.every((stop,j)=>stops[i+j]===stop))))
+    if(through)return ids.map(()=>through.id)
     let current
     return ids.map((id,i)=>{
       const before=i?graph.get(ids[i-1]).get(id):null

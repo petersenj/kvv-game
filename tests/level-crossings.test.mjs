@@ -105,3 +105,23 @@ test('the arms point upwards when open and lie level when closed',()=>{
   model.userData.show(warning+lowering)
   assert.ok(tips().every(h=>h<.2))
 })
+
+test('A free drive past a stop closes the crossing in time and the bell ends with lowering',()=>{
+  const sim=new Simulation(service(true),true),control=createCrossingControl()
+  const span=crossingSpans(sim.track).find(q=>q.site===site('Neuwiesenreben'))
+  sim.current=sim.service.ids.indexOf('08215:1220')-1
+  sim.s=span.from-500;sim.v=5;sim.doors=0;sim.doorMode='closed'
+  let rang=false
+  for(;sim.s<=span.from;sim.s+=.5){
+    sim.time+=.1
+    control(sim)
+    rang||=control.closing.has(span.site)
+  }
+  assert.ok(rang)
+  assert.equal(armDrop(sim.levelCrossings[span.site]),1)
+  assert.ok(!control.closing.has(span.site))
+  sim.s=span.to+vehicleLength(sim.service)+1
+  sim.time+=.1
+  assert.ok(armDrop(control(sim)[span.site])<1)
+  assert.ok(!control.closing.has(span.site))
+})

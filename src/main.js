@@ -7,6 +7,7 @@ import {walkSurface} from './simulation/walk-surface.js'
 import {bindJoystick,canWalk,walkCamera,walkingKeys} from './simulation/walk.js'
 import { clamp } from './shared/math.js'
 import { Simulation } from './simulation/simulation.js'
+import {hazard} from './simulation/turn-signals.js'
 import {Sound} from './simulation/audio.js'
 import {initialRoute,route,lines,linePath,makeService} from './network/network.js'
 import {surveyCamera} from './world/survey-camera.js'
@@ -15,13 +16,17 @@ import {$,icon,initUI,setupRoute,updateUI,write} from './ui/ui.js'
 
 initUI()
 let sim,world,input={},paused=false,invalid=true,lastTime=0,noticeTimer
-let automaticView=true,rate=1,lastDraw=0,flowing=false
+let automaticView=true,rate=1,lastPanel=0,flowing=false
 const menu=$('menu'),sound=new Sound()
 const web=typeof __WEB__!=='undefined'&&__WEB__?globalThis.__railWeb:null
 let waiting=false,pendingWalk=false,panel,drag
-function notify(message,ms=2600){
+// The first part states what happened. The optional hint says what to do next.
+function notify(message,hint='',ms=2600){
   clearTimeout(noticeTimer)
-  $('message').textContent=message;$('message').hidden=false
+  const title=document.createElement('b')
+  title.textContent=message
+  $('message').replaceChildren(title,...hint?[' '+hint]:[])
+  $('message').hidden=false
   noticeTimer=setTimeout(()=>$('message').hidden=true,ms)
 }
 function release(){drag=null;panel?.cancel();input={};world?.walk?.release();invalid=true}
@@ -32,7 +37,7 @@ function resume() {
 function lock(){
   paused=true;release();sound.pause(true);$('message').hidden=true
 }
-function start(service=initialRoute(),free=sim?.free??false,mode=0,sprint=sim?.service.sprint??false,arrivalLoop) {
+function start(service=initialRoute(),free=sim?.free??false,mode=0,sprint=sim?.service.sprint??false,arrivalLoop,returnTrip=false) {
   release()
   document.body.classList.remove('walking')
   $('line').querySelector('small').textContent='Fahrtrichtung'
@@ -41,7 +46,11 @@ function start(service=initialRoute(),free=sim?.free??false,mode=0,sprint=sim?.s
   sim=new Simulation({...service,sprint:!!(free&&sprint)},free,arrivalLoop,arrivalOffset)
   pendingWalk=false
   web?.ready(sim,rate)
-  for(const key of ['rain','night','assist'])if(before)sim[key]=before[key]
+  if(before){
+    for(const key of ['rain','night','assist','manualClock','customLine','customTarget'])sim[key]=before[key]
+    if(returnTrip||sim.manualClock)sim.timetableOffset=before.timetableTime
+    if(returnTrip&&sim.night)sim.dayOffset=(before.dayOffset??0)+before.time
+  }
   world.reset(sim);setupRoute(sim);automaticView=mode===0||mode===5
   world.setMode(mode===6?0:mode)
   if(mode===6)enterWalk()
@@ -59,12 +68,12 @@ function cruise(){
   if(!sim.free)return notify('Für Dauerfahrt zuerst Freie Fahrt mit G aktivieren')
   sim.auto=false;sim.cruise=!sim.cruise
   if(sim.cruise && sim.doorMode==='open' && !sim.dwell)sim.toggleDoors()
-  notify(sim.cruise?'Dauerfahrt · S zum Bremsen':'Dauerfahrt aus')
+  notify(sim.cruise?'Dauerfahrt':'Dauerfahrt aus',sim.cruise?'Mit S bremsen':'')
   invalid=true
 }
 function weather(key){
   sim[key]=!sim[key];invalid=true
-  notify(key==='night'?(sim.night?'Nacht':'Tag'):(sim.rain?'Regen':'Klar'),1200)
+  notify(key==='night'?(sim.night?'Nacht':'Tag'):(sim.rain?'Regen':'Klar'),'',1200)
 }
 function view(){camera(world.walk?world.walk.previous:(world.mode+1)%6)}
 function enterWalk(){
@@ -81,7 +90,7 @@ function enterWalk(){
   automaticView=false
   document.body.classList.add('walking')
   const ref=sim.here.railRef||sim.here.platformCode
-  $('line').querySelector('small').textContent=ref?'Bahnsteig · Gleis '+ref:'Bahnsteig'
+  $('line').querySelector('small').textContent=ref?'Bahnsteig, Gleis '+ref:'Bahnsteig'
   write('destination',sim.here.name)
   $('message').hidden=true
   invalid=true
@@ -100,7 +109,8 @@ function camera(index){
 function toggleAuto(){
   if(world.walk)camera(1)
   sim.auto=!sim.auto;sim.cruise=false;release();resume()
-  notify(sim.auto?'Autopilot aktiv · A zum Übernehmen':'Manuelle Steuerung')
+  if(sim.indicator!==hazard)sim.indicator=0
+  notify(sim.auto?'Autopilot aktiv':'Manuelle Steuerung',sim.auto?'Mit A übernehmen':'')
 }
 function doors(){
   if(paused)return
@@ -112,7 +122,7 @@ function doors(){
 function press(k){
   if(paused)return
   if(k==='power' && sim.free && sim.doorMode==='open' && sim.dwell===0)sim.toggleDoors()
-  else if(k==='power' && sim.doorMode==='open')notify('Zuerst die Türen schließen · T')
+  else if(k==='power' && sim.doorMode==='open')notify('Türen offen','Zuerst mit T schließen')
   if(k!=='power')sim.cruise=false
   input[k]=true;invalid=true
 }
@@ -124,7 +134,7 @@ function toggleFree(){
   sim.setFree(!sim.free)
   if(sprint)resetVehicle()
   setupRoute(sim);invalid=true
-  notify(sim.free?'Freie Fahrt · Q und E stellen die Weiche':'Linienfahrt · Halte wieder aktiv')
+  notify(sim.free?'Freie Fahrt':'Linienfahrt',sim.free?'Q und E stellen die Weiche':'Halte wieder aktiv')
 }
 function resetVehicle(){
   const previous=world.mode
@@ -141,7 +151,7 @@ function toggleSprint(){
   if(!sim.free)sim.setFree(true)
   if(!sim.selectSprint(!sim.service.sprint))return
   resetVehicle()
-  notify(sim.service.sprint?'Sprint 320 · 20 m · V für Dauerfahrt':world.train.model+' · Linienfahrzeug')
+  notify(sim.service.sprint?'Sprint 320':world.train.model,sim.service.sprint?'Mit V dauerhaft beschleunigen':'Linienfahrzeug')
 }
 function focusDesk(){
   if(world.mode!==1)return
@@ -154,33 +164,41 @@ function focusDesk(){
   }
   invalid=true
 }
+function indicate(side){
+  if(paused||waiting||world.walk)return
+  sim.indicate(side);invalid=true
+  const name=side===hazard?'Warnblinker':side<0?'Blinker links':'Blinker rechts'
+  notify(sim.indicator?name:side===hazard?'Warnblinker aus':'Blinker aus','',1000)
+}
 function cabAction(id){
   if(paused||waiting||world.mode!==1)return
   invalid=true
   const toggle=(key,name)=>{
     sim[key]=!sim[key]
-    notify(name+(sim[key]?' ein':' aus'),1300)
+    notify(name+(sim[key]?' ein':' aus'),'',1300)
   }
   switch(id){
     case 'open':case 'close':
       if(sim.doorMode===(id==='open'?'closed':'open'))doors()
-      else notify(sim.doorMode==='closed'?'Türen bereits geschlossen':sim.doorMode==='open'?'Türen bereits offen':'Türvorgang läuft',1200)
+      else notify(sim.doorMode==='closed'?'Türen bereits geschlossen':sim.doorMode==='open'?'Türen bereits offen':'Türvorgang läuft','',1200)
       break
     case 'emergency':
       sim.cruise=sim.auto=false
       if(sim.v>0){
         sim.activateEmergency()
         notify('Notbremsung')
-      }else notify('Zug steht',1200)
+      }else notify('Zug steht','',1200)
       break
     case 'left':case 'right':sim.switch(id==='left'?-1:1);break
+    case 'blinkLeft':case 'blinkRight':indicate(id==='blinkLeft'?-1:1);break
+    case 'hazard':indicate(hazard);break
     case 'points':
       if(sim.free&&sim.switchInfo)points()
       else sim.switch(1)
       break
     case 'wiper':
       sim.wiper=sim.wiper===1?-1:sim.wiper===-1?0:1
-      notify('Scheibenwischer · '+['Aus','Automatik','Ein'][sim.wiper+1],1300)
+      notify('Scheibenwischer',['Aus','Automatik','Ein'][sim.wiper+1],1300)
       break
     case 'assist':
       if(sim.free)notify('Bremsassistent nur im Linienbetrieb')
@@ -188,14 +206,14 @@ function cabAction(id){
       break
     case 'recover':
       if(sim.missed)sim.recover()
-      else notify('Kein verpasster Halt',1300)
+      else notify('Kein verpasster Halt','',1300)
       break
     case 'mute':$('sound').click();break
     case 'high':toggle('highBeam','Fernlicht');break
     case 'lamp':toggle('deskLamp','Pultbeleuchtung');break
     case 'light':weather('night');break
     case 'rain':weather('rain');break
-    case 'bell':sound.bell();notify('Glocke',600);break
+    case 'bell':sound.bell();notify('Glocke','',600);break
     case 'auto':toggleAuto();break
     case 'reverse':sim.reverse();break
     case 'focus':focusDesk();break
@@ -219,6 +237,8 @@ function bind(){
   $('pointsInfo').onclick=points
   $('view').onclick=view;$('pause').onclick=pause;$('line').onclick=routes;$('next').onclick=routes
   $('doors').onclick=doors
+  $('blinkLeft').onclick=()=>indicate(-1)
+  $('blinkRight').onclick=()=>indicate(1)
   $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
   window.addEventListener('pointerdown',()=>sound.init(),true)
   window.addEventListener('keydown',()=>sound.init(),true)
@@ -226,7 +246,7 @@ function bind(){
     sound.mute(sound.enabled);sound.init()
     $('sound').innerHTML=icon(sound.enabled?'volume':'mute')
     $('sound').setAttribute('aria-pressed',String(!sound.enabled))
-    notify(sound.enabled?'Ton an':'Ton aus',1200)
+    notify(sound.enabled?'Ton an':'Ton aus','',1200)
   }
   for(const k of ['power','brake']){
     const el=$(k)
@@ -251,6 +271,8 @@ function bind(){
     KeyQ:()=>sim.switch(-1),
     KeyE:()=>sim.switch(1),
     KeyX:()=>sim.reverse(),
+    Comma:()=>indicate(-1),
+    Period:()=>indicate(1),
     KeyB:()=>sound.bell(),
     KeyT:doors,
     KeyR:()=>sim.recover(),
@@ -299,7 +321,7 @@ function bind(){
     effort(value){
       if(value!=null){
         sim.auto=sim.cruise=false
-        if(value>0&&!(sim.cabEffort>0)&&sim.doorMode==='open')notify('Zuerst die Türen schließen',1200)
+        if(value>0&&!(sim.cabEffort>0)&&sim.doorMode==='open')notify('Zuerst die Türen schließen','',1200)
       }
       sim.cabEffort=value
       invalid=true
@@ -335,7 +357,7 @@ function frame(now){
     }
     if(waiting){waiting=false;sound.pause(false);invalid=true}
     if(pendingWalk){pendingWalk=false;enterWalk()}
-    const moving=!!sim.cabEffort||sim.dwell>0||sim.v>0||sim.doorMode==='closing'||sim.doorMode==='opening'||sim.auto||input.power||sim.cruise
+    const moving=!!sim.cabEffort||sim.dwell>0||sim.v>0||sim.doorMode==='closing'||sim.doorMode==='opening'||sim.auto||input.power||sim.cruise||!!sim.turnSignal
     const lever=sim.cabEffort
     const driving=lever?{...input,power:input.power||Math.max(0,lever),brake:input.brake||Math.max(0,-lever)}
       :sim.cruise?{...input,power:true}:input
@@ -348,20 +370,21 @@ function frame(now){
     if(automaticView&&sim.v>.1){world.setMode(1);automaticView=false;invalid=true}
     for(const ev of sim.events.splice(0)){
       sound.event(ev)
-      if(ev.type==='points'&&ev.detail)notify(ev.detail.kind?ev.detail.title+' · '+ev.detail.target:'Richtung '+sim.service.destination,1800)
+      if(ev.type==='points'&&ev.detail)notify(ev.detail.kind?ev.detail.title:'Richtung',ev.detail.kind?ev.detail.target:sim.service.destination,1800)
       if(ev.type==='route'){world.reroute(sim,ev.detail);setupRoute(sim)}
-      if(ev.type==='pass')notify(ev.detail+' · Durchfahrt',1300)
-      if(ev.type==='hint')notify(ev.detail)
-      if(ev.type==='ready'&&!sim.auto&&!driving.power)notify('Fahrbereit · W zum Fahren halten',2300)
-      if(ev.type==='announce')notify(ev.terminal?'Endstation. Bitte aussteigen':(ev.next?'Nächster Halt · ':'')+ev.detail+(ev.exit?' · '+ev.exit:''))
+      if(ev.type==='pass')notify(ev.detail,'Durchfahrt',1300)
+      if(ev.type==='hint')notify(ev.detail,ev.hint)
+      if(ev.type==='ready'&&!sim.auto&&!driving.power)notify('Fahrbereit','Zum Fahren W halten',2300)
+      if(ev.type==='announce')notify(ev.terminal?'Endstation':ev.detail,ev.terminal?'Bitte aussteigen':[ev.next&&'Nächster Halt',ev.exit].filter(Boolean).join(', '))
       if(ev.type==='arrival'){
         const {name,delay,planned,score}=ev.detail
-        notify(name+(planned==null?'':' · '+punctuality(delay))+' · '+score+' Punkte')
+        notify(name,(planned==null?'':punctuality(delay)+', ')+score+' Punkte')
       }
       if(ev.type==='finish')finish()
       invalid=true
     }
-    if(invalid||moving||sim.dwell>0||now-lastDraw>125){
+    if(invalid||moving||sim.dwell>0||now-lastPanel>125){
+      lastPanel=now
       $('desk').hidden=world.mode!==1
       $('desk').setAttribute('aria-pressed',String(world.deskView))
       write('deskLabel',world.deskView?'Strecke':'Fahrpult')
@@ -369,13 +392,12 @@ function frame(now){
       document.body.classList.toggle('desk-view',world.deskView)
       updateUI(sim,driving,world.mode)
     }
-    if(invalid||moving||sim.rain||world.cab.group.userData.wipersActive||now-lastDraw>125){
-      if(web&&!web.ready(sim,rate)){requestAnimationFrame(frame);return}
-      // Only consecutive frames measure the speed of the graphics.
-      if(flowing)world.pace(interval)
-      world.draw(sim);sound.update(sim);invalid=false;lastDraw=now;drew=true
-      if(web)web.drawn()
-    }
+    // Other trains, cars and people also move while this train stands still.
+    if(web&&!web.ready(sim,rate)){requestAnimationFrame(frame);return}
+    // Only consecutive frames measure the speed of the graphics.
+    if(flowing)world.pace(interval)
+    world.draw(sim);sound.update(sim);invalid=false;drew=true
+    if(web)web.drawn()
   }
   flowing=drew
   requestAnimationFrame(frame)
@@ -398,7 +420,7 @@ async function main(){
   if(typeof __INSPECT__!=='undefined'&&__INSPECT__){
     // Captures and measurements need a fixed resolution.
     world.autoProfile=false
-    const survey=surveyCamera({world,canvas:$('scene'),notify,redraw(){invalid=true},
+    const survey=surveyCamera({world,camera,canvas:$('scene'),notify,redraw(){invalid=true},
       get sim(){return sim},enabled:()=>!paused&&!waiting,
       start(index,first){start(route(index,false,first),true,5)}})
     window.inspectSimulation={get sim(){return sim},world,survey,start,route,makeService,camera,resume,time,walkSurface,

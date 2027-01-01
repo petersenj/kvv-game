@@ -2,18 +2,33 @@
 // 1012233324, 1012233329, 304548197/8 and 258768292/3. All three paths
 // meet at fixed portals. Render geometry and running curves use exactly
 // these same samples, regardless of which route the points are set for.
+/** @import {Leg, Service, Track} from '../../types.js' */
+/** @type {Record<string, [number, number, number, number]>} */
 const arms={
   ka:[313.17,-699.97,4.61,53],
   py:[395.91,-607.30,-89.43,53],
   kr:[883.75,-659.35,-176.02,435]
 }
-export const marketArm=id=>Object.hasOwn(arms,id)
+/** @param {string | undefined} id */
+export const marketArm=id=>id!==undefined&&Object.hasOwn(arms,id)
+/** @param {string} id */
 export const gateDistance=id=>arms[id][3]
+/**
+ * @param {string} id
+ * @param {number} along
+ */
 export function armPoint(id,along,across=0){
   const [x,z,a]=arms[id],theta=a*Math.PI/180
   const dx=Math.cos(theta),dz=Math.sin(theta)
   return [x+along*dx-across*dz,z+along*dz+across*dx]
 }
+/**
+ * @param {string} a
+ * @param {string} b
+ * @param {number} u
+ * @param {number} v
+ * @returns {Pick<Leg, 'points' | 'metres'> & {a: string, b: string}}
+ */
 function bezier(a,b,u,v){
   const p=armPoint(a,gateDistance(a)),r=armPoint(a,gateDistance(a)+u)
   const q=armPoint(b,gateDistance(b)),s=armPoint(b,gateDistance(b)+v)
@@ -36,12 +51,17 @@ function bezier(a,b,u,v){
 }
 export const marketRoutes=[bezier('ka','kr',26,27),bezier('ka','py',18.85,19.5),bezier('py','kr',23.8,31.9)]
 
+/** @type {Map<string, Leg['points']>} */
 const routes=new Map()
 for(const {a,b,points} of marketRoutes){
   routes.set(a+'/'+b,points)
   routes.set(b+'/'+a,points.slice().reverse())
 }
 
+/**
+ * @param {string} a
+ * @param {string} b
+ */
 export function marketLeg(a,b){
   const path=routes.get(a+'/'+b)
   if(!path)return
@@ -51,6 +71,11 @@ export function marketLeg(a,b){
 // Smoothing the two approaches independently would put the rail a few
 // metres out of place on the inside of the curves. Restore the survey
 // after smoothing and switch interpolation, up to both station centres.
+/**
+ * @param {Service} service
+ * @param {Float64Array} x
+ * @param {Float64Array} z
+ */
 export function fitMarket(service,x,z){
   const {stops}=service
   for(let i=1;i<stops.length;i++){
@@ -61,7 +86,7 @@ export function fitMarket(service,x,z){
     for(let d=0;d<path.length;d++){
       x[km+d]=path[d][0];z[km+d]=path[d][1]
     }
-    for(const [id,sign] of [[a.id,1],[b.id,-1]]){
+    for(const [id,sign] of /** @type {const} */ ([[a.id,1],[b.id,-1]])){
       const offset=sign===1?km:km+path.length-1
       for(let d=1;d<=gateDistance(id)-3;d++){
         const [u,v]=armPoint(id,gateDistance(id)-d)
@@ -72,9 +97,12 @@ export function fitMarket(service,x,z){
   }
 }
 
+/** @type {WeakMap<Track, {start: number, end: number, arms: string[]}[]>} */
 const cache=new WeakMap()
+/** @param {Track} track */
 export function marketSpans(track){
-  if(cache.has(track))return cache.get(track)
+  const cached=cache.get(track)
+  if(cached)return cached
   const {route,low,high}=track
   const spans=[]
   for(let i=low;i<=high;i++){

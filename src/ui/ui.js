@@ -1,8 +1,9 @@
-import {graceSeconds} from '../simulation/driver-plan.js'
+import {eventStatus} from '../simulation/driver-plan.js'
 import {linePaint} from '../network/line-colors.js'
 import { label } from '../network/network.js'
 import {modes} from '../world/world.js'
 import {canWalk} from '../simulation/walk.js'
+import {hazard} from '../simulation/turn-signals.js'
 import {timetableTime,preciseClock,countdown,punctuality} from '../simulation/timetable.js'
 const paths={
  info:'M22 12a10 10 0 11-20 0 10 10 0 0120 0ZM12 11v6M12 7v.25',
@@ -125,35 +126,50 @@ export function setupRoute(sim) {
   gauge(gaugeUnits(sim))
   $('sprint').hidden=!sim.free
   $('sprint').setAttribute('aria-pressed',String(!!sim.service.sprint))
-  $('sprint').title=sim.service.sprint?'Zum Linienfahrzeug wechseln (Z)':'Sprint 320 · 20 m · 320 km/h (Z)'
+  $('sprint').title=sim.service.sprint?'Zum Linienfahrzeug wechseln (Z)':'Zum Sprint 320 wechseln, 20 m lang, 320 km/h (Z)'
   $('mode').setAttribute('aria-pressed',String(sim.free))
   write('driveMode',sim.service.rail?'Gleisfahrt':'Freie Fahrt')
   $('mode').title=sim.free?'Zur Linienfahrt wechseln (G)':'Freie Fahrt einschalten (G)'
-  write('lineId',sim.service.id);write('destination',sim.service.destination)
-  $('lineId').style.background=sim.service.color
-  const paint=linePaint(sim.service.id)
+  write('lineId',sim.lineId);write('destination',sim.destination)
+  const paint=linePaint(sim.lineId)
+  $('lineId').style.background=sim.service.rail?sim.service.color:paint.fill
   $('lineId').style.color=paint.ink
   document.documentElement.style.setProperty('--route',paint.highlight)
-  $('lineId').dataset.length=sim.service.id.length
+  $('lineId').dataset.length=sim.lineId.length
   document.body.classList.toggle('fast',!!sim.service.sprint)
 }
-function updatePlan(sim){
-  const button=$('driverPlan'),row=sim.scheduledEvent
-  button.hidden=!row
-  if(!row)return
-  const departing=row.stop===sim.here&&row.departure!=null
-  const target=departing?row.departure:row.arrival
-  const delta=(departing?null:row.actual)??Math.floor(sim.time)
-  const delay=delta-target
-  write('planStop',label(row.stop))
-  write('planTime',(departing?'Ab ':'An ')+preciseClock(target+sim.timetableOffset))
-  write('planDelta',!departing&&row.actual!=null?punctuality(delay):
-    delay>0?punctuality(delay):delay===0?'jetzt':'noch '+countdown(-delay))
-  button.classList.toggle('late',delay > graceSeconds)
+function updatePlan(sim,wait){
+  const button=$('driverPlan'),event=eventStatus(sim,wait)
+  button.hidden=!event
+  if(!event)return
+  write('planStop',label(event.stop))
+  write('planTime',(event.departing?'Abfahrt ':'Ankunft ')+event.clock)
+  write('planDelta',event.text)
+  button.classList.toggle('late',event.late)
+}
+
+export function legProgress(sim,next,remaining) {
+  if(!next)return 1
+  const distance=sim.boardingLoop?sim.here.loop.length:sim.stopTarget(next)-sim.stopTarget(sim.here)
+  return Math.max(0,Math.min(1,1-remaining/Math.max(1,distance)))
+}
+
+export function drivingState(sim,input,wait=sim.counterWait){
+  if(sim.emergency)return 'Notbremsung'
+  if(wait>0)return 'Gegenverkehr'
+  if(sim.auto)return 'Autopilot'
+  if(sim.doorMode==='open')return sim.partialRelease?'Kurzer Bahnsteig':'Türen offen'
+  if(sim.doorMode==='closing')return 'Türen schließen'
+  if(sim.doorMode==='opening')return 'Türen öffnen'
+  if(sim.missed)return 'Halt verpasst'
+  if(sim.inZone)return 'Am Haltepunkt'
+  if(sim.cue)return sim.cue
+  if(sim.cruise)return 'Dauerfahrt'
+  return input.brake?'Bremsen':input.power?'Beschleunigen':sim.speed>.1?'Rollen':'Fahrbereit'
 }
 
 export function updateUI(sim,input,mode) {
-  const {speed,limit,remaining,next,doorMode}=sim
+  const {speed,limit,remaining,next,doorMode,counterWait}=sim
   const units=gaugeUnits(sim)
   if(+$('gauge').dataset.units!==units)gauge(units)
   $('kmh').classList.toggle('triple',speed>=99.5)
@@ -165,7 +181,7 @@ export function updateUI(sim,input,mode) {
   $('fill').setAttribute('width',216*ratioSpeed+2)
   $('speed').classList.toggle('over',speed>limit+1)
   clock(timetableTime(sim))
-  updatePlan(sim)
+  updatePlan(sim,counterWait)
   const grade=Math.round(sim.track.grade(sim.s)*1000)
   write('incline',grade?(grade>0?'↗ ':'↘ ')+Math.abs(grade)+' ‰':'')
   // Show 0 only when standstill actions (doors, cab change) are available.
@@ -175,7 +191,7 @@ export function updateUI(sim,input,mode) {
     write('limit',limit)
     sign.classList.toggle('estimated',estimated)
     sign.classList.toggle('threeDigits',limit>=100)
-    sign.title=(estimated?'Geschätztes Streckenlimit':'Streckenlimit laut OpenStreetMap')+' · '+limit+' km/h'
+    sign.title=(estimated?'Geschätztes Streckenlimit':'Streckenlimit laut OpenStreetMap')+': '+limit+' km/h'
     sign.setAttribute('aria-label',sign.title)
   }
   const change=sim.nextLimit
@@ -195,26 +211,21 @@ export function updateUI(sim,input,mode) {
     write('pointsDistance',meters(junction.distance))
     const platform=junction.kind==='platform'||junction.kind==='bay'
     $('pointsInfo').querySelector('small').textContent=platform?'Gleiswahl':'Weiche'
-    write('pointsTarget',platform?junction.title.replace(' Bahnhof','')+' · '+junction.target:junction.target)
+    write('pointsTarget',platform?junction.title.replace(' Bahnhof','')+', '+junction.target:junction.target)
     $('junction').classList.toggle('imminent',junction.distance<180)
-    $('pointsInfo').title='Weiche '+junction.title+' · '+junction.options.map(o=>o.name).join(' / ')
+    $('pointsInfo').title='Weiche '+junction.title+': '+junction.options.map(o=>o.name).join(' / ')
   }
-  let state=sim.auto?'Autopilot':input.brake?'Bremsen':input.power?'Beschleunigen':speed>.1?'Rollen':'Fahrbereit'
-  if(sim.cruise)state='Dauerfahrt'
-  if(sim.cue)state=sim.cue
-  if(sim.inZone)state='Am Haltepunkt'
-  if(sim.missed)state='Halt verpasst'
-  if(sim.emergency)state='Notbremsung'
-  if(doorMode!=='closed')state={open:'Türen offen',closing:'Türen schließen',opening:'Türen öffnen'}[doorMode]
-  if(doorMode==='open'&&sim.partialRelease)state='Kurzer Bahnsteig'
-  if(sim.auto && !sim.emergency)state='Autopilot'
-  write('state',state)
-  $('status').style.setProperty('--lamp',sim.emergency||sim.missed?'#ff6948':sim.doors?'#ffcc32':'#68e0ac')
+  write('state',drivingState(sim,input,counterWait))
+  $('status').style.setProperty('--lamp',sim.emergency||sim.missed?'#ff6948':sim.doors||counterWait?'#ffcc32':'#68e0ac')
   const doors=$('doors')
   const active=doorMode==='open'||sim.inZone||sim.missed
   doors.classList.toggle('primary',active)
   doors.querySelector('kbd').textContent=sim.missed?'R':'T'
-  doors.lastElementChild.textContent=sim.missed?'Korrigieren':doorMode==='open'?(sim.dwell>0?'Einstieg · '+Math.ceil(sim.dwell)+' s':'Türen schließen'):doorMode==='closing'?'Schließen …':doorMode==='opening'?'Öffnen …':'Türen öffnen'
+  doors.lastElementChild.textContent=sim.missed?'Korrigieren':doorMode==='open'?(sim.dwell>0?'Einstieg '+Math.ceil(sim.dwell)+' s':'Türen schließen'):doorMode==='closing'?'Schließen …':doorMode==='opening'?'Öffnen …':'Türen öffnen'
+  for(const [id,side] of [['blinkLeft',-1],['blinkRight',1]]){
+    $(id).classList.toggle('lit',sim.turnLit===side||sim.turnLit===hazard)
+    $(id).setAttribute('aria-pressed',String(sim.turnSignal===side||sim.turnSignal===hazard))
+  }
   $('power').classList.toggle('pressed',!!input.power)
   $('brake').classList.toggle('pressed',!!(input.brake||input.emergency))
   write('stop',label(next||sim.here))
@@ -225,7 +236,7 @@ export function updateUI(sim,input,mode) {
   const caption=$('next').querySelector('small')
   if(caption.textContent!==title)caption.textContent=title
   write('meters',next?meters(Math.abs(remaining)):'Ziel')
-  const ratio=next?Math.max(0,Math.min(1,1-remaining/Math.max(1,sim.boardingLoop?sim.here.loop.length:next.pos-sim.here.pos))):1
+  const ratio=legProgress(sim,next,remaining)
   const name=d=>{const s=sim.call(d);return s?label(s):''}
   const bar=$('trackline')
   write('fromStop',next?name(0):name(-1))

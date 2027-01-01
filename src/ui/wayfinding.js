@@ -1,13 +1,6 @@
 import {shortLengths,shortLength,shortDoors,longLengths,longLength,longDoors,longPitch,gt6Windows,gt8Windows} from '../vehicles/vehicle-layout.js'
 import * as dualModel from '../vehicles/models/gt8-100c-2s.js'
 
-// A fan of rails based on the radial plan of Karlsruhe. It is the same
-// sign on the line selector, the cab menu and the loading screen.
-export const fanSign=`<svg class="fanSign" viewBox="0 0 42 39" fill="none" stroke="currentColor" stroke-width="3.1" aria-hidden="true">
- <path d="M21 2v35M14 37v-8Q14 19 2 11M28 37v-8q0-10 12-18M8 37v-7q0-5-7-10M34 37v-7q0-5 7-10"/>
- <path d="M21 32Q21 15 10 5M21 32Q21 15 32 5"/><path stroke-width="2" d="M8 36h26"/>
-</svg>`
-
 function bogie(x){
   return `<g transform="translate(${x},0)" fill="#17212b"><rect x="-16" y="47" width="32" height="6" rx="1"/>
     <circle cx="-10" cy="52" r="5"/><circle cx="10" cy="52" r="5"/>

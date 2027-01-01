@@ -1,3 +1,4 @@
+import { sharedDeck } from '../tunnels/walled-cuttings.js'
 import { clampToStart as clamp } from '../../shared/math.js'
 import { S } from '../../rendering/geometry.js'
 import { deckSite,kerbs } from './road-decks-layout.js'
@@ -105,7 +106,7 @@ function endFace(b,p,at,left,right,depth){
 // The same tile-local frames as the asphalt surface, including its
 // corner mitres and any imposed crossfall. No extra scene nodes.
 export function addRoadDeck(ctx,kind,width,flags,points,at){
-  if(points.length<2||width<=0||kind<32||kind>38)return
+  if(points.length<2||width<=0||kind<32||kind>38||sharedDeck(ctx,points))return
   const {b,ix,iz}=ctx
   const [left,right]=kerbs(width,flags)
   const walk=kind>34

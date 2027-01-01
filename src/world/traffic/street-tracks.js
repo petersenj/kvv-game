@@ -32,15 +32,16 @@ export const streetTrackLanes=[{speed:50,width:3.24,rank:3,points:[
 ]},
 // Rüppurrer Straße between Baumeisterstraße and Tivoli, southbound and
 // northbound, and from there to Ettlinger Straße and back. The roads beside
-// the platforms at both ends belong to the mapped traffic. OSM rails
+// the platforms at both ends belong to the mapped traffic. A pair in slope
+// gives the distances from that end between which a car climbs. OSM rails
 // 159195052, 250800733, 159234676 and 171742538. spread widens the gaps
 // between cars, as this street is already costly to draw.
-{speed:30,width:2.9,rank:3,spread:2,slope:[24,24],points:[
+{speed:30,width:2.9,rank:3,spread:2,slope:[[6,16],[55,62]],points:[
   [875.9,-24.9],[877.2,-10],[879.4,1.2],[879.4,44],[881.1,106.7],[882,141.2],[884,192.2],[884.5,213.8],[886.8,255.9],
   [888.2,278],[888.3,282.9],[890.6,357.1],[891.3,382.8],[891.1,399.3],[891.2,418.3],[893.3,485.6],[896,568.6],
   [897.7,619.6],[893.3,648],[892.8,679],[892.4,687.9],[893.6,695.4]
 ]},
-{speed:30,width:2.9,rank:3,spread:2,slope:[70,36],points:[
+{speed:30,width:2.9,rank:3,spread:2,slope:[[46,68],[4,13]],points:[
   [914.4,706.5],[912.6,699.4],[907.5,687.6],[906.2,679.9],[904.7,654],[903.3,633.3],[901.3,625],[899.3,568.4],
   [896.5,485.6],[894.4,418.2],[894.3,399.2],[895,376.4],[892.7,294.3],[892.2,277.9],[890,247.6],[887.7,213.8],
   [886.8,192.3],[885.3,141.4],[884.1,106.6],[882.9,44.3],[882.8,8],[884.3,-12],[885.1,-24.7],[885.9,-32.1]
@@ -79,14 +80,33 @@ const turmbergBuses=[
   {node:[5836.79,398.88],dx:.845,dz:.535,across:3.35,sign:['23','STUPFERICH']},
   {node:[5831.97,419.98],dx:-.849,dz:-.528,across:1,sign:['22','GRÖTZINGEN','BAHNHOF']}
 ].map(({node:[x,z],dx,dz,across,sign})=>({sign,dx,dz,front:[x-across*dz,z+across*dx]}))
-export const waitingBuses=[waitingBus,...turmbergBuses]
 
+// Buses at Ettlingen Stadtbahnhof. Stops, line numbers and destinations are from
+// OSM, 2026-12-27 (route relations at nodes 477593707, 489642190 and platform
+// 289565553). `along` is the front in metres from node 5186720581 on Am
+// Stadtbahnhof, `side` 1 the southern kerb. Position and paint are estimates.
+const yellow=0xffc329,red=0xc4202a,white=0xe8eae6
+const ettlingenBuses=[
+  {along:30,side:1,paint:red,sign:['101','VÖLKERS-','BACH']},
+  {along:16.5,side:1,paint:white,sign:['102','SCHÖLL-','BRONN']},
+  {along:2,side:-1,paint:red,sign:['106','NEUBURG-','WEIER']},
+  {along:15.5,side:-1,paint:yellow,sign:['107','DURLACH']}
+].map(({along,side,...bus})=>{
+  const dx=.891,dz=.454,across=side*3.85
+  return {...bus,front:[724.6+along*dx-across*dz,7214.7+along*dz+across*dx],dx:side*dx,dz:side*dz}
+})
+export const waitingBuses=[waitingBus,...ettlingenBuses,...turmbergBuses]
+
+const climb=(d,ramp)=>{
+  const [from,to]=ramp.length?ramp:[0,ramp]
+  return to?Math.max(0,Math.min(1,(d-from)/(to-from))):1
+}
 // Height of a wheel on the lane between the level of the road and the rails.
 export function laneSurface(lane,x,z,dx,dz,road){
   const top=trackSurface(x,z,dx,dz)
   if(!lane.slope)return top
   const {s}=projectLane(lane,x,z),[a,b]=lane.slope
-  return road+(top-road)*smooth(Math.min(a?s/a:1,b?(lane.length-s)/b:1))
+  return road+(top-road)*smooth(Math.min(climb(s,a),climb(lane.length-s,b)))
 }
 
 // Paved track lies above the ordinary road mesh. See track-mesh.js.
@@ -123,7 +143,7 @@ export function tramOnLane(lane,sim){
   if(own)return own
   const counter=counterOffset(sim)
   if(sim.next&&sim.counterLength&&Math.abs(counter)<counterRange)
-    return find(s+counter,-1,sim.counterLength,counterSpeed,true)
+    return find(s+counter,-1,sim.counterLength,sim.counterVelocity??counterSpeed,true)
 }
 
 // Stay behind a tram, and let nobody turn onto the rails in front of one.

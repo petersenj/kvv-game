@@ -28,27 +28,33 @@ function limitDetails(mesh,distant,medium=mesh.geometry.index.count){
 
 // World-space group. The city tiles already contain the measured building
 // shells (Stadt Karlsruhe, LoD2) and the OSM road and park surfaces.
-export function buildHbfSquare(mat){
+export function* hbfSquareSteps(mat){
   const root=new T.Group(),plaza=new T.Group()
   root.name='Karlsruhe · Bahnhofplatz'
   plaza.name='Bahnhofplatz · Stadtgarten'
   plaza.position.set(...datum)
   plaza.rotation.y=yaw
   const ctx=createSquare()
-  buildGarden(ctx)
-  buildFronts(ctx)
-  buildTerrace(ctx)
-  buildStreet(ctx)
+  for(const part of [buildGarden,buildFronts,buildTerrace,buildStreet]){
+    part(ctx)
+    yield
+  }
   const distant=buildBikes(ctx)
   const beforeReliefs=ctx.b.idx.length
   buildGardenReliefs(ctx)
+  yield
   followPaving(ctx)
-  limitDetails(ctx.b.mesh(mat.main,plaza),distant.solid,beforeReliefs)
-  ctx.glass.mesh(mat.glazing,plaza)
+  yield
+  limitDetails(yield* ctx.b.meshSteps(mat.main,plaza),distant.solid,beforeReliefs)
+  yield
+  yield* ctx.glass.meshSteps(mat.glazing,plaza)
+  yield
   // Keep the solid geometry available to headless survey checks.
   if(typeof document!=='undefined'){
     ctx.detail.finish(mat,plaza)
-    limitDetails(ctx.art.finish(plaza,mat),distant.ink)
+    yield
+    limitDetails(yield* ctx.art.finish(plaza,mat),distant.ink)
+    yield
   }
   root.add(plaza,buildSquareHotel(mat))
   return root

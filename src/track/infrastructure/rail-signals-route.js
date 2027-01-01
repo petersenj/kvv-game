@@ -10,6 +10,9 @@ import { tramGroundBoard,tramGroundBoardPole,tramStopBoards,tramWallBoard,wallBo
 export const signalTileSize=128
 export const tileKey=(x,z)=>x*65536+z
 const grid=x=>Math.floor(x/signalTileSize)
+// A level crossing sign can be mapped on the same node as a stop board. It then
+// hangs below the board on the same mast.
+const boardMasts=new Map(tramStopBoards.map(row=>[row[0],row]))
 let tiles
 
 export function signalTiles(){
@@ -18,12 +21,13 @@ export function signalTiles(){
   for(const [id,x,z,a,offset,base,kind,ref='',flags=0] of [...data.items,...tramStopBoards,...levelCrossings.signs]){
     if((flags&tramGroundBoard)&&!(flags&tramGroundBoardPole))continue
     const c=Math.cos(a/10000),b=Math.sin(a/10000)
-    const face=wallBoards.get(id),side=face?face-wallBracket:offset
+    const mast=kind==='bü'&&boardMasts.get(id),face=wallBoards.get(id)
+    const side=mast?mast[4]:face?face-wallBracket:offset,height=mast?mast[5]-55:base
     const u=(x+c*side)/100,v=(z+b*side)/100
     const key=tileKey(grid(u),grid(v))
     let sites=tiles.get(key)
     if(!sites)tiles.set(key,sites=[])
-    sites.push({id,x:u,z:v,c,b,offset:side/100,base:base/100,kind,ref,flags:face?flags|tramWallBoard:flags,
+    sites.push({id,x:u,z:v,c,b,offset:side/100,base:height/100,kind,ref,flags:face?flags|tramWallBoard:flags,
       axisX:x/100,axisZ:z/100})
   }
   return tiles
@@ -31,7 +35,8 @@ export function signalTiles(){
 
 const envelope={vr:2.08,lf6:2.06,zs3:2.06,zs3v:2.06,ne1:2.06,hp:2.04,ks:2.01,
   vks:2.01,sh:1.93,rep:1.92,manual:1.91,motor:1.91,drive:1.91}
-const minGap=k=>envelope[k]||1.94
+// A dwarf stopping board fits between the two tracks of a pair.
+const minGap=({kind,flags})=>kind==='sh7'&&flags&1?1.48:envelope[kind]||1.94
 
 function segment(a,b,from,opposing=false){
   const x=a.x-(opposing?2*a.offset*a.c:0),z=a.z-(opposing?2*a.offset*a.b:0)
@@ -86,7 +91,7 @@ export function signalAlignment(track){
       if((x-range.x)**2+(z-range.z)**2>21*21)continue
       for(const q of refine(range)){
         trackGap=Math.min(trackGap,gap2(q,x,z))
-        if(trackGap<minGap(kind)**2)return null
+        if(trackGap<minGap(site)**2)return null
         if(kind==='sh7'&&q.opposing)continue
         const t=project(q,axisX,axisZ),d=gap2(q,axisX,axisZ,t)
         if(d>=best)continue
@@ -95,8 +100,8 @@ export function signalAlignment(track){
         facing=!q.opposing&&(q.dx*site.b-q.dz*site.c)>.91*q.length
       }
     }
-    // Lights are game scenery only. A change of switch or a reversal
-    // creates a new Track and re-evaluates the facing direction. Do not
+    // A switch or reversal re-evaluates the default facing aspect.
+    // A meeting on a single line can hold it at red. Do not
     // command a display aspect absent on a recorded stop-only signal.
     const active=facing&&best<(kind==='sh7'?2.3:1.38)**2&&!(site.flags&64)
     const near=best<6.4**2
@@ -107,7 +112,7 @@ export function signalAlignment(track){
         const sources=stopBoardSources(track,stop)
         if(sources?.sites.some(source=>source.id===site.id)){
           return {active,trackGap:Math.sqrt(trackGap),at,
-            stopBoard:kind!=='ne5'&&kind!=='sh7',
+            stopBoard:!['ne5','sh7','bü'].includes(kind),
             singleBoard:!sources.byVehicle&&sources.single?.id===site.id&&sources.coupled?.id!==site.id}
         }
       }

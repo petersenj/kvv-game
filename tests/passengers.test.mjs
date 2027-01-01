@@ -128,7 +128,7 @@ test('Boarding passengers wait at the planned doors without sliding when doors o
         const samples=[]
         const bounds={minZ:-100,maxZ:100,edge:1.425,outer:5,width:3.575,
           clear:()=>false,obstacles:[],access:[],columns:[]}
-        const layout={single:true,bounds:()=>bounds,at:x=>x,doorOffsets,doorPositions:planned,
+        const layout={single:true,filteredDoors:true,bounds:()=>bounds,at:x=>x,doorOffsets,doorPositions:planned,
           project:(x,z,yaw=0)=>{if(x>2.7)samples.push(z);return {x,z,y:0,yaw}}}
         const root=new T.Group()
         const update=crowd(root,{shadow:null},stop,centers,[],layout)
@@ -137,7 +137,7 @@ test('Boarding passengers wait at the planned doors without sliding when doors o
           [planned[i]+1.04]:[])
         for(const z of waiting)assert.ok(samples.some(v=>Math.abs(v-z)<1e-4),id+' initial position')
         samples.length=0
-        sim.current=stop.index-1;sim.s=target+error;sim.v=0
+        sim.current=stop.index;sim.s=target+error;sim.v=0
         sim.doorMode='opening';sim.doors=0;sim.dwell=3.5
         update(sim)
         sim.doors=.5

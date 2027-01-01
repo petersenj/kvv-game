@@ -47,7 +47,7 @@ test('Free driving allows a 15 m early stop with only the doors beside the kerb'
   sim.toggleDoors()
   assert.equal(sim.doorMode,'opening')
   assert.equal(sim.s,pos)
-  for(const [distance,free,v] of [[15.01,true,0],[8,false,0],[-7.01,true,0],[15,true,.1]]){
+  for(const [distance,free,v] of [[15.01,true,0],[9,false,0],[-8,true,0],[15,true,.1]]){
     const outside=early('k19',distance,free)
     outside.v=v
     outside.toggleDoors()

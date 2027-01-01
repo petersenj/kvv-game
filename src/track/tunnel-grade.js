@@ -4,19 +4,30 @@
 // terminating track is applied to the through profile by assignBay.
 // Design data: https://de.wikipedia.org/wiki/Kombilösung_(Karlsruhe)
 // The open sections are fitted to LGL DGM1 and DOM1 (www.lgl-bw.de).
+/** @import {Ramp, Service, Stop} from '../types.js' */
+/** @typedef {(s: number) => number} Height */
 const street=11.30,head=.07,surface=11.50
+/** @type {Record<string, number>} */
 const depth={eu:13,ka:13,py:13,kr:13,du:11,et:14,ko:7.1}
+/** @param {string} id */
 const floor=id=>street-head-depth[id]
 export const marketLevel=floor('ka')
 
 // Max gradient, bottom radius, top radius, distance from the mapped end
 // of the retaining walls to the end of the crest. The western crest is
 // shortened to fit its surveyed cutting on the level Karlsruhe street grid.
+/** @type {Record<string, [number, number, number, number]>} */
 const ramps={
   mu:[.0495,5000,1300,22],
   go:[.032,2000,1600,22],
   au:[.035,3000,1600,20]
 }
+/**
+ * @param {Stop} a
+ * @param {Stop} b
+ * @param {number} mouth
+ * @param {number} street
+ */
 export function designRamp(a,b,mouth,street){
   const down=a.surface,dir=down?-1:1,site=down?a.id:b.id
   const [slope,sag,crest,tail]=ramps[site]
@@ -30,6 +41,10 @@ export function designRamp(a,b,mouth,street){
 
 // Integrate two linear changes of gradient and the constant slope
 // between them. The very same curve is traversed in either direction.
+/**
+ * @param {Ramp} r
+ * @param {number} s
+ */
 export function rampHeight(r,s){
   const x=(r.down?1:-1)*(s-r.outer)
   if(x<=0)return surface
@@ -41,6 +56,11 @@ export function rampHeight(r,s){
 
 // Interpolate only between the 106 m station halls. Keep the whole
 // boarding area level, including while changing routes at the wye.
+/**
+ * @param {Stop} a
+ * @param {Stop} b
+ * @returns {Height}
+ */
 function link(a,b){
   const lo=a.pos+41,hi=b.pos-65,y=floor(a.id),target=floor(b.id)
   if(y===target)return ()=>y
@@ -54,14 +74,21 @@ function link(a,b){
     return y+gradient*(s-lo-.5*blend)
   }
 }
+/**
+ * @param {Service} service
+ * @returns {((s: number) => number | undefined) | null}
+ */
 export function cityProfile({stops,ramps}){
   if(!stops.some(stop=>!stop.surface))return null
+  /** @type {{start: number, end: number, sample: Height}[]} */
   const spans=[]
   let index=0
   for(let i=1;i<stops.length;i++){
     const a=stops[i-1],b=stops[i]
     if(a.surface&&b.surface)continue
-    let start=a.pos,end=b.pos,sample
+    let start=a.pos,end=b.pos
+    /** @type {Height} */
+    let sample
     if(a.surface!==b.surface){
       const r=ramps[index++]
       if(a.surface)start=r.outer

@@ -89,8 +89,19 @@ export function boreSection(tube){
   return p
 }
 
+// Tram underpasses between concrete ramp walls.
+const cast=new Set(['Weinweg','Franz-Lust-Straße','Linkenheimer Landstraße'])
+
 export function lining(tube,mat,root,point){
   const shell=new Batch(),section=boreSection(tube),uv=[],height=[]
+  if(cast.has(tube.underpass)){
+    // Continue the concrete of the ramp walls. Separate faces keep the
+    // edges below the slab sharp and the board marks upright.
+    for(let i=1;i<section.length;i++)
+      shell.loft(tube.frames.map(f=>[point(f,...section[i-1]),point(f,...section[i])]),0x8e9390,S.cast,false)
+    shell.mesh(mat.main,root).name='Lining'
+    return
+  }
   const arc=[0]
   for(let i=1;i<section.length;i++){
     const [x,y]=section[i],p=section[i-1]
@@ -108,6 +119,7 @@ export function lining(tube,mat,root,point){
     uniforms:{...mat.uniforms,stone:{value:new T.Vector3(...stone)},
       span:{value:tube.length},modern:{value:+modern},lit:{value:tube.underpass?0:1}}})
   const mesh=shell.mesh(material,root)
+  mesh.name='Lining'
   mesh.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   mesh.geometry.setAttribute('boreHeight',new T.Float32BufferAttribute(height,1))
 }
@@ -162,7 +174,7 @@ export function installations(tube,b,point){
   // railway graph. Attach its messenger to suspended crossbars at the crown.
   const intervals=Math.ceil(length/32)
   for(let i=0;i<intervals;i++){
-    const s=(i+.5)*length/intervals,f=frame(s),y=5.435
+    const s=(i+.5)*length/intervals,f=frame(s),y=Math.min(5.435,tube.height+.1)
     const width=tube.underpass?r:Math.sqrt(1-((y-tube.spring)/(tube.height-tube.spring))**2)*r
     bracket(f,-width-.04,y,width+.04,y,.036,0x333632)
     for(const [index,rail] of rails.entries()){

@@ -250,7 +250,7 @@ function lightSignal(ctx,active){
 
 import {elevationNear} from '../gradients.js'
 
-export function signalModels(sites,align,ox,oz,detail,mat){
+export function signalModels(sites,align,ox,oz,detail,mat,held){
   const root=new T.Group(),b=new Batch(),faces=[],halos=[]
   root.name='Gleisausstattung'
   root.position.set(ox,11.5,oz)
@@ -264,7 +264,7 @@ export function signalModels(sites,align,ox,oz,detail,mat){
       label:(u,y,v,w,h,text,ink=labelInk,bg=paper)=>faces.push({...face(u,y,v,w,h),text,ink,bg}),
       flare:(u,y,v,d,color)=>halos.push({...face(u,y,v,d,d),color})}
     const first=b.p.length
-    if(['hp','ks','vr','vks','sh','rep'].includes(kind))lightSignal(ctx,state.active)
+    if(['hp','ks','vr','vks','sh','rep'].includes(kind))lightSignal(ctx,state.active&&site!==held)
     else if(['motor','manual','drive'].includes(kind))pointsCabinet(ctx)
     else fixedSign(ctx)
     if(state.stopBoard){
@@ -278,7 +278,7 @@ export function signalModels(sites,align,ox,oz,detail,mat){
         ctx.label(.36,y,.24,.18,.18,'1')
       }
     }
-    if(state.singleBoard&&kind==='ne5'&&(!site.ref||/^GT\s*8$/i.test(site.ref)))
+    if(state.singleBoard&&(kind==='ne5'||kind==='sh7')&&(!site.ref||/^GT\s*8$/i.test(site.ref)))
       squareSign(ctx,site.ref?1.38:1.75,.28,.22,'1')
     for(let i=first;i<b.p.length;i+=3){
       const u=b.p[i],v=b.p[i+2]
@@ -318,12 +318,14 @@ function fixedSign(ctx){
   if(flags&tramWallBoard)wallMount(b,head,detail)
   else post(b,site,flags&tramMainSignal?3.5:head+.092,false,detail)
   if(kind==='ne5'||kind==='sh7'){
-    const y=low&&ref?head+.201:head,w=low?.42:.479,h=low?.575:.671
+    const y=low&&ref?head+.201:head,h=low?.575:.671
+    // Keep a dwarf board between two tracks clear of the cars on both.
+    const w=low?Math.max(.24,Math.min(.42,2*Math.abs(site.offset)-2.72)):.479
     b.box(0,y,.061,w,h,.053,dark,S.rubber)
     b.box(0,y,.093,w-.041,h-.044,.018,white,S.paint)
     b.box(0,y,.106,.61*w,.104*h,.012,dark,S.rubber)
     for(const d of dirs)b.box(d*.276*w,y,.106,.137*w,h*.813,.012,dark,S.rubber)
-    if(ref)squareSign(ctx,y-h*.5-.143,Math.min(.763,.427+ref.length*.029),.231,ref)
+    if(ref)squareSign(ctx,y-h*.5-.143,Math.min(low?w:.763,.427+ref.length*.029),.231,ref)
     if(flags&tramMainSignal){
       b.box(0,3.04,.1,.38,.68,.17,dark,S.rubber)
       b.box(0,3.04,.195,.055,.29,.016,white,S.light)

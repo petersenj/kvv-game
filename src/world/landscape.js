@@ -1,6 +1,7 @@
 import { suppressRegionalPlatformBuilding } from '../stations/regional/regional-platforms-data.js'
-import { buildHbfBuilding, suppressHbfBuilding } from '../stations/hbf/hbf-building.js'
-import { buildHbfSquare, suppressHbfSquare } from '../stations/hbf/hbf-square.js'
+import { complete } from '../shared/steps.js'
+import { hbfBuildingSteps, suppressHbfBuilding } from '../stations/hbf/hbf-building.js'
+import { hbfSquareSteps, suppressHbfSquare } from '../stations/hbf/hbf-square.js'
 import * as T from 'three'
 import { dispose } from '../rendering/geometry.js'
 import { buildCityTile, hasCityTile, buildFootprints } from './buildings/city.js'
@@ -12,12 +13,16 @@ import { buildForbachChurch } from './buildings/forbach-town.js'
 import { buildShotTower,shotTowerTile } from './buildings/shot-tower.js'
 import { tramBuildingTile,suppressTramBuilding,suppressTramFootprint } from '../stations/station-clearance.js'
 import { buildRoadTile, hasRoadTile } from './roads/roads.js'
+import { hillsideBuildings } from './terrain/terrain-roofs.js'
 import { detailRange } from './scenery-atlas.js'
 import { buildTunnelEntrances,hasTunnelEntrances,suppressTunnelEntrance } from '../stations/tunnel/station-tunnel-entrances.js'
 import { suppressTunnelFootprint } from './tunnels/line-tunnels-path.js'
 import { suppressRiverFootprint } from './bridges/river-bridges-heilbronn.js'
+import { buildKaiserplatz,kaiserplatzTile } from './kaiserplatz.js'
 
 const size=192
+// Tiles show within the viewing distance. Start building them this much earlier.
+const tileLead=35
 
 // City and regional station façades share the forest transition. The
 // distant roof model in terrain.js stays underneath while the survey tile
@@ -63,31 +68,74 @@ function fadeBuildings(block,mat,items){
   })
 }
 
-function buildTile(ix,iz,mat){
+// A few hillside buildings are already part of a survey.
+function hillside(ix,iz,taken){
+  return hillsideBuildings(ix,iz).filter(([,c])=>{
+    const x=(c[0]+c[4])/2,z=(c[1]+c[5])/2
+    return !taken.some(([u,v,r])=>Math.hypot(u-x,v-z)<r)
+  })
+}
+const middle=([,c])=>{
+  let x=0,z=0
+  for(let i=0;i<c.length;i+=2){x+=c[i];z+=c[i+1]}
+  return [2*x/c.length,2*z/c.length,8]
+}
+
+function* tileSteps(ix,iz,mat){
   const root=new T.Group()
+  let finished=false
+  try{
+    yield* buildTile(root,ix,iz,mat)
+    finished=true
+    return root
+  }finally{
+    // Cancelling a tile must also unregister its roads and terrain edges.
+    if(!finished)dispose(root,mat.shared)
+  }
+}
+
+function* buildTile(root,ix,iz,mat){
   if(hasRoadTile(ix,iz))root.add(buildRoadTile(ix,iz,mat))
+  yield
   const entrances=hasTunnelEntrances(ix,iz)
-  if(entrances)root.add(buildTunnelEntrances(ix,iz,mat))
+  if(entrances){
+    root.add(buildTunnelEntrances(ix,iz,mat))
+    yield
+  }
   const hub=(ix===0||ix===1) && (iz===4||iz===5||iz===6)
   const suppress=o=>suppressCityStationBuilding(o)||suppressTunnelEntrance(o)||suppressTramBuilding(o)||suppressHbfBuilding(o)||suppressHbfSquare(o)||suppressRegionalPlatformBuilding(o)||
     (o.ix===0&&o.iz===5&&((o.style===12&&[116,180,100,23,34,122,99].includes(o.seed))||
       (o.style===9&&o.seed===61)))
-  const local=hasCityTile(ix,iz)?buildCityTile(ix,iz,mat,hub||ix===24&&iz===1||entrances||tramBuildingTile(ix,iz)?suppress:undefined):null
+  const taken=[]
+  const replace=hub||ix===24&&iz===1||entrances||tramBuildingTile(ix,iz)
+  const local=hasCityTile(ix,iz)?buildCityTile(ix,iz,mat,o=>{
+    taken.push([o.x-ix*size,o.z-iz*size,8])
+    return replace&&suppress(o)
+  }):null
+  yield
   if(ix===0 && iz===5){
-    const building=buildHbfBuilding(mat)
-    root.add(building,buildHbfSquare(mat))
+    const building=yield* hbfBuildingSteps(mat)
+    yield
+    root.add(building,yield* hbfSquareSteps(mat))
+    yield
     root.userData.update=sim=>building.userData.updateClock?.(sim)
   }
-  const region=[...regionalBuildings(ix,iz),...forbachTownBuildings(ix,iz)].filter(([height,coords])=>
+  const mapped=[...regionalBuildings(ix,iz),...forbachTownBuildings(ix,iz)]
+  taken.push(...mapped.map(middle))
+  const region=[...mapped,...hillside(ix,iz,taken)].filter(([height,coords])=>
     !suppressTramFootprint(ix,iz,height,coords)&&!suppressStationBuilding(ix,iz,height,coords)&&
     !suppressTunnelFootprint(ix,iz,coords)&&!suppressRiverFootprint(ix,iz,height,coords))
   const outside=region.length?buildFootprints(ix,iz,mat,region):null
+  yield
   const station=hasStationBuildings(ix,iz)?buildStationBuildings(ix,iz,mat):null
+  yield
   const forbach=ix===-16&&iz===186?buildForbachShed(mat):null
   const church=ix===-18&&iz===186?buildForbachChurch(mat):null
+  const kaiserplatz=kaiserplatzTile(ix,iz)?buildKaiserplatz(mat):null
   if(station)root.add(station)
   if(forbach)root.add(forbach)
   if(church)root.add(church)
+  if(kaiserplatz)root.add(kaiserplatz)
   for(const block of [local,outside]){
     if(!block)continue
     block.position.y=11.295
@@ -95,7 +143,7 @@ function buildTile(ix,iz,mat){
   }
   root.userData.city=local?.userData.buildings||0
   root.userData.region=region.length
-  root.userData.blocks=[local,outside,station,forbach,church].filter(Boolean)
+  root.userData.blocks=[local,outside,station,forbach,church,kaiserplatz].filter(Boolean)
   const items=[]
   for(const block of root.userData.blocks)fadeBuildings(block,mat,items)
   if(shotTowerTile(ix,iz)){
@@ -107,7 +155,6 @@ function buildTile(ix,iz,mat){
   root.userData.x=(ix+.5)*size
   root.userData.z=(iz+.5)*size
   if(fountainTile(ix,iz))root.add(buildMarketFountain(mat))
-  return root
 }
 
 // Only the outer belt needs the blend shader. Opaque city blocks in
@@ -128,8 +175,9 @@ function setBuildingRange(tile,x,z,d,range){
 
 // World tiles never turn with the vehicle. Load nearby geometry once and
 // retain a fringe behind the camera so reversing does not cause a rebuild.
-export function streamLandscape(world,sim){
-  const {scene,streets,mat,track}=world
+// A limit builds fewer tiles at once, regardless of how close they are.
+export function streamLandscape(world,sim,limit=0){
+  const {scene,streets,mat}=world,{track}=sim
   const {x,y,z,level=y}=track.frame(sim.s)
   const nearPortal=track.route.ramps.some(r=>Math.abs(r.mouth-sim.s)<180)
   const visible=level>2.65||nearPortal
@@ -151,21 +199,24 @@ export function streamLandscape(world,sim){
     }
   }
   if(!visible)return
-  const missing=[]
-  for(let ix=Math.floor((x-radius)/size);ix<=Math.floor((x+radius)/size);ix++){
-    for(let iz=Math.floor((z-radius)/size);iz<=Math.floor((z+radius)/size);iz++){
+  const missing=[],initial=!limit&&!streets.size&&level>=4.5
+  const reach=initial||limit||!world.prep?radius:radius+tileLead
+  for(let ix=Math.floor((x-reach)/size);ix<=Math.floor((x+reach)/size);ix++){
+    for(let iz=Math.floor((z-reach)/size);iz<=Math.floor((z+reach)/size);iz++){
       const key=ix+','+iz
       if(streets.has(key))continue
       const d=Math.hypot(Math.max(0,Math.abs(x-(ix+.5)*size)-size/2),Math.max(0,Math.abs(z-(iz+.5)*size)-size/2))
-      if(d<radius)missing.push({ix,iz,key,d})
+      if(d<reach)missing.push({ix,iz,key,d})
     }
   }
-  const initial=!streets.size&&level>=4.5
   missing.sort((a,b)=>a.d-b.d)
-  let budget=2
+  let budget=limit||2
   for(const {ix,iz,key,d} of missing){
-    if(!initial&&d>145&&budget--<=0)break
-    const tile=buildTile(ix,iz,mat)
+    const due=d<radius&&(initial||!limit&&d<=145||budget-->0)
+    const make=()=>tileSteps(ix,iz,mat)
+    if(!due&&reach===radius)break
+    const tile=reach===radius?complete(make()):world.prep.request('tile/'+key,due,make,{later:true})
+    if(!tile)continue
     setBuildingRange(tile,x,z,d,range)
     streets.set(key,tile)
     scene.add(tile)

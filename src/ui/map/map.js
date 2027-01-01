@@ -201,9 +201,9 @@ function stopLabel(s,z){
     if(s.short.startsWith('Leopoldshafen '))return 'Leopoldshafen'
     if(s.short.startsWith('Germersheim '))return 'Germersheim'
   }
-  if(s.detail&&(pin||z>=145))return s.short+' · '+s.detail
-  if(s.id==='py')return 'Marktplatz · Pyramide'
-  if(s.id==='ka' && (pin||z>=145))return 'Marktplatz · Kaiserstraße'
+  if(s.detail&&(pin||z>=145))return s.short+' ('+s.detail+')'
+  if(s.id==='py')return 'Marktplatz (Pyramide)'
+  if(s.id==='ka' && (pin||z>=145))return 'Marktplatz (Kaiserstraße)'
   if(s.id==='k89')return 'Hbf Vorplatz'
   if(s.underground && (s.active||pin||z>=63))return s.short+' (U)'
   return s.short
@@ -233,11 +233,11 @@ function placeLabels(ctx,w,h,z,shown,segments,blocked,selected){
     }
     blocked.push(r);labels.push({x,y,w:bw,h:bh,stop:s})
     if(pin){
-      box(ctx,x-1.5,y-1.5,bw+3,bh+3,7,ink)
-      box(ctx,x,y,bw,bh,6,s.start?yellow:'#f5fbff')
+      box(ctx,x-1.5,y-1.5,bw+3,bh+3,3,ink)
+      box(ctx,x,y,bw,bh,2,s.start?yellow:'#f5fbff')
     }
     if(badge){
-      box(ctx,x,cy-7.5,badge,15,4,linePaint(line).fill)
+      box(ctx,x,cy-7.5,badge,15,2,linePaint(line).fill)
       ctx.font=font(10,800);ctx.fillStyle=linePaint(line).ink
       ctx.fillText(line,x+(badge-ctx.measureText(line).width)/2,cy+.6)
     }
@@ -256,8 +256,8 @@ function placeLabels(ctx,w,h,z,shown,segments,blocked,selected){
   function pinOptions(s){
     const options=[],type=font(compact?11.8:13,760),padding=compact?6:8
     const title=s.visit?'Station':s.start?'Start':'Ziel',name=stopLabel(s,z)
-    const text=title+' · '+name
-    const [main,part]=name.split(' · ')
+    const text=title+': '+name
+    const [main,part]=name.split(/ (?=\((?!U\)))/)
     ctx.font=type
     function add(x,y,width,height,rows,extra=0){
       const r={x:Math.round(x),y:Math.round(y),w:width,h:height,type,rows,padding}
@@ -269,7 +269,7 @@ function placeLabels(ctx,w,h,z,shown,segments,blocked,selected){
       options.push(r)
     }
     const maxText=Math.max(58,w*.66)
-    const rows=part&&measure(text)>maxText?[crop(title+' · '+main,maxText),crop(part,maxText)]:[crop(text,maxText)]
+    const rows=part&&measure(text)>maxText?[crop(title+': '+main,maxText),crop(part,maxText)]:[crop(text,maxText)]
     const bw=Math.max(...rows.map(measure))+padding*2,bh=rows.length>1?34:compact?22:24
     for(let i=0;i<24;i++){
       const [dx,dy]=offsets[i%8],gap=s.r+8+Math.floor(i/8)*17
@@ -286,7 +286,7 @@ function placeLabels(ctx,w,h,z,shown,segments,blocked,selected){
       if(space<65)continue
       const wrap=top&&measure(text)>space
       const caption=part&&measure(text)>space?
-        [crop(title+' · '+main,space),crop(part,space)]:
+        [crop(title+': '+main,space),crop(part,space)]:
         wrap?[title,crop(name,space)]:[crop(text,space)]
       const width=Math.max(...caption.map(measure))+padding*2
       const height=caption.length>1?34:compact?22:24
@@ -690,7 +690,7 @@ export function mountMap(element,data,{start,goal=null,path=[],onPick,station,pr
       if(view.access&&item?.osm){
         changeView(focusAccess(plan,view,item,w,h))
         focus=item
-        status.textContent=item.description+' · '+item.title
+        status.textContent=item.description+': '+item.title
       }else if(item?.ref&&item.ref!==plan.selected&&plan.refs.includes(item.ref))plan.onTrack?.(item.ref)
     }else if(item)onPick?.(item.id)
   }
@@ -755,7 +755,7 @@ export function mountMap(element,data,{start,goal=null,path=[],onPick,station,pr
       const next=list[(index+step+list.length)%list.length]
       if(!display?.markers?.some(m=>m.item===next))setView('access')
       focus=next;hover=null
-      status.textContent=next.description+' · '+next.title
+      status.textContent=next.description+': '+next.title
       schedule()
     }else if(direction&&detail()){
       const refs=plan.refs
@@ -782,7 +782,7 @@ export function mountMap(element,data,{start,goal=null,path=[],onPick,station,pr
         if(next.x<30||next.x>w-58||next.y<60||next.y>h-36)
           changeView({x:next.u,y:next.v,z:view.z})
         focus=next;hover=null
-        status.textContent=next.name+' · Linien '+next.routes.join(', ')
+        status.textContent=next.name+', Linien '+next.routes.join(', ')
         schedule()
       }
     }else if(e.key==='+'||e.key==='=')zoomBy(1.6)

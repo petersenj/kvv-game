@@ -137,7 +137,7 @@ def inside_road(line, roads):
         if i < len(codes) and codes[i] == codes[start]:
             continue
         # A few metres are a crossing or a corner, not a shared street.
-        if codes[start] and i-start >= 12:
+        if codes[start] and sum(map(math.dist, dense[start:i], dense[start+1:i+1])) >= 12:
             yield codes[start], dense[start:i+1]
         start = i
 
@@ -271,7 +271,14 @@ def unpacked(row):
 
 
 def close_to(line, others, reach):
-    return any(math.dist(p, q) < reach for p in line for other in others for q in other)
+    def near(p, a, b):
+        dx, dz = b[0]-a[0], b[1]-a[1]
+        t = ((p[0]-a[0])*dx + (p[1]-a[1])*dz) / (dx*dx + dz*dz or 1)
+        t = max(0, min(1, t))
+        return math.dist(p, (a[0]+t*dx, a[1]+t*dz)) < reach
+
+    return any(near(p, a, b) for other in others for points, path in ((line, other), (other, line))
+               for p in points for a, b in zip(path, path[1:]))
 
 
 def shared_lanes(rails, streets):
@@ -282,17 +289,19 @@ def shared_lanes(rails, streets):
         for u, v in zip(row[::2], row[1::2]):
             x, z = x+u, z+v
             line.append((x/100, z/100))
-        speeds, total = [], 0
+        speeds, total, shared = [], 0, 0
         for a, b in zip(line, line[1:]):
             n = max(1, round(math.dist(a, b)))
-            total += n
+            length = math.dist(a, b)
+            total += length
             for i in range(n):
                 t = (i+.5)/n
                 p = a[0]+t*(b[0]-a[0]), a[1]+t*(b[1]-a[1])
                 speed = next((s for s, street in streets if beside(p, street)), 0)
                 if speed:
                     speeds.append(speed)
-        if len(speeds)*2 <= total:
+                    shared += length/n
+        if shared*2 <= total:
             continue
         points = line if forward else line[::-1]
         lanes.append([id, min(speeds), [(round(u*100), round(v*100)) for u, v in points]])

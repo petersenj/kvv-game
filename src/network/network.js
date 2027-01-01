@@ -10,6 +10,7 @@ import {islands} from '../track/island-stops.js'
 import {terminalAt,loopOptions,returnPath,shortTurn} from './terminal-rails.js'
 import {albtalPair} from '../track/albtal.js'
 import {hasRegionalPlatforms} from '../stations/regional/regional-platforms-data.js'
+import {bidirectionalVehicle,regionalVehicle} from '../vehicles/vehicle-layout.js'
 import {routeEdges, distance, bends, rampFor} from '../track/alignment.js'
 export {distance}
 import data from '../data/network-data.json' with {type:'json'}
@@ -40,7 +41,7 @@ function split(s) {
 
 export function stopName(id) {
   const stop=stations[id]
-  return stop.name+(['py','ka'].includes(id)||data.stops[id][0].includes(' / ')?' · '+stop.sub:'')
+  return stop.name+(['py','ka'].includes(id)||data.stops[id][0].includes(' / ')?' ('+stop.sub+')':'')
 }
 export const label = stop => stop.virtual ? stop.name : stopName(stop.id)
 
@@ -79,22 +80,35 @@ export function choices(prev,id){
       else if(to==='py')yaw=id==='ka'?Math.PI/2:-Math.PI/2
       else yaw=0
     }
-    const display=market.includes(to) ? (to==='py'?'Marktplatz · Pyramide':to==='ka'?'Marktplatz · Kaiserstraße':stopName(to)) : stopName(to)
+    const display=market.includes(to) ? (to==='py'?'Marktplatz (Pyramide)':to==='ka'?'Marktplatz (Kaiserstraße)':stopName(to)) : stopName(to)
     choices.push({id:to,name:display,yaw,services})
   }
   return choices.sort((a,b)=>a.yaw-b.yaw)
 }
 
 let planner
-export function shortestPath(start,goal,avoid=null) {
+export function shortestPath(start,goal,avoid=null,via=[]) {
   planner??=tripPlanner(lines)
-  return planner.path(start,goal,avoid)
+  return planner.path(start,goal,avoid,via)
 }
-export function plannedService(ids){
+export function plannedService(ids,via=[]){
   planner??=tripPlanner(lines)
   const patterns=planner.patterns(ids)
-  const service=makeService(ids,patterns[0],0,false,{},patterns)
+  // Mixed trips need doors on both sides. A mainline leg also needs a
+  // dual-voltage train even when the journey starts on a city tram line.
+  const vehicles=[...new Set(patterns)].map(key=>({vehicle:lineName(key)?.vehicle||key.split(' ')[0]}))
+  const model=vehicles.length===1?vehicles[0]:vehicles.find(regionalVehicle)||vehicles.find(bidirectionalVehicle)
+  return customStops(makeService(ids,patterns[0],0,false,{},patterns,model?.vehicle||'NET2012'),via)
+}
+function customStops(service,via){
   service.custom=true
+  service.via=via.slice()
+  let at=0
+  for(const id of via){
+    at=service.ids.indexOf(id,at+1)
+    if(at<0)break
+    service.stops[at].nonstop=false
+  }
   return service
 }
 export function viaLine(from,to,preferred){
@@ -111,6 +125,7 @@ export function viaLine(from,to,preferred){
 }
 export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[],vehicle=lineName(key)?.vehicle||key.split(' ')[0]){
   if(ids.length<2 || first<0 || first>=ids.length-1)throw Error('Strecke ohne Folgehalt')
+  const bidirectional=bidirectionalVehicle({vehicle})
   const legs=routeEdges(ids,key,selected,patterns)
   const platforms=routePlatforms(ids,key,legs,selected,patterns)
   // The track grid extends 600 m behind s=0. Keep 180 m of that
@@ -156,7 +171,9 @@ export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[
     if(id==='k314')stop.platformSide=ids[index-1]==='k313'?-1:1
     if(id==='k308')stop.platformSide=ids[index+1]==='k307'?-1:1
     if(id==='py'&&(ids[index-1]==='et'||ids[index+1]==='et')){
-      stop.bay=(!index||index===ids.length-1)&&(selected[index]==='5'||stop.platformCode==='5')
+      // Trains from the south that terminate here use the bay track if they can
+      // reverse there. Others arrive on track 4 and start again from track 3.
+      stop.bay=bidirectional&&(!index||index===ids.length-1)
       if(stop.bay){
         stop.railRef=stop.platformCode='5'
         stop.platformSide=index?-1:1
@@ -203,7 +220,7 @@ export function makeService(ids,key,first=0,reverse=false,selected={},patterns=[
     if(turn&&turn.pos>stops[stop.index-1].pos+10)branches.push(turn)
     if(stop.loopTracks&&stop.index)branches.push(platformJunction(stop,stop.loopTracks))
     if(stop.streetTracks&&stop.index)branches.push(platformJunction(stop,stop.streetTracks))
-    if(stop.id==='py'&&ids[stop.index-1]==='et'&&(stop.bay||stop.index<ids.length-1))
+    if(bidirectional&&stop.id==='py'&&ids[stop.index-1]==='et'&&(stop.bay||stop.index<ids.length-1))
       branches.push(bayJunction(stop))
   }
   branches.sort((a,b)=>a.pos-b.pos)
@@ -287,7 +304,8 @@ export function chooseBranch(service,branch,turn) {
       {...service.selected,[i]:'4'},service.stops.slice(0,i).map(s=>s.pattern),service.vehicle)
   }
   if(branch.kind==='platform'){
-    return makeService(service.ids,service.key,service.first,service.reverse,{...service.selected,[i]:opt.id},service.patterns,service.vehicle)
+    const next=makeService(service.ids,service.key,service.first,service.reverse,{...service.selected,[i]:opt.id},service.patterns,service.vehicle)
+    return service.custom?customStops(next,service.via):next
   }
   const from=service.stops[i].id
   const {key,path}=viaLine(from,opt.id,service.key)

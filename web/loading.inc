@@ -1,8 +1,11 @@
 <div id="loader" data-page="{path}" data-route="{route}">
-  <picture id="rail-art">
-    <source media="(orientation: portrait)" srcset="{portrait}">
-    <img alt="{alt}" src="{cover}" fetchpriority="high">
-  </picture>
+  <div id="rail-cover">
+    <picture id="rail-art">
+      <source media="(orientation: portrait)" srcset="{portrait}">
+      <img alt="{alt}" src="{cover}" fetchpriority="high">
+    </picture>
+    <p class="csd-note"><strong>CSD Karlsruhe am <time datetime="2027-06-05">5. Juni 2027</time></strong> Marktplatz und Schlossplatz</p>
+  </div>
   <div id="rail-panel">
     <div id="rail-reading">
       <span id="loadText" role="status">Streckennetz wird geladen</span>
@@ -14,7 +17,7 @@
     <noscript>Bitte aktiviere JavaScript, um zu fahren.</noscript>
     <button id="rail-retry" type="button" hidden>Erneut versuchen</button>
     <div id="rail-foot">
-      <a href="/info" target="_blank" rel="noopener">Info &amp; Kontakt ↗</a>
+      <a href="/info" target="_blank" rel="noopener">Info und Kontakt</a>
       <span>Unabhängiges Fanprojekt</span>
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap-Mitwirkende</a>
     </div>
