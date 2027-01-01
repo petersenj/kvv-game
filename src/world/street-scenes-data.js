@@ -39,6 +39,19 @@ const terraces=[
   // Corner of Eichelgasse, below a red awning on the wall 1.15 m behind the tables
   {kind:'cafe',x:5580.5,z:492.03,yaw:.172,tables:5,gap:1.7,awning:9.6,wall:1.13,color:0xb43a45,chairs:0x4a3a30,seed:18}
 ]
+// Beer garden south of the stop at Schlossplatz, inside a low stone wall. The
+// outline is from OpenStreetMap, the hut closes the gap on its eastern side.
+// It opens at the south-western corner. Trees hide the tables in the photo.
+const gate=(x,z)=>Object.assign([x,z],{gate:true})
+const garden=[
+  {kind:'wall',x:5476.9,z:531.7,height:1,seed:40,points:[[5489.3,532.95],[5476.9,531.7],[5475.64,544],gate(5477,546.46),[5488.9,547.7],[5488.9,538.5]]},
+  {kind:'cafe',x:5484,z:535.1,yaw:north-.1,tables:3,gap:2.5,benches:true,planters:false,seed:41},
+  {kind:'cafe',x:5483,z:542,yaw:north-.1,tables:3,gap:2.5,rows:3,benches:true,planters:false,seed:42},
+  // Around the three trees between the garden and the stop
+  {kind:'bed',x:5479,z:523.4,seed:43,points:[[5479,523.4],[5478.6,527.9],[5499,529.6],[5499.4,525]]},
+  {kind:'parasol',x:5486.6,z:537.6,yaw:-.1,r:1.2},
+  {kind:'parasol',x:5484.3,z:541,yaw:-.1,r:1.2}
+]
 const passers=[
   person(5204,486.6,north,4),person(5205.1,486.9,-2.7,1),person(5236.5,489.2,1.2,8,'phone'),
   person(5301,490.6,north+.2,2),person(5313.2,491.6,1.4,5),person(5314.3,491.7,-1.5,10),person(5328,490.9,north,7),
@@ -86,4 +99,4 @@ const oststadtPeople=[
   walk([[2508,-309.5],[2526,-304.1],[2545,-298.4],[2546.6,-298.5],[2545,-299.3],[2526,-305],[2508,-310.4],[2506.5,-310.4]],[[.1,5],[.45,2],[.75,8]],1.15),
   walk([[2379.5,-256.6],[2385.5,-254.9],[2391,-256],[2398,-258.7],[2404,-262.8],[2409,-268.4],[2408.6,-269.6],[2403.3,-263.9],[2397.5,-259.8],[2390.8,-257.1],[2385.5,-256],[2380,-257.6]],[[.08,1],[.11,7],[.6,3]],1.2)
 ]
-export const scenes=[...market,...cafes,...terraces,...oststadt,...passers,...walks,...oststadtPeople]
+export const scenes=[...market,...cafes,...terraces,...garden,...oststadt,...passers,...walks,...oststadtPeople]

@@ -92,6 +92,30 @@ test('Terraces stand clear of houses, walls and trees',()=>{
   assert.deepEqual(blocked,[])
 })
 
+test('The beer garden stands inside its wall, the kerb in front of it is clear',()=>{
+  const wall=scenes.find(o=>o.kind==='wall'),p=wall.points
+  const bed=scenes.find(o=>o.kind==='bed').points
+  for(const line of [p,[...bed,bed[0]]])for(let i=1;i<line.length;i++){
+    if(line[i].gate)continue
+    const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b
+    for(const cut of slice(Math.floor(a/size),Math.floor(b/size)))for(const [x,z] of cut){
+      const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
+      assert.ok(Math.hypot(x-a-t*dx,z-b-t*dz)>.1,'wall at '+x.toFixed(1)+' '+z.toFixed(1))
+    }
+  }
+  const inside=(x,z)=>p.reduce((n,[a,b],i)=>{
+    const [c,d]=p[(i+1)%p.length]
+    return n!==((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)
+  },false)
+  const tables=scenes.filter(o=>o.benches)
+  assert.ok(tables.length)
+  for(const o of tables)for(const i of [-1,1])for(const j of [-1,1]){
+    const c=Math.cos(o.yaw),s=Math.sin(o.yaw),u=i*(o.tables*o.gap/2+.1),v=j*((o.rows||1)*1.05+.1)
+    assert.ok(inside(o.x+u*c+v*s,o.z+v*c-u*s),o.x+' '+o.z+' '+i+' '+j)
+  }
+  for(const o of scenes.filter(o=>o.kind==='walk'))for(const [x,z] of o.points)assert.ok(!inside(x,z))
+})
+
 test('Walks lead around houses, walls, trees and terraces',()=>{
   const blocked=[],tables=scenes.filter(o=>o.kind==='cafe')
   for(const o of scenes.filter(o=>o.kind==='walk')){
