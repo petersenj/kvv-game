@@ -76,7 +76,9 @@ function segment(track,i){
 function clearance(track,path,s,standingAt=Infinity){
   const [x,,z]=path.at(s)
   let p=s
-  for(let n=0;n<3;n++){
+  // Staggered platforms on curves (Gochsheim) need extra corrections.
+  // Keep the conservative fallback for projections that never settle.
+  for(let n=0;n<8;n++){
     const f=track.frame(p)
     const along=(x-f.x)*f.b-(z-f.z)*f.c
     if(Math.abs(along)<.1)return p>standingAt+6?Infinity:Math.hypot(x-f.x,z-f.z)

@@ -165,6 +165,32 @@ test('Ubstadt Ort holds S31 through the intermediate single-track halt at Uhland
   assert.equal(singleTrackWait(sim),0)
 })
 
+test('Gochsheim holds S32 for the train from Menzingen and keeps it visible on curved track 2',()=>{
+  const sim=at('S32','08215:32007'),train=createCounterTraffic(),initial=sim.s
+  sim.setClock('08:20')
+  sim.auto=true
+  assert.equal(singleTrackWait(sim),291)
+  while(sim.time<290)sim.step(.1)
+  assert.equal(sim.s,initial)
+  assert.match(sim.cue,/Gegenverkehr/)
+  while(sim.time<295)sim.step(.1)
+  assert.ok(sim.s>initial)
+
+  const parked=at('S32','08215:32007')
+  parked.setClock('08:20')
+  for(let t=263;t<=309;t++){
+    parked.time=t
+    const service=train(parked)
+    assert.equal(service?.id,'S32',`missing at t=${t}`)
+    assert.equal(service.destination,'Karlsruhe Hauptbahnhof')
+    if(t>=288&&t<300){
+      assert.equal(parked.counterVelocity,0)
+      const [x,,z]=parked.counterPath.at(parked.s+parked.counterDistance)
+      assert.ok(stationTracks(parked.here.id).some(r=>r.ref==='2'&&closest(r.forward,[x,z]).d<.1))
+    }
+  }
+})
+
 test('Ubstadt Ort never puts the 08:20 train to Bruchsal at the Odenheim platform',()=>{
   const sim=at('S31','08215:31002'),train=createCounterTraffic()
   assert.equal(sim.here.railRef,'1')
