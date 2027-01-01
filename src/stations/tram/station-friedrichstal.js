@@ -14,6 +14,7 @@ const c=Math.cos(angle),s=Math.sin(angle)
 const steel=0x717e83,navy=0x12305b,shale=0x485763,white=0xe6e5df
 const rise=.83-.375
 const footing=-.99
+const clearance=.24
 const west=[[-108.35,-6.44],[-104.34,-6.35],[-104.24,-11.19],[-100.74,-11.03],
   [-85.58,-10.34],[-81.32,-8.47],[-29.16,-8.49],[-28.82,-8.84],[-19.45,-8.83],[-19.11,-8.49],[109.35,-8.51]]
 const east=[[-102.01,9.19],[-90.15,9.18],[-90.14,8.15],[-29.85,8.16],[-8.63,8.49],
@@ -32,6 +33,10 @@ export function friedrichstalLayout(track,stop,active,platforms){
   active.friedrichstal=track.frame(stop.pos)
   const p=platforms.find(q=>q.ref==='3')
   if(!p)return
+  // A noise barrier stands on the back edge. Keep the furniture in front of
+  // it, and pave the strip behind.
+  p.wall={level:()=>true,strips:(a,c)=>Array.from({length:Math.ceil((c-a)/2)},(_,i)=>
+    ({a:a+2*i,c:Math.min(c,a+2*i+2),first:clearance,last:clearance}))}
   let last,width
   p.fit=(x,z)=>{
     const u=p.at(x)-p.edge
@@ -43,7 +48,7 @@ export function friedrichstalLayout(track,stop,active,platforms){
       const a=f.x-gap*f.c-x0,b=f.z-gap*f.b-z0
       const t=b*c-a*s
       const outer=back(east,Math.min(-29.85,t))
-      width=(outer-a*c-b*s)/(p.dir*(c*f.c+s*f.b))-p.edge
+      width=(outer-a*c-b*s)/(p.dir*(c*f.c+s*f.b))-p.edge-clearance
     }
     return p.at(p.edge+u*width/p.width)
   }
@@ -179,7 +184,7 @@ export function friedrichstalPlatforms(batch,glazing,labels,base,art){
     b.box(x,1.62,z,.088,2.527,.089,steel,S.steel)
     platformClock(b,signs,art.clock,x,3.182,z,2.872)
     for(const v of [-82,-58,-34,-10,14,38,62,86]){
-      const u=back(line,v)-dir*.147
+      const u=back(line,v)-dir*(westSide?.147:.3)
       b.bar([u,.375,v],[u,5.72,v],.071,steel,S.steel,7,.046)
       b.box(u-dir*.447,5.721,v,.921,.107,.253,shale,S.steel)
       b.box(u-dir*.549,5.653,v,.673,.026,.186,0xfff5dc,S.light)
