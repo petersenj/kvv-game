@@ -94,8 +94,17 @@ function tower(b,post,bottom,detail){
   b.box(0,h,0,.346,.083,.349,light,S.steel)
 }
 
-function upright(b,post,detail){
+// Rosette with an eye bolt on the facade. Positive X points at the track
+// for the first anchor of a span and away from it for the second one.
+function rosette(b,post,link,detail){
+  const h=post.height,out=post===link.a?1:-1
+  b.bar([-.12*out,h,0],[.045*out,h,0],.15,steel,S.steel,detail?10:6)
+  if(detail)b.bar([.04*out,h,0],[.24*out,h-.02,0],.032,light,S.steel,6)
+}
+
+function upright(b,post,detail,link){
   const {form,height:h}=post
+  if(form===5)return rosette(b,post,link,detail)
   const y=shoe(b,post.base,form===0?.752:.535,detail)
   if(form===0)tower(b,post,y,detail)
   else if(form===2||form===3){
@@ -229,17 +238,39 @@ function field(b,item,drops,detail){
   }
 }
 
+// A single wire from house to house carries both contact wires. It falls
+// from the anchors to the first rail and runs level between the two.
+function streetSpan(b,item,drops,detail){
+  const {a,b:other,length}=item,level=6.12
+  const points=[[.2,a.height],...drops.map(p=>[p.d,level]).sort((p,q)=>p[0]-q[0]),[length-.2,other.height]]
+  for(let i=1;i<points.length;i++)cable(b,[...points[i-1],0],[...points[i],0],.017)
+  if(detail)for(const [p,q] of [[points[0],points[1]],[points.at(-1),points.at(-2)]]){
+    // Insulated against the building a good metre in front of the facade.
+    const t=1.3/Math.abs(q[0]-p[0])
+    insulator(b,mix(p[0],q[0],t),mix(p[1],q[1],t),false,true)
+  }
+  for(const [i,p]of drops.entries()){
+    cable(b,[p.d,level,0],[p.d,5.292,0],.018)
+    if(detail){
+      b.box(p.d,level,0,.13,.1,.1,light,S.steel)
+      insulator(b,p.d,level-.3,true,true)
+    }
+    bracket(b,p.d,false,detail,i%2?1:-1)
+  }
+}
+
 export function buildCatenaryTile(items,alignment,ox,oz,detail,material,parent){
   const b=new Batch()
   for(const item of items){
     if(item.links){
       const link=item.links.find(alignment.enabled)
       if(!link)continue
-      place(b,{a:item,dx:link.dx,dz:link.dz,link},ox,oz,()=>upright(b,item,detail))
+      place(b,{a:item,dx:link.dx,dz:link.dz,link},ox,oz,()=>upright(b,item,detail,link))
     }else if(alignment.enabled(item)){
       const drops=item.drops.map(p=>alignment.register(item,p))
       place(b,item,ox,oz,()=>{
         if(item.mode===0)arm(b,drops[0].d,drops[0].high,detail)
+        else if(item.mode===4)streetSpan(b,item,drops,detail)
         else field(b,item,drops,detail)
       })
     }

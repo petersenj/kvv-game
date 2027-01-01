@@ -2,7 +2,11 @@
 // Positions, bearings, clearances and densities come from build-roads.py.
 import { entenfangFoliage } from '../terrain/entenfang-woods.js'
 import nordstadt from '../../data/nordstadt-trees.json' with {type:'json'}
-import { S, tint, random } from '../../rendering/geometry.js'
+import innerCity from '../../data/inner-city-trees.json' with {type:'json'}
+import { onRueppurrer,addRueppurrer } from './rueppurrer-strasse.js'
+import { onBoulevard } from './boulevard.js'
+import { S, tint, random, Batch } from '../../rendering/geometry.js'
+import { Details } from '../scenery-atlas.js'
 import { tileMask } from '../terrain/terrain-woods.js'
 import { groundElevation } from '../terrain/terrain-dem.js'
 import { spray,shrub,roundCrown,bough } from '../foliage.js'
@@ -191,14 +195,26 @@ export const durlachPestalozzischuleTrees=[
   [4546,411,12,6.8],[4574,411,10.8,6.4],[4588,418,12.6,7.2]
 ]
 export function parkTrees(ctx){
-  const planted=nordstadt[ctx.ix+','+ctx.iz]
+  const key=ctx.ix+','+ctx.iz,planted=nordstadt[key]??innerCity.tiles[key]
   if(planted){
     // Use the existing low-detail tree batches. A separate seed leaves
     // parked cars and roadside vegetation unchanged after each import.
     const extra={...ctx,r:random(1+Math.abs(ctx.ix*65536+ctx.iz))}
-    for(const [x,z,pine] of planted){
+    for(const [x,z,form] of planted){
+      if(form&4){
+        // An open pit in the asphalt or paving.
+        const drop=ctx.drop?.(x/10,z/10)??0
+        ctx.b.bar([x/10,.03-drop,z/10],[x/10,.055-drop,z/10],.75,0x776b50,S.lawn,8)
+      }
+      if(form&8){
+        // Young trees with a slim crown, as planted in the boulevard.
+        const height=5+extra.r()*1.2,drop=ctx.drop?.(x/10,z/10)??0
+        ctx.b.bar([x/10,-drop,z/10],[x/10,height*.62-drop,z/10],.075,0x786855,0,5,.04)
+        tree(extra,x/10,z/10,height,1.9+extra.r()*.5,false,false)
+        continue
+      }
       const height=8+extra.r()*6
-      tree(extra,x/10,z/10,height,4.6+extra.r(),pine,false)
+      tree(extra,x/10,z/10,height,4.6+extra.r(),!!(form&1),!!(form&2))
     }
     return
   }
@@ -409,12 +425,44 @@ function streetMark(b,q,kind,width) {
   }else stripe(-.236,.173,.1,r-.13)
 }
 
+// Some trees of the tile are a few metres off their registered position.
+function registered({ix,iz},x,z){
+  const row=innerCity.moved[ix+','+iz]?.find(([a,b])=>Math.abs(a/10-x)<.06&&Math.abs(b/10-z)<.06)
+  return row?[row[2]/10,row[3]/10]:[x,z]
+}
+
+// Rüppurrer Straße is built above the ordinary road. It has its own trees and
+// parked cars; lamps and other objects of the tile stand on its surface.
+function raised(ctx,kind,point){
+  const at=ctx.ix===4&&ctx.iz>=0&&ctx.iz<4?onRueppurrer(ctx.ix*192+point.x,ctx.iz*192+point.y):null
+  if(!at){
+    const replaced=(kind===TREE||kind===PINE)&&onBoulevard(ctx.ix*192+point.x,ctx.iz*192+point.y)
+    return replaced?{...ctx,b:new Batch(),d:new Details()}:ctx
+  }
+  // Read and draw to nowhere, so the rest of the tile keeps its scenery.
+  if(kind===TREE||kind===CAR)return {...ctx,b:new Batch(),d:new Details()}
+  return {...ctx,drop:()=>-at.height}
+}
+export function rueppurrerStreet(ctx){
+  const {b,d}=ctx,r=random(29+ctx.iz)
+  addRueppurrer(ctx,{
+    // A row of large trees close to the cab: simple crowns on a round trunk.
+    tree(x,y,z,height,width){
+      b.bar([x,y,z],[x,y+height*.6,z],Math.min(.3,height*.019),0x786855,0,6,.1)
+      tree({...ctx,r,drop:()=>-y},x,z,height,width,false,false)
+    },
+    car(x,y,z,angle){vehicle({b,d,r},frame(x,z,angle,-y),false)}
+  })
+}
+
 export function roadsideObject(ctx,kind,point,read) {
+  ctx=raised(ctx,kind,point)
   const {x,y:z}=point
   const {b}=ctx
   if(kind===TREE || kind===PINE){
     const height=read.byte()/10,crown=read.byte()
-    tree(ctx,x,z,height,(crown&127)/10,kind===PINE,!(crown&128))
+    const [u,v]=registered(ctx,x,z)
+    tree(ctx,u,v,height,(crown&127)/10,kind===PINE,!(crown&128))
     return
   }
   const angle=read.byte()*tau/256
