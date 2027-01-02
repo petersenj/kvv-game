@@ -54,6 +54,11 @@ const outlinedRamps=new Set(['k61','k62']),outlinedRamp=6.2
 // kerb here, not the outline of a platform.
 const kerbStops=new Set(['k16','k304','k505'])
 const bentTips={k61:['3',.6,10.5],k62:['3',.95,14]}
+// Platform 1 at Hirtenweg is raised only behind the switch of the turning loop.
+// Ahead of it the loop crosses the paving at street level. Ends of the raised
+// part on the middle line, read from the aerial photo DOP20, LGL
+// Baden-Württemberg, dl-de/by-2-0.
+const raisedPart={k403:['1',[2985.1,-1529.2],[2957,-1505.2]]}
 const site=stop=>stop.id.replace(/^(k\d+)[wens]$/,'$1')
 
 // Project the platform centre onto the curved alignment. A tangent at the
@@ -107,7 +112,7 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   const railway=stop.id==='k802'
   // Only the boarding side needs the full door envelope at ±7 m stopping
   // tolerance. Opposite platforms can be staggered across an intersection.
-  const length=surface?clamp(row?.length||(point?48:regional?79:61),active&&!row?.extra?48:32,136):106
+  const length=surface?clamp(row?.length||(point?48:regional?79:61),active&&!row?.extra&&!row?.outlined?48:32,136):106
   const centre=row?.along??11
   // Share the space between neighbouring stops and leave both ramp ends clear.
   const reach=stop.id==='k4494'?196:149
@@ -123,8 +128,15 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
     maxZ=Math.max(40.5,maxZ)
   }
   if((outlinedRamps.has(stop.id)||row?.outlined)&&row){
-    minZ=Math.min(centre-length*.5,extra?extra.along-extra.length*.5:Infinity)+outlinedRamp
-    maxZ=Math.max(centre+length*.5,extra?extra.along+extra.length*.5:-Infinity)-outlinedRamp
+    minZ=Math.min(centre-length*.5,extra?extra.along-extra.length*.5:Infinity)+(row.outlined||outlinedRamp)
+    maxZ=Math.max(centre+length*.5,extra?extra.along+extra.length*.5:-Infinity)-(row.outlined||outlinedRamp)
+  }
+  // Doors also open along the flush part.
+  let boarding
+  if(raisedPart[stop.id]?.[0]===row?.ref&&row){
+    const [a,b]=raisedPart[stop.id].slice(1).map(p=>locate(track,stop,...p).along).sort((a,b)=>a-b)
+    boarding={minZ:Math.min(centre-length*.5,a),maxZ:Math.max(centre+length*.5,b)}
+    minZ=a;maxZ=b
   }
   if(stop.id==='k37w'&&row){
     // Retain the machines and bins at the outer ends of Kaiserstraße.
@@ -401,9 +413,9 @@ function sideProfile(track,stop,dir,row,regional,biome,separation,active,siding=
   const low=cm<24||!!(flags&256)&&!railway
   const poleX=point||signOnly?(flags&128?outer-.297:clamp(dir*(row?.lateral||0)-(row?.gap||0),edge+.82,signOnly?10:outer-.284)):null
   const shield=stop.id==='mu'&&!!extra||['k7','k11','go','k503','k504'].includes(stop.id)
-  return {dir,at,active,width,edge,outer,minZ,maxZ,height,frontRamp,backRamp,fit,clear,
+  return {dir,at,active,width,edge,outer,minZ,maxZ,boarding,height,frontRamp,backRamp,fit,clear,
     roofs,access,base,ref,flags,biome,regional,extra,centre,hall,columns,island,splitPath,
-    farRef:stop.oppositeCode||row?.farRef,panels:!!row?.panels,
+    farRef:stop.oppositeCode||row?.farRef,panels:!!row?.panels,chain:!!row?.chain,
     modern,plain,low,shield,fences,rail:!!row?.rail,surveyed:!!row,
     railway,point,signOnly,sidewalk,squareAt:square?squareAt:null,poleX,siding,kerb,bridgeDeck,bridgeStop:stop.id==='k606',
     busBay:stop.id==='k7009'&&extra?{letter:ref==='1'?'A':'B',z:extra.along,route:track.route,stop}:null,

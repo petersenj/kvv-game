@@ -26,7 +26,7 @@ const reviewedBoards=new Set([
   'k231','k3102','k233','k3301','k3013','08215:1902','08215:1903',
   '08215:32030','08215:32031','08215:1906','08215:32033','08215:32704','08215:32743',
   '08215:33079','08215:32052','08215:32296',
-  'k3012','k411','k3017','k409','k408','k407','k406','k405',
+  'k3012','k411','k3017','k409','k408','k407','k406','k405','k404','k403','k402','k401',
   'k203','k204','k205','k206','k209','08215:210','08215:212','08215:213',
   '08215:214','08215:215','08215:217','08215:218','08215:219','08215:220',
   '08215:1500','08215:1501',
@@ -95,7 +95,11 @@ const surveyedBoards={
   'k3012':[{single:1690153847,coupled:1690153847},{single:14540070379,coupled:14540070379}],
   'k411':[{single:1690128097,coupled:1690128097},{single:1690847765,coupled:1690847765}],
   'k3017':[{single:1690128068,coupled:1690128068},{single:1690847745,coupled:1690847745}],
-  'k409':[{single:1690128093,coupled:1690128093},{single:1690441749,coupled:1690441749}],
+  'k409':[{single:1690128093,coupled:1690128093},{single:1690441749,coupled:1690441749},
+    {single:1690441763,coupled:1690441763}],
+  'k403':[{single:4158143059,coupled:4158143060},{single:29947691,coupled:29947691}],
+  'k402':[{single:6129245923,coupled:6129245923},{single:1480008139,coupled:1480008139}],
+  'k401':[{single:1144940824,coupled:1144940824},{single:31263712,coupled:31263712}],
   'k7009':[{single:12972087009,coupled:12972087009},{single:12972087010,coupled:12972087010}],
   'k63':[{single:3526802128,coupled:3526802128},{single:1600680321,coupled:1600680321}],
   'k62':[{single:1587601553,coupled:1587601553},{single:1587601550,coupled:4109294629}],
@@ -330,7 +334,8 @@ const sillHalfWidth=.62
 function platformRange(track,stop){
   const centers=doorCentersFor(track.route)
   if(!hasRegionalPlatforms(stop)&&stop.id!=='k89'){
-    const {minZ,maxZ,signOnly}=stationProfiles(track,stop,regionalVehicle(track.route)).active
+    const {active}=stationProfiles(track,stop,regionalVehicle(track.route))
+    const {signOnly}=active,{minZ,maxZ}=active.boarding||active
     if(signOnly)return null
     return {start:stop.pos-maxZ+centers.at(-1)+sillHalfWidth,
       end:stop.pos-minZ+centers[0]-sillHalfWidth}
@@ -409,7 +414,8 @@ export function releaseAt(track,stop,pos,centers,side){
       return u>=rows[0][0]&&u<=rows.at(-1)[0]
     }
   }else{
-    const {minZ,maxZ,signOnly}=stop.bay?bayBounds(stop.index>0?1:-1):stationProfiles(track,stop,regionalVehicle(track.route)).active
+    const face=stop.bay?bayBounds(stop.index>0?1:-1):stationProfiles(track,stop,regionalVehicle(track.route)).active
+    const {signOnly}=face,{minZ,maxZ}=face.boarding||face
     // The pavement goes on past both ends of a kerbside stop.
     onPlatform=z=>signOnly||z+stop.pos-pos>=minZ&&z+stop.pos-pos<=maxZ
   }

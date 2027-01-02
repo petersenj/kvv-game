@@ -118,6 +118,15 @@ function follow(x,z,spacing,from,to,rails){
   }
 }
 
+// An S-bend, as from Kapellenstraße into Durlacher Allee, hardly changes the
+// direction of the route, but the smoothing cuts its corners just the same.
+function strays(x,z,spacing,from,to){
+  const g=getRailGraph()
+  for(let k=from;k<=to;k+=4){
+    const a=heading(x,z,k),o=.5*spacing[k],u=x[k]+o*Math.cos(a),v=z[k]+o*Math.sin(a)
+    if(Math.min(...g.nearby(u,v,4).filter(e=>e.flags&1).map(e=>g.project(e,u,v).distance))>.4)return true
+  }
+}
 export function fitJunctionTurns(x,z,spacing){
   for(let i=0;i<x.length;i++){
     if(!(junctionDistance(x[i],z[i])<reach))continue
@@ -127,7 +136,7 @@ export function fitJunctionTurns(x,z,spacing){
     i=end
     if(from<2||to>x.length-3)continue
     const turn=heading(x,z,to)-heading(x,z,from)
-    if(Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)))<.5)continue
+    if(Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)))<.5&&!strays(x,z,spacing,from,to))continue
     const rails=railsBetween(x,z,spacing,from,to)
     if(rails[0]&&rails[1]&&spacing[from]>2.6&&spacing[to]>2.6)follow(x,z,spacing,from,to,rails)
   }

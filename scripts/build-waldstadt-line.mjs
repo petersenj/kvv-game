@@ -1,13 +1,14 @@
 // Overhead line supports, fences, low noise walls and footpaths beside line 4
-// from Europäische Schule to Fächerbad:
+// from Europäische Schule to Hauptfriedhof:
 //   node scripts/build-waldstadt-line.mjs raw-data/waldstadt.osm
 //
 // Barriers come from OpenStreetMap. build-roads.py leaves out everything within
-// 7.1 m of a rail, which are the ones right beside the track. Masts are not
-// mapped. They were read from the aerial photo DOP20 (LGL Baden-Württemberg,
-// dl-de/by-2-0) to about half a metre. The photo is older than the platforms
+// 7.1 m of a rail, which are the ones right beside the track. Masts are
+// mapped only between Fächerbad and Sinsheimer Straße. The others were read from
+// the aerial photo DOP20 (LGL Baden-Württemberg, dl-de/by-2-0) to about half a metre. The photo is older than the platforms
 // of 2026. The masts there now stand at the back edge, see the plan approval of
-// 28 February 2022, so the script moves them off the platform.
+// 28 February 2022, so the script moves them off the platform. From Hauptfriedhof
+// on, span wires carry the line, see build-wall-anchors.mjs.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {lines,route} from '../src/network/network.js'
 import {Track} from '../src/track/track.js'
@@ -23,7 +24,10 @@ const cm=v=>Math.round(v*100)
 const central=[
   [3590.9,-4425.8],[3636.2,-4405.8],[3681.8,-4385.7],[3727.7,-4365.6],[3773.8,-4344.3],[3817.7,-4322.9],
   [3862.6,-4299.8],[3892.1,-4169.7],[3857.1,-4135.4],[3819.1,-4102.1],[3781.2,-4069.1],[3743.7,-4036.5],
-  [3705.9,-4003.7],[3612.3,-3747.5],[3584.6,-3706.3]
+  [3705.9,-4003.7],[3612.3,-3747.5],[3584.6,-3706.3],
+  // Sinsheimer Straße to Hirtenweg. The first two are OSM nodes 12817800544 and 12817800545.
+  [3431.82,-1947.15],[3396.31,-1902.87],[3358.1,-1857.7],[3319.5,-1815.8],[3279.7,-1775],[3238.4,-1735.9],
+  [3194.8,-1697.8],[3150.2,-1662.3]
 ]
 // Two masts, one beside each track. Each carries the wire of its own track.
 const pairs=[
@@ -41,7 +45,11 @@ const pairs=[
   [3694,-2843.5,3687.5,-2837.6],[3705.9,-2829.5,3697.7,-2824],[3721,-2794,3711.1,-2792],
   [3723.1,-2774.9,3713.1,-2774.8],[3720.5,-2756.9,3712.5,-2758],[3717.3,-2737.3,3708.6,-2738.9],
   [3707.8,-2688.3,3699.5,-2689.8],[3689.3,-2590.4,3680.7,-2592],[3679.9,-2541.4,3671.3,-2542.9],
-  [3642.9,-2343.9,3633.9,-2345.6]
+  [3642.9,-2343.9,3633.9,-2345.6],
+  // Mapped as nodes 12817800530 and 12817800529, 1.5 m further to the side. One of
+  // the two would stand on the rail there, so this pair follows the photo.
+  [3602.0,-2185.3,3595.0,-2188.5],
+  [3018.5,-1564.2,3024.3,-1557.2]
 ]
 // At least one of the two is hidden by trees in the photo. It is placed opposite
 // the other, or at the spacing of its neighbours.
@@ -63,7 +71,18 @@ const halves=[
 // One mast beside the track, which carries both wires.
 const singles=[
   [3575.7,-4568.1],[3564.5,-4535.1],[3549.2,-4486.7],[3546.2,-4442.5],[3667.7,-3975.6],[3646.2,-3957.4],
-  [3638.1,-3945.1],[3630.8,-3929.2],[3626.9,-3914],[3625.4,-3898.1],[3625.9,-3775]
+  [3638.1,-3945.1],[3630.8,-3929.2],[3626.9,-3914],[3625.4,-3898.1],[3625.9,-3775],
+  // Fächerbad to Sinsheimer Straße. Except for the first, OSM nodes
+  // 12817800527, 528, 531, 532 and 540 to 543.
+  [3624.3,-2295.5],[3616.23,-2246.1],[3604.33,-2208.05],[3584.53,-2164.4],[3570.08,-2142.32],[3543.9,-2106.3],
+  [3517.24,-2070.2],[3489.89,-2032.82],[3459.92,-1991.91],
+  // Hirtenweg to Hauptfriedhof. The eight on the left stand up to half a metre closer
+  // to the track than in the photo, because the road beside them is drawn wider.
+  [3063.1,-1599.7],[3053.8,-1581.2],[2979.7,-1531],[2840.6,-1417.5],[2818,-1402.9],[2792.7,-1386.9],[2691.6,-1314.8],
+  [2662.8,-1296.8],[2636.4,-1280.4],[2583,-1253.6],[2464.2,-1209.2],[2433.7,-1196.7],[2404,-1184.8],[2371.1,-1172.8],[2524.5,-1238.2],
+  // Hidden by trees or shadow in the photo, placed at the spacing of the neighbours.
+  [3103.8,-1632.5],[2944.9,-1500.9],[2913.2,-1473.5],[2877.7,-1444.4],[2765.5,-1370],[2746.8,-1349.1],[2719.6,-1332.2],
+  [2609.8,-1265.7],[2555.2,-1242.3],[2494,-1222.8]
 ]
 
 // Footpaths from the new crossings to the existing paths and to Glogauer
@@ -80,7 +99,7 @@ const paths=[
 
 const services=[false,true].map(back=>new Track(route(lines.findIndex(l=>l.id==='4'),back)))
 const routes=services.map(catenaryRoute),track=services[0]
-const halts=['k3012','k411','k3017','k409','k408','k407','k406','k405'].map(id=>track.route.stops.find(s=>s.id===id))
+const halts=['k3012','k411','k3017','k409','k408','k407','k406','k405','k404','k403','k402'].map(id=>track.route.stops.find(s=>s.id===id))
 const from=-95,to=halts.at(-1).pos+75
 const line=[]
 for(let s=from;s<to;s+=.25){
@@ -116,12 +135,13 @@ const onPlatform=(x,z)=>platforms.some(({dir,from,to,rows})=>rows.some(f=>{
   return u>from&&u<to&&Math.abs((x-f.x)*f.b-(z-f.z)*f.c)<1
 }))
 const carriageways=new Map()
-const onRoad=(x,z)=>[-1,0,1].some(i=>[-1,0,1].some(j=>{
+// lane: how far a mast may stand on the drawn edge of a service lane.
+const onRoad=(x,z,lane=0)=>[-1,0,1].some(i=>[-1,0,1].some(j=>{
   const ix=Math.floor(x/tile)+i,iz=Math.floor(z/tile)+j,key=ix+','+iz
   if(!carriageways.has(key))carriageways.set(key,deckStreets(ix,iz).filter(s=>s.street.kind<=34&&!s.raised))
   return carriageways.get(key).some(s=>{
     const t=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
-    return Math.hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)<s.street.width/2+(s.street.kind===34?0:.25)
+    return Math.hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)<s.street.width/2+(s.street.kind===34?-lane:lane?-1:.25)
   })
 }))
 
@@ -133,12 +153,15 @@ for(let along=-7;along<=7;along+=.5)for(let out=0;out<=4.5;out+=.1)tries.push([a
 // At a platform the mast goes straight back to the rear edge.
 tries.sort((a,b)=>Math.hypot(a[0]*3,a[1])-Math.hypot(b[0]*3,b[1]))
 function clear(x,z){
-  const {f,side}=beside(x,z)
+  const {f,side,s}=beside(x,z)
+  // South of Fächerbad the masts stand at the kerb of the road or of a lane, which
+  // are both drawn a little too wide.
+  const lane=s>halts.find(h=>h.id==='k405').pos+75?.8:0
   for(const [along,out,moved] of tries){
     const u=x+side*out*f.c+along*f.b,v=z+side*out*f.b-along*f.c
     const post={x:cm(u)*.01,z:cm(v)*.01,links:[]}
     post.id=post.x+','+post.z
-    if(!graph.nearby(u,v,clearance).length&&routes.every(r=>r.nearest(post.x,post.z).dist>=clearance&&r.safe(post))&&!onPlatform(u,v)&&!onRoad(u,v)){
+    if(!graph.nearby(u,v,clearance).length&&routes.every(r=>r.nearest(post.x,post.z).dist>=clearance&&r.safe(post))&&!onPlatform(u,v)&&!onRoad(u,v,lane)){
       if(moved>1)console.log('moved a mast by '+moved.toFixed(1)+' m at '+x+','+z+', s '+beside(x,z).s)
       return [post.x,post.z]
     }
@@ -166,10 +189,10 @@ for(const [x,z] of singles){
   const id=post(x,z)
   arm(id,-1);arm(id,1)
 }
-// Schematic masts fill any gap wider than this.
+// The widest spans, at Sinsheimer Straße, are 57 m long.
 reached.sort((a,b)=>a-b)
 const gaps=reached.slice(1).map((s,i)=>s-reached[i])
-if(Math.max(...gaps)>51.8)throw Error('Gap between the supports: '+Math.max(...gaps))
+if(Math.max(...gaps)>60)throw Error('Gap between the supports: '+Math.max(...gaps))
 
 // The game adds no schematic mast within 26 m of a support, measured square to
 // its arm. In bends that misses the other end of a span, so close those gaps.
@@ -191,8 +214,9 @@ const heights={[FENCE]:1.29,[WALL]:1.32,[HEDGE]:1.53,[RAILING]:.93}
 const kinds={fence:FENCE,wall:WALL,hedge:HEDGE,railing:RAILING}
 // "In front of the main entrance" of the shopping centre, a railing separates
 // the forecourt from the track. Length estimated.
-// Behind the platforms of Osteroder Straße. The station draws them already.
-const platformFences=[537235714,537235715]
+// Behind the platforms of Osteroder Straße, Sinsheimer Straße, Hirtenweg and
+// Hauptfriedhof. The station draws them already.
+const platformFences=[537235714,537235715,350184699,317567303,642949790,642949787,642949791,300213750]
 const railings=[[3462.5,-3532.3,3453.9,-3519.4]]
 // The wall behind the southern platform of Osteroder Straße touches the platform
 // in the game. Keep it as mapped.

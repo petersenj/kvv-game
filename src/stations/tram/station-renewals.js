@@ -23,6 +23,12 @@ function platform(id,ref){
     info.apron={x:4.54,rise:.02}
     info.fence=[[-31,roof-4.9],[roof+4.9,31]]
   }
+  // The panels at Sinsheimer Straße stand behind the platform towards Waldstadt
+  // and leave the shelter open.
+  if(id==='k404'&&ref===2){
+    info.panels=true
+    info.fence=[[-31,roof-4.1],[roof+4.1,31]]
+  }
   const ticket=id==='k404'||id==='k408'&&ref===1?[roof-Math.sign(roof)*7]:[]
   return [x,z,sites[id][0],length,width,height,0,119,String(ref),
     [[roof,id==='k405'?8.1:7.6,1.58]],ticket,[display],[],[],[],[roof],info]
@@ -40,12 +46,19 @@ const lowKerbs=new Set(['k37','k40','k44','k522','k523','k524','k525','k602'])
 const streetKerbs=new Set(['k17'])
 
 // The outlines mapped here end at the footpaths that cross the track, so they
-// include the sloping ends.
-const outlined=new Set(['k409','k411'])
+// include the sloping ends. Each entry has the length of one end. The outlines
+// at Karl-Wilhelm-Platz (ways 172133013 and 172133015) end inside the
+// roundabout, before the two roadways that cross the tracks.
+const outlined={k401:3.3,k409:6.2,k411:6.2}
+// Fences with solid grey panels. The survey data gives only their extent.
+const panelled=new Set(['k401','k402','k402s'])
 
 export function surveyedFace(stop,row,active){
   if(!stop.surface||!row)return row
-  if(outlined.has(stop.id))row={...row,outlined:true}
+  if(outlined[stop.id])row={...row,outlined:outlined[stop.id]}
+  if(panelled.has(stop.id)&&row.fence)row={...row,rail:0,panels:true}
+  // Posts with hanging chains, OSM way 300213750. It passes behind the shelter.
+  if(stop.id==='k403'&&row.ref==='2')row={...row,rail:0,chain:true,fence:[[-38.8,-24.2],[-17.8,41.3]]}
   // Osteroder Straße: the platform data is older than the OSM extract of 1 January
   // 2027. That has fence_type=panel on the side of the street (ways 537235714
   // and 537235715) and a wall on the other, see build-waldstadt-line.mjs.

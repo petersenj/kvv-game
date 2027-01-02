@@ -153,7 +153,6 @@ test('S2 mapped and estimated stop boards serve both vehicle lengths in both dir
       }
     }
     assert.equal(stopBoardOffset(sim.track,service.stops.find(s=>s.id==='k201')),null)
-    assert.equal(stopBoardOffset(sim.track,service.stops.find(s=>s.id==='k404')),null)
   }
 })
 

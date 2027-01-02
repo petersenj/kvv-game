@@ -7,7 +7,7 @@ import { streetDetails } from './station-street-details.js'
 import { S } from '../../rendering/geometry.js'
 import { clamp } from '../../shared/math.js'
 import { bench, tactile, wasteBin, ticketMachine, platformClock } from '../station-furniture.js'
-import { fencePanel,fencePitch,fencePost } from '../platform-fence.js'
+import { chainPitch,fenceChain,fencePanel,fencePitch,fencePost } from '../platform-fence.js'
 import { polePlate,streetPole } from '../station-pole.js'
 import { islandPlatform } from './station-island.js'
 import { durlachCanopy } from './station-durlach.js'
@@ -107,7 +107,7 @@ function deck(b,glass,profile) {
     profile.shield||!profile.surveyed&&!profile.low&&!profile.modern?[[minZ,maxZ]]:[]
   const x=at(outer-.075)
   for(const [a,c] of spans){
-    const count=Math.ceil((c-a)/fencePitch),span=(c-a)/count
+    const count=Math.ceil((c-a)/(profile.chain?chainPitch:fencePitch)),span=(c-a)/count
     const point=(s,h,u)=>[x-dir*u,.375+h,s]
     let start=true
     for(let i=0;i<count;i++){
@@ -121,6 +121,10 @@ function deck(b,glass,profile) {
       start=false
       if(panels){
         fencePanel(b,point,z-span*.5,z+span*.5,i)
+        continue
+      }
+      if(profile.chain){
+        fenceChain(b,point,z-span*.5,z+span*.5)
         continue
       }
       b.box(x,1.415,z,.069,.061,span+.024,steel,S.steel)

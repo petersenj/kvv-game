@@ -648,19 +648,30 @@ positions are estimates.
 
 The two split-height Harmonie platforms are outside this review.
 
-## Europäische Schule to Fächerbad
+## Europäische Schule to Karl-Wilhelm-Platz
 
-No Sh 7 board is mapped on this section. From Europäische Schule to Jägerhaus
+No Sh 7 board is mapped between Europäische Schule and Sinsheimer Straße. From Europäische Schule to Jägerhaus
 trams stop at the unchanged OSM `stop_position` nodes of 1 January 2027.
 
 The arrival platform at Europäische Schule (track 2, set-down only) uses node
 14540070379 near its front end. It replaced node 1690153864 in OSM the same day.
 After this stop the tram runs round the loop and calls at track 1 for boarding.
 
+Trams that end at Jägerhaus do the same. The set-down stop on the loop uses
+node 1690441763. Trams that end at Hirtenweg run round the loop and call at
+the platform towards Hauptfriedhof.
+
 Waldstadt Zentrum, Glogauer Straße, Im Eichbäumle and Fächerbad were rebuilt in
 2026. OSM still has the former platforms and their stop positions, so the game
 does not use them. The stop positions are estimates at the far end of the new
 platforms. At Waldstadt Zentrum that is the end of the raised part. The bus bay beyond it has no signs.
+The position at Sinsheimer Straße is an estimate at the end of the platform.
+
+South of it all positions are unchanged OSM nodes of 1 January 2027. Sh 7
+boards are mapped towards Waldstadt at Hirtenweg (1T 4158143059, 2T 4158143060)
+and Hauptfriedhof (6129245923, one and two units). Without a board, trams stop
+at the `stop_position` node: Hirtenweg (29947691) and Hauptfriedhof (1480008139)
+towards the city, Karl-Wilhelm-Platz in both directions (1144940824, 31263712).
 
 ## Weinweg to Durlach Turmberg
 

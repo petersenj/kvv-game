@@ -149,7 +149,7 @@ Für mitgelieferte Daten, Texturen, Bibliotheken und Schriften gelten die jeweil
 | Gebäudemodelle, Luftbilder und Höhen | [LGL Baden-Württemberg](https://opengeodata.lgl-bw.de/) und © [GeoBasis-DE / LVermGeoRP](https://geoshop.rlp.de/opendata-geb3dlo.html) 2026, bearbeitet, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
 | Bahnsteigangaben | [NVBW / MobiData BW](https://www.nvbw.de/fileadmin/user_upload/service/open_data/haltestellen/SPNV/BFRK_Haltesteig.csv), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0). Für ergänzende Angaben von AVG und DB InfraGO siehe [Quellen im Spiel](src/ui/menus.js). |
 | Fernsicht und Landbedeckung | [Mapzen Terrain Tiles / EU-DEM](https://registry.opendata.aws/terrain-tiles/) mit Copernicus-Daten der EU. [ESA WorldCover 2021](https://doi.org/10.5281/zenodo.7254221) unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). |
-| Zusätzliche Baumstandorte in der Waldstadt, ausgewählt und gerundet | [Stadt Karlsruhe, Fachpläne – Baumkataster](https://transparenz.karlsruhe.de/dataset/fachplane-baumkataster), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
+| Zusätzliche Baumstandorte zwischen Waldstadt und Durlacher Tor, ausgewählt und gerundet | [Stadt Karlsruhe, Fachpläne – Baumkataster](https://transparenz.karlsruhe.de/dataset/fachplane-baumkataster), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
 | Bibliotheken | [Three.js](https://github.com/mrdoob/three.js/blob/r180/LICENSE) und [fflate](https://github.com/101arrowz/fflate/blob/master/LICENSE), jeweils MIT |
 | Schriften | Inter und Barlow Condensed, [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/) |
 

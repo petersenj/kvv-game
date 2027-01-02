@@ -26,3 +26,12 @@ export function fencePanel(b,point,a,c,index=0){
   slab(b,point,[a+.03,c-.03],[.1545,.9975],[-.009,.009],index%4===0?0x686b6b:0x646767,S.steel)
   slab(b,point,[a+.035,c-.035],[.937,.955],[.0085,.0215],0x85898a,S.steel)
 }
+// Two chains hang between posts that stand further apart.
+export const chainPitch=2.4
+export function fenceChain(b,point,a,c){
+  const n=8
+  for(const [top,sag] of [[.98,.13],[.55,.13]]){
+    const at=i=>point(a+(c-a)*i/n,top-sag*4*(i/n)*(1-i/n),0)
+    for(let i=0;i<n;i++)b.bar(at(i),at(i+1),.016,steel,S.steel,5)
+  }
+}

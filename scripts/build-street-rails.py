@@ -2,6 +2,7 @@
 """Import the streets that carry tram rails, with their surface, from OSM.
 
     python scripts/build-street-rails.py durlach.osm --within 4800 330 5900 620
+    python scripts/build-street-rails.py durlacher-tor.osm --add 1150 -655 1425 -400
     python scripts/build-street-rails.py --check
 
 The input is any extract osmium can read (.osm, .osm.pbf). These ways
@@ -17,6 +18,8 @@ count, and nothing is added or corrected by hand:
                the track lies in the junction and is paved like that road
 The last two also apply to a track with a paved surface, which then counts.
 --within limits the last two rules to a rectangle (west north east south).
+--add renews the ways inside such a rectangle only and keeps the rest of the
+stored file. A way belongs to the rectangle that holds its middle.
 Where a surface is missing or wrong, change it in OSM and run this again.
 
 ways[i] = [OSM id, kind, x, z, dx, dz, ...] in centimetres, local EPSG:25832.
@@ -337,6 +340,18 @@ def build(path, within=None):
                 crossings=sorted(marked), stairs=sorted(stairs))
 
 
+def add_area(data, path, area):
+    west, north, east, south = area
+
+    def inside(row):
+        line = unpacked(row[2:])
+        x, z = ((a+b)/2 for a, b in zip(line[(len(line)-1)//2], line[len(line)//2]))
+        return west <= x <= east and north <= z <= south
+
+    added = [row for row in build(path, area)['ways'] if inside(row)]
+    return data | dict(ways=sorted([row for row in data['ways'] if not inside(row)]+added))
+
+
 def check(data):
     assert data['scale'] == 100 and data['ways']
     ids = [row[0] for row in data['ways'] if not row[1] & (CARRIAGEWAY | JUNCTION)]
@@ -357,12 +372,16 @@ if __name__ == '__main__':
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument('extract', type=Path, nargs='?')
     args.add_argument('--within', type=float, nargs=4, metavar=('WEST', 'NORTH', 'EAST', 'SOUTH'))
+    args.add_argument('--add', type=float, nargs=4, metavar=('WEST', 'NORTH', 'EAST', 'SOUTH'))
     args.add_argument('--check', action='store_true')
     ns = args.parse_args()
     if ns.check:
         check(orjson.loads(OUTPUT.read_bytes()))
     elif ns.extract:
-        result = build(ns.extract, ns.within)
+        if ns.add:
+            result = add_area(orjson.loads(OUTPUT.read_bytes()), ns.extract, ns.add)
+        else:
+            result = build(ns.extract, ns.within)
         check(result)
         OUTPUT.write_bytes(orjson.dumps(result) + b'\n')
         print(len(result['ways']), 'ways', len(result['lanes']), 'lanes', len(result['paving']), 'paved', len(result['crossings']), 'crossings', len(result['stairs']), 'stairs', OUTPUT.stat().st_size, 'bytes')

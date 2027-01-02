@@ -1,5 +1,6 @@
 import {waldstadtSurface} from './waldstadt-line.js'
 import {streetNear,streetSurface} from './street-rails.js'
+import {slantedSurface} from './slanted-crossings.js'
 
 // Karlstraße and Kaiserstraße between Ebertstraße and Kaiserplatz are paved
 // throughout, including the junctions at Mathystraße and Karlstor. OSM tags
@@ -80,16 +81,18 @@ export function cityStreetRail(path,scale){
 // track instead: [west, east, north, south, flag]. Mapped crossings remain.
 // Read from the same aerial photo.
 const sections=[
+  // Kriegsstraße: closed asphalt at Mendelssohnplatz and at Kapellenstraße.
+  [903.5,926,-297,-283,16],[976.5,999,-297,-280,16],
   [895,926,-130,-108,16],[926,1066,-130,-108,4096],[1072,1092,-130,-108,4096],[1107,1142,-130,-108,4096],
   [1142,1152.5,-125,-100,16],[1152.5,1235,-122,-92,4096],[1205,1235,-147,-127,4096],[1225,1260,-192,-147,16],
   [1876,1914,5,22,4096],[1938,2299,-70,8,4096],
   [2300,2385,-132,-89,4096],[2300,2385,-176,-142,4096],[2300,2385,-237.5,-189,4096]
 ]
 export function surfaceAt(x,z,flags){
-  flags=waldstadtSurface(x,z,flags)
+  flags=slantedSurface(x,z,waldstadtSurface(x,z,flags))
   const street=(!flags||flags&1)&&streetSurface(x,z)
   if(street)return flags&~(4096|8192)|street
-  if(flags&&!(flags&1)||flags&8192||x<895||x>2385||z<-238||z>22)return flags
+  if(flags&&!(flags&1)||flags&8192||x<895||x>2385||z<-297||z>22)return flags
   const part=sections.find(([a,b,c,d])=>x>=a&&x<b&&z>=c&&z<d)
   return part?flags&~(16|4096)|part[4]:flags
 }

@@ -416,8 +416,8 @@ export function* crowdSteps(root,mat,stop,doorCenters,benchSpots,layout={}) {
     if(doors===5&&(n===2||n===4))continue
     // The last door at Tivoli 2 stops beside the curved return track.
     // Keep boarding passengers clear of this flush rail crossing.
-    const face=layout.bounds?.(1)??layout
-    if(distance-.62<face.minZ||distance+.62>face.maxZ)continue
+    const face=layout.bounds?.(1)??layout,reach=face.boarding||face
+    if(distance-.62<reach.minZ||distance+.62>reach.maxZ)continue
     if(stop.id==='k84'&&!face.clear(distance,.8))continue
     const exiting=layout.exitOnly||n===0||n===(doors===4?2:3)
     const x=exiting?-.35:2.79+rand()*.53

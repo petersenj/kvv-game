@@ -98,6 +98,10 @@ export const tramStopBoards=[
   [4109294629,-30937,19730,-30237,278,0,'sh7','2T'],
   [6070492285,-41753,6311,-13613,278,0,'sh7','2T'],
   [13456677352,-27564,-74558,16411,278,0,'sh7',''],
+  // Hirtenweg and Hauptfriedhof towards Waldstadt. Unchanged OSM nodes of 1 January 2027.
+  [4158143059,299225,-153313,8707,278,0,'sh7','1T'],
+  [4158143060,301784,-155455,8750,278,0,'sh7','2T'],
+  [6129245923,232936,-114856,11791,278,0,'sh7',''],
   // Kronenplatz (street level) and Tivoli. The board of track 3 at Tivoli is
   // on the left of the track.
   // The 1T board is mapped at 856.46, -589.23. Moved 2.8 m ahead for the last
@@ -222,6 +226,13 @@ export const surfaceStopPositions=[
   [1690847745,384198,-411964,8568,0,0,'position'],
   [1690128093,357569,-369617,-25479,0,0,'position'],
   [1690441749,362076,-375683,5887,0,0,'position'],
+  // Set-down platform on the loop at Jägerhaus, OSM way 159032282.
+  [1690441763,364370,-371860,12191,0,0,'position'],
+  // Hirtenweg to Karl-Wilhelm-Platz, where no Sh 7 board is mapped.
+  [29947691,295853,-150860,-22760,0,0,'position'],
+  [1480008139,226978,-112771,-19639,0,0,'position'],
+  [1144940824,183713,-88117,10509,0,0,'position'],
+  [31263712,180463,-86611,-20909,0,0,'position'],
   // Yorckstraße platforms 1 and 2: low-floor at the start of the ramp to the
   // raised section as mapped. The high-floor nodes are mapped 2.3 and 4.8 m past
   // the platform; by local observation that stop is at the platform edge.

@@ -3,6 +3,7 @@
 import { entenfangFoliage } from '../terrain/entenfang-woods.js'
 import nordstadt from '../../data/nordstadt-trees.json' with {type:'json'}
 import { alleeTrees,alleeTreeNear } from './waldstadt-trees.js'
+import { globeLamp,globeLampAt } from './karl-wilhelm-platz.js'
 import innerCity from '../../data/inner-city-trees.json' with {type:'json'}
 import albtal from '../../data/albtal-trees.json' with {type:'json'}
 import ettlingen from '../../data/albtal-hedges.json' with {type:'json'}
@@ -474,7 +475,11 @@ export function roadsideObject(ctx,kind,point,read) {
     ctx.drop?.(x,z,kind!==CAR&&kind!==BENCH&&kind!==BIN)
   const q=frame(x,z,angle,drop)
   if(kind===CAR)vehicle(ctx,q,read.byte())
-  else if(kind===LAMP)lamp(b,q,read.byte()/10)
+  else if(kind===LAMP){
+    const reach=read.byte()/10
+    if(globeLampAt(ctx,x,z))globeLamp(b,q)
+    else lamp(b,q,reach)
+  }
   else if(kind===SIGNAL)signal(b,q)
   else if(kind===BENCH){
     for(const side of [-1,1])beam(b,q,0,.242,side*.672,.45,.465,.067,0x4a4b42,S.steel)

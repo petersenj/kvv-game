@@ -82,7 +82,9 @@ const localPairs={
   'k9/k10':[440,2.25,5.16], 'k45/k51':[230,2.2,5.16],
   // East of the roundabout at Wolfartsweierer Straße the ways nearly touch.
   'k624/k623':[215,2.21,5.16],
-  'k237/k238':[420,2.05,5.16]
+  'k237/k238':[420,2.05,5.16],
+  // The turn from Durlacher Tor into Kapellenstraße.
+  'k3/k85':[190,2.61,7.5]
 }
 const parted=(x,z,first,other)=>trackCrossings().some(q=>
   Math.hypot(x-q.x,z-q.z)<70&&(x-q.x)*q.dx+(z-q.z)*q.dz>-1&&

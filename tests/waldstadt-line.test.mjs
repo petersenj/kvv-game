@@ -2,7 +2,9 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import line from '../src/data/waldstadt-line.json' with {type:'json'}
 import trees from '../src/data/waldstadt-trees.json' with {type:'json'}
-import {lines,route} from '../src/network/network.js'
+import loops from '../src/data/short-loops.json' with {type:'json'}
+import square from '../src/data/karl-wilhelm-platz.json' with {type:'json'}
+import {lines,plannedService,route} from '../src/network/network.js'
 import {surfaceAt} from '../src/network/city-street-rails.js'
 import {waldstadtCuts} from '../src/network/waldstadt-line.js'
 import {getRailGraph} from '../src/network/sidetracks-graph.js'
@@ -87,9 +89,9 @@ test('every new footpath leads to a street or another path',()=>{
 
 test('the track lies in grass, in ballast and in crossings as in the aerial photo',()=>{
   const kind=s=>{const q=south.bed[s+600];return q&(16|8192)?'paved':q&4096?'grass':'ballast'}
-  for(const s of [100,300,480,1170,1250,1400,1700,1925,1972,2200,2515,2700,3042])assert.equal(kind(s),'ballast',s+'')
+  for(const s of [100,300,480,1170,1250,1400,1700,1925,1972,2200,2515,2700,3042,3300,3800,4090,4135,4190,4300,4600])assert.equal(kind(s),'ballast',s+'')
   for(const s of [500,600,700,760,900,1000,1100,1140])assert.equal(kind(s),'grass',s+'')
-  for(const s of [735,981,1201,1338,1504,1601,1677,1868,1956,2002,2459,2544,2960,3067])assert.equal(kind(s),'paved',s+'')
+  for(const s of [735,981,1201,1338,1504,1601,1677,1868,1956,2002,2459,2544,2960,3067,3557,4030,4117,4230,4458,4720,4800,4950,5040,5300])assert.equal(kind(s),'paved',s+'')
   const a=south.frame(740),b=south.frame(725)
   assert.equal(waldstadtCuts({x:0,z:0},{x:9,z:0},1),undefined)
   assert.equal(waldstadtCuts(a,b,1).length,2)
@@ -101,14 +103,18 @@ test('the track lies in grass, in ballast and in crossings as in the aerial phot
 
 test('masts stand as in the aerial photo and off the platforms',()=>{
   const graph=getRailGraph()
-  const posts=catenaryInventory().posts.filter(p=>p.x>3150&&p.x<3960&&p.z<-2300&&p.z>-4700&&p.source===-1)
+  const posts=catenaryInventory().posts.filter(p=>p.x>2350&&p.x<3960&&p.z<-1150&&p.z>-4700&&p.source===-1)
   assert.equal(posts.length,line.masts.length)
-  for(const [track,from,to] of [[south,20,3110],[north,10380,13425]]){
+  // Cross-spans on the houses between Hauptfriedhof and Durlacher Tor.
+  const hung=catenaryInventory().spans.filter(p=>p.mode===4&&p.a.x>1420&&p.a.x<2360&&p.a.z<-640&&p.a.z>-1200).flatMap(p=>[p.a,p.b])
+  assert.ok(hung.length>50&&hung.filter(p=>p.form===5).length>hung.length*.85)
+  // From Europäische Schule to Durlacher Tor there is no schematic mast left.
+  for(const [track,from,to] of [[south,20,halt(south,'k3').pos],[north,halt(north,'k3').pos,13425]]){
     for(let s=from;s<to;s+=2){const f=track.frame(s);assert.ok(catenaryCovered(f.x,f.z),'support near '+s)}
     const {safe}=catenaryRoute(track)
-    for(const p of posts)assert.ok(safe(p),`${p.x},${p.z}`)
+    for(const p of [...posts,...hung])assert.ok(safe(p),`${p.x},${p.z}`)
   }
-  assert.equal(posts.filter(p=>p.central).length,15)
+  assert.equal(posts.filter(p=>p.central).length,23)
   for(const p of posts){
     assert.equal(graph.nearby(p.x,p.z,p.central?1.5:2.1).length,0,`${p.x},${p.z}`)
     if(p.central)assert.equal(p.links.length,2)
@@ -174,6 +180,66 @@ test('trams set down at Europäische Schule, run round the loop and call again f
   assert.ok(calls[1][2]-calls[0][2]>150)
 })
 
+test('trams that end at Hirtenweg or Jägerhaus set down, run round the loop and call at track 1',()=>{
+  for(const [id,ids,arrivalAt,departureAt,setDown] of [
+    ['k403',['k401','k402','k403'],[2990.9,-1532],[2958.5,-1508.6],false],
+    ['k409',['k407','k408','k409'],[3643.7,-3718.6],[3575.7,-3696.2],true]]){
+    for(const free of [false,true]){
+      const service=plannedService(ids),arrival=service.stops.at(-1)
+      let sim=new Simulation(service,free)
+      assert.deepEqual([exitOnly(arrival),exitOnly(secondPlatform(arrival))],[setDown,false])
+      sim.current=1;sim.s=sim.stopTarget(sim.next);sim.doors=0;sim.doorMode='closed';sim.dwell=0
+      const near=([x,z])=>{const f=sim.track.frame(sim.s);return Math.hypot(f.x-x,f.z-z)}
+      assert.ok(near(arrivalAt)<1,id+' arrival '+near(arrivalAt))
+      sim.toggleDoors()
+      assert.equal(sim.here.id,id)
+      if(free)for(let i=0;i<600&&!sim.boardingLoop;i++)sim.step(.1)
+      else{
+        const offset=sim.s-sim.here.pos
+        sim=new Simulation(plannedService(ids.slice().reverse()),false,arrival.loop,offset)
+      }
+      assert.ok(sim.boardingLoop,id)
+      assert.ok(near(arrivalAt)<1,id+' return '+near(arrivalAt))
+      assert.ok(Math.abs(sim.next.pos-sim.s)>150)
+      sim.s=sim.stopTarget(sim.next)
+      assert.ok(near(departureAt)<1,id+' departure '+near(departureAt))
+      sim.doors=0;sim.doorMode='closed'
+      assert.ok(sim.inZone)
+    }
+  }
+})
+
+test('the raised part of platform 1 at Hirtenweg leaves the loop free, and all doors open',()=>{
+  const stop=halt(south,'k403'),{active}=stationProfiles(south,stop,false)
+  assert.equal(active.ref,'1')
+  const loop=loops.k403.link.slice(-12,-2)
+  for(let z=active.minZ-active.frontRamp;z<=active.maxZ+active.backRamp;z+=.5){
+    const f=south.frame(stop.pos-z)
+    for(const x of [active.edge+.2,active.outer])for(const [u,v] of loop)
+      assert.ok(Math.hypot(f.x+x*f.c-u,f.z+x*f.b-v)>1.3,`${u},${v}`)
+  }
+  // A coupled train of line S2 also stands beside the flush part.
+  const s2=new Track(route(lines.findIndex(l=>l.id==='S2')))
+  const call=s2.route.stops.find(s=>s.id==='k403')
+  assert.ok(call)
+  const centers=doorCentersFor(s2.route)
+  for(const back of [false,true]){
+    const track=new Track(route(lines.findIndex(l=>l.id==='S2'),back)),at=track.route.stops.find(s=>s.id==='k403')
+    assert.equal(releaseAt(track,at,stopTarget(track,at),centers,1),(1<<centers.length)-1,back+'')
+  }
+})
+
+test('the gardens of Karl-Wilhelm-Platz keep clear of the rails and roads',()=>{
+  const graph=getRailGraph(),[ix,iz]=square.tile
+  const at=(row,i)=>[ix*192+row[i]/100,iz*192+row[i+1]/100]
+  for(const row of square.lawns)for(let i=0;i<row.length;i+=2)assert.equal(graph.nearby(...at(row,i),6).length,0)
+  for(const key of ['lamps','stands','grit','baskets','cabinets','columns'])for(const row of square[key])
+    assert.equal(graph.nearby(...at(row,0),3).length,0,key+' '+at(row,0))
+  const chestnuts=trees['9,-5'].filter(([x,z])=>Math.hypot(ix*192+x/10-1820,iz*192+z/10+872)<42)
+  assert.ok(chestnuts.length>=20,chestnuts.length+' trees')
+  assert.ok(chestnuts.every(([,,,,form])=>!(form&4)))
+})
+
 test('high hedges line the track, and Osteroder Straße has a wall and a panel fence',()=>{
   const points=Object.entries(line.barriers).flatMap(([key,rows])=>{
     const [ix,iz]=key.split(',').map(Number)
@@ -234,4 +300,39 @@ test('the bus of line 31 to Durlach Bahnhof stands in the bay beside the platfor
     // It faces the trams towards Waldstadt.
     assert.ok(best.b*bus.dx-best.c*bus.dz>.99)
   }
+})
+
+test('the platforms at Karl-Wilhelm-Platz end before the roadways of the roundabout',()=>{
+  const edge=(x,z)=>Math.min(...[-1,0,1].flatMap(i=>[-1,0,1].flatMap(j=>deckStreets(Math.floor(x/192)+i,Math.floor(z/192)+j)))
+    .filter(s=>!s.raised&&s.street.kind<=34).map(s=>{
+      const t=Math.max(0,Math.min(s.length,(x-s.x)*s.dx+(z-s.z)*s.dz))
+      return Math.hypot(x-s.x-t*s.dx,z-s.z-t*s.dz)-s.street.width/2
+    }))
+  for(const track of [south,north]){
+    const stop=halt(track,'k401'),{active}=stationProfiles(track,stop,false)
+    const from=active.minZ-active.frontRamp,to=active.maxZ+active.backRamp
+    // The OSM outlines are 46.5 m and 46.1 m long.
+    assert.ok(Math.abs(to-from-46.3)<.5,`${to-from}`)
+    for(const z of [from,to]){
+      const f=track.frame(stop.pos-z),x=active.at(active.edge)
+      assert.ok(edge(f.x+x*f.c,f.z+x*f.b)>0,`${z}`)
+    }
+    const centers=doorCentersFor(track.route)
+    assert.equal(releaseAt(track,stop,stopTarget(track,stop),centers,stop.platformSide??1),2**centers.length-1)
+  }
+})
+
+test('solid panels and chains fence the platforms between Karl-Wilhelm-Platz and Sinsheimer Straße',()=>{
+  const at=(track,id)=>{const stop=halt(track,id);return stationProfiles(track,stop,false).platforms}
+  const east=new Track(route(lines.findIndex(l=>l.id==='3 Lessingstraße')))
+  for(const p of [...at(south,'k401'),...at(south,'k402'),...at(east,'k402s')])
+    assert.ok(p.panels&&!p.rail&&p.fences.length===2,p.ref)
+  const ref=(id,ref)=>at(north,id).find(p=>p.ref===ref)
+  assert.ok(ref('k404','2').panels&&ref('k404','2').fences.length===2)
+  assert.ok(!ref('k404','1').panels)
+  const chain=ref('k403','2')
+  assert.ok(chain.chain&&!chain.rail&&!chain.panels)
+  // The chains run along the whole platform, except behind the shelter.
+  assert.ok(chain.fences.reduce((n,[a,b])=>n+b-a,0)>68)
+  for(const roof of chain.roofs)for(const [a,b] of chain.fences)assert.ok(b<roof.z-roof.length/2+.05||a>roof.z+roof.length/2-.05)
 })
